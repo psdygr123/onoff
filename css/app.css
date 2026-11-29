@@ -419,3 +419,27 @@ body.home-hero .site-header.stuck { position: fixed; top: env(safe-area-inset-to
 .space-page > .note { font-size: 13px; margin: 0 0 8px; }
 .space-page .stage { border-style: solid; border-color: var(--bronze); }
 @media (max-width: 780px) { .space-page .stage { height: max(560px,calc(100dvh - 170px)); } }
+
+/* ---------- 나만의 공간: 마음 쉼터 기록 카드 ---------- */
+.rest-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 28px); }
+.rest-card { display: grid; grid-template-columns: 38% minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.rest-card img { width: 100%; height: 100%; object-fit: cover; min-height: 180px; }
+.rest-body { padding: 18px 20px; display: grid; gap: 10px; align-content: start; }
+.rest-body h3 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-lg); }
+.rest-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.rest-stats div { border-top: 1px solid var(--line); padding-top: 8px; }
+.rest-stats b { display: block; font-size: 1.125rem; font-weight: 500; }
+.rest-stats span { font-size: var(--fs-xs); color: var(--ink-2); }
+.rest-note { font-size: var(--fs-sm); color: var(--ink-2); }
+@media (max-width: 860px) { .rest-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .rest-card { grid-template-columns: minmax(0, 1fr); } .rest-card img { height: 140px; min-height: 0; } }
+
+/* ---------- 휴대폰 게임 화면: 플랫폼 머리말을 숨기고 게임이 화면을 가득 채움 ---------- */
+@media (max-width: 760px) {
+  body.play-full #chrome-top, body.play-full #chrome-bottom, body.play-full .bridge-log, body.play-full details.dev { display: none; }
+  body.play-full .page { padding-top: 0; padding-bottom: 0; }
+  body.play-full .play-bar { height: 48px; margin: 0; flex-wrap: nowrap; }
+  .hide-sm { display: none; }
+  body.play-full .play-bar h1 { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.play-full .stage { height: calc(100dvh - 48px); margin-left: -16px; margin-right: -16px; width: auto; border: 0; border-radius: 0; aspect-ratio: auto; }
+}

@@ -123,6 +123,11 @@
         .keys-only { display: inline; } .touch-only { display: none; }
         @media (pointer: coarse) { #joy { display: block; } .keys-only { display: none; } .touch-only { display: inline; } }
         @media (max-width: 640px) {
+            /* 휴대폰: 안내·결과 창은 작은 미로 위가 아니라 화면 전체에 띄움 */
+            #ui-overlay { position: fixed; border-radius: 0; z-index: 50; }
+            .stat-item .lbl { display: none; }
+            .stats-bar { width: 100%; justify-content: space-between; }
+            #joy { margin-top: 10px; width: 140px; height: 140px; }
             body { min-height: 100dvh; overflow-y: auto; justify-content: flex-start; padding: 8px 0; }
             #game-container { padding: 12px; width: 100%; max-width: 100%; border-radius: 14px; }
             header { flex-wrap: wrap; gap: 8px; }
@@ -292,7 +297,9 @@
     let MAX_SAFE_SPEED = 4.2;
 
     // --- 기록 저장(이 기기에 누적, 하트를 다 써도 지워지지 않음) ---
-    const STORE_KEY = 'onoff.mindfulmaze.v1';
+    // 플랫폼(온앤오프) 안에서 열리면 계정별로 따로 저장합니다(같은 기기를 여러 사람이 써도 기록이 섞이지 않게).
+    const STORE_BASE = 'onoff.mindfulmaze.v1';
+    let STORE_KEY = STORE_BASE;
     const defaultStore = () => ({ v: 1, unlocked: 0, last: 0, seenIntro: false, best: {}, totals: { tries: 0, clears: 0, crashes: 0, playMs: 0, allClears: 0, sessions: 0 }, firstPlayed: null, lastPlayed: null });
     function loadStore() {
         try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (s && typeof s === 'object') { const d = defaultStore(); return Object.assign(d, s, { totals: Object.assign(d.totals, s.totals || {}), best: s.best || {} }); } } catch (e) { /* 저장소를 못 쓰면 이번 접속만 기록 */ }
@@ -301,6 +308,12 @@
     function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* 무시 */ } }
     const store = loadStore();
     store.totals.sessions++; saveStore();
+    function useAccount(saveKey) {   // 플랫폼이 보낸 계정 키로 저장 위치를 바꾸고, 그 계정의 기록을 불러옵니다
+        const key = STORE_BASE + '@' + saveKey; if (!saveKey || key === STORE_KEY) return false;
+        STORE_KEY = key; const s = loadStore();
+        Object.keys(store).forEach(k => delete store[k]); Object.assign(store, s);
+        store.totals.sessions++; saveStore(); return true;
+    }
     const fmtTime = ms => { const s = Math.max(0, Math.round(ms / 100) / 10); return s < 60 ? s.toFixed(1) + '초' : Math.floor(s / 60) + '분 ' + Math.round(s % 60) + '초'; };
     const fmtLong = ms => { const m = Math.round(ms / 60000); return m < 1 ? '1분 미만' : m < 60 ? m + '분' : Math.floor(m / 60) + '시간 ' + (m % 60) + '분'; };
     let lastResult = null;   // 방금 끝난 시도 결과(완주 창에 표시)
@@ -1129,6 +1142,13 @@
     if (!store.seenIntro) showHowTo(0, () => playStage(0, true)); else showHome();
 
     // --- 온앤오프 플랫폼 연결: 플랫폼 안(iframe)에서 열렸을 때만 준비 신호를 보냅니다(단독으로 열어도 그대로 동작). ---
+    window.addEventListener('message', (e) => {
+        const m = e.data; if (!m || m.source !== 'onoff-platform' || m.type !== 'init' || e.source !== window.parent) return;
+        if (useAccount(m.saveKey) && gameState !== 'PLAYING') {   // 계정 기록으로 바꿨으면 첫 화면을 다시 그림
+            needReset = true; initStage(resumeAt());
+            if (!store.seenIntro) showHowTo(0, () => playStage(0, true)); else showHome();
+        }
+    });
     try { if (window.parent !== window) parent.postMessage({ source: "onoff-game", type: "ready" }, "*"); } catch (e) { /* 무시 */ }
 </script>
 </body>
