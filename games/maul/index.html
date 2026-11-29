@@ -358,7 +358,11 @@
       document.getElementById('ambientLabel').textContent = on ? '배경음 켬' : '배경음 켜기'; ambientToggleBtn.setAttribute('aria-pressed', String(on));
       if (!on) { const np = document.getElementById('nowPlaying'); if (np) np.textContent = '탭마다 어울리는 배경음이 이어서 흘러나와요.'; }
     }
-    ambientToggleBtn.addEventListener('click', () => setAmbient());
+    // 사용자가 직접 끈 경우는 기억해 두고, 그때는 자동으로 다시 켜지 않습니다
+    let bgmUserOff = false;
+    ambientToggleBtn.addEventListener('click', () => { setAmbient(); bgmUserOff = !audio.ambientEnabled; });
+    // 호흡 정원에 들어오거나 호흡을 시작하면 배경음이 저절로 켜집니다(탭·버튼 누름 = 사용자 동작이라 재생이 허용됨)
+    function autoBgmForBreath() { if (!audio.ambientEnabled && !bgmUserOff) setAmbient(true); }
     // 음량·잠들기 타이머
     const soundPop = document.getElementById('soundPop'), soundMoreBtn = document.getElementById('soundMoreBtn');
     soundMoreBtn.addEventListener('click', (e) => { e.stopPropagation(); const o = soundPop.classList.toggle('open'); soundMoreBtn.setAttribute('aria-expanded', String(o)); });
@@ -388,6 +392,7 @@
       flushTab('switch'); tabSwitches++; curTab = target;
       tabBtns.forEach((b, i) => { b.classList.toggle('on', i === target); b.setAttribute('aria-selected', String(i === target)); sections[i].classList.toggle('hidden', i !== target); });
       resizeCanvases(); audio.playTrack(target);
+      if (target === 1) autoBgmForBreath();
     }
     tabBtns.forEach((b, i) => b.addEventListener('click', () => switchTab(i)));
 
@@ -422,7 +427,12 @@
     // ================= 1. 걱정 풍선 =================
     const bubbleCanvas = document.getElementById('bubbleCanvas');
     let bCtx = null; const bubbles = [], bubbleParticles = [], rings = []; let released = 0;
-    const defaultThoughts = ['미래에 대한 막연한 불안', '잘해야 한다는 중압감', '타인의 시선과 평가', '오늘의 실수와 자책', '마음 속 서운함', '끝없는 걱정과 잡념'];
+    // 예시 걱정 풍선: 공부·일·관계·나·미래 등 여러 주제를 섞어 같은 풍선이 자주 반복되지 않게 합니다
+    const defaultThoughts = ['미래에 대한 막연한 불안', '잘해야 한다는 중압감', '타인의 시선과 평가', '오늘의 실수와 자책', '마음 속 서운함', '끝없는 걱정과 잡념',
+      '내일 발표가 떨려요', '시험 결과가 신경 쓰여요', '해야 할 일이 너무 많아요', '마감이 다가와요', '답장이 안 와서 신경 쓰여요', '친구와 어색해졌어요',
+      '가족에게 미안한 마음', '괜히 한 말이 떠올라요', '나만 뒤처지는 것 같아요', '돈 걱정', '잠이 잘 안 와요', '몸이 자꾸 피곤해요',
+      '진로를 아직 모르겠어요', '거절을 못 했어요', '비교하는 마음', '내가 부족한 것 같아요', '아무것도 하기 싫은 날', '이유 없이 울적해요'];
+    const nextThought = makeBag(defaultThoughts);
     const bokeh = Array.from({ length: 16 }, () => ({ x: Math.random(), y: Math.random(), r: rnd(14, 46), s: rnd(.02, .06), h: rnd(230, 320), p: Math.random() * 6.28 }));
 
     class Bubble {
@@ -458,7 +468,7 @@
         c.restore();
       }
     }
-    function initBubbles() { bCtx = setupCanvas(bubbleCanvas); bubbles.length = 0; defaultThoughts.forEach((t, i) => setTimeout(() => bubbles.push(new Bubble(t, false)), i * 600)); }
+    function initBubbles() { bCtx = setupCanvas(bubbleCanvas); bubbles.length = 0; for (let i = 0; i < 6; i++) setTimeout(() => bubbles.push(new Bubble(nextThought(), false)), i * 600); }
     function popBubble(i) {
       const b = bubbles[i]; audio.playPopSound(); markFirst(); ST.bPop++; ST.bLat.push(Math.round(performance.now() - b.born));
       for (let k = 0; k < 30; k++) bubbleParticles.push(new Particle(b.x, b.y, b.hue));
@@ -466,7 +476,7 @@
       bubbles.splice(i, 1); released++; store.released++; saveStore(); document.getElementById('releasedTotal').textContent = store.released;
       const el = document.getElementById('releasedCount'); el.textContent = released; el.classList.remove('count-pop'); void el.offsetWidth; el.classList.add('count-pop');
       document.getElementById('bubbleHint').classList.add('opacity-0');
-      if (bubbles.length < 3) setTimeout(() => bubbles.push(new Bubble(defaultThoughts[Math.floor(Math.random() * defaultThoughts.length)], false)), 2000);
+      if (bubbles.length < 3) setTimeout(() => bubbles.push(new Bubble(nextThought(), false)), 2000);
     }
     const bubbleInput = document.getElementById('bubbleInput');
     // 온앤오프 연결용: 플랫폼(iframe)에서는 폼 전송이 막혀 있어, 버튼 클릭/Enter로 직접 풍선을 만듭니다.
@@ -534,7 +544,7 @@
     function setBreathClass(c) { breathCircle.classList.remove('inhale', 'hold', 'exhale'); if (c) breathCircle.classList.add(c); }
     function startBreathingSession() {
       if (isBreathing) { stopBreathingSession(true); return; }
-      audio.init(); markFirst(); ST.brStart++; isBreathing = true; brSince = performance.now(); orbWrap.classList.add('run');
+      audio.init(); autoBgmForBreath(); markFirst(); ST.brStart++; isBreathing = true; brSince = performance.now(); orbWrap.classList.add('run');
       startBreathBtn.innerHTML = '<i data-lucide="square" class="w-4 h-4"></i><span>호흡 멈추기</span>'; renderIcons(); runBreathCycle();
     }
     function stopBreathingSession(byUser) {
@@ -546,24 +556,30 @@
     function phase(step, label, cls, freq, secs, msg, next) {
       if (!isBreathing) return; breathStep = step; breathPhaseText.textContent = label; audio.playChime(freq);
       breathCircle.style.transitionDuration = secs + 's, 1s, 1s'; setBreathClass(cls);
-      try { if (navigator.vibrate) navigator.vibrate(step === 1 ? 35 : 18); } catch (e) { /* 진동 미지원 */ }
+      try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(step === 1 ? 35 : 18); } catch (e) { /* 진동 미지원 */ }
       let c = secs; breathTimerText.textContent = msg(c);
       const iv = setInterval(() => { c--; if (!isBreathing) { clearInterval(iv); return; } if (c > 0) breathTimerText.textContent = msg(c); else { clearInterval(iv); next(); } }, 1000);
     }
     // 호흡 방법: [단계, 이름, 구슬 모양, 종소리, 초, 안내]
+    // 안내 문구는 호흡이 한 바퀴 돌 때마다 바뀝니다(같은 말만 반복되지 않게)
+    const T_IN = ['가볍게 들이쉬어요', '배가 부풀도록 들이쉬어요', '맑은 공기를 채워요', '코로 부드럽게', '어깨는 내려놓고 들이쉬어요', '꽃향기를 맡듯이'];
+    const T_HOLD = ['편안히 멈춰요', '숨을 살며시 머금어요', '잠깐 고요히 머물러요', '마음도 함께 멈춰요', '힘 빼고 기다려요'];
+    const T_OUT = ['천천히 내쉬어요', '걱정도 함께 내보내요', '촛불을 끄듯 길게', '몸의 힘이 빠져나가요', '입으로 후— 길게', '긴장이 풀어지는 걸 느껴요'];
+    const T_EMPTY = ['비운 채로 쉬어요', '빈 마음으로 머물러요', '고요를 느껴요'];
     const PATTERNS = {
-      '478': [[1, '숨 들이쉬기', 'inhale', 329.63, 4, '가볍게 들이쉬어요'], [2, '숨 멈추기', 'hold', 392.0, 7, '편안히 멈춰요'], [3, '숨 내쉬기', 'exhale', 261.63, 8, '천천히 내쉬어요']],
-      'box': [[1, '숨 들이쉬기', 'inhale', 329.63, 4, '가볍게 들이쉬어요'], [2, '숨 멈추기', 'hold', 392.0, 4, '그대로 머물러요'], [3, '숨 내쉬기', 'exhale', 261.63, 4, '천천히 내쉬어요'], [2, '숨 비우기', 'exhale', 293.66, 4, '비운 채로 쉬어요']],
-      'easy': [[1, '숨 들이쉬기', 'inhale', 329.63, 4, '코로 부드럽게'], [3, '숨 내쉬기', 'exhale', 261.63, 6, '입으로 길게']]
+      '478': [[1, '숨 들이쉬기', 'inhale', 329.63, 4, T_IN], [2, '숨 멈추기', 'hold', 392.0, 7, T_HOLD], [3, '숨 내쉬기', 'exhale', 261.63, 8, T_OUT]],
+      'box': [[1, '숨 들이쉬기', 'inhale', 329.63, 4, T_IN], [2, '숨 멈추기', 'hold', 392.0, 4, T_HOLD], [3, '숨 내쉬기', 'exhale', 261.63, 4, T_OUT], [2, '숨 비우기', 'exhale', 293.66, 4, T_EMPTY]],
+      'easy': [[1, '숨 들이쉬기', 'inhale', 329.63, 4, T_IN], [3, '숨 내쉬기', 'exhale', 261.63, 6, T_OUT]]
     };
+    let cycleNo = 0;
     function runBreathCycle() {
       const steps = PATTERNS[store.pattern] || PATTERNS['478'];
       const go = (k) => {
         if (k >= steps.length) {
           breathCount++; store.breaths = breathCount; saveStore(); ST.brCycles++; breathStep = 0; breathCountDisplay.textContent = breathCount + '회'; breathCountDisplay.classList.remove('count-pop'); void breathCountDisplay.offsetWidth; breathCountDisplay.classList.add('count-pop');
-          addGardenGrowth(); breathTimerId = setTimeout(runBreathCycle, 500); return;
+          cycleNo++; addGardenGrowth(); breathTimerId = setTimeout(runBreathCycle, 500); return;
         }
-        const [st, label, cls, f, secs, tip] = steps[k];
+        const [st, label, cls, f, secs, tips] = steps[k], tip = tips[(cycleNo + k) % tips.length];
         phase(st, label, cls, f, secs, c => `${c}초 · ${tip}`, () => go(k + 1));
       };
       go(0);
@@ -609,17 +625,45 @@
 
     // ================= 3. 젠 물결 =================
     const zenCanvas = document.getElementById('zenCanvas'); let zCtx = null; const ripples = [], floating = [];
-    const affirmations = ['지금 이대로도 당신은 충분히 훌륭합니다', '오늘 하루도 정말 애쓰셨습니다', '지나간 일에 너무 마음 쓰지 말아요', '당신에게는 시련을 이겨낼 힘이 있습니다', '천천히 가도 괜찮습니다', '당신의 마음은 점점 더 평온해집니다', '스스로에게 따뜻한 친절을 베풀어주세요', '숨을 깊게 쉬고, 걱정을 흘려보내세요', '모든 불확실함 속에서도 희망은 핍니다', '당신은 사랑받고 보호받는 존재입니다'];
+    // 따뜻한 문장: 주제별로 고르게 섞어, 한 바퀴를 다 보기 전에는 같은 문장이 다시 나오지 않습니다(카드 섞기 방식)
+    const affirmations = [
+      // 쉼·속도
+      '천천히 가도 괜찮습니다', '오늘은 조금 쉬어 가도 돼요', '잠시 멈추는 것도 앞으로 가는 일이에요', '서두르지 않아도 늦지 않아요', '쉬는 시간도 하루의 일부예요',
+      '지금 이 숨 하나면 충분해요', '느린 걸음에도 풍경은 보여요', '오늘의 속도는 오늘이 정해요',
+      // 애쓴 나에게
+      '오늘 하루도 정말 애쓰셨습니다', '여기까지 온 것만으로도 충분해요', '보이지 않는 노력도 다 쌓이고 있어요', '버텨 낸 시간도 잘한 일이에요',
+      '완벽하지 않아도 괜찮은 하루예요', '작은 일 하나 해낸 것도 대단해요', '애쓴 만큼 나를 토닥여 주세요', '오늘의 나에게 고맙다고 말해 줘요',
+      // 마음 돌보기
+      '내 마음에도 친절하게 대해 주세요', '느끼는 감정에는 다 이유가 있어요', '슬퍼도 괜찮고, 지쳐도 괜찮아요', '힘든 마음은 잠시 머물다 지나가요',
+      '불안은 나를 지키려는 신호이기도 해요', '마음이 흐린 날도 하늘은 그대로예요', '울고 싶을 땐 울어도 괜찮아요', '내 마음의 소리에 귀 기울여 봐요',
+      // 나 자신
+      '지금 이대로도 당신은 소중해요', '나는 나라서 충분히 괜찮아요', '남과 다른 속도도 나의 길이에요', '실수는 내가 아니라 하나의 장면이에요',
+      '나를 믿어 주는 한 사람, 나부터', '어제보다 조금 나아도 성장이에요', '내가 좋아하는 것을 떠올려 봐요', '오늘의 나도 꽤 괜찮은 사람이에요',
+      // 지금 여기
+      '지금 들리는 소리에 귀 기울여 봐요', '어깨에 들어간 힘을 살짝 풀어 봐요', '발바닥이 닿은 바닥을 느껴 봐요', '숨이 들어오고 나가는 걸 느껴 봐요',
+      '지금 이 순간은 안전해요', '물결처럼 생각도 흘러가게 두어요', '손끝의 따뜻함을 느껴 봐요', '창밖의 하늘을 잠깐 올려다봐요',
+      // 관계·연결
+      '당신을 아끼는 사람이 있어요', '도움을 청하는 것도 용기예요', '혼자가 아니라는 걸 기억해요', '좋아하는 사람에게 안부를 전해 봐요',
+      '나눈 마음은 작아지지 않아요', '누군가의 하루에 당신이 있어요',
+      // 희망·내일
+      '내일은 오늘과 또 다른 날이에요', '작은 빛도 어둠 속에선 커 보여요', '지나고 나면 오늘도 한 장의 추억이에요', '모든 계절에는 끝이 있어요',
+      '천천히 피는 꽃도 결국 피어요', '불확실함 속에도 길은 있어요', '오늘 잘 자고 내일 다시 시작해요', '좋은 일은 생각보다 가까이 있어요',
+      // 걱정 다루기
+      '걱정은 생각일 뿐, 사실이 아닐 수 있어요', '지금 할 수 있는 한 가지만 생각해요', '모든 걸 오늘 해결하지 않아도 돼요', '바꿀 수 없는 일은 잠시 내려놓아요',
+      '생각에 이름을 붙이면 조금 가벼워져요', '걱정도 결국 지나가는 구름이에요'
+    ];
+    function makeBag(list) { let bag = [], last = ''; return () => { if (!bag.length) { bag = list.slice().sort(() => Math.random() - .5); if (bag[bag.length - 1] === last) bag.unshift(bag.pop()); } last = bag.pop(); return last; }; }
+    const nextAffirmation = makeBag(affirmations);
     class Ripple { constructor(x, y, d) { this.x = x; this.y = y; this.r = 4 - (d || 0) * 14; this.max = Math.random() * 90 + 90; this.a = .85; this.h = 190 + Math.random() * 50; } update() { this.r += 1.5; this.a -= .01; } draw(c) { if (this.r < 1) return; c.save(); c.globalAlpha = Math.max(0, this.a); c.strokeStyle = `hsl(${this.h},85%,80%)`; c.shadowColor = `hsl(${this.h},90%,70%)`; c.shadowBlur = 10; c.lineWidth = 1.6; c.beginPath(); c.ellipse(this.x, this.y, this.r, this.r * .42, 0, 0, 6.28); c.stroke(); c.restore(); } }
     class Floating { constructor(text, x, y) { this.text = text; this.x = x; this.y = y; this.vy = -.38; this.a = .01; this.state = 'in'; this.life = 0; } update() { this.y += this.vy; this.life++; if (this.state === 'in') { this.a += .02; if (this.a >= .95) this.state = 'float'; } else if (this.state === 'float') { if (this.life > 220) this.state = 'out'; } else this.a -= .015; }
-      draw(c, w) { c.save(); c.font = '16px "Gowun Batang", serif'; c.textAlign = 'center'; c.fillStyle = `rgba(232,246,255,${Math.max(0, this.a)})`; c.shadowColor = 'rgba(56,189,248,.8)'; c.shadowBlur = 12; const x = Math.min(Math.max(this.x, 110), w - 110); c.fillText(this.text, x, this.y); c.restore(); } }
+      draw(c, w) { c.save(); c.font = '16px "Gowun Batang", serif'; c.textAlign = 'center'; c.fillStyle = `rgba(232,246,255,${Math.max(0, this.a)})`; c.shadowColor = 'rgba(56,189,248,.8)'; c.shadowBlur = 12; const half = c.measureText(this.text).width / 2 + 14; const x = half * 2 > w ? w / 2 : Math.min(Math.max(this.x, half), w - half); c.fillText(this.text, x, this.y); c.restore(); } }
     const LILY = [{ x: .16, y: .78, r: 46, rot: .4, lotus: true }, { x: .28, y: .9, r: 34, rot: 2.1 }, { x: .8, y: .72, r: 40, rot: 4.2, lotus: true }, { x: .9, y: .88, r: 30, rot: 1.2 }, { x: .66, y: .93, r: 26, rot: 5.1 }, { x: .08, y: .6, r: 24, rot: 3.3 }];
     function initZenCanvas() { zCtx = setupCanvas(zenCanvas); }
     zenCanvas.addEventListener('pointerdown', (e) => {
       audio.init(); markFirst(); const now = performance.now(); ST.zTaps++; store.zenTaps++; if (store.zenTaps % 5 === 0) saveStore(); if (ST.zLast) ST.zGaps.push(Math.round(now - ST.zLast)); ST.zLast = now;
       const rc = zenCanvas.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top;
       audio.playZenNote(); ripples.push(new Ripple(x, y, 0), new Ripple(x, y, 1), new Ripple(x, y, 2));
-      floating.push(new Floating(affirmations[Math.floor(Math.random() * affirmations.length)], x, y - 20)); document.getElementById('zenHint').classList.add('opacity-0');
+      floating.push(new Floating(nextAffirmation(), x, y - 20)); document.getElementById('zenHint').classList.add('opacity-0');
     });
     function renderZenCanvas(t) {
       if (!zCtx || sections[2].classList.contains('hidden')) return;
