@@ -5,7 +5,8 @@
    - 게임별 저장 데이터는 saves[사용자 id][게임 id]로 분리되어 서로 섞이지 않습니다. */
 window.OnOff = window.OnOff || {};
 OnOff.State = (function () {
-  const s = { user: null, accounts: [], saves: {}, pending: null, records: {} };
+  const s = { user: null, accounts: [], saves: {}, pending: null, records: {}, gameData: {} };
+  const gdTimers = {};
   const subs = [];
   const emit = () => subs.forEach((f) => f());
   const uid = () => "u" + Math.random().toString(36).slice(2, 10);
@@ -31,14 +32,14 @@ OnOff.State = (function () {
 
     get cloud() { return !!cloud(); },
     /* 서버 연결 시 로그인 상태가 바뀔 때(새로고침 후 복원 포함) 불립니다. */
-    _fromCloud(user, saves) { s.user = user; if (user) s.saves[user.id] = saves || {}; emit(); },
+    _fromCloud(user, saves, gameData) { s.user = user; if (user) { s.saves[user.id] = saves || {}; s.gameData[user.id] = gameData || {}; } emit(); },
 
     emailTaken(email) { return s.accounts.some((a) => a.email.toLowerCase() === email.toLowerCase()); },
 
     register(profile, password) {
       const c = cloud();
       if (c) {
-        return c.register(profile, password).then((r) => { s.user = r.user; s.saves[r.user.id] = r.saves; emit(); return { ok: true }; })
+        return c.register(profile, password).then((r) => { s.user = r.user; s.saves[r.user.id] = r.saves; s.gameData[r.user.id] = r.gameData || {}; emit(); return { ok: true }; })
           .catch((e) => { console.warn(e); return { ok: false, error: authError(e) }; });
       }
       if (this.emailTaken(profile.email)) return { ok: false, error: "email-taken" };
@@ -52,7 +53,7 @@ OnOff.State = (function () {
     login(email, password) {
       const c = cloud();
       if (c) {
-        return c.login(email, password).then((r) => { s.user = r.user; s.saves[r.user.id] = r.saves; emit(); return { ok: true }; })
+        return c.login(email, password).then((r) => { s.user = r.user; s.saves[r.user.id] = r.saves; s.gameData[r.user.id] = r.gameData || {}; emit(); return { ok: true }; })
           .catch((e) => { console.warn(e); return { ok: false, error: authError(e) }; });
       }
       const acc = s.accounts.find((a) => a.email.toLowerCase() === email.toLowerCase());
@@ -97,6 +98,19 @@ OnOff.State = (function () {
       emit();
       const c = cloud(); if (c && !s.user.demo) c.setSave(s.user.id, gameId, data).catch(warn);
     },
+    /* 미니게임 상세 기록(인내의 미로·마율). 계정별로 서버(users/{uid}/gameData/{게임})에 저장하고, 게임을 열 때 init으로 돌려줍니다.
+       자주 바뀌므로 2초 모아서 한 번에 저장합니다. 체험 계정은 서버에 쓰지 않습니다. */
+    getGameData(gameId) { return s.user && s.gameData[s.user.id] ? s.gameData[s.user.id][gameId] || null : null; },
+    setGameData(gameId, data) {
+      if (!s.user || !data || typeof data !== "object" || Array.isArray(data)) return;
+      let json; try { json = JSON.stringify(data); } catch (e) { return; }
+      if (json.length > 20000) return;
+      (s.gameData[s.user.id] = s.gameData[s.user.id] || {})[gameId] = JSON.parse(json);
+      const c = cloud(); if (!c || s.user.demo) return;
+      const uid = s.user.id, key = uid + ":" + gameId;
+      clearTimeout(gdTimers[key]);
+      gdTimers[key] = setTimeout(() => { c.setGameData(uid, gameId, s.gameData[uid][gameId]).catch((e) => console.warn("미니게임 기록 서버 저장 실패", e)); }, 2000);
+    },
     /* 게임이 보내는 행동 기록(반응시간·속도 등). 지금은 이 탭의 메모리에만 두고 마이페이지에서 CSV로 내려받습니다(서버 전송 없음). */
     addRecord(gameId, rec) {
       if (!s.user || !rec || typeof rec !== "object") return;
@@ -120,4 +134,4 @@ OnOff.State = (function () {
   };
 })();
 /* 서버 연결 시 로그인 상태 변화를 이 저장소로 받습니다. */
-if (OnOff.Cloud && OnOff.Cloud.enabled) OnOff.Cloud.bind((u, sv) => OnOff.State._fromCloud(u, sv));
+if (OnOff.Cloud && OnOff.Cloud.enabled) OnOff.Cloud.bind((u, sv, gd) => OnOff.State._fromCloud(u, sv, gd));

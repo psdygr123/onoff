@@ -1,6 +1,7 @@
 /* 서버(Firebase) 연결: 회원 인증(Authentication) + 데이터베이스(Cloud Firestore, 서울).
    - Firebase 가 불러와지지 않았거나 enabled=false 이면 enabled=false 로 남고, store.js 가 시제품(메모리) 방식으로 동작합니다.
-   - 저장 위치: users/{uid} 프로필, users/{uid}/saves/{게임id} 게임 진행, users/{uid}/consentLog/{id} 동의 기록(추가만 가능).
+   - 저장 위치: users/{uid} 프로필, users/{uid}/saves/{게임id} 게임 진행, users/{uid}/consentLog/{id} 동의 기록(추가만 가능),
+     users/{uid}/gameData/{게임id} 미니게임 상세 기록(인내의 미로·마율: 단계 기록, 호흡 수 등을 JSON 문자열 하나로. 자유 서술 글은 담지 않음).
    - 이메일은 Authentication 에만 있고 Firestore 문서에는 넣지 않습니다. */
 window.OnOff = window.OnOff || {};
 OnOff.Cloud = (function () {
@@ -20,7 +21,8 @@ OnOff.Cloud = (function () {
   const koDate = (ts) => { try { return (ts && ts.toDate ? ts.toDate() : new Date()).toLocaleDateString("ko-KR"); } catch (_) { return ""; } };
   const POLICY_VERSION = "demo-draft-2026-11-10"; // 안내문 초안 버전(정식 문서 확정 시 갱신)
   let registering = false, onUser = null, held = null;
-  const deliver = (u, sv) => { if (onUser) onUser(u, sv); else held = [u, sv]; }; // 화면 쪽이 아직 연결 전이면 잠시 보관
+  const deliver = (u, sv, gd) => { if (onUser) onUser(u, sv, gd); else held = [u, sv, gd]; }; // 화면 쪽이 아직 연결 전이면 잠시 보관
+  const GAME_DATA_IDS = ["maze", "maul"], GAME_DATA_MAX = 20000;
 
   async function loadUser(fb) {
     const ref = db.collection("users").doc(fb.uid);
@@ -35,7 +37,12 @@ OnOff.Cloud = (function () {
     const saves = {};
     const ss = await ref.collection("saves").get();
     ss.forEach((doc) => { const v = doc.data(); saves[doc.id] = { label: v.label, percent: v.percent, test: !!v.test, updatedAt: koDate(v.updatedAt) }; });
-    return { user, saves };
+    const gameData = {};
+    try {   // 규칙이 아직 게시되지 않았으면 읽기가 막힐 수 있음: 그때는 기기 기록만 씁니다
+      const gs = await ref.collection("gameData").get();
+      gs.forEach((doc) => { try { gameData[doc.id] = JSON.parse(doc.data().json); } catch (_) { /* 깨진 문서는 무시 */ } });
+    } catch (e) { console.warn("미니게임 기록을 서버에서 불러오지 못했습니다.", e); }
+    return { user, saves, gameData };
   }
 
   out.ready = new Promise((resolve) => {
@@ -43,18 +50,18 @@ OnOff.Cloud = (function () {
     auth.onAuthStateChanged(async (fb) => {
       if (registering) return;
       try {
-        if (fb) { const r = await loadUser(fb); deliver(r.user, r.saves); }
-        else deliver(null, {});
+        if (fb) { const r = await loadUser(fb); deliver(r.user, r.saves, r.gameData); }
+        else deliver(null, {}, {});
       } catch (e) {
         console.warn("계정 정보를 불러오지 못했습니다.", e);
-        deliver(null, {});
+        deliver(null, {}, {});
       }
       if (first) { first = false; resolve(); }
     });
   });
 
   out.enabled = true;
-  out.bind = (fn) => { onUser = fn; if (held) { const h = held; held = null; fn(h[0], h[1]); } };
+  out.bind = (fn) => { onUser = fn; if (held) { const h = held; held = null; fn(h[0], h[1], h[2]); } };
 
   out.register = async function (profile, password) {
     registering = true;
@@ -100,6 +107,13 @@ OnOff.Cloud = (function () {
     return db.collection("users").doc(uid).collection("saves").doc(gameId).set({
       label: String(data.label || "").slice(0, 40), percent: Math.max(0, Math.min(100, Number(data.percent) || 0)), test: !!data.test, updatedAt: FV.serverTimestamp()
     });
+  };
+  // 미니게임 상세 기록: 게임별 1문서, JSON 문자열(최대 2만 자)로 저장
+  out.setGameData = function (uid, gameId, data) {
+    if (!GAME_DATA_IDS.includes(gameId)) return Promise.resolve();
+    const json = JSON.stringify(data);
+    if (!json || json.length > GAME_DATA_MAX) return Promise.reject(new Error("game data too large"));
+    return db.collection("users").doc(uid).collection("gameData").doc(gameId).set({ json, updatedAt: FV.serverTimestamp() });
   };
   return out;
 })();

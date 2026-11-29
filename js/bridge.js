@@ -53,12 +53,14 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
       if (m.type === "ready") {
         OnOff.State.setAck(game.id);   // 게임이 실제로 열렸다면 안내 확인을 거친 것이므로 다시 묻지 않습니다
         const save = OnOff.State.getSave(game.id);
-        iframe.contentWindow.postMessage({ source: "onoff-platform", type: "init", version: 1, gameId: game.id, saveKey: OnOff.State.saveKey(game.id), locale: "ko", savedProgress: save }, location.origin && location.origin !== "null" ? location.origin : "*");
+        iframe.contentWindow.postMessage({ source: "onoff-platform", type: "init", version: 1, gameId: game.id, saveKey: OnOff.State.saveKey(game.id), locale: "ko", savedProgress: save, gameData: OnOff.State.getGameData(game.id) }, location.origin && location.origin !== "null" ? location.origin : "*");
         opts.onLog("게임이 준비되었습니다. 플랫폼이 시작 정보를 보냈습니다.");
       } else if (m.type === "progress" && m.payload) {
         const p = m.payload;
         OnOff.State.setSave(game.id, { label: String(p.label || "진행 중").slice(0, 40), percent: Math.max(0, Math.min(100, Number(p.percent) || 0)), test: !!opts.entryOverride });
         opts.onLog("진행 상태를 받았습니다: " + String(p.label || "진행 중"));
+      } else if (m.type === "data" && m.payload && typeof m.payload === "object") {
+        OnOff.State.setGameData(game.id, m.payload);   // 미니게임 상세 기록(계정별 서버 저장)
       } else if (m.type === "record" && m.payload) {
         OnOff.State.addRecord(game.id, m.payload);
       } else if (m.type === "exit") {

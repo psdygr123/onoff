@@ -581,7 +581,13 @@ OnOff.Views = (function () {
 
   /* ---------- 나만의 공간: 마음 쉼터 기록(인내의 미로·마율) + 아우텔리아 공간 ----------
      미니게임 기록은 게임이 같은 출처(localStorage)에 계정별 키("<게임 키>@<saveKey>")로 저장한 것을 그대로 읽어 보여 줍니다. */
-  const readGameStore = (base, gameId) => { try { const k = S.saveKey(gameId); return k ? JSON.parse(localStorage.getItem(base + "@" + k) || "null") : null; } catch (e) { return null; } };
+  // 계정별 기록: 서버 기록과 이 기기 기록 중 더 최근 것을 보여 줍니다
+  const readGameStore = (base, gameId) => {
+    const sv = S.getGameData(gameId); let local = null;
+    try { const k = S.saveKey(gameId); local = k ? JSON.parse(localStorage.getItem(base + "@" + k) || "null") : null; } catch (e) { local = null; }
+    if (sv && local) return (sv.updatedAt || 0) >= (local.updatedAt || 0) ? sv : local;
+    return sv || local;
+  };
   const minutes = (ms) => { const m = Math.round((ms || 0) / 60000); return m < 1 ? "1분 미만" : m < 60 ? m + "분" : Math.floor(m / 60) + "시간 " + (m % 60) + "분"; };
   const lastDay = (iso) => iso ? String(iso).slice(0, 10).replace(/-/g, ".") : "아직 없음";
   function restCards() {
