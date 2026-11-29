@@ -9,6 +9,9 @@ OnOff.Views = (function () {
   const go = (to) => { location.hash = to; };
 
   /* ---------- 공통 조각 ---------- */
+  // 추천 대상: 배열이면 목록으로, 예전처럼 문장이면 그대로
+  const whoList = (who) => Array.isArray(who) ? `<ul class="checklist">${who.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="lead">${esc(who || "")}</p>`;
+  const factTags = (g) => (g.facts || []).length ? `<div class="facts">${g.facts.map((x) => `<span class="tag">${esc(x)}</span>`).join("")}</div>` : "";
   function gameCard(g) {
     const user = S.user;
     const soon = g.status === "soon";
@@ -91,44 +94,46 @@ OnOff.Views = (function () {
           <button class="banner-ctrl" type="button" data-banner="toggle" aria-label="자동 넘김 멈춤">❚❚</button>
         </div></div>
       </section>
-      <div class="wrap"><p class="banner-foot">성장과 행복, 마음 건강을 응원하는 심리 서비스</p></div>
-      <section class="section tint reveal" id="lib" aria-labelledby="lib-title"><div class="wrap">
-        <div class="section-head"><p class="eyebrow">추천 게임</p><h2 id="lib-title">지금 만날 수 있는 게임</h2><p>하나의 계정으로 게임을 고르고, 게임마다 따로 저장됩니다.</p></div>
+      <div class="statement"><div class="wrap"><p>성장과 행복, <em>마음 건강</em>을 응원하는 심리 서비스</p></div></div>
+      <section class="section reveal" id="lib" aria-labelledby="lib-title"><div class="wrap">
+        <div class="section-head row"><div><p class="eyebrow"><span class="no">01</span>추천 게임</p><h2 id="lib-title">지금 만날 수 있는 게임</h2></div><p>하나의 계정으로 게임을 고르고, 게임마다 따로 저장됩니다.</p></div>
         <div class="cards">${GAMES.map(gameCard).join("")}</div>
       </div></section>
-      <section class="section reveal" aria-labelledby="gi-title"><div class="wrap">
-        <div class="section-head"><p class="eyebrow">게임 소개</p><h2 id="gi-title">${esc(g0.title)}는 이런 게임입니다</h2></div>
+      <section class="section tint reveal" aria-labelledby="gi-title"><div class="wrap duo">
+        <div class="section-head"><p class="eyebrow"><span class="no">02</span>게임 소개</p><h2 id="gi-title">${esc(g0.title)}는<br>이런 게임입니다</h2></div>
+        <div>
         <div class="tabs" role="tablist" aria-label="게임 소개 항목">
           <button class="tab on" type="button" role="tab" id="tab-0" aria-selected="true" aria-controls="tp-0" data-tab="0">이런 게임이에요</button>
           <button class="tab" type="button" role="tab" id="tab-1" aria-selected="false" aria-controls="tp-1" data-tab="1" tabindex="-1">이렇게 즐겨요</button>
           <button class="tab" type="button" role="tab" id="tab-2" aria-selected="false" aria-controls="tp-2" data-tab="2" tabindex="-1">이런 분께</button>
         </div>
         <div class="panel tabpanels">
-          <div class="tabpanel on" role="tabpanel" id="tp-0" aria-labelledby="tab-0"><p class="lead">${esc(g0.summary)}</p><p class="lead">${esc(it.purpose ? "만든 목적: " + it.purpose + "." : "")}</p></div>
+          <div class="tabpanel on" role="tabpanel" id="tp-0" aria-labelledby="tab-0"><p class="lead">${esc(g0.summary)}</p><p class="lead">${esc(it.purpose ? it.purpose + "." : "")}</p></div>
           <div class="tabpanel" role="tabpanel" id="tp-1" aria-labelledby="tab-1" hidden><ul class="checklist">${it.parts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${it.partsNote ? `<p class="hero-foot">${esc(it.partsNote)}</p>` : ""}</div>
-          <div class="tabpanel" role="tabpanel" id="tp-2" aria-labelledby="tab-2" hidden><p class="lead">${esc(it.who)}</p><p class="lead">${esc(g0.audienceNote)}</p></div>
+          <div class="tabpanel" role="tabpanel" id="tp-2" aria-labelledby="tab-2" hidden>${whoList(it.who)}</div>
+        </div>
         </div>
       </div></section>
-      <section class="section reveal" aria-labelledby="feat-title"><div class="wrap">
-        <div class="section-head"><p class="eyebrow">온앤오프의 방식</p><h2 id="feat-title">천천히, 내 속도로 즐기는 모험</h2></div>
+      <section class="section dark reveal" aria-labelledby="feat-title"><div class="wrap">
+        <div class="section-head"><p class="eyebrow"><span class="no">03</span>온앤오프의 방식</p><h2 id="feat-title">천천히, 내 속도로<br>즐기는 모험</h2></div>
         <div class="features">
-          <div class="feature"><div class="ico">${icons.compass}</div><h3>이야기 속에서 즐기는 모험</h3><p>낯선 지도를 걷고, 단서를 모으고, 캐릭터를 키웁니다. 재미있는 모험이 먼저입니다.</p></div>
-          <div class="feature"><div class="ico">${icons.branch}</div><h3>선택이 쌓이며 보이는 나</h3><p>갈림길에서 내린 선택들이 모이면서, 내가 어떤 선택을 좋아하는지 자연스럽게 알게 됩니다.</p></div>
-          <div class="feature"><div class="ico">${icons.link}</div><h3>쉬어 가도 괜찮은 여정</h3><p>하루에 몇 분이어도 좋습니다. 게임마다 진행 기록이 따로 저장되어, 언제든 이어서 할 수 있습니다.</p></div>
+          <div class="feature"><span class="no">i.</span><div class="ico">${icons.compass}</div><h3>이야기 속에서 즐기는 모험</h3><p>낯선 지도를 걷고, 단서를 모으고, 캐릭터를 키웁니다. 재미있는 모험이 먼저입니다.</p></div>
+          <div class="feature"><span class="no">ii.</span><div class="ico">${icons.branch}</div><h3>선택이 쌓이며 보이는 나</h3><p>갈림길에서 내린 선택들이 모이면서, 내가 어떤 선택을 좋아하는지 자연스럽게 알게 됩니다.</p></div>
+          <div class="feature"><span class="no">iii.</span><div class="ico">${icons.link}</div><h3>쉬어 가도 괜찮은 여정</h3><p>하루에 몇 분이어도 좋습니다. 게임마다 진행 기록이 따로 저장되어, 언제든 이어서 할 수 있습니다.</p></div>
         </div>
       </div></section>
-      <section class="section tint reveal" aria-labelledby="about-title"><div class="wrap split">
-        <div class="art"><img src="img/about-forest.webp" alt="햇살이 비치는 숲길" loading="lazy" width="1100" height="720"></div>
+      <section class="section reveal" aria-labelledby="about-title"><div class="wrap split">
+        <figure class="art"><img src="img/about-desk.webp" alt="오후 햇살이 드는 창가 책상 위에 펼쳐진 모험 일지와 찻잔, 창밖으로 노을 진 판타지 항구 마을이 보이는 그림" loading="lazy" width="1200" height="900"><figcaption><i>Fig.</i> 창가 책상의 모험 일지 — 게임 속 세계가 오늘 하루로 이어지는 순간</figcaption></figure>
         <div class="copy">
-          <p class="eyebrow">서비스 소개</p>
-          <h2 id="about-title">게임 속 경험이 일상에 닿기를</h2>
+          <p class="eyebrow"><span class="no">04</span>서비스 소개</p>
+          <h2 id="about-title">게임 속 경험이<br>일상에 닿기를</h2>
           <p class="lead">온앤오프는 성장하고 싶은 분, 이야기가 있는 게임을 좋아하는 분, 자신의 마음을 돌아보고 싶은 분을 위해 기획했습니다. 이용하시는 분들의 행복과 성장을 바라는 마음으로 만들었습니다.</p><p class="lead">잠시 현실을 잊고 쉬어 가는 데서 그치지 않고, 게임에서 쌓은 경험이 내 하루에도 닿기를 바랍니다.</p>
-          <ul class="checklist">
+          <ul class="checklist rules">
             <li>심리학 이론을 바탕으로, 심리학을 전공한 사람들이 직접 만듭니다.</li>
             <li>효과를 부풀려 말하지 않습니다. 확인된 것만 말하고, 지킬 수 있는 약속만 합니다.</li>
             <li>수집되는 정보의 심리학 연구 활용은 가입할 때 선택 동의로 받으며, 동의하지 않아도 이용에 제한이 없습니다.</li>
           </ul>
-          <div><button class="btn ghost" type="button" data-action="go" data-to="about">자세히 보기</button></div>
+          <div><button class="link-line" type="button" data-action="go" data-to="about">자세히 보기 →</button></div>
         </div>
       </div></section>`;
     },
@@ -514,8 +519,10 @@ OnOff.Views = (function () {
         <div class="panel">
           <div>
           <h1>${esc(g.title)}</h1>
-          <div><h3>이런 분을 위해 만들었습니다</h3><p style="color:var(--ink-2);font-size:var(--fs-sm)">${esc(g.intro.who)}</p></div>
-          <div><h3>만든 목적</h3><p style="color:var(--ink-2);font-size:var(--fs-sm)">${esc(g.intro.purpose)}</p></div>
+          <p class="lead" style="max-width:none">${esc(g.summary || "")}</p>
+          ${factTags(g)}
+          <div><h3>이런 분께 추천해요</h3>${whoList(g.intro.who)}</div>
+          <div><h3>이런 경험을 드려요</h3><p style="color:var(--ink-2);font-size:var(--fs-sm)">${esc(g.intro.purpose)}.</p></div>
           <div><h3>게임 구성</h3><ul class="checklist">${g.intro.parts.map((p) => `<li>${esc(p)}</li>`).join("")}</ul><p style="color:var(--ink-2);font-size:var(--fs-xs);margin-top:8px">${esc(g.intro.partsNote)}</p></div>
           <div class="note"><strong>알아 두세요.</strong> 이 게임은 의료·상담을 대신하지 않습니다. 하다가 마음이 불편해지면 언제든 멈추셔도 됩니다. 마음이 많이 힘들 때는 가까운 전문 상담기관이나 의료기관의 도움을 받아 보세요. 이 게임에서 입력하거나 응답한 내용은 가입 때 연구 활용에 동의하신 경우에 한해 심리학 연구 자료로 활용될 수 있습니다.</div>
           ${playable ? "" : `<div class="note"><strong>PC 전용 게임입니다.</strong> ${esc(OnOff.PC_ONLY_NOTE)}</div>`}

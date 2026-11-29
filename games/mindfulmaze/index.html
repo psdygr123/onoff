@@ -3,184 +3,137 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>도파민 밸런스: 인내의 미로 (Mindful Maze)</title>
+    <title>인내의 미로 (Mindful Maze)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            user-select: none;
+        :root {
+            --night: #0E1018; --panel: #171A26; --panel-2: #1F2333; --line: rgba(236, 239, 244, .10);
+            --ink: #ECEFF4; --ink-2: #A9B1C2; --ink-3: #6E7890;
+            --calm: #88C0D0; --ok: #A3BE8C; --warn: #EBCB8B; --hot: #BF616A; --gold: #E7C38F;
+            --serif: "Gowun Batang", "Noto Serif KR", serif; --sans: "Noto Sans KR", "Segoe UI", system-ui, sans-serif;
         }
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
         body {
-            background-color: #12131C;
-            color: #ECEFF4;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            overflow: hidden;
+            background: radial-gradient(1200px 700px at 50% -10%, #23263a 0%, var(--night) 60%) fixed, var(--night);
+            color: var(--ink); font-family: var(--sans);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            min-height: 100vh; overflow: hidden;
         }
         #game-container {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
-            border-radius: 16px;
-            background: #1A1C29;
-            padding: 20px;
-            border: 1px solid rgba(255,255,255,0.08);
+            position: relative; display: flex; flex-direction: column; align-items: center;
+            border-radius: 20px; background: linear-gradient(180deg, var(--panel) 0%, #131622 100%);
+            padding: 18px 20px 16px; border: 1px solid var(--line);
+            box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .04);
         }
-        header {
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 12px;
-            padding: 0 8px;
-        }
-        h1 {
-            font-size: 1.3rem;
-            font-weight: 600;
-            letter-spacing: -0.5px;
-            color: #88C0D0;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .stats-bar {
-            display: flex;
-            gap: 16px;
-            align-items: center;
-        }
-        .stat-item {
-            font-size: 0.9rem;
-            background: rgba(255,255,255,0.05);
-            padding: 6px 12px;
-            border-radius: 20px;
-            border: 1px solid rgba(255,255,255,0.1);
-        }
-        .stat-value {
-            font-weight: bold;
-            color: #EBCB8B;
-        }
-        canvas {
-            max-width: 100%; height: auto; touch-action: none; /* 온앤오프 연결용 수정(모바일): 화면 폭에 맞춰 축소 */
-            background: #0F1017;
-            border-radius: 12px;
-            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
-            cursor: pointer;
-        }
+        header { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+        .title { display: flex; align-items: center; gap: 12px; }
+        .mark { width: 34px; height: 34px; border-radius: 50%; flex: none; position: relative;
+            background: radial-gradient(circle at 35% 30%, #fff 0 12%, var(--calm) 30%, #4f7f94 100%);
+            box-shadow: 0 0 18px rgba(136, 192, 208, .45); }
+        .mark::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 1px dashed rgba(136, 192, 208, .45); animation: spin 18s linear infinite; }
+        h1 { font-family: var(--serif); font-size: 1.3rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.1; }
+        .title small { display: block; font-size: .72rem; color: var(--ink-3); letter-spacing: .16em; text-transform: uppercase; margin-top: 3px; }
+        .stats-bar { display: flex; gap: 8px; align-items: center; }
+        .stat-item { display: flex; align-items: baseline; gap: 6px; font-size: .86rem; background: rgba(255, 255, 255, .04); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); }
+        .stat-item .lbl { color: var(--ink-3); font-size: .74rem; }
+        .stat-item b { color: var(--warn); font-weight: 700; }
+        .stat-item .dim { color: var(--ink-3); }
+        .hearts { color: #E58A93 !important; letter-spacing: 1px; }
+        .icon-btn { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); color: var(--ink-2); font: 700 .9rem var(--sans); cursor: pointer; }
+        .icon-btn:hover { color: var(--ink); border-color: rgba(255, 255, 255, .3); }
+        canvas { max-width: 100%; height: auto; touch-action: none; background: #0F1017; border-radius: 14px; box-shadow: inset 0 0 20px rgba(0, 0, 0, .8), 0 0 0 1px var(--line); cursor: pointer; display: block; }
         #stage-wrap { position: relative; max-width: 100%; line-height: 0; }
-        #ui-overlay {
-            line-height: normal;
-            position: absolute;
-            inset: 0; /* 온앤오프 연결용 수정(모바일): 캔버스 크기를 그대로 따라가도록 */
-            pointer-events: none;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            background: rgba(15, 16, 23, 0.85);
-            backdrop-filter: blur(8px);
-            border-radius: 12px;
-            transition: opacity 0.3s ease;
-            opacity: 0;
-            z-index: 10;
-        }
-        #ui-overlay.active {
-            opacity: 1;
-            pointer-events: auto;
-        }
-        .modal-card {
-            text-align: center;
-            max-width: 400px;
-            padding: 30px;
-            background: #1A1C29;
-            border-radius: 16px;
-            border: 1px solid rgba(255,255,255,0.15);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-        }
-        .modal-card h2 {
-            font-size: 1.8rem;
-            margin-bottom: 12px;
-            color: #A3BE8C;
-        }
-        .modal-card p {
-            font-size: 0.95rem;
-            color: #D8DEE9;
-            line-height: 1.6;
-            margin-bottom: 24px;
-        }
-        .btn {
-            background: linear-gradient(135deg, #88C0D0 0%, #81A1C1 100%);
-            color: #2E3440;
-            border: none;
-            padding: 12px 28px;
-            font-size: 1rem;
-            font-weight: bold;
-            border-radius: 24px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            box-shadow: 0 4px 15px rgba(136, 192, 208, 0.3);
-        }
-        .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(136, 192, 208, 0.5);
-        }
-        footer {
-            margin-top: 12px;
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 0.85rem;
-            color: #4C566A;
-        }
-        .speed-meter-container {
-            width: 200px;
-            height: 10px;
-            background: #2E3440;
-            border-radius: 5px;
-            overflow: hidden;
-            border: 1px solid rgba(255,255,255,0.1);
-        }
-        .speed-meter-bar {
-            height: 100%;
-            width: 0%;
-            background: linear-gradient(90deg, #A3BE8C, #EBCB8B, #BF616A);
-            transition: width 0.1s ease-out;
-        }
-        .guide-text {
-            color: #D8DEE9;
-            font-size: 0.8rem;
-        }
-        /* ===== 온앤오프 연결용 추가: 터치 조작(가상 조이스틱) ===== */
-        #joy { display: none; margin-top: 14px; width: 150px; height: 150px; border-radius: 50%;
-               background: rgba(136,192,208,0.10); border: 2px solid rgba(136,192,208,0.35);
-               position: relative; touch-action: none; }
-        #joy-knob { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%;
-               background: linear-gradient(135deg, #88C0D0 0%, #81A1C1 100%); box-shadow: 0 4px 12px rgba(0,0,0,0.5); pointer-events: none; }
-        .keys-only { display: inline; }
-        .touch-only { display: none; }
-        @media (pointer: coarse) {
-            #joy { display: block; }
-            .keys-only { display: none; }
-            .touch-only { display: inline; }
-        }
+        /* 안내·결과 창 */
+        #ui-overlay { line-height: normal; position: absolute; inset: 0; pointer-events: none; display: flex; justify-content: center; align-items: center;
+            background: radial-gradient(circle at 50% 40%, rgba(23, 26, 38, .72), rgba(10, 11, 17, .92)); backdrop-filter: blur(6px);
+            border-radius: 14px; transition: opacity .3s ease; opacity: 0; z-index: 10; padding: 16px; }
+        #ui-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-card { width: min(440px, 100%); max-height: 100%; overflow: auto; text-align: center; padding: 28px 28px 24px; background: linear-gradient(180deg, #1D2131, #171A27);
+            border-radius: 18px; border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 20px 50px rgba(0, 0, 0, .55); animation: pop .35s ease; }
+        .modal-card.wide { width: min(540px, 100%); }
+        .kicker { font-size: .72rem; letter-spacing: .2em; text-transform: uppercase; color: var(--calm); margin-bottom: 10px; }
+        .modal-card h2 { font-family: var(--serif); font-size: 1.75rem; font-weight: 700; margin-bottom: 12px; color: var(--ink); line-height: 1.3; }
+        #modal-desc { font-size: .93rem; color: var(--ink-2); line-height: 1.7; margin-bottom: 22px; }
+        #modal-desc b { color: var(--ink); }
+        .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+        .btn { background: linear-gradient(135deg, #9fd3e0 0%, #81A1C1 100%); color: #1b2230; border: none; padding: 12px 26px; font: 700 .95rem var(--sans); border-radius: 999px; cursor: pointer;
+            transition: transform .15s ease, box-shadow .15s ease, opacity .2s; box-shadow: 0 6px 18px rgba(136, 192, 208, .28); }
+        .btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(136, 192, 208, .45); }
+        .btn.ghost { background: transparent; color: var(--ink-2); border: 1px solid rgba(255, 255, 255, .18); box-shadow: none; }
+        .btn.ghost:hover { color: var(--ink); border-color: rgba(255, 255, 255, .4); }
+        .btn[disabled] { opacity: .35; cursor: default; transform: none; box-shadow: none; }
+        /* 게임 방법 */
+        .howto { display: grid; grid-template-columns: 76px 1fr; gap: 16px; align-items: center; text-align: left; margin: 6px 0 4px; }
+        .howto .pic { width: 76px; height: 76px; border-radius: 18px; background: rgba(255, 255, 255, .04); border: 1px solid var(--line); display: grid; place-items: center; }
+        .dots { display: flex; gap: 6px; justify-content: center; margin: 14px 0 18px; }
+        .dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .18); }
+        .dots i.on { background: var(--calm); width: 20px; border-radius: 9px; }
+        .demo-ball { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 14%, var(--calm) 34%, #4f7f94); animation: roll 2.6s ease-in-out infinite; }
+        .demo-zone { width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--calm); position: relative; display: grid; place-items: center; font-size: .72rem; color: #D8EEF4; }
+        .demo-zone::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: rgba(136, 192, 208, .35); animation: breathe 3.2s ease-in-out infinite; }
+        .demo-heart { font-size: 1.7rem; color: #E58A93; animation: beat 1.8s ease-in-out infinite; }
+        /* 숨 고르기 */
+        .breath { width: 120px; height: 120px; margin: 6px auto 16px; border-radius: 50%; border: 1px solid rgba(136, 192, 208, .4); display: grid; place-items: center; position: relative; }
+        .breath::before { content: ""; position: absolute; width: 40%; height: 40%; border-radius: 50%; background: radial-gradient(circle, rgba(136, 192, 208, .7), rgba(136, 192, 208, .1)); animation: inhale 4s ease-in-out infinite; }
+        .breath span { position: relative; font-size: .85rem; color: var(--ink); }
+        /* 단계 고르기 */
+        .totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4px 0 16px; }
+        .totals div { background: rgba(255, 255, 255, .04); border: 1px solid var(--line); border-radius: 12px; padding: 8px 4px; }
+        .totals b { display: block; font-size: 1.05rem; color: var(--ink); }
+        .totals span { font-size: .7rem; color: var(--ink-3); }
+        .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 18px; }
+        .cell { position: relative; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); color: var(--ink); padding: 8px 2px 7px; cursor: pointer; font: 700 1rem var(--sans); transition: transform .12s, border-color .12s; }
+        .cell small { display: block; font-size: .64rem; font-weight: 400; color: var(--ink-3); margin-top: 2px; }
+        .cell:hover:not([disabled]) { transform: translateY(-1px); border-color: var(--tc, var(--calm)); }
+        .cell.done { border-color: color-mix(in srgb, var(--tc, var(--ok)) 55%, transparent); }
+        .cell.done small { color: var(--tc, var(--ok)); }
+        .cell[disabled] { opacity: .35; cursor: default; }
+        .cell.cur::after { content: ""; position: absolute; inset: -3px; border-radius: 14px; border: 2px solid var(--calm); }
+        .badge { display: inline-block; font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(235, 203, 139, .16); color: var(--warn); margin-left: 6px; vertical-align: middle; }
+        .result { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 2px 0 14px; }
+        .result div { background: rgba(255, 255, 255, .04); border: 1px solid var(--line); border-radius: 12px; padding: 10px 4px; }
+        .result b { display: block; font-size: 1.15rem; color: var(--ink); }
+        .result span { font-size: .72rem; color: var(--ink-3); }
+        /* 아래 안내와 게이지 */
+        .objective { margin-top: 12px; text-align: center; width: 100%; font-size: .86rem; color: var(--ink-2); min-height: 1.4em; }
+        .objective b { color: var(--ink); }
+        footer { margin-top: 10px; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: .82rem; color: var(--ink-3); }
+        .guide-text { color: var(--ink-3); font-size: .8rem; }
+        .gauge { display: flex; align-items: center; gap: 10px; }
+        .speed-meter-container { width: 200px; height: 10px; background: rgba(255, 255, 255, .06); border-radius: 6px; overflow: hidden; border: 1px solid var(--line); position: relative; }
+        .speed-meter-container::after { content: ""; position: absolute; left: 70%; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, .25); }
+        .speed-meter-bar { height: 100%; width: 0%; background: var(--ok); border-radius: 6px; }   /* 애니메이션 없이 실제 속도를 그대로 보여 줌 */
+        .speed-meter-bar.warn { background: var(--warn); }
+        .speed-meter-bar.hot { background: var(--hot); animation: flash .35s steps(2) infinite; }
+        .gauge-tip { min-width: 64px; font-weight: 700; color: var(--ok); }
+        .gauge-tip.warn { color: var(--warn); } .gauge-tip.hot { color: #ff8a94; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes pop { from { transform: translateY(8px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
+        @keyframes roll { 0%, 100% { transform: translateX(-16px); } 50% { transform: translateX(16px); } }
+        @keyframes breathe { 0%, 100% { transform: scale(.35); opacity: .5; } 50% { transform: scale(1); opacity: 1; } }
+        @keyframes inhale { 0%, 100% { transform: scale(1); } 50% { transform: scale(2.3); } }
+        @keyframes beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+        @keyframes flash { 50% { opacity: .55; } }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+        /* ===== 온앤오프 연결용: 터치 조작(가상 조이스틱) ===== */
+        #joy { display: none; margin-top: 14px; width: 150px; height: 150px; border-radius: 50%; background: rgba(136, 192, 208, .08); border: 2px solid rgba(136, 192, 208, .3); position: relative; touch-action: none; }
+        #joy-knob { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 10%, var(--calm) 34%, #4f7f94); box-shadow: 0 4px 12px rgba(0, 0, 0, .5); pointer-events: none; }
+        .keys-only { display: inline; } .touch-only { display: none; }
+        @media (pointer: coarse) { #joy { display: block; } .keys-only { display: none; } .touch-only { display: inline; } }
         @media (max-width: 640px) {
             body { min-height: 100dvh; overflow-y: auto; justify-content: flex-start; padding: 8px 0; }
-            #game-container { padding: 12px; width: 100%; max-width: 100%; border-radius: 12px; box-shadow: none; }
-            header { flex-wrap: wrap; gap: 6px; padding: 0; }
-            h1 { font-size: 1.05rem; }
-            .stats-bar { gap: 8px; }
-            .stat-item { font-size: 0.78rem; padding: 4px 9px; }
-            .modal-card { padding: 16px; max-width: 92%; }
-            .modal-card h2 { font-size: 1.3rem; margin-bottom: 8px; }
-            .modal-card p { font-size: 0.85rem; margin-bottom: 14px; line-height: 1.5; }
-            .btn { padding: 10px 24px; }
+            #game-container { padding: 12px; width: 100%; max-width: 100%; border-radius: 14px; }
+            header { flex-wrap: wrap; gap: 8px; }
+            h1 { font-size: 1.1rem; } .mark { width: 28px; height: 28px; }
+            .stats-bar { gap: 6px; } .stat-item { font-size: .78rem; padding: 4px 9px; }
+            .modal-card { padding: 16px 14px; } .modal-card h2 { font-size: 1.25rem; margin-bottom: 8px; }
+            #modal-desc { font-size: .84rem; margin-bottom: 14px; line-height: 1.55; }
+            .howto { grid-template-columns: 54px 1fr; gap: 10px; } .howto .pic { width: 54px; height: 54px; }
+            .grid { gap: 5px; } .cell { padding: 5px 0; font-size: .85rem; } .cell small { font-size: .58rem; }
+            .totals b { font-size: .9rem; }
+            .btn { padding: 10px 20px; }
             footer { flex-direction: column; align-items: stretch; gap: 8px; }
             .speed-meter-container { width: 140px; }
         }
@@ -190,38 +143,36 @@
 
 <div id="game-container">
     <header>
-        <h1>🧘‍♂️ Mindful Maze</h1>
+        <div class="title"><span class="mark" aria-hidden="true"></span><div><h1>인내의 미로</h1><small>Mindful Maze</small></div></div>
         <div class="stats-bar">
-            <div class="stat-item">Stage: <span id="stage-val" class="stat-value">1</span>/<span id="stage-total">6</span></div>
-            <div class="stat-item">기회: <span id="lives-val" class="stat-value">♥♥♥</span></div>
-            <div class="stat-item">실패: <span id="attempts-val" class="stat-value">0</span></div>
+            <div class="stat-item"><span class="lbl">단계</span><b id="stage-val">1</b><span class="dim">/ <span id="stage-total">20</span></span></div>
+            <div class="stat-item"><span class="lbl">기회</span><b id="lives-val" class="hearts">♥♥♥</b></div>
+            <div class="stat-item"><span class="lbl">이 단계 실패</span><b id="attempts-val">0</b></div>
+            <button id="menu-btn" class="icon-btn" type="button" aria-label="단계 고르기와 기록" title="단계 고르기 · 기록">≡</button>
+            <button id="help-btn" class="icon-btn" type="button" aria-label="게임 방법" title="게임 방법">?</button>
         </div>
     </header>
 
     <div id="stage-wrap">
     <canvas id="gameCanvas" width="600" height="500"></canvas>
-
     <div id="ui-overlay" class="active">
-        <div class="modal-card">
-            <h2 id="modal-title">도파민 밸런스</h2>
-            <p id="modal-desc">
-                조급한 마음으로 빨리 달리면 공이 과열되어 벽에 부딪혀 산산조각 납니다.<br><br>
-                속도를 낮추고 마음의 조율 상태를 유지하며 목표 지점까지 차분하게 조종해 보세요.<br><br><b>총 20단계</b> · 단계가 오를수록 길은 좁아지고, 조금만 서둘러도 부서지며, 쓸 수 있는 <b>기회(♥)</b>가 줄어듭니다. 기회를 모두 잃으면 그 구간의 첫 단계로 돌아갑니다.
-            </p>
-            <button id="start-btn" class="btn">시작하기</button>
+        <div class="modal-card" id="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <p class="kicker" id="modal-kicker"></p>
+            <h2 id="modal-title">인내의 미로</h2>
+            <div id="modal-desc"></div>
+            <div id="modal-actions" class="actions"></div>
         </div>
     </div>
     </div>
-    <div id="objective" class="guide-text" style="margin-top:10px; text-align:center; width:100%;"></div>
+    <div id="objective" class="objective"></div>
     <div id="joy" aria-label="이동 조이스틱"><div id="joy-knob"></div></div>
 
     <footer>
-        <div class="guide-text"><span class="keys-only">조작: 방향키(전후좌우) 또는 WASD</span><span class="touch-only">조작: 아래 동그라미를 손가락으로 밀어 이동 (살살 밀면 천천히)</span></div>
-        <div style="display:flex; align-items:center; gap:8px;">
-            <span>충동 게이지:</span>
-            <div class="speed-meter-container">
-                <div id="speed-bar" class="speed-meter-bar"></div>
-            </div>
+        <div class="guide-text"><span class="keys-only">조작: 방향키 또는 WASD · Enter로 창 넘기기</span><span class="touch-only">조작: 아래 동그라미를 손가락으로 밀어 이동 (살살 밀면 천천히)</span></div>
+        <div class="gauge">
+            <span>충동 게이지</span>
+            <div class="speed-meter-container" title="가득 차면 벽·막대에 닿는 순간 공이 부서져요"><div id="speed-bar" class="speed-meter-bar"></div></div>
+            <span id="gauge-tip" class="gauge-tip">여유</span>
         </div>
     </footer>
 </div>
@@ -319,7 +270,10 @@
     const uiOverlay = document.getElementById('ui-overlay');
     const modalTitle = document.getElementById('modal-title');
     const modalDesc = document.getElementById('modal-desc');
-    const startBtn = document.getElementById('start-btn');
+    const modalKicker = document.getElementById('modal-kicker');
+    const modalActions = document.getElementById('modal-actions');
+    const modalCard = document.getElementById('modal-card');
+    const gaugeTip = document.getElementById('gauge-tip');
     const stageVal = document.getElementById('stage-val');
     const attemptsVal = document.getElementById('attempts-val');
     const objectiveEl = document.getElementById('objective');
@@ -328,13 +282,41 @@
     let lives = 0, needReset = true;
 
     let currentStage = 0;
-    let attempts = 0;
-    let gameState = 'START'; // START, PLAYING, GAMEOVER, CLEAR
+    let attempts = 0;        // 이번 접속에서의 전체 실패 수
+    let stageFails = 0;      // 지금 단계에서의 실패 수(단계를 바꾸면 0)
+    let gameState = 'START'; // START, PLAYING, GAMEOVER, CLEAR, ALLCLEAR
     let keys = {};
     const joy = { x: 0, y: 0 }; // 가상 조이스틱 입력(-1~1)
 
+    // 충동 게이지 100% = 이 속도. 게이지가 가득 찬(공이 붉은) 상태로 벽·회전 막대에 닿으면 부서집니다.
     let MAX_SAFE_SPEED = 4.2;
-    let DANGER_SPEED = 6.0;
+
+    // --- 기록 저장(이 기기에 누적, 하트를 다 써도 지워지지 않음) ---
+    const STORE_KEY = 'onoff.mindfulmaze.v1';
+    const defaultStore = () => ({ v: 1, unlocked: 0, last: 0, seenIntro: false, best: {}, totals: { tries: 0, clears: 0, crashes: 0, playMs: 0, allClears: 0, sessions: 0 }, firstPlayed: null, lastPlayed: null });
+    function loadStore() {
+        try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (s && typeof s === 'object') { const d = defaultStore(); return Object.assign(d, s, { totals: Object.assign(d.totals, s.totals || {}), best: s.best || {} }); } } catch (e) { /* 저장소를 못 쓰면 이번 접속만 기록 */ }
+        return defaultStore();
+    }
+    function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* 무시 */ } }
+    const store = loadStore();
+    store.totals.sessions++; saveStore();
+    const fmtTime = ms => { const s = Math.max(0, Math.round(ms / 100) / 10); return s < 60 ? s.toFixed(1) + '초' : Math.floor(s / 60) + '분 ' + Math.round(s % 60) + '초'; };
+    const fmtLong = ms => { const m = Math.round(ms / 60000); return m < 1 ? '1분 미만' : m < 60 ? m + '분' : Math.floor(m / 60) + '시간 ' + (m % 60) + '분'; };
+    let lastResult = null;   // 방금 끝난 시도 결과(완주 창에 표시)
+    function recordAttempt(result, activeMs) {
+        const t = store.totals, i = currentStage, b = store.best[i] || (store.best[i] = { ms: null, clears: 0, crashes: 0 });
+        const now = new Date().toISOString();
+        t.tries++; t.playMs += Math.round(activeMs); store.lastPlayed = now; if (!store.firstPlayed) store.firstPlayed = now;
+        lastResult = { result, ms: activeMs, newBest: false, prevBest: b.ms };
+        if (result === 'clear') {
+            t.clears++; b.clears++;
+            if (b.ms === null || activeMs < b.ms) { lastResult.newBest = b.ms !== null; b.ms = Math.round(activeMs); }
+            store.unlocked = Math.max(store.unlocked, Math.min(TOTAL_STAGES - 1, i + 1));
+            if (i === TOTAL_STAGES - 1) t.allClears++;
+        } else if (result === 'explode') { t.crashes++; b.crashes++; }
+        store.last = i; saveStore();
+    }
 
     class Ball {
         constructor(x, y) {
@@ -351,9 +333,11 @@
             this.isAlive = true;
             this.inBreatheZone = false;
             this.breatheTimer = 0;
+            this.trail = [];
         }
 
         reset() {
+            this.trail = [];
             this.x = this.startX;
             this.y = this.startY;
             this.vx = 0;
@@ -475,19 +459,16 @@
             this.inBreatheZone = insideAnyBreathe;
             if (!insideAnyBreathe) this.breatheTimer = 0;
 
-            // 위험지역(함정) 감지
+            // 위험지역(함정) 감지: 공의 가장자리가 닿기만 해도 부서집니다(속도와 무관)
             hazards.forEach(h => {
-                if (nextX > h.x && nextX < h.x + h.w && nextY > h.y && nextY < h.y + h.h) {
-                    this.explode('hazard');
-                }
+                if (!this.isAlive) return;
+                const hx = Math.max(h.x, Math.min(nextX, h.x + h.w)), hy = Math.max(h.y, Math.min(nextY, h.y + h.h));
+                if (Math.hypot(nextX - hx, nextY - hy) < this.radius - 1) this.explode('hazard');
             });
 
             this.x = nextX;
             this.y = nextY;
-
-            // UI 충동 게이지 업계이트
-            const speedRatio = Math.min(this.speed / DANGER_SPEED, 1.0) * 100;
-            speedBar.style.width = `${speedRatio}%`;
+            this.trail.push({ x: this.x, y: this.y, s: this.speed }); if (this.trail.length > 14) this.trail.shift();
 
             // 도착 지점 확인
             const distToGoal = Math.hypot(this.x - goal.x, this.y - goal.y);
@@ -507,36 +488,34 @@
             this.isAlive = false;
             finishAttempt('explode', cause || 'unknown', this.speed);
             sound.playExplosion();
-            createParticles(this.x, this.y, '#BF616A', 25);
-            setTimeout(() => {
-                failStage("속도를 제어하지 못해 공이 충돌로 인해 산산조각 났습니다. 마음을 가라앉히고 다시 도전해 보세요.");
-            }, 600);
+            createParticles(this.x, this.y, '#BF616A', 28);
+            createParticles(this.x, this.y, '#EBCB8B', 10);
+            const at = currentStage;   // 그 사이 메뉴로 나가거나 단계를 바꾸면 실패 처리하지 않음
+            setTimeout(() => { if (gameState === 'PLAYING' && currentStage === at) failStage(cause); }, 650);
         }
 
         draw() {
             if (!this.isAlive) return;
-
-            ctx.save();
-            ctx.beginPath();
-            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-
-            // 속도에 따른 색상 변화 (과속 시 붉은색으로 과열)
+            // 속도에 따른 색: 게이지와 같은 기준(70% 노랑, 100% 빨강 = 닿으면 부서짐)
             const speedRatio = Math.min(this.speed / MAX_SAFE_SPEED, 1.0);
-            let color = '#88C0D0'; // 안전
-            if (speedRatio > 0.7) color = '#EBCB8B'; // 경고
-            if (speedRatio >= 1.0) color = '#BF616A'; // 위협(과열)
-
-            ctx.fillStyle = color;
-            ctx.shadowColor = color;
-            ctx.shadowBlur = 12 * speedRatio + 4;
-            ctx.fill();
-            ctx.closePath();
-
-            // 내부 링 연출
-            ctx.beginPath();
-            ctx.arc(this.x, this.y, this.radius * 0.4, 0, Math.PI * 2);
-            ctx.fillStyle = '#ECEFF4';
-            ctx.fill();
+            const color = speedRatio >= 1.0 ? '#BF616A' : speedRatio > 0.7 ? '#EBCB8B' : '#88C0D0';
+            ctx.save();
+            // 꼬리(지나온 자리)
+            this.trail.forEach((p, n) => {
+                const a = (n + 1) / this.trail.length;
+                ctx.globalAlpha = 0.18 * a; ctx.fillStyle = color;
+                ctx.beginPath(); ctx.arc(p.x, p.y, this.radius * (0.35 + 0.55 * a), 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+            // 바깥 빛
+            const glow = ctx.createRadialGradient(this.x, this.y, this.radius * 0.6, this.x, this.y, this.radius * (2.2 + speedRatio));
+            glow.addColorStop(0, color + '66'); glow.addColorStop(1, color + '00');
+            ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(this.x, this.y, this.radius * (2.2 + speedRatio), 0, Math.PI * 2); ctx.fill();
+            // 공(입체감)
+            const body = ctx.createRadialGradient(this.x - 4, this.y - 5, 1, this.x, this.y, this.radius);
+            body.addColorStop(0, '#FFFFFF'); body.addColorStop(0.28, color); body.addColorStop(1, speedRatio >= 1 ? '#7a2f37' : speedRatio > 0.7 ? '#9c7c3c' : '#3f6c80');
+            ctx.fillStyle = body; ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.stroke();
             ctx.restore();
         }
     }
@@ -583,6 +562,9 @@
     // 규칙: 정적 존(호흡)을 모두 채워야 도착 지점이 열립니다.
     // 단계가 올라갈수록 길이 좁아지고, 안전 속도는 낮아지고, 호흡 시간은 길어지고, 기회(목숨)는 줄어듭니다.
     const TOTAL_STAGES = 20;
+    // 단계별 미로 시드: 여러 후보 중 목표 난이도(targetTurns)에 가장 가깝고 함정·회전 막대·정적 존 개수가 계획대로 들어간 것을 골라 고정했습니다.
+    // (고르는 방법은 아래 measureStage 참고. 비어 있으면 기본 시드를 씁니다.)
+    const STAGE_SEEDS = [14362, 12579, 30446, 31938, 54390, 55620, 61173, 75241, 85772, 111499, 104214, 113435, 168113, 182836, 155377, 153070, 201722, 214742, 212435, 222311];
     const TIERS = [
         { name: "고요한 정원",   bg1: '#1f2f2d', bg2: '#0f1a1a', wall: '#3b4d47', hi: '#6a8576', glow: '#A3BE8C' },
         { name: "흐르는 시냇가", bg1: '#1a2d3d', bg2: '#0d1823', wall: '#34495d', hi: '#62819b', glow: '#88C0D0' },
@@ -603,8 +585,8 @@
         };
     }
 
-    function buildStage(i) {
-        const rnd = mulberry32(1234 + i * 7919);
+    function buildStage(i, seed) {
+        const rnd = mulberry32(seed === undefined ? (STAGE_SEEDS[i] !== undefined ? STAGE_SEEDS[i] : 1234 + i * 7919) : seed);
         const p0 = Math.round(76 - 26 * i / 19), t = 20 - Math.round(4 * i / 19);
         const cols = Math.floor(560 / p0), rows = Math.floor(460 / p0);
         const px = 560 / cols, py = 460 / rows, qx = px - t, qy = py - t, q = Math.min(qx, qy); // 칸이 화면에 딱 맞도록
@@ -714,9 +696,27 @@
             name: TIERS[tierOf(i)].name, tier: tierOf(i), ballStart: s0,
             goal: { x: g0.x, y: g0.y, r: Math.min(20, q / 2 - 1) },
             walls, hazards, jumpers: [], rotors, breatheZones, safe: safeSpeedFor(i), lives: livesFor(i),
+            want: { hazards: nh, rotors: nRooms, zones: nz },
             nav: { nb: nbrs, cen, start: [sc, sr], goal: [gc, gr], zones: zones.map(z => [z.c, z.r]) }
         };
     }
+    // 난이도 측정: 시작 → 정적 존(가까운 순) → 도착까지 지나야 하는 칸 수와 꺾는 횟수
+    function measureStage(st) {
+        const nav = st.nav, k = (c, r) => c + ',' + r;
+        const route = (a, b) => {
+            const q = [a], prev = {}, seen = new Set([k(a[0], a[1])]);
+            while (q.length) { const c = q.shift(); if (c[0] === b[0] && c[1] === b[1]) break; nav.nb(c[0], c[1]).forEach(n => { const key = k(n[0], n[1]); if (!seen.has(key)) { seen.add(key); prev[key] = c; q.push(n); } }); }
+            const p = []; let cur = b; while (cur) { p.unshift(cur); cur = prev[k(cur[0], cur[1])]; } return p;
+        };
+        let pos = nav.start, path = [], left = nav.zones.slice();
+        while (left.length) { left.sort((x, y) => route(pos, x).length - route(pos, y).length); const p = route(pos, left[0]); path = path.concat(path.length ? p.slice(1) : p); pos = left.shift(); }
+        const p = route(pos, nav.goal); path = path.concat(path.length ? p.slice(1) : p);
+        let turns = 0;
+        for (let n = 2; n < path.length; n++) { if (path[n][0] - path[n - 1][0] !== path[n - 1][0] - path[n - 2][0] || path[n][1] - path[n - 1][1] !== path[n - 1][1] - path[n - 2][1]) turns++; }
+        return { cells: path.length, turns, hazards: st.hazards.length, rotors: st.rotors.length, zones: st.breatheZones.length };
+    }
+    // 단계별 목표 꺾임 수: 1단계 8번 → 20단계 56번으로 고르게 늘어납니다
+    const targetTurns = i => Math.round(8 + 48 * i / (TOTAL_STAGES - 1));
     const stages = [];
     for (let i = 0; i < TOTAL_STAGES; i++) stages.push(buildStage(i));
     stages.forEach(st => st.rotors.forEach(r => { r.a0 = r.angle; }));
@@ -746,6 +746,7 @@
     function finishAttempt(result, cause, speedAtEnd) {
         if (!M) return; const a = M; M = null;
         totalActiveMs += a.active;
+        recordAttempt(result, a.active);
         const r = (x, d) => Math.round(x * d) / d;
         emitRecord({
             event: 'stage_end', run: RUN_ID, stage: currentStage + 1, tier: stages[currentStage].tier + 1, attempt: attemptNo[currentStage],
@@ -791,12 +792,14 @@
     const flies = Array.from({ length: 26 }, (_, n) => ({ x: (n * 97) % 600, y: (n * 53) % 500, ph: n * 1.7, sp: 0.4 + (n % 5) * 0.12 }));
 
     function initStage(idx) {
+        if (idx !== currentStage) stageFails = 0;
         currentStage = idx;
         stageVal.innerText = currentStage + 1;
+        attemptsVal.innerText = stageFails;
         const sData = stages[currentStage];
 
         playerBall = new Ball(sData.ballStart.x, sData.ballStart.y);
-        MAX_SAFE_SPEED = sData.safe; DANGER_SPEED = sData.safe + 1.8;
+        MAX_SAFE_SPEED = sData.safe;
         if (needReset) { lives = sData.lives; needReset = false; }
         updateLives(); buildStatic(sData);
 
@@ -811,71 +814,171 @@
         try { if (window.parent !== window) parent.postMessage({ source: "onoff-game", type: "progress", payload: { label: all ? "전체 완주 (" + n + "/" + n + ")" : "Stage " + c + "/" + n + " 완주", percent: Math.round(c / n * 100) } }, "*"); } catch (e) { /* 무시 */ }
     }
 
+    // --- 창(안내·결과) ---
+    // actions: [{ label, primary, disabled, id, onClick }]. Enter 키는 강조 버튼을 누릅니다.
+    function showModal(o) {
+        modalKicker.innerHTML = o.kicker || '';
+        modalTitle.innerHTML = o.title || '';
+        modalDesc.innerHTML = o.html || '';
+        modalCard.classList.toggle('wide', !!o.wide);
+        modalActions.innerHTML = '';
+        (o.actions || []).forEach(a => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'btn' + (a.primary ? ' primary' : ' ghost'); b.textContent = a.label;
+            if (a.id) b.id = a.id; if (a.disabled) b.disabled = true;
+            b.addEventListener('click', () => { sound.init(); a.onClick(); });
+            modalActions.appendChild(b);
+        });
+        uiOverlay.classList.add('active');
+        if (o.afterRender) o.afterRender();
+    }
+    function hideModal() { uiOverlay.classList.remove('active'); }
+
+    // 단계 시작(refill: 기회를 가득 채워 처음부터)
+    function playStage(idx, refill) {
+        if (refill || idx !== currentStage) needReset = true;
+        hideModal(); initStage(idx);
+        particles = []; gameState = 'PLAYING'; newAttempt();
+    }
+    const unlockedTop = () => Math.min(TOTAL_STAGES - 1, store.unlocked);
+    const resumeAt = () => Math.min(unlockedTop(), Math.max(store.last, 0));
+
+    function showHome() {
+        gameState = 'START';
+        const has = store.totals.tries > 0, top = unlockedTop(), cleared = Object.values(store.best).filter(b => b.clears > 0).length;
+        showModal({
+            kicker: 'Mindful Maze · 20단계',
+            title: '서두르지 않아야<br>빠져나갈 수 있는 미로',
+            html: '빛나는 공을 굴려 미로를 빠져나가세요. 단, 조급하게 달리면 공이 달아올라 벽에 닿는 순간 부서집니다. ' +
+                '중간중간 <b>숨 원</b>에서 멈춰 숨을 채워야 도착 지점이 열려요.' +
+                (has ? `<div class="totals" style="margin-top:16px"><div><b>${top + 1}</b><span>열린 단계</span></div><div><b>${cleared}</b><span>완주한 단계</span></div><div><b>${store.totals.crashes}</b><span>누적 실패</span></div><div><b>${fmtLong(store.totals.playMs)}</b><span>누적 플레이</span></div></div>` : ''),
+            actions: has
+                ? [{ label: `이어하기 · Stage ${resumeAt() + 1}`, primary: true, onClick: () => playStage(resumeAt(), true) },
+                   { label: '단계 고르기 · 기록', onClick: showStages },
+                   { label: '게임 방법', onClick: () => showHowTo(0, showHome) }]
+                : [{ label: '시작하기', primary: true, onClick: () => playStage(0, true) },
+                   { label: '게임 방법', onClick: () => showHowTo(0, showHome) }]
+        });
+    }
+
+    const HOWTO = [
+        { pic: '<div class="demo-ball"></div>', title: '천천히 굴려요',
+          text: '방향키나 WASD로 공을 굴립니다(휴대폰은 아래 동그라미). 빨라질수록 <b>충동 게이지</b>가 차오르고 공이 노랗게, 붉게 달아올라요. ' +
+                '<b>게이지가 가득 찬(공이 붉은) 채로</b> 벽이나 회전 막대에 닿으면 부서집니다. 빨간 줄무늬 <b>함정</b>은 천천히 가도 닿으면 부서져요.' },
+        { pic: '<div class="demo-zone"><span style="position:relative">숨</span></div>', title: '멈춰서 숨을 채워요',
+          text: '<b>숨</b>이라고 적힌 원 안에서 거의 멈춰 있으면 원이 차오릅니다. 모든 숨 원을 채우면 잠겨 있던 <b>도착 지점</b>이 열려요. 단계가 오를수록 더 오래 머물러야 합니다.' },
+        { pic: '<div class="demo-heart">♥</div>', title: '서두르지 않아도 괜찮아요',
+          text: '단계마다 <b>기회(♥)</b>가 있어요. 모두 쓰면 잠시 숨을 고른 뒤 <b>같은 단계</b>를 다시 시작합니다. ' +
+                '열어 둔 단계와 단계별 최고 기록은 이 기기에 계속 쌓여요. 총 20단계, 갈수록 길이 길고 좁아지며 장애물이 늘어납니다.' }
+    ];
+    function showHowTo(step, done) {
+        const h = HOWTO[step], last = step === HOWTO.length - 1;
+        showModal({
+            kicker: `게임 방법 ${step + 1} / ${HOWTO.length}`, title: h.title, wide: true,
+            html: `<div class="howto"><div class="pic">${h.pic}</div><p>${h.text}</p></div><div class="dots">${HOWTO.map((_, n) => `<i class="${n === step ? 'on' : ''}"></i>`).join('')}</div>`,
+            actions: [
+                ...(step > 0 ? [{ label: '이전', onClick: () => showHowTo(step - 1, done) }] : []),
+                { label: last ? (store.seenIntro ? '확인' : '시작하기') : '다음', primary: true, onClick: () => { if (last) { store.seenIntro = true; saveStore(); done(); } else showHowTo(step + 1, done); } }
+            ]
+        });
+    }
+
+    function showStages() {
+        gameState = 'START';
+        const top = unlockedTop(), t = store.totals;
+        const cells = stages.map((st, i) => {
+            const b = store.best[i], locked = i > top, done = b && b.clears > 0;
+            return `<button type="button" class="cell${done ? ' done' : ''}${i === currentStage ? ' cur' : ''}" data-i="${i}" ${locked ? 'disabled aria-label="잠긴 단계"' : ''} style="--tc:${TIERS[st.tier].glow}">${locked ? '🔒' : i + 1}<small>${locked ? '' : done ? fmtTime(b.ms) : st.name.split(' ')[0]}</small></button>`;
+        }).join('');
+        showModal({
+            kicker: '단계 고르기 · 나의 기록', title: '어디서부터 걸어 볼까요?', wide: true,
+            html: `<div class="totals"><div><b>${t.clears}</b><span>누적 완주</span></div><div><b>${t.crashes}</b><span>누적 실패</span></div><div><b>${t.allClears}</b><span>전체 완주</span></div><div><b>${fmtLong(t.playMs)}</b><span>누적 플레이</span></div></div>` +
+                  `<div class="grid">${cells}</div><p style="font-size:.78rem;color:var(--ink-3)">숫자 아래는 단계별 최고 기록(가장 빨리 완주한 시간)이에요. 완주하면 다음 단계가 열립니다.</p>`,
+            actions: [{ label: '처음 화면', onClick: showHome }],
+            afterRender: () => modalDesc.querySelectorAll('.cell:not([disabled])').forEach(c => c.addEventListener('click', () => { sound.init(); playStage(+c.dataset.i, true); }))
+        });
+    }
+
     function winStage() {
         if (gameState !== 'PLAYING') return;
         finishAttempt('clear', '', playerBall.speed);
         sound.playGoal();
         gameState = 'CLEAR';
         particles = [];
-        createParticles(playerBall.x, playerBall.y, '#A3BE8C', 30);
-        const n = stages.length;
-        if (currentStage < n - 1) {
+        createParticles(playerBall.x, playerBall.y, '#A3BE8C', 34);
+        createParticles(playerBall.x, playerBall.y, '#E7C38F', 14);
+        const n = stages.length, i = currentStage, r = lastResult || { ms: 0 }, b = store.best[i];
+        const stats = `<div class="result"><div><b>${fmtTime(r.ms)}${r.newBest ? '<span class="badge">신기록</span>' : ''}</b><span>이번 기록</span></div><div><b>${fmtTime(b.ms)}</b><span>최고 기록</span></div><div><b>${stageFails}</b><span>이번 단계 실패</span></div></div>`;
+        if (i < n - 1) {
             reportProgress(false);
-            const nx = stages[currentStage + 1], tierUp = nx.tier !== stages[currentStage].tier;
-            showModal(
-                `Stage ${currentStage + 1} 완주!`,
-                `성급함을 누르고 차분하게 속도를 조절하셨습니다.<br>다음은 <b>Stage ${currentStage + 2} · ${nx.name}</b> 입니다. ` +
-                (tierUp ? `<br>새 구간이 시작됩니다. 기회는 <b>${'♥'.repeat(nx.lives)}</b>(${nx.lives}번)로 줄어듭니다.` : '길이 조금 더 까다로워집니다.'),
-                "다음 스테이지"
-            );
-            needReset = true;
+            const nx = stages[i + 1], tierUp = nx.tier !== stages[i].tier;
+            const lines = ['서두르지 않은 덕분이에요.', '마음의 속도를 잘 다스렸어요.', '차분함이 길을 열었어요.', '숨을 고른 만큼 멀리 왔어요.'];
+            showModal({
+                kicker: `Stage ${i + 1} 완주`, title: lines[i % lines.length],
+                html: stats + `다음은 <b>Stage ${i + 2} · ${nx.name}</b>. ` + (tierUp ? `새 구간이 시작되고, 기회는 <b>${'♥'.repeat(nx.lives)}</b>(${nx.lives}번)로 줄어요.` : '길이 조금 더 길고 까다로워집니다.'),
+                actions: [{ label: '다음 단계', primary: true, onClick: () => playStage(i + 1, true) },
+                          { label: '다시 해서 기록 줄이기', onClick: () => playStage(i, true) },
+                          { label: '단계 고르기', onClick: showStages }]
+            });
         } else {
             reportProgress(true);
-            showModal(
-                "🎉 미로 전체 완주!",
-                `축하합니다! 총 ${n}단계를 모두 마쳤습니다. (실패 ${attempts}회)<br>마음의 평온을 유지하는 조작력이 훌륭합니다.`,
-                "처음부터 다시하기"
-            );
             gameState = 'ALLCLEAR';
+            showModal({
+                kicker: 'All Clear', title: '🎉 미로 20단계를 모두 걸었어요',
+                html: stats + `끝까지 조급함을 다스린 당신의 인내심이 훌륭합니다. 지금까지 <b>전체 완주 ${store.totals.allClears}회</b>. 단계별 최고 기록에 다시 도전해 보세요.`,
+                actions: [{ label: '단계 고르기 · 기록', primary: true, onClick: showStages }, { label: '처음 화면', onClick: showHome }]
+            });
         }
     }
 
-    function failStage(reason) {
-        attempts++;
-        attemptsVal.innerText = attempts;
+    const FAIL_TEXT = {
+        wall: '충동 게이지가 가득 찬 채로 벽에 닿았어요.',
+        rotor: '빠르게 달리다 회전 막대에 부딪혔어요.',
+        hazard: '빨간 함정에 닿았어요. 함정은 천천히 가도 피해야 해요.'
+    };
+    function failStage(cause) {
+        attempts++; stageFails++;
+        attemptsVal.innerText = stageFails;
         lives--; updateLives();
         gameState = 'GAMEOVER';
+        const i = currentStage, reason = FAIL_TEXT[cause] || '공이 부서졌어요.';
         if (lives > 0) {
-            showModal("충동 과열!", reason + `<br><br>남은 기회: <b style="color:#EBCB8B">${'♥'.repeat(lives)}</b>`, "다시 도전");
+            showModal({
+                kicker: `Stage ${i + 1}`, title: '공이 부서졌어요',
+                html: `${reason}<br>게이지가 노란색일 때 한 번 더 속도를 늦춰 보세요.<br><br>남은 기회 <b style="color:#E58A93;letter-spacing:2px">${'♥'.repeat(lives)}</b>`,
+                actions: [{ label: '다시 도전', primary: true, onClick: () => playStage(i, false) }, { label: '단계 고르기', onClick: showStages }]
+            });
         } else {
-            const cp = tierOf(currentStage) * 4;
-            currentStage = cp; needReset = true;
-            showModal("기회를 모두 썼습니다", `숨을 한 번 고르고 이 구간의 처음, <b>Stage ${cp + 1}</b>에서 다시 시작합니다.<br>서두르지 않는 것이 가장 빠른 길이에요.`, "처음 단계부터");
+            // 기회를 다 써도 진행·기록은 지우지 않습니다. 잠시 숨을 고른 뒤 같은 단계를 기회 가득 채워 다시 시작합니다.
+            let left = 4;
+            showModal({
+                kicker: `Stage ${i + 1} · 기회를 모두 썼어요`, title: '잠시 숨을 고를게요',
+                html: `<div class="breath"><span id="breath-txt">들이쉬고…</span></div>열어 둔 단계와 기록은 그대로예요. 숨을 한 번 고른 뒤 <b>이 단계를 처음부터</b> 다시 걸어요.`,
+                actions: [{ label: `잠시만요 (${left})`, primary: true, id: 'retry-btn', disabled: true, onClick: () => playStage(i, true) }, { label: '단계 고르기', onClick: showStages }],
+                afterRender: () => {
+                    const btn = document.getElementById('retry-btn'), txt = document.getElementById('breath-txt');
+                    const tick = setInterval(() => {
+                        left--; if (txt) txt.textContent = left % 2 ? '내쉬고…' : '들이쉬고…';
+                        if (!document.body.contains(btn)) return clearInterval(tick);
+                        if (left <= 0) { clearInterval(tick); btn.disabled = false; btn.textContent = '이 단계 다시 하기 (♥ 채움)'; if (txt) txt.textContent = '좋아요'; }
+                        else btn.textContent = `잠시만요 (${left})`;
+                    }, 1000);
+                }
+            });
         }
     }
 
-    function showModal(title, desc, btnText) {
-        modalTitle.innerHTML = title;
-        modalDesc.innerHTML = desc;
-        startBtn.innerText = btnText;
-        uiOverlay.classList.add('active');
-    }
-
-    function hideModal() {
-        uiOverlay.classList.remove('active');
-    }
-
-    startBtn.addEventListener('click', () => {
-        sound.init();
-        hideModal();
-        if (gameState === 'CLEAR' && currentStage < stages.length - 1) {
-            currentStage++;
-        } else if (gameState === 'ALLCLEAR') {
-            currentStage = 0; attempts = 0; attemptsVal.innerText = 0; needReset = true;
-        }
-        initStage(currentStage);
-        gameState = 'PLAYING';
-        newAttempt();
+    document.getElementById('help-btn').addEventListener('click', () => {
+        if (gameState === 'PLAYING') { gameState = 'PAUSED'; showHowTo(0, () => { hideModal(); gameState = 'PLAYING'; }); }
+        else showHowTo(0, showHome);
+    });
+    document.getElementById('menu-btn').addEventListener('click', () => {
+        if (gameState === 'PLAYING') { finishAttempt('quit', 'menu', playerBall.speed); }
+        showStages();
+    });
+    window.addEventListener('keydown', e => {
+        if (!uiOverlay.classList.contains('active') || (e.key !== 'Enter' && e.key !== ' ')) return;
+        const p = modalActions.querySelector('.btn.primary:not([disabled])'); if (p) { e.preventDefault(); p.click(); }
     });
 
     // --- 터치 조이스틱 (온앤오프 연결용 추가) ---
@@ -922,17 +1025,17 @@
         // 정적 호흡 존
         sData.breatheZones.forEach(b => {
             ctx.save();
-            const pulse = 1 + 0.06 * Math.sin(now * 2);
-            ctx.beginPath(); ctx.arc(b.x, b.y, b.r * pulse, 0, Math.PI * 2);
-            ctx.fillStyle = b.cleared ? 'rgba(163,190,140,0.28)' : 'rgba(136,192,208,0.16)';
-            ctx.strokeStyle = b.cleared ? '#A3BE8C' : '#88C0D0'; ctx.lineWidth = 2;
-            ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 10; ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
-            if (playerBall.inBreatheZone && !b.cleared && Math.hypot(playerBall.x - b.x, playerBall.y - b.y) < b.r) {
-                const progress = Math.min(playerBall.breatheTimer / b.targetTime, 1.0);
-                ctx.beginPath(); ctx.arc(b.x, b.y, b.r * progress, 0, Math.PI * 2);
-                ctx.fillStyle = 'rgba(136,192,208,0.45)'; ctx.fill();
-            }
-            ctx.fillStyle = b.cleared ? '#A3BE8C' : '#D8EEF4'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+            const col = b.cleared ? '#A3BE8C' : '#88C0D0', breath = 0.5 + 0.5 * Math.sin(now * 1.6);
+            // 숨 쉬듯 커졌다 작아지는 안쪽 빛
+            const rg = ctx.createRadialGradient(b.x, b.y, 1, b.x, b.y, b.r * (0.75 + 0.25 * breath));
+            rg.addColorStop(0, b.cleared ? 'rgba(163,190,140,0.45)' : 'rgba(136,192,208,0.32)'); rg.addColorStop(1, 'rgba(136,192,208,0)');
+            ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = col; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+            // 채워지는 정도(바깥 원호)
+            const inside = playerBall.inBreatheZone && !b.cleared && Math.hypot(playerBall.x - b.x, playerBall.y - b.y) < b.r;
+            const progress = b.cleared ? 1 : inside ? Math.min(playerBall.breatheTimer / b.targetTime, 1.0) : 0;
+            if (progress > 0) { ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 3, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2); ctx.stroke(); ctx.shadowBlur = 0; }
+            ctx.fillStyle = b.cleared ? '#C9E4B4' : '#E3F3F8'; ctx.font = '700 11px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center';
             ctx.fillText(b.cleared ? '✓' : '숨', b.x, b.y + 4);
             ctx.restore();
         });
@@ -958,43 +1061,57 @@
         // 도착 지점
         const g = sData.goal, locked = sData.breatheZones.some(b => !b.cleared);
         ctx.save();
-        if (!locked) { const rg = ctx.createRadialGradient(g.x, g.y, 2, g.x, g.y, g.r * 2.6 + 4 * Math.sin(now * 3)); rg.addColorStop(0, 'rgba(163,190,140,0.55)'); rg.addColorStop(1, 'rgba(163,190,140,0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(g.x, g.y, g.r * 2.7, 0, 7); ctx.fill(); }
-        ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
-        ctx.fillStyle = locked ? '#4C566A' : '#A3BE8C'; ctx.shadowColor = locked ? 'transparent' : '#A3BE8C'; ctx.shadowBlur = locked ? 0 : 16; ctx.fill();
-        ctx.shadowBlur = 0; ctx.fillStyle = locked ? '#D8DEE9' : '#2E3440'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+        if (!locked) { const rg = ctx.createRadialGradient(g.x, g.y, 2, g.x, g.y, g.r * 2.6 + 4 * Math.sin(now * 3)); rg.addColorStop(0, 'rgba(231,195,143,0.55)'); rg.addColorStop(1, 'rgba(231,195,143,0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(g.x, g.y, g.r * 2.7, 0, 7); ctx.fill(); }
+        // 문(포털): 열리면 금빛 고리가 돌고, 잠겨 있으면 어두운 고리
+        ctx.translate(g.x, g.y);
+        ctx.fillStyle = locked ? 'rgba(76,86,106,0.55)' : 'rgba(231,195,143,0.25)'; ctx.beginPath(); ctx.arc(0, 0, g.r, 0, Math.PI * 2); ctx.fill();
+        ctx.rotate(locked ? 0 : now * 0.9);
+        ctx.strokeStyle = locked ? '#6E7890' : '#E7C38F'; ctx.lineWidth = 2.5; ctx.setLineDash(locked ? [] : [6, 5]); ctx.shadowColor = locked ? 'transparent' : '#E7C38F'; ctx.shadowBlur = locked ? 0 : 14;
+        ctx.beginPath(); ctx.arc(0, 0, g.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.shadowBlur = 0;
+        ctx.fillStyle = locked ? '#C9D0DC' : '#FFF4E2'; ctx.font = '700 11px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center';
         ctx.fillText(locked ? '잠김' : '도착', g.x, g.y + 4);
         ctx.restore();
     }
 
     // --- Main Game Loop ---
-    initStage(0);
+    // 물리는 1초에 60번 고정 간격으로 계산합니다(120·144Hz 모니터에서도 공 속도와 난이도가 같도록).
+    initStage(resumeAt());
+    const STEP_MS = 1000 / 60;
+    let lastFrame = performance.now(), acc = 0, lastObjective = '';
 
-    function gameLoop() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    function updateGauge() {
+        const ratio = gameState === 'PLAYING' && playerBall.isAlive ? Math.min(playerBall.speed / MAX_SAFE_SPEED, 1.0) : 0;
+        speedBar.style.width = (ratio * 100).toFixed(1) + '%';
+        const cls = ratio >= 1 ? 'hot' : ratio > 0.7 ? 'warn' : '';
+        speedBar.className = 'speed-meter-bar' + (cls ? ' ' + cls : '');
+        gaugeTip.className = 'gauge-tip' + (cls ? ' ' + cls : '');
+        gaugeTip.textContent = ratio >= 1 ? '닿으면 부서짐' : ratio > 0.7 ? '조심' : '여유';
+    }
 
+    function gameLoop(t) {
+        const frameMs = Math.min(100, t - lastFrame); lastFrame = t; acc += frameMs;
         const sData = stages[currentStage];
-        renderEnvironment(sData);
-
-        if (gameState === 'PLAYING') {
-            playerBall.update(
-                sData.walls,
-                sData.hazards,
-                sData.jumpers,
-                sData.rotors,
-                sData.breatheZones,
-                sData.goal
-            );
-            if (playerBall.isAlive) sampleMetrics(playerBall);
+        let steps = 0;
+        while (acc >= STEP_MS && steps < 6) {
+            if (gameState === 'PLAYING') playerBall.update(sData.walls, sData.hazards, sData.jumpers, sData.rotors, sData.breatheZones, sData.goal);
+            updateParticles();
+            acc -= STEP_MS; steps++;
         }
+        if (steps >= 6) acc = 0;
+        if (gameState === 'PLAYING' && playerBall.isAlive) sampleMetrics(playerBall);
+        updateGauge();
 
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        renderEnvironment(sData);
         playerBall.draw();
-        updateParticles();
         drawParticles();
 
         const total = sData.breatheZones.length, done = clearedCount(sData);
-        objectiveEl.innerHTML = '<b>Stage ' + (currentStage + 1) + ' · ' + sData.name + '</b> · ' + (done < total
-            ? '① 정적 존에서 멈춰 호흡하기 (' + done + '/' + total + ') → ② 도착 지점'
-            : '정적 존 완료! 이제 <b style="color:#A3BE8C">도착 지점</b>으로 가세요');
+        const obj = '<b>Stage ' + (currentStage + 1) + ' · ' + sData.name + '</b> · ' + (done < total
+            ? '① 숨 원에서 멈춰 숨 채우기 (' + done + '/' + total + ') → ② 도착 지점'
+            : '숨을 모두 채웠어요! 이제 <b style="color:#E7C38F">도착 지점</b>으로 가세요');
+        if (obj !== lastObjective) { objectiveEl.innerHTML = obj; lastObjective = obj; }
         if (hintText && performance.now() < hintUntil) {
             ctx.save();
             ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
@@ -1008,6 +1125,8 @@
     }
 
     requestAnimationFrame(gameLoop);
+    // 처음 들어오면 게임 방법부터, 다시 오면 기록이 보이는 첫 화면
+    if (!store.seenIntro) showHowTo(0, () => playStage(0, true)); else showHome();
 
     // --- 온앤오프 플랫폼 연결: 플랫폼 안(iframe)에서 열렸을 때만 준비 신호를 보냅니다(단독으로 열어도 그대로 동작). ---
     try { if (window.parent !== window) parent.postMessage({ source: "onoff-game", type: "ready" }, "*"); } catch (e) { /* 무시 */ }
