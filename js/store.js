@@ -39,7 +39,7 @@ OnOff.State = (function () {
     if (c === "auth/invalid-credential" || c === "auth/wrong-password" || c === "auth/user-not-found" || c === "auth/invalid-login-credentials") return "mismatch";
     if (c === "auth/too-many-requests") return "too-many";
     if (c === "auth/network-request-failed") return "network";
-    if (c === "auth/weak-password") return "weak";
+    if (c === "auth/weak-password" || c === "auth/password-does-not-meet-requirements") return "weak";
     return "server";
   };
 
