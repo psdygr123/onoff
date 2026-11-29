@@ -46,7 +46,7 @@ window.AU = window.AU || {};
       if (S.flags.journalTourSeen || !RB.visibleInDev()) return "skip";
       const g = P.gen;
       const ans = await RB.prompt("모험일지를 열어 볼까요?",
-        "방금 신전을 완성한 일이 모험일지에 기록됐어요. 일지는 지나온 이야기와, 일상에서 해 볼 수 있는 작은 활동을 모아 두는 곳이에요.\n\n1분쯤 걸리고, 한 단계씩 천천히 알려 드릴게요.",
+        "방금 받은 작은 활동도 모험일지에 기록됐어요. 일지는 지나온 이야기와, 일상에서 해 볼 수 있는 작은 활동을 모아 두는 곳이에요.\n\n1분쯤 걸리고, 한 단계씩 천천히 알려 드릴게요.",
         [{ text: "천천히 알려 주세요", value: "tour", primary: true }, { text: "나중에", value: "later" }]);
       if (ans !== "tour" || !P.on || P.gen !== g) return "later";
       return this.start({ closeAfter: true });
