@@ -15,7 +15,7 @@ window.AU = window.AU || {};
     },
     // 이야기의 특정 지점을 일상 활동과 연결하되 스토리 완료 조건에 영향을 주지 않습니다.
     PLACEMENTS: Object.freeze({
-      "prologue-temple-complete": { missionId: "m_a3", moment: "신전 건축 완료", mode: "journal", story: "신전을 완성하고 작업을 마무리했습니다." },
+      "prologue-temple-complete": { missionId: "m_a3", moment: "신전 건축 완료", mode: "journal", story: "신전을 완성하니 뿌듯합니다. 나도 오늘 안에 무언가를 하나 완성해 보고 싶어졌습니다." },
       "prologue-banners": { missionId: "m_a4", moment: "축제 깃발 설치 시작", mode: "prompt", story: "축제를 위해 깃발 세 개를 달기로 했습니다." },
       "prologue-festival": { missionId: "m_r3", moment: "축제 주민과 대화", mode: "journal", story: "축제에서 주민들과 이야기를 나누었습니다." },
       "prologue-arrival": { missionId: "m_p5", moment: "포르투 노바 도착", mode: "journal", story: "긴 여정 끝에 포르투 노바에 도착했습니다." },

@@ -302,7 +302,9 @@ window.AU = window.AU || {};
       }, { id: "cs01b", skip: true, bars: true });
       father.mark = false; P.limits = null; P.obj(OBJ.s1_exit); father.working = false;
       // 마지막 대사 이후, 스토리를 멈추지 않고 모험일지에만 활동 제안 남김.
-      if (AU.RealBridge) AU.RealBridge.queue("prologue-temple-complete", "m_a3");
+      // 독백 → 작은 일상 미션 제안(수락/게임만 진행) → 모험일지 안내 순서(사용자 지시 11-25)
+      await P.cutscene(async () => { await P.say(T.templeDoneMono); }, { id: "cs01c", skip: true, bars: true });
+      if (AU.RealBridge) await AU.RealBridge.offer("prologue-temple-complete", "m_a3");
       if (AU.JournalTour) await AU.JournalTour.offer();   // "모험일지를 열어 볼까요?" → 단계별 안내(거절해도 이야기는 그대로 진행)
       P.trigger({ id: "s1exit", goal: L.exit, test: (p) => p.x >= L.exit, fn: () => { P.frozen = true; P.advance(); } });
     }
