@@ -60,10 +60,54 @@
     .count-pop { animation: countPop .5s ease; } @keyframes countPop { 40% { transform: scale(1.35); } }
     @media (prefers-reduced-motion: reduce) { .aurora, .orb-wrap.run .orb-ring { animation: none; } }
     canvas { touch-action: none; }
+    /* ===== 디자인 다듬기(2026-11): 차분한 달밤 톤, 얇은 선, 정돈된 조작부 ===== */
+    .brand-mark { border-radius: 50% !important; }
+    h1.serif-title { letter-spacing: .02em; }
+    .tab-btn.on { background: linear-gradient(135deg, rgba(255, 236, 200, .16), rgba(167, 139, 250, .22)); box-shadow: inset 0 0 0 1px rgba(255, 236, 200, .28), 0 8px 24px rgba(30, 20, 80, .35); }
+    .scene { border-radius: 22px; border-color: rgba(255, 236, 200, .14); }
+    .stat-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .stat-row .chip b { color: #fff4d6; font-weight: 600; }
+    .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(8, 12, 30, .45); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(8px); }
+    .seg button { font-size: 11.5px; padding: 5px 11px; border-radius: 999px; color: #c9d1f0; transition: background .2s, color .2s; white-space: nowrap; }
+    .seg button.on { background: rgba(255, 236, 200, .18); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 236, 200, .3); }
+    .seg button:disabled { opacity: .45; }
+    .sound-pop { position: absolute; right: 0; top: calc(100% + 8px); width: 250px; padding: 14px; border-radius: 16px; z-index: 40; display: none; text-align: left; }
+    .sound-pop.open { display: block; }
+    .sound-pop.glass-card { background: rgba(20, 22, 52, .97); }
+    .sound-pop label { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #d6dcff; margin: 2px 0 6px; }
+    .sound-pop input[type=range] { width: 100%; accent-color: #f0c987; }
+    .sound-pop .row { margin-bottom: 12px; } .sound-pop .row:last-child { margin-bottom: 0; }
+    .now-playing { font-size: 11px; color: #9aa3c7; margin-top: 4px; }
+    .page-wrap > header { position: relative; z-index: 30; }   /* 소리 설정 창이 아래 탭 위로 보이게 */
+    @media (max-width: 640px) { .sound-pop { left: 0; right: auto; width: min(250px, calc(100vw - 32px)); } }
+    /* 첫 안내 */
+    #intro { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(6, 8, 24, .72); backdrop-filter: blur(6px); }
+    #intro.open { display: flex; }
+    #intro .card { width: min(520px, 100%); border-radius: 22px; padding: 26px 24px 22px; text-align: center; }
+    #intro .steps { display: grid; gap: 10px; margin: 16px 0 18px; text-align: left; }
+    #intro .step { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+    #intro .step i, #intro .step svg { width: 22px; height: 22px; justify-self: center; color: #f0c987; }
+    #intro .step b { display: block; font-size: 14px; color: #fff; } #intro .step span { font-size: 12px; color: #aab3d6; line-height: 1.5; }
+    .btn-moon { background: linear-gradient(135deg, #fff1d0, #f0c987); color: #2a1f3d; font-weight: 700; border-radius: 999px; padding: 10px 26px; font-size: 14px; box-shadow: 0 8px 24px rgba(240, 201, 135, .3); }
+    .btn-moon:hover { filter: brightness(1.05); }
   </style>
 </head>
 <body>
   <canvas id="sky" aria-hidden="true"></canvas>
+  <div id="intro" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <div class="card glass-card">
+      <p class="mb-2" style="font-size:11px;letter-spacing:.2em;color:rgba(253,230,138,.8)">MIND &amp; CALM</p>
+      <h2 id="introTitle" class="serif-title text-2xl text-white mb-1">마음이 쉬어 가는 달밤 정원</h2>
+      <p class="text-xs" style="color: var(--mute)">점수도, 패배도, 제한 시간도 없어요. 마음 가는 곳부터 천천히 둘러보세요.</p>
+      <div class="steps">
+        <div class="step"><i data-lucide="wind"></i><div><b>걱정 풍선</b><span>마음에 걸린 생각을 적어 풍선으로 띄우고, 눌러서 놓아줘요.</span></div></div>
+        <div class="step"><i data-lucide="flower-2"></i><div><b>호흡 정원</b><span>빛나는 구슬을 따라 숨을 쉬면 나무가 자라요. 호흡 방법은 세 가지 중에 고를 수 있어요.</span></div></div>
+        <div class="step"><i data-lucide="waves"></i><div><b>젠 물결</b><span>호수를 만지면 맑은 소리와 함께 나에게 건네는 따뜻한 문장이 떠올라요.</span></div></div>
+      </div>
+      <p class="mb-4" style="font-size:11px;color: var(--mute)">오른쪽 위 <b style="color:#fbcfe8">배경음</b>을 켜면 더 편안해요. 기록은 이 기기에 차곡차곡 쌓여요.</p>
+      <button id="introGo" class="btn-moon">둘러보기</button>
+    </div>
+  </div>
   <div class="aurora" aria-hidden="true"></div>
 
   <div class="page-wrap flex flex-col justify-between items-center">
@@ -78,14 +122,22 @@
         <p class="text-xs" style="color: var(--mute)">지친 하루의 마음을 편안하게 지우고 채우는 공간</p>
       </div>
     </div>
-    <div class="flex items-center gap-1 glass-card px-2 py-1.5 rounded-full">
-      <button id="soundToggleBtn" class="btn-soft flex items-center gap-1.5 text-xs text-slate-200 hover:text-white px-3 py-1.5 rounded-full hover:bg-white/10" title="음향 효과 켜기/끄기" aria-pressed="true">
-        <i id="soundIcon" data-lucide="volume-2" class="w-4 h-4 text-amber-200"></i><span id="soundLabel" class="hidden sm:inline">소리 켬</span>
+    <div class="relative flex items-center gap-1 glass-card px-2 py-1.5 rounded-full">
+      <button id="soundToggleBtn" class="btn-soft flex items-center gap-1.5 text-xs text-slate-200 hover:text-white px-3 py-1.5 rounded-full hover:bg-white/10" title="효과음 켜기/끄기" aria-pressed="true">
+        <i id="soundIcon" data-lucide="volume-2" class="w-4 h-4 text-amber-200"></i><span id="soundLabel" class="hidden sm:inline">효과음 켬</span>
       </button>
       <div class="w-px h-4 bg-white/15"></div>
       <button id="ambientToggleBtn" class="btn-soft flex items-center gap-1.5 text-xs text-slate-200 hover:text-white px-3 py-1.5 rounded-full hover:bg-white/10" title="배경 음악 켜기/끄기" aria-pressed="false">
         <i id="ambientIcon" data-lucide="music" class="w-4 h-4 text-pink-300"></i><span id="ambientLabel" class="hidden sm:inline">배경음 켜기</span>
       </button>
+      <button id="soundMoreBtn" class="btn-soft text-xs text-slate-300 hover:text-white px-2 py-1.5 rounded-full hover:bg-white/10" title="음량·잠들기 타이머" aria-expanded="false" aria-controls="soundPop">⋯</button>
+      <div id="soundPop" class="sound-pop glass-card" role="dialog" aria-label="소리 설정">
+        <div class="row"><label for="bgmVol">배경음 크기 <span id="bgmVolTxt">50%</span></label><input id="bgmVol" type="range" min="0" max="100" value="50"></div>
+        <div class="row"><label for="sfxVol">효과음 크기 <span id="sfxVolTxt">70%</span></label><input id="sfxVol" type="range" min="0" max="100" value="70"></div>
+        <div class="row"><label>잠들기 타이머 <span id="sleepLeft"></span></label>
+          <div class="seg" id="sleepSeg"><button data-min="0" class="on">끔</button><button data-min="10">10분</button><button data-min="20">20분</button><button data-min="30">30분</button></div></div>
+        <p class="now-playing" id="nowPlaying">탭마다 어울리는 배경음이 이어서 흘러나와요.</p>
+      </div>
     </div>
   </header>
 
@@ -115,7 +167,7 @@
       </form>
       <div class="scene w-full h-[450px] sm:h-[500px] flex justify-center items-center">
         <canvas id="bubbleCanvas" class="w-full h-full cursor-pointer"></canvas>
-        <div class="absolute top-3 left-3 chip flex items-center gap-1.5"><i data-lucide="wind" class="w-3.5 h-3.5 text-violet-200"></i>놓아준 걱정 <b id="releasedCount" class="text-white">0</b>개</div>
+        <div class="absolute top-3 left-3 chip flex items-center gap-1.5"><i data-lucide="wind" class="w-3.5 h-3.5 text-violet-200"></i>오늘 놓아준 걱정 <b id="releasedCount" class="text-white">0</b>개 <span style="opacity:.6">· 지금까지 <b id="releasedTotal">0</b>개</span></div>
         <div id="bubbleHint" class="absolute pointer-events-none text-indigo-100/70 text-xs flex flex-col items-center gap-2 transition-opacity duration-700" style="bottom: 18px">
           <i data-lucide="mouse-pointer-click" class="w-5 h-5 animate-bounce"></i><span>풍선을 눌러 마음에서 내보내세요</span>
         </div>
@@ -126,10 +178,15 @@
     <section id="section2" class="w-full flex flex-col items-center justify-center gap-4 hidden">
       <div class="text-center max-w-md px-2">
         <h2 class="serif-title text-2xl text-emerald-50 mb-1">호흡 &amp; 마음 정원</h2>
-        <p class="text-xs leading-relaxed" style="color: var(--mute)">안정감을 주는 4-7-8 호흡 가이드를 따라 숨을 쉬어보세요.<br>깊은 호흡이 쌓일수록 평온한 빛의 꽃나무가 자라납니다.</p>
+        <p class="text-xs leading-relaxed" style="color: var(--mute)">빛나는 구슬을 따라 숨을 쉬어 보세요. 숨이 한 번 끝날 때마다<br>나무가 자라고 꽃이 피어요. 정원은 다음에 와도 그대로 남아 있어요.</p>
       </div>
       <div class="scene w-full h-[450px] sm:h-[500px] flex flex-col items-center justify-between p-6">
         <canvas id="gardenCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+        <div class="relative z-10 seg" id="patternSeg" role="radiogroup" aria-label="호흡 방법">
+          <button data-p="478" class="on" title="4초 들이쉬고 7초 멈추고 8초 내쉬기">4-7-8 호흡</button>
+          <button data-p="box" title="4초씩 들이쉬고·멈추고·내쉬고·멈추기">상자 호흡</button>
+          <button data-p="easy" title="4초 들이쉬고 6초 내쉬기, 멈춤 없음">편안한 호흡</button>
+        </div>
         <div class="relative z-10 flex flex-col items-center mt-1">
           <div id="orbWrap" class="orb-wrap">
             <span class="orb-ring"></span><span class="orb-ring"></span><span class="orb-ring"></span>
@@ -141,7 +198,7 @@
         </div>
         <div class="relative z-10 w-full max-w-sm flex flex-col items-center gap-3 mb-1">
           <div class="flex justify-between items-center w-full px-4 py-2 rounded-xl bg-slate-950/45 border border-white/10 text-xs text-slate-200 backdrop-blur-md">
-            <span class="flex items-center gap-1.5"><i data-lucide="heart" class="w-3.5 h-3.5 text-pink-300"></i>완료한 호흡</span>
+            <span class="flex items-center gap-1.5"><i data-lucide="heart" class="w-3.5 h-3.5 text-pink-300"></i>정원에 쌓인 호흡</span>
             <span id="breathCount" class="font-bold text-emerald-200 text-sm">0회</span>
           </div>
           <div class="flex gap-2 w-full">
@@ -230,20 +287,51 @@
     window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') usedTouch = true; else usedMouse = true; }, true);
 
     // ================= 소리 합성 (Web Audio) =================
+    // ================= 기록 저장(이 기기에 누적) =================
+    const STORE_KEY = 'onoff.maul.v1';
+    const store = (() => { const d = { seenIntro: false, released: 0, breaths: 0, zenTaps: 0, days: [], pattern: '478', bgmVol: 50, sfxVol: 70 };
+      try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); return s && typeof s === 'object' ? Object.assign(d, s) : d; } catch (e) { return d; } })();
+    function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* 저장소를 못 쓰면 이번 접속만 */ } }
+    (function markDay() { const t = new Date().toISOString().slice(0, 10); if (!store.days.includes(t)) { store.days.push(t); if (store.days.length > 400) store.days.shift(); saveStore(); } })();
+
+    // 탭별 배경음(Higgsfield로 만든 곡). 파일을 못 불러오면 예전처럼 합성음으로 대신합니다.
+    const BGM = ['audio/bgm_bubble.mp3', 'audio/bgm_breath.mp3', 'audio/bgm_zen.mp3'];
+    const BGM_NAME = ['걱정 풍선 · 바람과 풍경 소리', '호흡 정원 · 숨처럼 차오르는 울림', '젠 물결 · 달빛 호수의 피아노'];
     class AudioManager {
-      constructor() { this.ctx = null; this.soundEnabled = true; this.ambientEnabled = false; this.ambientInterval = null; }
+      constructor() { this.ctx = null; this.soundEnabled = true; this.ambientEnabled = false; this.ambientInterval = null; this.tracks = []; this.cur = -1; this.fadeIv = null; this.broken = false; }
       init() { if (!this.ctx) { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } if (this.ctx.state === 'suspended') this.ctx.resume(); }
       tone(type, f0, f1, t, peak, atk, rel, stop) {
+        peak *= store.sfxVol / 70; if (peak <= 0.0005) return;
         const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
         osc.type = type; osc.frequency.setValueAtTime(f0, now); if (f1) osc.frequency.exponentialRampToValueAtTime(f1, now + t);
         gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(peak, now + atk); gain.gain.exponentialRampToValueAtTime(0.0001, now + rel);
         osc.connect(gain); gain.connect(this.ctx.destination); osc.start(now); osc.stop(now + stop);
       }
+      bgmTarget() { return Math.pow(store.bgmVol / 100, 1.6) * 0.9; }
+      // 탭을 바꾸면 2초에 걸쳐 앞 곡은 줄이고 새 곡은 키웁니다(크로스페이드)
+      playTrack(i) {
+        if (!this.ambientEnabled || this.broken) return;
+        if (!this.tracks.length) this.tracks = BGM.map(src => { const a = new Audio(src); a.loop = true; a.preload = 'auto'; a.volume = 0; a.addEventListener('error', () => this.fallback()); return a; });
+        this.cur = i; const tgt = this.bgmTarget();
+        this.tracks[i].play().catch(() => {});
+        clearInterval(this.fadeIv);
+        this.fadeIv = setInterval(() => {
+          let done = true;
+          this.tracks.forEach((a, k) => { const want = k === this.cur ? this.bgmTarget() : 0, d = want - a.volume;
+            if (Math.abs(d) > 0.01) { a.volume = Math.min(1, Math.max(0, a.volume + Math.sign(d) * Math.min(Math.abs(d), Math.max(tgt, .05) / 20))); done = false; } else { a.volume = want; if (want === 0 && !a.paused) a.pause(); } });
+          if (done) clearInterval(this.fadeIv);
+        }, 100);
+        const np = document.getElementById('nowPlaying'); if (np) np.textContent = '지금 흐르는 곡: ' + BGM_NAME[i];
+      }
+      setVolume() { if (this.ambientEnabled && this.tracks[this.cur]) this.tracks[this.cur].volume = this.bgmTarget(); }
+      fallback() { if (this.broken) return; this.broken = true; this.tracks.forEach(a => a.pause()); if (this.ambientEnabled) this.startSynth(); }
       playPopSound() { if (!this.soundEnabled) return; this.init(); this.tone('sine', 300 + Math.random() * 200, 600 + Math.random() * 200, 0.08, 0.3, 0.004, 0.1, 0.12); }
       playZenNote() { if (!this.soundEnabled) return; this.init(); const n = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25]; this.tone('sine', n[Math.floor(Math.random() * n.length)], 0, 0, 0.25, 0.05, 2.5, 2.6); }
       playChime(freq = 440) { if (!this.soundEnabled) return; this.init(); this.tone('triangle', freq, 0, 0, 0.15, 0.3, 2.0, 2.1); }
-      toggleAmbient() { this.init(); this.ambientEnabled = !this.ambientEnabled; if (this.ambientEnabled) this.startAmbient(); else this.stopAmbient(); return this.ambientEnabled; }
-      startAmbient() {
+      toggleAmbient(force) { this.init(); this.ambientEnabled = force === undefined ? !this.ambientEnabled : force; if (this.ambientEnabled) this.startAmbient(); else this.stopAmbient(); return this.ambientEnabled; }
+      startAmbient() { if (this.broken) this.startSynth(); else this.playTrack(curTab); }
+      stopAmbient() { clearInterval(this.fadeIv); this.tracks.forEach(a => a.pause()); this.stopSynth(); }
+      startSynth() {
         if (this.ambientInterval) clearInterval(this.ambientInterval);
         const pad = () => {
           if (!this.ambientEnabled) return;
@@ -252,7 +340,7 @@
         };
         pad(); this.ambientInterval = setInterval(pad, 6000);
       }
-      stopAmbient() { if (this.ambientInterval) { clearInterval(this.ambientInterval); this.ambientInterval = null; } }
+      stopSynth() { if (this.ambientInterval) { clearInterval(this.ambientInterval); this.ambientInterval = null; } }
     }
     const audio = new AudioManager();
 
@@ -261,14 +349,36 @@
       audio.soundEnabled = !audio.soundEnabled;
       setIcon('soundIcon', audio.soundEnabled ? 'volume-2' : 'volume-x');
       document.getElementById('soundIcon').classList.toggle('text-slate-500', !audio.soundEnabled);
-      soundLabel.textContent = audio.soundEnabled ? '소리 켬' : '소리 끔'; soundToggleBtn.setAttribute('aria-pressed', String(audio.soundEnabled));
+      soundLabel.textContent = audio.soundEnabled ? '효과음 켬' : '효과음 끔'; soundToggleBtn.setAttribute('aria-pressed', String(audio.soundEnabled));
     });
     const ambientToggleBtn = document.getElementById('ambientToggleBtn');
-    ambientToggleBtn.addEventListener('click', () => {
-      const on = audio.toggleAmbient();
-      document.getElementById('ambientIcon').classList.toggle('animate-spin', on);
-      document.getElementById('ambientLabel').textContent = on ? '배경음 켬' : '배경음 끔'; ambientToggleBtn.setAttribute('aria-pressed', String(on));
+    function setAmbient(on) {
+      on = audio.toggleAmbient(on);
+      document.getElementById('ambientIcon').classList.toggle('animate-pulse', on);
+      document.getElementById('ambientLabel').textContent = on ? '배경음 켬' : '배경음 켜기'; ambientToggleBtn.setAttribute('aria-pressed', String(on));
+      if (!on) { const np = document.getElementById('nowPlaying'); if (np) np.textContent = '탭마다 어울리는 배경음이 이어서 흘러나와요.'; }
+    }
+    ambientToggleBtn.addEventListener('click', () => setAmbient());
+    // 음량·잠들기 타이머
+    const soundPop = document.getElementById('soundPop'), soundMoreBtn = document.getElementById('soundMoreBtn');
+    soundMoreBtn.addEventListener('click', (e) => { e.stopPropagation(); const o = soundPop.classList.toggle('open'); soundMoreBtn.setAttribute('aria-expanded', String(o)); });
+    document.addEventListener('pointerdown', (e) => { if (!soundPop.contains(e.target) && e.target !== soundMoreBtn) { soundPop.classList.remove('open'); soundMoreBtn.setAttribute('aria-expanded', 'false'); } });
+    [['bgmVol', 'bgmVolTxt', 'bgmVol'], ['sfxVol', 'sfxVolTxt', 'sfxVol']].forEach(([id, txt, key]) => {
+      const el = document.getElementById(id), t = document.getElementById(txt); el.value = store[key]; t.textContent = store[key] + '%';
+      el.addEventListener('input', () => { store[key] = +el.value; t.textContent = el.value + '%'; if (key === 'bgmVol') audio.setVolume(); saveStore(); });
     });
+    let sleepAt = 0, sleepIv = null; const sleepLeft = document.getElementById('sleepLeft');
+    document.querySelectorAll('#sleepSeg button').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('#sleepSeg button').forEach(x => x.classList.toggle('on', x === b));
+      const m = +b.dataset.min; clearInterval(sleepIv); sleepLeft.textContent = '';
+      if (!m) { sleepAt = 0; return; }
+      if (!audio.ambientEnabled) setAmbient(true);
+      sleepAt = Date.now() + m * 60000;
+      sleepIv = setInterval(() => { const left = sleepAt - Date.now();
+        if (left <= 0) { clearInterval(sleepIv); sleepLeft.textContent = ''; setAmbient(false); document.querySelectorAll('#sleepSeg button').forEach(x => x.classList.toggle('on', x.dataset.min === '0')); }
+        else sleepLeft.textContent = Math.ceil(left / 60000) + '분 뒤 꺼짐'; }, 1000);
+      sleepLeft.textContent = m + '분 뒤 꺼짐';
+    }));
 
     // ================= 탭 =================
     const tabBtns = [1, 2, 3].map(n => document.getElementById('tab' + n + 'Btn'));
@@ -277,7 +387,7 @@
       if (target === curTab) return;
       flushTab('switch'); tabSwitches++; curTab = target;
       tabBtns.forEach((b, i) => { b.classList.toggle('on', i === target); b.setAttribute('aria-selected', String(i === target)); sections[i].classList.toggle('hidden', i !== target); });
-      resizeCanvases();
+      resizeCanvases(); audio.playTrack(target);
     }
     tabBtns.forEach((b, i) => b.addEventListener('click', () => switchTab(i)));
 
@@ -353,7 +463,8 @@
       const b = bubbles[i]; audio.playPopSound(); markFirst(); ST.bPop++; ST.bLat.push(Math.round(performance.now() - b.born));
       for (let k = 0; k < 30; k++) bubbleParticles.push(new Particle(b.x, b.y, b.hue));
       rings.push({ x: b.x, y: b.y, r: b.radius, a: .7, hue: b.hue });
-      bubbles.splice(i, 1); released++; const el = document.getElementById('releasedCount'); el.textContent = released; el.classList.remove('count-pop'); void el.offsetWidth; el.classList.add('count-pop');
+      bubbles.splice(i, 1); released++; store.released++; saveStore(); document.getElementById('releasedTotal').textContent = store.released;
+      const el = document.getElementById('releasedCount'); el.textContent = released; el.classList.remove('count-pop'); void el.offsetWidth; el.classList.add('count-pop');
       document.getElementById('bubbleHint').classList.add('opacity-0');
       if (bubbles.length < 3) setTimeout(() => bubbles.push(new Bubble(defaultThoughts[Math.floor(Math.random() * defaultThoughts.length)], false)), 2000);
     }
@@ -377,6 +488,12 @@
       const w = bubbleCanvas.clientWidth, h = bubbleCanvas.clientHeight, c = bCtx;
       const bg = c.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, 'rgba(28,24,80,.92)'); bg.addColorStop(.6, 'rgba(46,32,104,.88)'); bg.addColorStop(1, 'rgba(74,40,120,.9)'); c.clearRect(0, 0, w, h); c.fillStyle = bg; c.fillRect(0, 0, w, h);
       const glow = c.createRadialGradient(w / 2, h, 10, w / 2, h, h * .9); glow.addColorStop(0, 'rgba(244,160,220,.30)'); glow.addColorStop(1, 'rgba(244,160,220,0)'); c.fillStyle = glow; c.fillRect(0, 0, w, h);
+      // 달, 흘러가는 구름, 먼 언덕
+      const mx = w * .82, my = h * .16, mg = c.createRadialGradient(mx, my, 4, mx, my, 110); mg.addColorStop(0, 'rgba(255,244,214,.9)'); mg.addColorStop(.18, 'rgba(255,236,200,.35)'); mg.addColorStop(1, 'rgba(255,236,200,0)');
+      c.fillStyle = mg; c.beginPath(); c.arc(mx, my, 110, 0, 6.28); c.fill(); c.fillStyle = '#fff4d6'; c.beginPath(); c.arc(mx, my, 16, 0, 6.28); c.fill();
+      for (let i = 0; i < 4; i++) { const cx = ((i * .31 + t / 90000 * (1 + i * .3)) % 1.4 - .2) * w, cy = h * (.12 + i * .09); c.fillStyle = 'rgba(200,190,255,.06)'; for (let j = 0; j < 4; j++) { c.beginPath(); c.ellipse(cx + j * 34, cy + Math.sin(j) * 6, 46 - j * 4, 14, 0, 0, 6.28); c.fill(); } }
+      c.fillStyle = 'rgba(30,22,70,.55)'; c.beginPath(); c.moveTo(0, h); c.lineTo(0, h * .86); c.quadraticCurveTo(w * .22, h * .78, w * .45, h * .87); c.quadraticCurveTo(w * .7, h * .95, w, h * .82); c.lineTo(w, h); c.fill();
+      c.fillStyle = 'rgba(20,14,52,.75)'; c.beginPath(); c.moveTo(0, h); c.lineTo(0, h * .93); c.quadraticCurveTo(w * .35, h * .87, w * .6, h * .94); c.quadraticCurveTo(w * .85, h * .99, w, h * .92); c.lineTo(w, h); c.fill();
       bokeh.forEach(k => { const x = (k.x * w + Math.sin(t / 4000 + k.p) * 18), y = ((k.y - t / 1000 * k.s * .1) % 1 + 1) % 1 * h; const g = c.createRadialGradient(x, y, 0, x, y, k.r); g.addColorStop(0, `hsla(${k.h},80%,80%,.18)`); g.addColorStop(1, `hsla(${k.h},80%,80%,0)`); c.fillStyle = g; c.beginPath(); c.arc(x, y, k.r, 0, 6.28); c.fill(); });
       for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.update(); b.draw(c); if (b.y < -b.radius - 20) { b.y = h + b.radius + 10; b.x = Math.random() * (w - 100) + 50; } }
       for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.r += 2.6; r.a -= .026; c.strokeStyle = `hsla(${r.hue},90%,85%,${Math.max(0, r.a)})`; c.lineWidth = 2; c.beginPath(); c.arc(r.x, r.y, r.r, 0, 6.28); c.stroke(); if (r.a <= 0) rings.splice(i, 1); }
@@ -388,20 +505,31 @@
     let gCtx = null, breathCount = 0, isBreathing = false, breathStep = 0, breathTimerId = null, brSince = 0;
     const breathCircle = document.getElementById('breathCircle'), orbWrap = document.getElementById('orbWrap'), breathPhaseText = document.getElementById('breathPhaseText'), breathTimerText = document.getElementById('breathTimerText');
     const breathCountDisplay = document.getElementById('breathCount'), startBreathBtn = document.getElementById('startBreathBtn'), resetGardenBtn = document.getElementById('resetGardenBtn');
-    let treeBranches = [], gardenFlowers = [], petals = [], flies = [];
+    let petals = [], flies = [];
 
-    function initGarden() { gCtx = setupCanvas(gardenCanvas); treeBranches = []; gardenFlowers = []; petals = []; flies = Array.from({ length: 10 }, () => ({ x: Math.random(), y: Math.random() * .6 + .3, p: Math.random() * 6.28, s: rnd(.3, .8) })); growTrunk(); }
-    function growTrunk() { const w = gardenCanvas.clientWidth, h = gardenCanvas.clientHeight; treeBranches.push({ x1: w / 2, y1: h - 40, x2: w / 2 + 4, y2: h - 140, width: 12, color: '#4a3a5e', bend: 10 }); }
+    // 정원: 호흡이 쌓일수록 가지가 한 단계씩 뻗고 꽃이 피는 나무(같은 호흡 수면 언제나 같은 모양)
+    let treeGrow = 0;   // 화면에 보이는 성장 단계(목표값을 향해 천천히 따라감)
+    const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+    const treeTarget = () => 1.6 + Math.min(breathCount, 15) * 0.36;   // 0회 1.6단계 → 15회 이상 7단계
+    function initGarden() { gCtx = setupCanvas(gardenCanvas); petals = []; treeGrow = treeTarget(); flies = Array.from({ length: 12 }, () => ({ x: Math.random(), y: Math.random() * .55 + .25, p: Math.random() * 6.28, s: rnd(.3, .8) })); }
     function addGardenGrowth() {
-      const w = gardenCanvas.clientWidth, h = gardenCanvas.clientHeight, n = 2 + Math.floor(Math.random() * 2);
-      for (let i = 0; i < n; i++) {
-        const angle = (Math.random() - .5) * Math.PI * .8 - Math.PI / 2, len = Math.random() * 40 + 34;
-        const sx = w / 2 + (Math.random() - .5) * Math.min(breathCount * 22, w * .62), sy = h - 140 - Math.min(breathCount * 9, 70);
-        const ex = sx + Math.cos(angle) * len, ey = sy + Math.sin(angle) * len;
-        treeBranches.push({ x1: sx, y1: sy, x2: ex, y2: ey, width: Math.max(1.4, 6.5 - breathCount * .3), color: `hsl(${265 + Math.random() * 30},22%,${42 + Math.random() * 12}%)`, bend: rnd(-12, 12) });
-        const hue = 290 + Math.random() * 70; gardenFlowers.push({ x: ex, y: ey, radius: 0, target: Math.random() * 6 + 5, hue, rot: Math.random() * 6.28, born: performance.now() });
+      const w = gardenCanvas.clientWidth, h = gardenCanvas.clientHeight;
+      for (let i = 0; i < 12; i++) petals.push({ x: w / 2 + rnd(-120, 120), y: rnd(h * .15, h * .5), vx: rnd(-.3, .3), vy: rnd(.3, .7), r: rnd(2, 4), a: 1, hue: 320 + Math.random() * 40, rot: Math.random() * 6.28 });
+    }
+    function drawTree(c, x, y, len, ang, depth, id, t, out) {
+      const g = treeGrow - depth; if (g <= 0) return;
+      const f = Math.min(1, g), sway = Math.sin(t / 2400 + id * .7) * .018 * depth;
+      const a = ang + sway, L = len * f, x2 = x + Math.cos(a) * L, y2 = y + Math.sin(a) * L;
+      c.strokeStyle = depth < 2 ? '#3d2f4f' : `hsl(${268 + hash(id) * 20},20%,${30 + depth * 4}%)`;
+      c.lineWidth = Math.max(1, 11 * Math.pow(.68, depth)); c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo((x + x2) / 2 + (hash(id + 3) - .5) * L * .25, (y + y2) / 2, x2, y2); c.stroke();
+      if (f < 1) return;
+      const kids = depth > 1 && hash(id + 9) < .35 ? 3 : 2;
+      for (let k = 0; k < kids; k++) {
+        const spread = kids === 3 ? (k - 1) * .5 : (k ? .42 : -.42);
+        drawTree(c, x2, y2, len * (.72 + hash(id * 3 + k) * .1), a + spread + (hash(id * 7 + k) - .5) * .35, depth + 1, id * 3 + k + 1, t, out);
       }
-      for (let i = 0; i < 8; i++) petals.push({ x: w / 2 + rnd(-90, 90), y: rnd(40, h * .5), vx: rnd(-.3, .3), vy: rnd(.3, .7), r: rnd(2, 4), a: 1, hue: 300 + Math.random() * 50, rot: Math.random() * 6.28 });
+      if (depth >= 3 && hash(id + 17) < Math.min(.5, breathCount / 16)) out.push({ x: x2, y: y2, hue: 300 + hash(id + 5) * 60, rot: hash(id) * 6.28, s: 3 + hash(id + 1) * 3.5 });
     }
     function setBreathClass(c) { breathCircle.classList.remove('inhale', 'hold', 'exhale'); if (c) breathCircle.classList.add(c); }
     function startBreathingSession() {
@@ -416,23 +544,42 @@
       startBreathBtn.innerHTML = '<i data-lucide="play" class="w-4 h-4"></i><span>호흡 안내 시작</span>'; renderIcons();
     }
     function phase(step, label, cls, freq, secs, msg, next) {
-      if (!isBreathing) return; breathStep = step; breathPhaseText.textContent = label; audio.playChime(freq); setBreathClass(cls);
+      if (!isBreathing) return; breathStep = step; breathPhaseText.textContent = label; audio.playChime(freq);
+      breathCircle.style.transitionDuration = secs + 's, 1s, 1s'; setBreathClass(cls);
+      try { if (navigator.vibrate) navigator.vibrate(step === 1 ? 35 : 18); } catch (e) { /* 진동 미지원 */ }
       let c = secs; breathTimerText.textContent = msg(c);
       const iv = setInterval(() => { c--; if (!isBreathing) { clearInterval(iv); return; } if (c > 0) breathTimerText.textContent = msg(c); else { clearInterval(iv); next(); } }, 1000);
     }
+    // 호흡 방법: [단계, 이름, 구슬 모양, 종소리, 초, 안내]
+    const PATTERNS = {
+      '478': [[1, '숨 들이쉬기', 'inhale', 329.63, 4, '가볍게 들이쉬어요'], [2, '숨 멈추기', 'hold', 392.0, 7, '편안히 멈춰요'], [3, '숨 내쉬기', 'exhale', 261.63, 8, '천천히 내쉬어요']],
+      'box': [[1, '숨 들이쉬기', 'inhale', 329.63, 4, '가볍게 들이쉬어요'], [2, '숨 멈추기', 'hold', 392.0, 4, '그대로 머물러요'], [3, '숨 내쉬기', 'exhale', 261.63, 4, '천천히 내쉬어요'], [2, '숨 비우기', 'exhale', 293.66, 4, '비운 채로 쉬어요']],
+      'easy': [[1, '숨 들이쉬기', 'inhale', 329.63, 4, '코로 부드럽게'], [3, '숨 내쉬기', 'exhale', 261.63, 6, '입으로 길게']]
+    };
     function runBreathCycle() {
-      phase(1, '숨 들이쉬기', 'inhale', 329.63, 4, c => `${c}초 · 가볍게 들이쉬어요`, () =>
-        phase(2, '숨 멈추기', 'hold', 392.0, 7, c => `${c}초 · 편안히 멈춰요`, () =>
-          phase(3, '숨 내쉬기', 'exhale', 261.63, 8, c => `${c}초 · 천천히 내쉬어요`, () => {
-            breathCount++; ST.brCycles++; breathStep = 0; breathCountDisplay.textContent = breathCount + '회'; breathCountDisplay.classList.remove('count-pop'); void breathCountDisplay.offsetWidth; breathCountDisplay.classList.add('count-pop');
-            addGardenGrowth(); breathTimerId = setTimeout(runBreathCycle, 500);
-          })));
+      const steps = PATTERNS[store.pattern] || PATTERNS['478'];
+      const go = (k) => {
+        if (k >= steps.length) {
+          breathCount++; store.breaths = breathCount; saveStore(); ST.brCycles++; breathStep = 0; breathCountDisplay.textContent = breathCount + '회'; breathCountDisplay.classList.remove('count-pop'); void breathCountDisplay.offsetWidth; breathCountDisplay.classList.add('count-pop');
+          addGardenGrowth(); breathTimerId = setTimeout(runBreathCycle, 500); return;
+        }
+        const [st, label, cls, f, secs, tip] = steps[k];
+        phase(st, label, cls, f, secs, c => `${c}초 · ${tip}`, () => go(k + 1));
+      };
+      go(0);
     }
     startBreathBtn.addEventListener('click', startBreathingSession);
-    resetGardenBtn.addEventListener('click', () => { breathCount = 0; breathCountDisplay.textContent = '0회'; initGarden(); });
+    resetGardenBtn.addEventListener('click', () => { if (breathCount > 0 && !confirmReset()) return; breathCount = 0; store.breaths = 0; saveStore(); breathCountDisplay.textContent = '0회'; initGarden(); });
+    // 브라우저 확인창 대신 버튼을 한 번 더 누르면 초기화(3초 안)
+    let resetArmed = 0;
+    function confirmReset() { if (Date.now() - resetArmed < 3000) { resetArmed = 0; return true; } resetArmed = Date.now(); resetGardenBtn.title = '한 번 더 누르면 정원을 처음부터 다시 키워요'; breathTimerText.textContent = '한 번 더 누르면 정원이 처음으로 돌아가요'; return false; }
+    document.querySelectorAll('#patternSeg button').forEach(b => {
+      b.classList.toggle('on', b.dataset.p === store.pattern);
+      b.addEventListener('click', () => { if (isBreathing) stopBreathingSession(true); store.pattern = b.dataset.p; saveStore(); document.querySelectorAll('#patternSeg button').forEach(x => x.classList.toggle('on', x === b)); });
+    });
 
     function drawBlossom(c, f, t) {
-      const s = Math.max(.1, f.radius), sway = Math.sin(t / 1400 + f.x) * .15;
+      const s = Math.max(.1, f.s), sway = Math.sin(t / 1400 + f.x) * .15;
       c.save(); c.translate(f.x, f.y); c.rotate(f.rot + sway); c.shadowColor = `hsl(${f.hue},95%,80%)`; c.shadowBlur = 14;
       for (let i = 0; i < 5; i++) { c.rotate(6.28 / 5); c.beginPath(); c.ellipse(0, -s * .7, s * .45, s * .8, 0, 0, 6.28); c.fillStyle = `hsla(${f.hue},85%,${78 + (i % 2) * 6}%,.92)`; c.fill(); }
       c.beginPath(); c.arc(0, 0, s * .32, 0, 6.28); c.fillStyle = '#fff2b8'; c.fill(); c.restore();
@@ -444,12 +591,16 @@
       // 숨 쉴 때 나무 뒤 빛이 같이 커졌다 줄어듭니다
       const pulse = breathStep === 1 ? 1.25 : breathStep === 2 ? 1.25 : 1; const aura = c.createRadialGradient(w / 2, h * .55, 10, w / 2, h * .55, h * .62 * pulse);
       aura.addColorStop(0, `rgba(110,231,183,${.12 + Math.min(breathCount, 10) * .012})`); aura.addColorStop(1, 'rgba(110,231,183,0)'); c.fillStyle = aura; c.fillRect(0, 0, w, h);
-      // 언덕
+      // 먼 산과 언덕
+      c.fillStyle = 'rgba(20,46,66,.75)'; c.beginPath(); c.moveTo(0, h * .72); for (let x = 0; x <= w; x += w / 8) c.lineTo(x, h * .7 - Math.sin(x / w * 7 + 1) * 18 - Math.sin(x / w * 17) * 7); c.lineTo(w, h); c.lineTo(0, h); c.fill();
       c.fillStyle = 'rgba(10,36,52,.95)'; c.beginPath(); c.moveTo(0, h); c.lineTo(0, h - 54); c.quadraticCurveTo(w * .25, h - 92, w * .5, h - 56); c.quadraticCurveTo(w * .78, h - 24, w, h - 66); c.lineTo(w, h); c.fill();
       c.fillStyle = 'rgba(8,28,42,1)'; c.beginPath(); c.moveTo(0, h); c.lineTo(0, h - 30); c.quadraticCurveTo(w * .3, h - 52, w * .55, h - 32); c.quadraticCurveTo(w * .8, h - 14, w, h - 36); c.lineTo(w, h); c.fill();
-      // 나무
-      treeBranches.forEach(b => { const mx = (b.x1 + b.x2) / 2 + b.bend, my = (b.y1 + b.y2) / 2; c.beginPath(); c.moveTo(b.x1, b.y1); c.quadraticCurveTo(mx, my, b.x2, b.y2); c.strokeStyle = b.color; c.lineWidth = b.width; c.lineCap = 'round'; c.stroke(); });
-      gardenFlowers.forEach(f => { if (f.radius < f.target) f.radius += .08; drawBlossom(c, f, t); });
+      // 풀잎
+      c.strokeStyle = 'rgba(70,140,120,.35)'; c.lineWidth = 1.2; for (let i = 0; i < 46; i++) { const gx = hash(i) * w, gy = h - 18 - hash(i + 50) * 22, sw = Math.sin(t / 1300 + i) * 3; c.beginPath(); c.moveTo(gx, gy + 8); c.quadraticCurveTo(gx + sw, gy, gx + sw * 1.6, gy - 6 - hash(i + 9) * 6); c.stroke(); }
+      // 나무(호흡 수에 맞춰 자라남)
+      const tgt = treeTarget(); treeGrow += (tgt - treeGrow) * (reduce ? 1 : .02);
+      const blossoms = []; drawTree(c, w / 2, h - 44, Math.min(h * .12, 66), -Math.PI / 2, 0, 1, t, blossoms);   // 가지 끝이 호흡 구슬 아래에 머물도록
+      blossoms.forEach(f => drawBlossom(c, f, t));
       // 반딧불(호흡이 쌓일수록 늘어남)
       flies.slice(0, 3 + Math.min(breathCount, 7)).forEach(f => { const x = (f.x + Math.sin(t / 2000 * f.s + f.p) * .05) * w, y = (f.y + Math.cos(t / 1700 * f.s + f.p) * .04) * h; const a = .4 + .5 * Math.sin(t / 600 + f.p); c.fillStyle = `rgba(255,248,170,${a})`; c.shadowColor = '#fff6a0'; c.shadowBlur = 12; c.beginPath(); c.arc(x, y, 2, 0, 6.28); c.fill(); c.shadowBlur = 0; });
       // 떨어지는 꽃잎
@@ -462,9 +613,10 @@
     class Ripple { constructor(x, y, d) { this.x = x; this.y = y; this.r = 4 - (d || 0) * 14; this.max = Math.random() * 90 + 90; this.a = .85; this.h = 190 + Math.random() * 50; } update() { this.r += 1.5; this.a -= .01; } draw(c) { if (this.r < 1) return; c.save(); c.globalAlpha = Math.max(0, this.a); c.strokeStyle = `hsl(${this.h},85%,80%)`; c.shadowColor = `hsl(${this.h},90%,70%)`; c.shadowBlur = 10; c.lineWidth = 1.6; c.beginPath(); c.ellipse(this.x, this.y, this.r, this.r * .42, 0, 0, 6.28); c.stroke(); c.restore(); } }
     class Floating { constructor(text, x, y) { this.text = text; this.x = x; this.y = y; this.vy = -.38; this.a = .01; this.state = 'in'; this.life = 0; } update() { this.y += this.vy; this.life++; if (this.state === 'in') { this.a += .02; if (this.a >= .95) this.state = 'float'; } else if (this.state === 'float') { if (this.life > 220) this.state = 'out'; } else this.a -= .015; }
       draw(c, w) { c.save(); c.font = '16px "Gowun Batang", serif'; c.textAlign = 'center'; c.fillStyle = `rgba(232,246,255,${Math.max(0, this.a)})`; c.shadowColor = 'rgba(56,189,248,.8)'; c.shadowBlur = 12; const x = Math.min(Math.max(this.x, 110), w - 110); c.fillText(this.text, x, this.y); c.restore(); } }
+    const LILY = [{ x: .16, y: .78, r: 46, rot: .4, lotus: true }, { x: .28, y: .9, r: 34, rot: 2.1 }, { x: .8, y: .72, r: 40, rot: 4.2, lotus: true }, { x: .9, y: .88, r: 30, rot: 1.2 }, { x: .66, y: .93, r: 26, rot: 5.1 }, { x: .08, y: .6, r: 24, rot: 3.3 }];
     function initZenCanvas() { zCtx = setupCanvas(zenCanvas); }
     zenCanvas.addEventListener('pointerdown', (e) => {
-      audio.init(); markFirst(); const now = performance.now(); ST.zTaps++; if (ST.zLast) ST.zGaps.push(Math.round(now - ST.zLast)); ST.zLast = now;
+      audio.init(); markFirst(); const now = performance.now(); ST.zTaps++; store.zenTaps++; if (store.zenTaps % 5 === 0) saveStore(); if (ST.zLast) ST.zGaps.push(Math.round(now - ST.zLast)); ST.zLast = now;
       const rc = zenCanvas.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top;
       audio.playZenNote(); ripples.push(new Ripple(x, y, 0), new Ripple(x, y, 1), new Ripple(x, y, 2));
       floating.push(new Floating(affirmations[Math.floor(Math.random() * affirmations.length)], x, y - 20)); document.getElementById('zenHint').classList.add('opacity-0');
@@ -478,6 +630,20 @@
       c.fillStyle = col; c.beginPath(); c.moveTo(mx - 26, 0); c.lineTo(mx + 26, 0); c.lineTo(mx + 120, h); c.lineTo(mx - 120, h); c.fill();
       for (let i = 0; i < 16; i++) { const y = (i + 1) * h / 17, ww = 30 + i * 6 + Math.sin(t / 900 + i) * 10; c.strokeStyle = `rgba(255,246,214,${.06 + .05 * Math.sin(t / 700 + i * 1.3)})`; c.lineWidth = 1.5; c.beginPath(); c.moveTo(mx - ww, y); c.lineTo(mx + ww, y); c.stroke(); }
       const moon = c.createRadialGradient(mx, 46, 4, mx, 46, 80); moon.addColorStop(0, 'rgba(255,244,214,.9)'); moon.addColorStop(.25, 'rgba(255,240,200,.35)'); moon.addColorStop(1, 'rgba(255,240,200,0)'); c.fillStyle = moon; c.beginPath(); c.arc(mx, 46, 80, 0, 6.28); c.fill();
+      // 물안개
+      for (let i = 0; i < 3; i++) { const fx = ((t / (60000 + i * 20000) + i * .37) % 1.6 - .3) * w, fy = h * (.28 + i * .2), fg = c.createRadialGradient(fx, fy, 10, fx, fy, w * .35); fg.addColorStop(0, 'rgba(200,225,255,.07)'); fg.addColorStop(1, 'rgba(200,225,255,0)'); c.fillStyle = fg; c.fillRect(0, 0, w, h); }
+      // 수련잎과 연꽃(물결에 살짝 흔들림)
+      LILY.forEach((p, i) => {
+        const x = p.x * w + Math.sin(t / 3000 + i) * 3, y = p.y * h + Math.cos(t / 2600 + i) * 2, r = p.r * Math.min(w, 700) / 700;
+        c.save(); c.translate(x, y); c.rotate(p.rot); c.scale(1, .42);
+        c.fillStyle = 'rgba(28,78,74,.85)'; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, .25, 6.03); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(120,200,170,.25)'; c.lineWidth = 1.5; c.stroke(); c.restore();
+        if (p.lotus) { c.save(); c.translate(x, y - 3); c.shadowColor = 'rgba(255,190,220,.8)'; c.shadowBlur = 14;
+          for (let k = 0; k < 7; k++) { c.save(); c.rotate((k - 3) * .32); c.fillStyle = `rgba(255,${200 + k * 5},${225 + k * 3},.9)`; c.beginPath(); c.ellipse(0, -r * .32, r * .14, r * .36, 0, 0, 6.28); c.fill(); c.restore(); }
+          c.fillStyle = '#ffe9a8'; c.beginPath(); c.arc(0, -r * .05, r * .08, 0, 6.28); c.fill(); c.restore(); }
+      });
+      // 반딧불
+      for (let i = 0; i < 14; i++) { const fx = (hash(i + 3) + Math.sin(t / 4000 + i) * .03) * w, fy = (.22 + hash(i + 40) * .6 + Math.cos(t / 3300 + i) * .02) * h, a = .25 + .45 * Math.max(0, Math.sin(t / 900 + i * 2)); c.fillStyle = `rgba(255,246,190,${a})`; c.shadowColor = '#fff3b0'; c.shadowBlur = 10; c.beginPath(); c.arc(fx, fy, 1.8, 0, 6.28); c.fill(); c.shadowBlur = 0; }
       if (!reduce && Math.random() < .004) { ripples.push(new Ripple(Math.random() * w, h * (.3 + Math.random() * .6), 0)); }   // 가만히 있어도 가끔 물결이 퍼집니다
       for (let i = ripples.length - 1; i >= 0; i--) { const r = ripples[i]; r.update(); r.draw(c); if (r.a <= 0 || r.r >= r.max) ripples.splice(i, 1); }
       for (let i = floating.length - 1; i >= 0; i--) { const f = floating[i]; f.update(); f.draw(c, w); if (f.a <= 0 && f.state === 'out') floating.splice(i, 1); }
@@ -487,7 +653,13 @@
     function resizeCanvases() { bCtx = setupCanvas(bubbleCanvas); gCtx = setupCanvas(gardenCanvas); zCtx = setupCanvas(zenCanvas); if (skyCtx) initSky(); }
     window.addEventListener('resize', resizeCanvases);
     window.onload = function () {
+      breathCount = store.breaths || 0; breathCountDisplay.textContent = breathCount + '회';
+      document.getElementById('releasedTotal').textContent = store.released;
       initSky(); initBubbles(); initGarden(); initZenCanvas();
+      // 처음 오면 짧은 안내, 다음부터는 바로 시작
+      const intro = document.getElementById('intro');
+      if (!store.seenIntro) { intro.classList.add('open'); }
+      document.getElementById('introGo').addEventListener('click', () => { audio.init(); intro.classList.remove('open'); store.seenIntro = true; saveStore(); });
       (function loop(t) { drawSky(t); renderBubbleCanvas(t); renderGardenCanvas(t); renderZenCanvas(t); requestAnimationFrame(loop); })(0);
     };
 
