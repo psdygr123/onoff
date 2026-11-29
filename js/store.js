@@ -124,7 +124,8 @@ OnOff.State = (function () {
     recordsCsv(gameId) {
       const rows = this.getRecords(gameId); if (!rows.length) return "";
       const cols = []; rows.forEach((r) => Object.keys(r).forEach((k) => { if (!cols.includes(k)) cols.push(k); }));
-      const q = (v) => { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      // CSV 수식 주입 방지: =, +, -, @, 탭, 줄바꿈으로 시작하는 글은 엑셀이 수식으로 실행하지 않도록 앞에 '를 붙입니다(숫자 값은 그대로)
+      const q = (v) => { const num = typeof v === "number"; v = v == null ? "" : String(v); if (!num && /^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
       return "\ufeff" + [cols.join(",")].concat(rows.map((r) => cols.map((c) => q(r[c])).join(","))).join("\r\n");
     },
     /* 게임 안내(연구 수집 정보 포함)를 읽었다고 확인한 기록. 사용자·게임별로 이 브라우저에 남겨 다시 묻지 않습니다(동의 철회·내용 변경 때는 지우면 다시 묻습니다). */
