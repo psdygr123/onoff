@@ -2,7 +2,7 @@ rules_version = '2';
 
 // 온앤오프 보안 규칙 (Cloud Firestore, 프로젝트 onandoffdb)
 // 원칙: 로그인한 본인만 자기 문서를 읽고 쓸 수 있고, 삭제는 막으며, 저장할 수 있는 항목과 길이를 제한합니다.
-// 동의 기록(consentLog)은 추가만 가능하고 수정·삭제할 수 없습니다.
+// 동의 기록(consentLog)은 추가만 가능하고 수정할 수 없습니다. 탈퇴할 때만 본인이 삭제할 수 있습니다.
 // 변경 후에는 Firebase 콘솔 > Firestore > 규칙 에서 게시해야 적용됩니다.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -36,13 +36,15 @@ service cloud.firestore {
         && request.resource.data.consents.terms != ''
         && request.resource.data.consents.privacy != ''
         && request.resource.data.createdAt == request.time;
-      // 수정: 가입 시각·동의 날짜는 바꿀 수 없습니다.
+      // 수정: 가입 시각과 필수 동의(약관·개인정보) 날짜는 바꿀 수 없습니다. 연구 활용 동의는 철회('')·다시 동의할 수 있습니다.
       allow update: if isOwner(uid)
         && validProfile(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.consents == resource.data.consents
+        && request.resource.data.consents.terms == resource.data.consents.terms
+        && request.resource.data.consents.privacy == resource.data.consents.privacy
         && request.resource.data.joined == resource.data.joined;
-      allow delete: if false;
+      // 탈퇴: 본인만 자기 프로필을 지울 수 있습니다(하위 기록도 각각 본인만 삭제).
+      allow delete: if isOwner(uid);
 
       // 게임 진행 저장: 게임별 1문서
       match /saves/{gameId} {
@@ -54,7 +56,7 @@ service cloud.firestore {
           && request.resource.data.percent is number && request.resource.data.percent >= 0 && request.resource.data.percent <= 100
           && request.resource.data.test is bool
           && request.resource.data.updatedAt == request.time;
-        allow delete: if false;
+        allow delete: if isOwner(uid);   // 탈퇴 시 본인 기록 삭제
       }
 
       // 미니게임 상세 기록(인내의 미로·마율): 게임별 1문서, JSON 문자열 하나(최대 2만 자)
@@ -65,7 +67,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['json', 'updatedAt'])
           && request.resource.data.json is string && request.resource.data.json.size() <= 20000
           && request.resource.data.updatedAt == request.time;
-        allow delete: if false;
+        allow delete: if isOwner(uid);   // 탈퇴 시 본인 기록 삭제
       }
 
       // 동의 기록: 추가만 가능(수정·삭제 불가)
@@ -77,7 +79,8 @@ service cloud.firestore {
           && request.resource.data.granted is bool
           && request.resource.data.version is string && request.resource.data.version.size() <= 40
           && request.resource.data.at == request.time;
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if isOwner(uid);   // 탈퇴 시에만 본인 동의 기록 삭제
       }
     }
 

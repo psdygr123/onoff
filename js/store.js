@@ -7,6 +7,25 @@ window.OnOff = window.OnOff || {};
 OnOff.State = (function () {
   const s = { user: null, accounts: [], saves: {}, pending: null, records: {}, gameData: {} };
   const gdTimers = {};
+  // 이 기기(브라우저 저장소)에 남은 계정별 기록을 지웁니다: 미니게임 기록("...@<계정>:<게임>")과 안내 확인 표시
+  // full=true(탈퇴)면 아우텔리아의 기기 저장(캐릭터 등, "onoff:<계정>:..." )까지 지웁니다. 로그아웃 때는 서버에 없는 아우텔리아 진행을 잃지 않도록 남깁니다.
+  function clearDeviceData(userId, full) {
+    try {
+      const keys = []; for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+      keys.forEach((k) => { if (k && (k.indexOf("@" + userId + ":") > -1 || k.indexOf("onoff-ack:" + userId + ":") === 0 || (full && k.indexOf("onoff:" + userId + ":") === 0))) localStorage.removeItem(k); });
+    } catch (e) { /* 저장소를 못 쓰면 지울 것도 없음 */ }
+  }
+  // 아직 서버로 보내지 않은(2초 대기 중) 미니게임 기록을 바로 보냅니다(로그아웃 직전)
+  function flushGameData(userId) {
+    const c = cloud(), jobs = [];
+    Object.keys(gdTimers).forEach((key) => {
+      if (key.indexOf(userId + ":") !== 0 || !gdTimers[key]) return;
+      clearTimeout(gdTimers[key]); gdTimers[key] = null;
+      const gameId = key.slice(userId.length + 1), data = s.gameData[userId] && s.gameData[userId][gameId];
+      if (c && data) jobs.push(c.setGameData(userId, gameId, data).catch((e) => console.warn(e)));
+    });
+    return Promise.all(jobs);
+  }
   const subs = [];
   const emit = () => subs.forEach((f) => f());
   const uid = () => "u" + Math.random().toString(36).slice(2, 10);
@@ -75,9 +94,29 @@ OnOff.State = (function () {
     },
 
     logout() {
-      const wasDemo = s.user && s.user.demo;
+      const wasDemo = s.user && s.user.demo, id = s.user && s.user.id;
+      if (id) clearDeviceData(id);   // 공용 기기 보호: 이 계정의 미니게임 기록을 기기에서 지움(서버에 있으면 다시 로그인할 때 돌아옴)
+      const pending = id && !wasDemo ? flushGameData(id) : Promise.resolve();
       s.user = null; s.pending = null; emit();
-      const c = cloud(); if (c && !wasDemo) c.logout().catch(warn);
+      const c = cloud(); if (c && !wasDemo) pending.then(() => c.logout()).catch(warn);
+    },
+    /* 연구 활용 동의 철회·다시 동의. 서버 연결 시 서버에도 기록합니다. */
+    setResearchConsent(granted) {
+      if (!s.user) return Promise.resolve({ ok: false });
+      const apply = (v) => { s.user = { ...s.user, consents: { ...(s.user.consents || {}), research: v } }; emit(); return { ok: true }; };
+      const c = cloud();
+      if (!c || s.user.demo) return Promise.resolve(apply(granted ? today() : ""));
+      return c.setResearchConsent(s.user.id, granted).then(apply).catch((e) => { console.warn(e); return { ok: false }; });
+    },
+    get researchConsent() { return !!(s.user && s.user.consents && s.user.consents.research); },
+    /* 계정 탈퇴: 서버 기록과 로그인 계정을 지우고, 이 기기에 남은 기록과 화면의 기록도 지웁니다. */
+    deleteAccount() {
+      if (!s.user) return Promise.resolve({ ok: false });
+      const u = s.user, c = cloud();
+      Object.keys(gdTimers).forEach((k) => { if (k.indexOf(u.id + ":") === 0) { clearTimeout(gdTimers[k]); gdTimers[k] = null; } });   // 지운 뒤 다시 저장되지 않게
+      const wipe = () => { clearDeviceData(u.id, true); delete s.saves[u.id]; delete s.records[u.id]; delete s.gameData[u.id]; s.accounts = s.accounts.filter((a) => a.id !== u.id); s.user = null; s.pending = null; emit(); return { ok: true }; };
+      if (!c || u.demo) return Promise.resolve(wipe());
+      return c.deleteAccount(u.id).then(wipe).catch((e) => { console.warn(e); return { ok: false, error: e && e.code === "auth/requires-recent-login" ? "recent-login" : "server" }; });
     },
     sendReset(email) { const c = cloud(); return c ? c.sendReset(email).then(() => ({ ok: true })).catch((e) => ({ ok: false, error: authError(e) })) : Promise.resolve({ ok: true, local: true }); },
 

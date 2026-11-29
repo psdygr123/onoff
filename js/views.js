@@ -437,12 +437,19 @@ OnOff.Views = (function () {
             <h3 style="margin-top:6px">게임 이용 안내와 연구 수집 정보</h3>
             <div class="note"><strong>알아 두세요.</strong> 게임은 의료·상담을 대신하지 않습니다. 하다가 마음이 불편해지면 언제든 멈추셔도 되고, 마음이 많이 힘들 때는 가까운 전문 상담기관이나 의료기관의 도움을 받아 보세요. 게임에서 입력하거나 응답한 내용은 가입 때 연구 활용에 동의하신 경우에 한해 심리학 연구 자료로 활용될 수 있습니다.</div>
             ${GAMES.filter((g) => g.status !== "soon" && RESEARCH_ITEMS[g.id]).map((g) => `<details class="consent-more"><summary>${esc(g.title)} — 연구 자료로 수집되는 정보</summary>${researchPage(g)}</details>`).join("")}
-            <div><button class="btn ghost sm" type="button" disabled aria-disabled="true">동의 철회 (추후 제공)</button></div>
+            <div class="consent-act">${(u.consents || {}).research
+              ? `<button class="btn ghost sm" type="button" id="research-off">연구 활용 동의 철회</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">철회하면 그 뒤로 수집되는 정보는 연구에 쓰지 않고, 걱정 풍선에 적은 글도 기록하지 않습니다. 이미 분석·발표된 결과에서는 제외하기 어려울 수 있습니다. 서비스 이용에는 제한이 없습니다.</p>`
+              : `<button class="btn ghost sm" type="button" id="research-on">연구 활용에 다시 동의하기</button>`}</div>
           </section>
 
           <section class="panel" id="sec-leave" aria-labelledby="h-leave"><h2 id="h-leave">로그아웃 · 계정 탈퇴</h2>
-            <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" type="button" data-action="logout">로그아웃</button><button class="btn danger" type="button" id="leave-btn" aria-expanded="false" aria-controls="leave-info">계정 탈퇴 안내</button></div>
-            <div id="leave-info" hidden class="note">${CLOUD() ? "<strong>탈퇴와 삭제는 아직 화면에서 처리되지 않습니다.</strong> 시험 운영 중 계정·데이터 삭제를 원하시면 담당자에게 요청해 주세요. 정식 공개 때 이 자리에서 탈퇴를 요청하게 됩니다." : "<strong>시제품에서는 탈퇴와 삭제가 되지 않습니다.</strong> 계정 삭제와 개인정보 삭제는 서버가 있어야 처리할 수 있어 아직 구현되지 않았습니다. 이 화면의 데이터는 새로고침하면 사라지는 임시 데이터입니다. 서비스 출시 때 이 자리에서 탈퇴를 요청하게 됩니다."}</div>
+            <p style="font-size:var(--fs-sm);color:var(--ink-2)">로그아웃하면 이 기기에 남은 미니게임 기록을 지웁니다(서버에 저장된 기록은 다시 로그인하면 돌아옵니다).</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" type="button" data-action="logout">로그아웃</button><button class="btn danger" type="button" id="leave-btn" aria-expanded="false" aria-controls="leave-info">계정 탈퇴</button></div>
+            <div id="leave-info" hidden class="note">
+              <p><strong>탈퇴하면 되돌릴 수 없습니다.</strong> 계정과 함께 서버에 저장된 프로필, 게임 진행, 미니게임 기록, 동의 기록, 그리고 이 기기에 남은 게임 기록이 모두 삭제됩니다. 이미 분석·발표된 연구 결과에서는 제외하기 어려울 수 있습니다.</p>
+              <label class="choice" style="margin-top:10px"><input type="checkbox" id="leave-ok"><span>위 내용을 확인했고, 계정과 기록을 모두 삭제합니다.</span></label>
+              <div style="margin-top:10px"><button class="btn danger" type="button" id="leave-go" disabled>계정과 기록 영구 삭제</button></div>
+            </div>
           </section>
         </div></div></div>`;
     },
@@ -462,6 +469,22 @@ OnOff.Views = (function () {
       });
       const lb = root.querySelector("#leave-btn"), li = root.querySelector("#leave-info");
       lb.addEventListener("click", () => { li.hidden = !li.hidden; lb.setAttribute("aria-expanded", String(!li.hidden)); });
+      // 계정 탈퇴: 확인 체크 후에만 삭제 버튼이 켜짐
+      const lok = root.querySelector("#leave-ok"), lgo = root.querySelector("#leave-go");
+      lok.addEventListener("change", () => { lgo.disabled = !lok.checked; });
+      lgo.addEventListener("click", async () => {
+        lgo.disabled = true; lgo.textContent = "삭제하는 중…";
+        const r = await S.deleteAccount();
+        if (r.ok) { toast("계정과 기록을 모두 삭제했습니다."); go("home"); return; }
+        lgo.disabled = false; lgo.textContent = "계정과 기록 영구 삭제";
+        toast(r.error === "recent-login" ? "보안을 위해 다시 로그인한 뒤 탈퇴해 주세요." : "삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        if (r.error === "recent-login") { S.logout(); S.pending = "mypage"; go("login"); }
+      });
+      // 연구 활용 동의 철회 / 다시 동의
+      const roff = root.querySelector("#research-off"), ron = root.querySelector("#research-on");
+      const setResearch = async (on, btn) => { btn.disabled = true; const r = await S.setResearchConsent(on); if (r.ok) { toast(on ? "연구 활용에 동의했습니다." : "연구 활용 동의를 철회했습니다."); OnOff.App.render(); } else { btn.disabled = false; toast("저장하지 못했습니다. 잠시 후 다시 시도해 주세요."); } };
+      if (roff) roff.addEventListener("click", () => setResearch(false, roff));
+      if (ron) ron.addEventListener("click", () => setResearch(true, ron));
     }
   };
 
