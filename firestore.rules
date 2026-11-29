@@ -55,6 +55,17 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // 미니게임 상세 기록(인내의 미로·마율): 게임별 1문서, JSON 문자열 하나(최대 2만 자)
+      match /gameData/{gameId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && gameId in ['maze', 'maul']
+          && request.resource.data.keys().hasOnly(['json', 'updatedAt'])
+          && request.resource.data.json is string && request.resource.data.json.size() <= 20000
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if false;
+      }
+
       // 동의 기록: 추가만 가능(수정·삭제 불가)
       match /consentLog/{logId} {
         allow read: if isOwner(uid);

@@ -290,10 +290,17 @@
     // ================= 기록 저장(이 기기에 누적) =================
     // 플랫폼 안에서 열리면 계정별로 따로 저장합니다(같은 기기를 여러 사람이 써도 기록이 섞이지 않게)
     const STORE_BASE = 'onoff.maul.v1'; let STORE_KEY = STORE_BASE;
-    const loadMaul = () => { const d = { seenIntro: false, released: 0, breaths: 0, zenTaps: 0, days: [], pattern: '478', bgmVol: 50, sfxVol: 70 };
-      try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); return s && typeof s === 'object' ? Object.assign(d, s) : d; } catch (e) { return d; } };
+    const maulDefaults = () => ({ seenIntro: false, released: 0, breaths: 0, zenTaps: 0, days: [], pattern: '478', bgmVol: 50, sfxVol: 70 });
+    const readRaw = (k) => { try { const s = JSON.parse(localStorage.getItem(k) || 'null'); return s && typeof s === 'object' && !Array.isArray(s) ? s : null; } catch (e) { return null; } };
+    const loadMaul = () => Object.assign(maulDefaults(), readRaw(STORE_KEY) || {});
     const store = loadMaul();
-    function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* 저장소를 못 쓰면 이번 접속만 */ } }
+    // 저장: 이 기기에 쓰고, 플랫폼 안이면 계정별 서버 저장을 위해 1초 모아 플랫폼에 보냅니다
+    let syncTimer = null;
+    function saveStore() {
+      store.updatedAt = Date.now();
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* 저장소를 못 쓰면 이번 접속만 */ }
+      if (STORE_KEY !== STORE_BASE && window.parent !== window) { clearTimeout(syncTimer); syncTimer = setTimeout(() => { try { parent.postMessage({ source: 'onoff-game', type: 'data', payload: store }, location.origin); } catch (e) { /* 무시 */ } }, 1000); }
+    }
     function markDay() { const t = new Date().toISOString().slice(0, 10); if (!store.days.includes(t)) { store.days.push(t); if (store.days.length > 400) store.days.shift(); saveStore(); } }
     markDay();
 
@@ -714,7 +721,14 @@
     window.addEventListener('message', (e) => {
       const m = e.data; if (!m || m.source !== 'onoff-platform' || m.type !== 'init' || e.source !== window.parent || !m.saveKey) return;
       const key = STORE_BASE + '@' + m.saveKey; if (key === STORE_KEY) return;
-      STORE_KEY = key; const s = loadMaul(); Object.keys(store).forEach(k => delete store[k]); Object.assign(store, s); markDay();
+      // 서버와 이 기기 중 더 최근 기록을 쓰고, 둘 다 없으면 계정 구분 전 이 기기 기록을 한 번만 가져옵니다
+      const local = readRaw(key), sv = m.gameData && typeof m.gameData === 'object' && !Array.isArray(m.gameData) ? m.gameData : null, base = readRaw(STORE_BASE);
+      let src = null;
+      if (sv && (!local || (sv.updatedAt || 0) >= (local.updatedAt || 0))) src = sv;
+      else if (local) src = local;
+      else if (base && !base.claimed && (base.breaths || base.released || base.zenTaps)) { src = base; try { localStorage.setItem(STORE_BASE, JSON.stringify(Object.assign({}, base, { claimed: true }))); } catch (er) { /* 무시 */ } }
+      STORE_KEY = key; Object.keys(store).forEach(k => delete store[k]); Object.assign(store, maulDefaults(), src || {}); delete store.claimed;
+      if (!Array.isArray(store.days)) store.days = []; markDay(); saveStore();
       // 그 계정의 정원·기록·설정으로 화면을 맞춤
       if (!isBreathing) { breathCount = store.breaths || 0; breathCountDisplay.textContent = breathCount + '회'; treeGrow = treeTarget(); }
       document.getElementById('releasedTotal').textContent = store.released;

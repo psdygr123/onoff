@@ -301,18 +301,30 @@
     const STORE_BASE = 'onoff.mindfulmaze.v1';
     let STORE_KEY = STORE_BASE;
     const defaultStore = () => ({ v: 1, unlocked: 0, last: 0, seenIntro: false, best: {}, totals: { tries: 0, clears: 0, crashes: 0, playMs: 0, allClears: 0, sessions: 0 }, firstPlayed: null, lastPlayed: null });
-    function loadStore() {
-        try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (s && typeof s === 'object') { const d = defaultStore(); return Object.assign(d, s, { totals: Object.assign(d.totals, s.totals || {}), best: s.best || {} }); } } catch (e) { /* 저장소를 못 쓰면 이번 접속만 기록 */ }
-        return defaultStore();
+    const normalize = (s) => { const d = defaultStore(); return Object.assign(d, s, { totals: Object.assign(d.totals, (s && s.totals) || {}), best: (s && s.best) || {} }); };
+    const readRaw = (k) => { try { const s = JSON.parse(localStorage.getItem(k) || 'null'); return s && typeof s === 'object' ? s : null; } catch (e) { return null; } };
+    function loadStore() { const s = readRaw(STORE_KEY); return s ? normalize(s) : defaultStore(); }
+    // 저장: 이 기기에 쓰고, 플랫폼 안이면 계정별 서버 저장을 위해 1초 모아 플랫폼에 보냅니다
+    let syncTimer = null;
+    function saveStore() {
+        store.updatedAt = Date.now();
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* 무시 */ }
+        if (STORE_KEY !== STORE_BASE && window.parent !== window) { clearTimeout(syncTimer); syncTimer = setTimeout(() => { try { parent.postMessage({ source: 'onoff-game', type: 'data', payload: store }, location.origin); } catch (e) { /* 무시 */ } }, 1000); }
     }
-    function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* 무시 */ } }
     const store = loadStore();
     store.totals.sessions++; saveStore();
-    function useAccount(saveKey) {   // 플랫폼이 보낸 계정 키로 저장 위치를 바꾸고, 그 계정의 기록을 불러옵니다
+    // 플랫폼이 보낸 계정 키·서버 기록으로 저장 위치를 바꿉니다. 서버와 이 기기 중 더 최근 기록을 쓰고,
+    // 계정 기록이 어디에도 없으면 이전(계정 구분 전)에 이 기기에 쌓인 기록을 한 번만 가져옵니다.
+    function useAccount(saveKey, server) {
         const key = STORE_BASE + '@' + saveKey; if (!saveKey || key === STORE_KEY) return false;
-        STORE_KEY = key; const s = loadStore();
-        Object.keys(store).forEach(k => delete store[k]); Object.assign(store, s);
-        store.totals.sessions++; saveStore(); return true;
+        const local = readRaw(key), sv = server && typeof server === 'object' && !Array.isArray(server) ? server : null, base = readRaw(STORE_BASE);
+        let s;
+        if (sv && (!local || (sv.updatedAt || 0) >= (local.updatedAt || 0))) s = sv;
+        else if (local) s = local;
+        else if (base && !base.claimed && base.totals && base.totals.tries) { s = base; try { localStorage.setItem(STORE_BASE, JSON.stringify(Object.assign({}, base, { claimed: true }))); } catch (e) { /* 무시 */ } }
+        STORE_KEY = key;
+        Object.keys(store).forEach(k => delete store[k]); Object.assign(store, s ? normalize(s) : defaultStore());
+        delete store.claimed; store.totals.sessions++; saveStore(); return true;
     }
     const fmtTime = ms => { const s = Math.max(0, Math.round(ms / 100) / 10); return s < 60 ? s.toFixed(1) + '초' : Math.floor(s / 60) + '분 ' + Math.round(s % 60) + '초'; };
     const fmtLong = ms => { const m = Math.round(ms / 60000); return m < 1 ? '1분 미만' : m < 60 ? m + '분' : Math.floor(m / 60) + '시간 ' + (m % 60) + '분'; };
@@ -1144,7 +1156,7 @@
     // --- 온앤오프 플랫폼 연결: 플랫폼 안(iframe)에서 열렸을 때만 준비 신호를 보냅니다(단독으로 열어도 그대로 동작). ---
     window.addEventListener('message', (e) => {
         const m = e.data; if (!m || m.source !== 'onoff-platform' || m.type !== 'init' || e.source !== window.parent) return;
-        if (useAccount(m.saveKey) && gameState !== 'PLAYING') {   // 계정 기록으로 바꿨으면 첫 화면을 다시 그림
+        if (useAccount(m.saveKey, m.gameData) && gameState !== 'PLAYING') {   // 계정 기록으로 바꿨으면 첫 화면을 다시 그림
             needReset = true; initStage(resumeAt());
             if (!store.seenIntro) showHowTo(0, () => playStage(0, true)); else showHome();
         }
