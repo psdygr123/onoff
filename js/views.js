@@ -123,7 +123,7 @@ OnOff.Views = (function () {
         </div>
       </div></section>
       <section class="section reveal" aria-labelledby="about-title"><div class="wrap split">
-        <figure class="art"><img src="img/about-forest.webp" alt="햇살이 비치는 숲길" loading="lazy" width="1100" height="720"><figcaption><i>Fig.</i> 햇살이 비치는 숲길 — 쉬어 가도 괜찮은 여정</figcaption></figure>
+        <figure class="art"><img src="img/about-desk.webp" alt="오후 햇살이 드는 창가 책상 위에 펼쳐진 모험 일지와 찻잔, 창밖으로 노을 진 판타지 항구 마을이 보이는 그림" loading="lazy" width="1200" height="900"><figcaption><i>Fig.</i> 창가 책상의 모험 일지 — 게임 속 세계가 오늘 하루로 이어지는 순간</figcaption></figure>
         <div class="copy">
           <p class="eyebrow"><span class="no">04</span>서비스 소개</p>
           <h2 id="about-title">게임 속 경험이<br>일상에 닿기를</h2>
