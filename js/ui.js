@@ -30,7 +30,8 @@ OnOff.UI = (function () {
 
   const V = {
     email: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? "" : "이메일 형식으로 입력해 주세요. 예: name@example.com"),
-    password: (v) => (v.length >= 8 && /[A-Za-z]/.test(v) && /\d/.test(v) ? "" : "비밀번호는 8자 이상, 영문과 숫자를 함께 넣어 주세요."),
+    // 서버(Firebase) 비밀번호 정책과 같게: 8자 이상, 영문 소문자와 숫자를 하나 이상 포함
+    password: (v) => (v.length >= 8 && /[a-z]/.test(v) && /\d/.test(v) ? "" : "비밀번호는 8자 이상, 영문 소문자와 숫자를 함께 넣어 주세요."),
     required: (v, msg) => (v.trim() ? "" : msg || "필수 항목입니다.")
   };
 

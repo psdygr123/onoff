@@ -299,7 +299,7 @@ OnOff.Views = (function () {
 
           <fieldset data-pane="0" style="border:0;padding:0;margin:0;display:grid;gap:20px;min-width:0"><legend class="sr-only">계정 만들기</legend>
             ${field({ id: "su-email", name: "email", label: "이메일", type: "email", auto: "email", required: true })}
-            ${field({ id: "su-pw", name: "password", label: "비밀번호", type: "password", auto: "new-password", required: true, hint: "8자 이상, 영문과 숫자를 함께 넣어 주세요." })}
+            ${field({ id: "su-pw", name: "password", label: "비밀번호", type: "password", auto: "new-password", required: true, hint: "8자 이상, 영문 소문자와 숫자를 함께 넣어 주세요." })}
             ${field({ id: "su-pw2", name: "password2", label: "비밀번호 확인", type: "password", auto: "new-password", required: true })}
           </fieldset>
 
@@ -699,8 +699,7 @@ OnOff.Views = (function () {
       "① 이전받는 자: Google LLC(Firebase Authentication) · 연락처: Google 개인정보 문의(policies.google.com/privacy) · 이전 국가: 미국 등 Google 데이터센터 소재국 · 이전 항목: 이메일, 비밀번호(암호화된 값), 로그인 기록 · 시기·방법: 가입·로그인할 때 암호화된 네트워크로 전송 · 목적: 로그인 인증과 계정 보안 · 보유 기간: 회원 탈퇴 시까지",
       "② 이전받는 자: Google LLC(Google Cloud Firestore) · 보관 위치: 대한민국 서울 리전(asia-northeast3) · 항목: 이름, 성별, 이용 목표, 동의 기록, 게임 진행·미니게임 기록 · 목적: 서비스 제공 · 보유 기간: 회원 탈퇴 시까지 · 데이터는 서울에 보관되지만 운영사가 해외 사업자이므로 함께 안내합니다.",
       "③ 이전받는 자: GitHub, Inc.(GitHub Pages, 사이트 호스팅) · 이전 국가: 미국 · 항목: 접속 IP 주소, 브라우저 정보 등 접속 기록 · 시기·방법: 사이트에 접속할 때 자동 전송 · 목적: 웹사이트 전송 · 보유 기간: GitHub 정책에 따름",
-      "④ 이전받는 자: Google LLC(Google Fonts, 글꼴 제공) · 이전 국가: 미국 등 · 항목: 접속 IP 주소, 브라우저 정보 · 시기·방법: 화면을 열 때 자동 전송 · 목적: 글꼴 표시 · 보유 기간: Google 정책에 따름",
-      "이전을 원하지 않으시면 가입하지 않거나 탈퇴하실 수 있습니다. 다만 ①~③ 없이는 서비스를 제공할 수 없습니다."
+      "이전을 원하지 않으시면 가입하지 않거나 탈퇴하실 수 있습니다. 다만 ①~③ 없이는 서비스를 제공할 수 없습니다. 글꼴은 사이트에서 직접 제공해 해외 글꼴 서버로 접속 정보가 가지 않습니다."
     ]],
     ["7. 보관 기간과 파기", [
       "회원 정보(이름, 성별, 이용 목표, 동의 기록)와 게임 기록은 회원 탈퇴 시까지 보관하고, 탈퇴하면 지체 없이 파기합니다. 마이페이지의 '계정 탈퇴'에서 바로 삭제되며, 서버의 프로필·진행·미니게임 기록·동의 기록과 로그인 계정, 이 기기에 남은 기록이 함께 지워집니다.",
