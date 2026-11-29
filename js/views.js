@@ -9,6 +9,9 @@ OnOff.Views = (function () {
   const go = (to) => { location.hash = to; };
 
   /* ---------- 공통 조각 ---------- */
+  // 추천 대상: 배열이면 목록으로, 예전처럼 문장이면 그대로
+  const whoList = (who) => Array.isArray(who) ? `<ul class="checklist">${who.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="lead">${esc(who || "")}</p>`;
+  const factTags = (g) => (g.facts || []).length ? `<div class="facts">${g.facts.map((x) => `<span class="tag">${esc(x)}</span>`).join("")}</div>` : "";
   function gameCard(g) {
     const user = S.user;
     const soon = g.status === "soon";
@@ -105,9 +108,9 @@ OnOff.Views = (function () {
           <button class="tab" type="button" role="tab" id="tab-2" aria-selected="false" aria-controls="tp-2" data-tab="2" tabindex="-1">이런 분께</button>
         </div>
         <div class="panel tabpanels">
-          <div class="tabpanel on" role="tabpanel" id="tp-0" aria-labelledby="tab-0"><p class="lead">${esc(g0.summary)}</p><p class="lead">${esc(it.purpose ? "만든 목적: " + it.purpose + "." : "")}</p></div>
+          <div class="tabpanel on" role="tabpanel" id="tp-0" aria-labelledby="tab-0"><p class="lead">${esc(g0.summary)}</p><p class="lead">${esc(it.purpose ? it.purpose + "." : "")}</p></div>
           <div class="tabpanel" role="tabpanel" id="tp-1" aria-labelledby="tab-1" hidden><ul class="checklist">${it.parts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${it.partsNote ? `<p class="hero-foot">${esc(it.partsNote)}</p>` : ""}</div>
-          <div class="tabpanel" role="tabpanel" id="tp-2" aria-labelledby="tab-2" hidden><p class="lead">${esc(it.who)}</p><p class="lead">${esc(g0.audienceNote)}</p></div>
+          <div class="tabpanel" role="tabpanel" id="tp-2" aria-labelledby="tab-2" hidden>${whoList(it.who)}</div>
         </div>
         </div>
       </div></section>
@@ -516,8 +519,10 @@ OnOff.Views = (function () {
         <div class="panel">
           <div>
           <h1>${esc(g.title)}</h1>
-          <div><h3>이런 분을 위해 만들었습니다</h3><p style="color:var(--ink-2);font-size:var(--fs-sm)">${esc(g.intro.who)}</p></div>
-          <div><h3>만든 목적</h3><p style="color:var(--ink-2);font-size:var(--fs-sm)">${esc(g.intro.purpose)}</p></div>
+          <p class="lead" style="max-width:none">${esc(g.summary || "")}</p>
+          ${factTags(g)}
+          <div><h3>이런 분께 추천해요</h3>${whoList(g.intro.who)}</div>
+          <div><h3>이런 경험을 드려요</h3><p style="color:var(--ink-2);font-size:var(--fs-sm)">${esc(g.intro.purpose)}.</p></div>
           <div><h3>게임 구성</h3><ul class="checklist">${g.intro.parts.map((p) => `<li>${esc(p)}</li>`).join("")}</ul><p style="color:var(--ink-2);font-size:var(--fs-xs);margin-top:8px">${esc(g.intro.partsNote)}</p></div>
           <div class="note"><strong>알아 두세요.</strong> 이 게임은 의료·상담을 대신하지 않습니다. 하다가 마음이 불편해지면 언제든 멈추셔도 됩니다. 마음이 많이 힘들 때는 가까운 전문 상담기관이나 의료기관의 도움을 받아 보세요. 이 게임에서 입력하거나 응답한 내용은 가입 때 연구 활용에 동의하신 경우에 한해 심리학 연구 자료로 활용될 수 있습니다.</div>
           ${playable ? "" : `<div class="note"><strong>PC 전용 게임입니다.</strong> ${esc(OnOff.PC_ONLY_NOTE)}</div>`}

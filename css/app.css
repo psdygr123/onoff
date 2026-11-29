@@ -222,6 +222,8 @@ main { display: block; outline: none; }
 .game-row p { font-size: var(--fs-xs); color: var(--ink-2); }
 .tag { display: inline-block; font-size: var(--fs-xs); border-radius: 999px; padding: 2px 10px; background: var(--bg-2); color: var(--ink-2); font-weight: 700; }
 .tag.example { background: var(--note-bg); color: var(--bronze-ink); }
+.facts { display: flex; flex-wrap: wrap; gap: 6px; }
+.facts .tag { border-radius: 2px; background: transparent; border: 1px solid var(--line); font-weight: 500; padding: 3px 10px; }
 
 /* 게임 안내·실행 */
 .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 48px); align-items: start; }
