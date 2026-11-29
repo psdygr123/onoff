@@ -73,12 +73,12 @@ OnOff.Cloud = (function () {
       const body = {
         name: profile.name, gender: profile.gender || "", adult: true,
         goals: profile.goals || [], goalsFree: profile.goalsFree || "",
-        consents: { terms: c.terms || "", privacy: c.privacy || "", research: c.research || "" },
+        consents: { terms: c.terms || "", privacy: c.privacy || "", research: c.research || "", sensitive: c.sensitive || "" },
         joined: new Date().toLocaleDateString("ko-KR"), createdAt: FV.serverTimestamp()
       };
       await ref.set(body);
       const batch = db.batch();
-      ["terms", "privacy", "research"].forEach((k) => {
+      ["terms", "privacy", "research", "sensitive"].forEach((k) => {
         batch.set(ref.collection("consentLog").doc(), { item: k, granted: !!c[k], version: POLICY_VERSION, at: FV.serverTimestamp() });
       });
       await batch.commit();
@@ -108,12 +108,13 @@ OnOff.Cloud = (function () {
       label: String(data.label || "").slice(0, 40), percent: Math.max(0, Math.min(100, Number(data.percent) || 0)), test: !!data.test, updatedAt: FV.serverTimestamp()
     });
   };
-  // 연구 활용 동의 변경(철회 = 빈 문자열). 프로필의 동의 날짜를 바꾸고 동의 기록(consentLog)에 남깁니다.
-  out.setResearchConsent = async function (uid, granted) {
+  // 선택 동의(연구 활용·민감정보) 변경(철회 = 빈 문자열). 프로필의 동의 날짜를 바꾸고 동의 기록(consentLog)에 남깁니다.
+  out.setConsent = async function (uid, item, granted) {
+    if (item !== "research" && item !== "sensitive") throw new Error("bad consent item");
     const ref = db.collection("users").doc(uid), value = granted ? new Date().toLocaleDateString("ko-KR") : "";
     const batch = db.batch();
-    batch.update(ref, { "consents.research": value, updatedAt: FV.serverTimestamp() });
-    batch.set(ref.collection("consentLog").doc(), { item: "research", granted: !!granted, version: POLICY_VERSION, at: FV.serverTimestamp() });
+    batch.update(ref, { ["consents." + item]: value, updatedAt: FV.serverTimestamp() });
+    batch.set(ref.collection("consentLog").doc(), { item, granted: !!granted, version: POLICY_VERSION, at: FV.serverTimestamp() });
     await batch.commit();
     return value;
   };
