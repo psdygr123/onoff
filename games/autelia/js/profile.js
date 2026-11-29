@@ -132,6 +132,9 @@
       const PREV_KEYS = ["pc_player_m_actions", "pc_player_f_actions", "pt_player_male", "pt_player_female"];
       const refreshCards = () => { for (const g of ["m", "f"]) { const sp = this.sheetStyle(g); spEls[g].className = sp.cls; spEls[g].style.cssText = sp.css; } };
       const markSw = () => { for (const p of AU.Tint.PARTS) swEls[p].forEach((b, i) => { b.classList.toggle("on", st.look[p] === i); b.setAttribute("aria-checked", st.look[p] === i ? "true" : "false"); }); };
+      /* 그림이 아직 내려받는 중이면 색을 입힐 수 없으므로, 미리보기 그림이 모두 도착한 뒤 한 번 더 색을 입히고 카드를 다시 그림
+         (느린 접속에서 색을 눌러도 카드가 원래 색·대체 그림으로 남던 문제) */
+      const syncLook = () => AU.Tint.setLook(st.look, PREV_KEYS).then(() => { if (box.isConnected) refreshCards(); });
       if (AU.Tint) {
         colors.append(h("div", "slabel", "색 바꾸기"));
         for (const p of AU.Tint.PARTS) {
@@ -139,13 +142,16 @@
           AU.Tint.PALETTE[p].forEach((pal, i) => {
             const b = h("button", "swatch" + (pal ? "" : " orig")); b.type = "button"; b.dataset.part = p; b.dataset.idx = String(i); b.setAttribute("role", "radio"); b.title = pal ? pal.n : "기본색"; b.setAttribute("aria-label", NAMES[p] + " " + (pal ? pal.n : "기본색"));
             if (pal) b.style.background = pal.sw; else b.textContent = "기본";
-            b.onclick = () => { st.look[p] = i; markSw(); AU.Tint.setLook(st.look, PREV_KEYS).then(refreshCards); };
+            b.onclick = () => { st.look[p] = i; markSw(); syncLook(); };
             swEls[p].push(b); row.append(b);
           });
           colors.append(row);
         }
         right.append(colors); markSw();
-        AU.Tint.setLook(st.look, PREV_KEYS).then(refreshCards);
+        syncLook();
+        AU.Img.whenSettled((k) => PREV_KEYS.indexOf(k) >= 0, 30000).then(() => { if (box.isConnected) syncLook(); });
+      } else {
+        AU.Img.whenSettled((k) => PREV_KEYS.indexOf(k) >= 0, 30000).then(() => { if (box.isConnected) refreshCards(); });
       }
       body.append(left, right);
       const foot = h("div", "sfoot"), back = h("button", "btn", edit ? "취소" : "뒤로"); back.type = "button"; back.id = "setup-back";
