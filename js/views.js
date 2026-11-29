@@ -555,7 +555,7 @@ OnOff.Views = (function () {
       if (!g || g.status === "soon") return notfound.render();
       if (!OnOff.Device.canPlay(g)) return `<div class="wrap page"><div class="page-narrow"><div class="panel"><h1>${esc(g.title)}</h1><p>${esc(OnOff.PC_ONLY_NOTE)}</p><div><button class="btn" type="button" data-action="go" data-to="games">게임 둘러보기</button></div></div></div></div>`;
       return `<div class="wrap page">
-        <div class="play-bar"><h1>${esc(g.title)}</h1><button class="btn ghost sm" type="button" data-action="go" data-to="games">플랫폼으로 돌아가기</button></div>
+        <div class="play-bar"><h1>${esc(g.title)}</h1><button class="btn ghost sm" type="button" data-action="go" data-to="games" style="white-space:nowrap"><span class="hide-sm">플랫폼으로 </span>돌아가기</button></div>
         <div class="stage" id="stage" aria-live="polite"></div>
         <p class="bridge-log" id="bridge-log" role="status"></p>
         <details class="dev"><summary>개발용: 게임 연결 규격</summary>
@@ -566,6 +566,7 @@ OnOff.Views = (function () {
     mount(root, ctx) {
       const g = GAMES.find((x) => x.id === ctx.param);
       if (!g || !OnOff.Device.canPlay(g)) return;
+      document.body.classList.add("play-full");   // 휴대폰에서는 게임이 화면을 가득 채움(CSS)
       const stage = root.querySelector("#stage"), log = root.querySelector("#bridge-log");
       const open = (override) => {
         if (disposeBridge) { disposeBridge(); disposeBridge = null; }
@@ -575,20 +576,41 @@ OnOff.Views = (function () {
       stage.addEventListener("click", (e) => { if (e.target.closest('[data-action="stub-open"]')) open("games/_stub/index.html"); });
       open(null);
     },
-    unmount() { if (disposeBridge) { disposeBridge(); disposeBridge = null; } }
+    unmount() { document.body.classList.remove("play-full"); if (disposeBridge) { disposeBridge(); disposeBridge = null; } }
   };
 
-  /* ---------- 독립형 나만의 공간: RPG 진행 없이 기존 갤러리로 접근 ---------- */
+  /* ---------- 나만의 공간: 마음 쉼터 기록(인내의 미로·마율) + 아우텔리아 공간 ----------
+     미니게임 기록은 게임이 같은 출처(localStorage)에 계정별 키("<게임 키>@<saveKey>")로 저장한 것을 그대로 읽어 보여 줍니다. */
+  const readGameStore = (base, gameId) => { try { const k = S.saveKey(gameId); return k ? JSON.parse(localStorage.getItem(base + "@" + k) || "null") : null; } catch (e) { return null; } };
+  const minutes = (ms) => { const m = Math.round((ms || 0) / 60000); return m < 1 ? "1분 미만" : m < 60 ? m + "분" : Math.floor(m / 60) + "시간 " + (m % 60) + "분"; };
+  const lastDay = (iso) => iso ? String(iso).slice(0, 10).replace(/-/g, ".") : "아직 없음";
+  function restCards() {
+    const mz = readGameStore("onoff.mindfulmaze.v1", "maze"), ml = readGameStore("onoff.maul.v1", "maul");
+    const mzCleared = mz ? Object.values(mz.best || {}).filter((b) => b && b.clears > 0).length : 0;
+    const stat = (n, label) => `<div><b>${esc(String(n))}</b><span>${esc(label)}</span></div>`;
+    const card = (g, body, cta) => `<article class="rest-card"><img src="${g.cover}" alt="" loading="lazy" width="1000" height="720"><div class="rest-body"><h3>${esc(g.title)}</h3>${body}<div><button class="btn sm" type="button" data-action="go" data-to="intro-${g.id}">${esc(cta)}</button></div></div></article>`;
+    const gMaze = GAMES.find((x) => x.id === "maze"), gMaul = GAMES.find((x) => x.id === "maul");
+    const mazeBody = mz && mz.totals && mz.totals.tries
+      ? `<div class="rest-stats">${stat((Math.min(19, mz.unlocked || 0) + 1) + "/20", "열린 단계")}${stat(mzCleared, "완주한 단계")}${stat(minutes(mz.totals.playMs), "누적 플레이")}</div><p class="rest-note">마지막으로 걸은 날 ${esc(lastDay(mz.lastPlayed))}</p>`
+      : `<p class="rest-note">아직 걸어 본 기록이 없어요. 한 판은 1~3분이면 충분해요.</p>`;
+    const maulBody = ml && (ml.breaths || ml.released || ml.zenTaps)
+      ? `<div class="rest-stats">${stat(ml.released || 0, "놓아준 걱정")}${stat(ml.breaths || 0, "정원에 쌓인 호흡")}${stat((ml.days || []).length, "쉬어 간 날")}</div><p class="rest-note">정원의 나무는 호흡이 쌓일수록 자라고, 다음에 와도 그대로 있어요.</p>`
+      : `<p class="rest-note">아직 정원에 쌓인 호흡이 없어요. 5분이면 첫 꽃이 피어요.</p>`;
+    return `<section class="rest" aria-labelledby="rest-title"><div class="section-head"><p class="eyebrow"><span class="no">01</span>마음 쉼터 기록</p><h2 id="rest-title">내가 쉬어 간 흔적</h2><p>미니게임에서 쌓은 기록이 이곳에 모여요. 이 기기와 이 계정에만 저장됩니다.</p></div>
+      <div class="rest-grid">${card(gMaze, mazeBody, mz && mz.totals && mz.totals.tries ? "이어서 걷기" : "처음 걸어 보기")}${card(gMaul, maulBody, ml && ml.breaths ? "정원 가꾸러 가기" : "마음 쉼터 열기")}</div></section>`;
+  }
   let disposeSpaceBridge = null;
   const space = {
     render(ctx) {
       const g = GAMES.find(x => x.id === ctx.param);
-      if (!g || g.id !== "autelia" || !OnOff.Device.canPlay(g)) return notfound.render();
+      if (!g || g.id !== "autelia") return notfound.render();
+      const pc = OnOff.Device.canPlay(g);
       return `<div class="wrap page space-page">
-        <div class="play-bar"><h1>나만의 공간 · 아우텔리아</h1><button class="btn ghost sm" type="button" data-action="go" data-to="mypage">마이페이지로 돌아가기</button></div>
-        <p class="note">RPG를 플레이하지 않아도 이 공간에서 오늘의 방문을 기록하거나 갤러리를 꾸밀 수 있습니다. 게임 안에서 열어도 같은 캐릭터 기록이 유지됩니다.</p>
-        <div class="stage" id="space-stage"></div>
-        <p class="bridge-log" id="space-log" role="status"></p>
+        <div class="play-bar"><h1>나만의 공간</h1><button class="btn ghost sm" type="button" data-action="go" data-to="mypage">마이페이지로 돌아가기</button></div>
+        ${restCards()}
+        <section aria-labelledby="sp-title" style="margin-top:clamp(40px,6vw,64px)"><div class="section-head"><p class="eyebrow"><span class="no">02</span>아우텔리아 공간</p><h2 id="sp-title">모험일지와 갤러리</h2>
+          <p>RPG를 플레이하지 않아도 오늘의 방문을 기록하거나 갤러리를 꾸밀 수 있어요. 게임 안에서 열어도 같은 캐릭터 기록이 유지됩니다.</p></div>
+        ${pc ? `<div class="stage" id="space-stage"></div><p class="bridge-log" id="space-log" role="status"></p>` : `<p class="note">아우텔리아 공간은 키보드로 조작하는 화면이라 PC에서 열 수 있어요. 위의 마음 쉼터 기록은 휴대폰에서도 볼 수 있습니다.</p>`}</section>
       </div>`;
     },
     mount(root, ctx) {

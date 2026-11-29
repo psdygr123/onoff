@@ -288,11 +288,14 @@
 
     // ================= 소리 합성 (Web Audio) =================
     // ================= 기록 저장(이 기기에 누적) =================
-    const STORE_KEY = 'onoff.maul.v1';
-    const store = (() => { const d = { seenIntro: false, released: 0, breaths: 0, zenTaps: 0, days: [], pattern: '478', bgmVol: 50, sfxVol: 70 };
-      try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); return s && typeof s === 'object' ? Object.assign(d, s) : d; } catch (e) { return d; } })();
+    // 플랫폼 안에서 열리면 계정별로 따로 저장합니다(같은 기기를 여러 사람이 써도 기록이 섞이지 않게)
+    const STORE_BASE = 'onoff.maul.v1'; let STORE_KEY = STORE_BASE;
+    const loadMaul = () => { const d = { seenIntro: false, released: 0, breaths: 0, zenTaps: 0, days: [], pattern: '478', bgmVol: 50, sfxVol: 70 };
+      try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); return s && typeof s === 'object' ? Object.assign(d, s) : d; } catch (e) { return d; } };
+    const store = loadMaul();
     function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* 저장소를 못 쓰면 이번 접속만 */ } }
-    (function markDay() { const t = new Date().toISOString().slice(0, 10); if (!store.days.includes(t)) { store.days.push(t); if (store.days.length > 400) store.days.shift(); saveStore(); } })();
+    function markDay() { const t = new Date().toISOString().slice(0, 10); if (!store.days.includes(t)) { store.days.push(t); if (store.days.length > 400) store.days.shift(); saveStore(); } }
+    markDay();
 
     // 탭별 배경음(Higgsfield로 만든 곡). 파일을 못 불러오면 예전처럼 합성음으로 대신합니다.
     const BGM = ['audio/bgm_bubble.mp3', 'audio/bgm_breath.mp3', 'audio/bgm_zen.mp3'];
@@ -708,6 +711,18 @@
     };
 
     // --- 온앤오프 플랫폼 연결: 플랫폼 안(iframe)에서 열렸을 때만 준비 신호를 보냅니다(단독으로 열어도 그대로 동작). ---
+    window.addEventListener('message', (e) => {
+      const m = e.data; if (!m || m.source !== 'onoff-platform' || m.type !== 'init' || e.source !== window.parent || !m.saveKey) return;
+      const key = STORE_BASE + '@' + m.saveKey; if (key === STORE_KEY) return;
+      STORE_KEY = key; const s = loadMaul(); Object.keys(store).forEach(k => delete store[k]); Object.assign(store, s); markDay();
+      // 그 계정의 정원·기록·설정으로 화면을 맞춤
+      if (!isBreathing) { breathCount = store.breaths || 0; breathCountDisplay.textContent = breathCount + '회'; treeGrow = treeTarget(); }
+      document.getElementById('releasedTotal').textContent = store.released;
+      document.querySelectorAll('#patternSeg button').forEach(b => b.classList.toggle('on', b.dataset.p === store.pattern));
+      [['bgmVol', 'bgmVolTxt'], ['sfxVol', 'sfxVolTxt']].forEach(([id, t]) => { document.getElementById(id).value = store[id]; document.getElementById(t).textContent = store[id] + '%'; });
+      audio.setVolume();
+      const intro = document.getElementById('intro'); intro.classList.toggle('open', !store.seenIntro);
+    });
     try { if (window.parent !== window) parent.postMessage({ source: 'onoff-game', type: 'ready' }, '*'); } catch (e) { /* 무시 */ }
   </script>
 </body>
