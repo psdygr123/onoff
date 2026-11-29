@@ -87,7 +87,7 @@ OnOff.State = (function () {
       s.user = {
         id, demo: true, email: "체험 계정 (실제 이메일 없음)", name: "체험 이용자", gender: "", adult: true,
         goals: ["happiness", "growth"], goalsFree: "", joined: today(),
-        consents: { terms: today(), privacy: today(), research: today() }
+        consents: { terms: today(), privacy: today(), research: today(), sensitive: today() }
       };
       s.saves[id] = s.saves[id] || {};   // 체험 계정도 처음에는 저장 기록이 없습니다(가짜 "이어하기" 방지)
       emit();
@@ -100,15 +100,17 @@ OnOff.State = (function () {
       s.user = null; s.pending = null; emit();
       const c = cloud(); if (c && !wasDemo) pending.then(() => c.logout()).catch(warn);
     },
-    /* 연구 활용 동의 철회·다시 동의. 서버 연결 시 서버에도 기록합니다. */
-    setResearchConsent(granted) {
-      if (!s.user) return Promise.resolve({ ok: false });
-      const apply = (v) => { s.user = { ...s.user, consents: { ...(s.user.consents || {}), research: v } }; emit(); return { ok: true }; };
+    /* 선택 동의(연구 활용 research · 민감정보 sensitive) 철회·다시 동의. 서버 연결 시 서버에도 기록합니다. */
+    setConsent(item, granted) {
+      if (!s.user || (item !== "research" && item !== "sensitive")) return Promise.resolve({ ok: false });
+      const apply = (v) => { s.user = { ...s.user, consents: { ...(s.user.consents || {}), [item]: v } }; emit(); return { ok: true }; };
       const c = cloud();
       if (!c || s.user.demo) return Promise.resolve(apply(granted ? today() : ""));
-      return c.setResearchConsent(s.user.id, granted).then(apply).catch((e) => { console.warn(e); return { ok: false }; });
+      return c.setConsent(s.user.id, item, granted).then(apply).catch((e) => { console.warn(e); return { ok: false }; });
     },
+    setResearchConsent(granted) { return this.setConsent("research", granted); },
     get researchConsent() { return !!(s.user && s.user.consents && s.user.consents.research); },
+    get sensitiveConsent() { return !!(s.user && s.user.consents && s.user.consents.sensitive); },
     /* 계정 탈퇴: 서버 기록과 로그인 계정을 지우고, 이 기기에 남은 기록과 화면의 기록도 지웁니다. */
     deleteAccount() {
       if (!s.user) return Promise.resolve({ ok: false });

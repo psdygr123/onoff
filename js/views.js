@@ -41,6 +41,14 @@ OnOff.Views = (function () {
     keep: ["보관 기간", "회원 탈퇴 시까지 보관하며, 탈퇴하면 지체 없이(탈퇴 화면에서 즉시) 파기합니다. 시험 운영이 끝나면 시험 중 저장된 정보는 일괄 파기합니다."],
     refuse: ["거부할 권리", "동의를 거부할 수 있습니다. 다만 위 정보 없이는 가입과 서비스 이용이 어렵습니다."]
   };
+  // 민감정보(정신건강 관련) 처리 별도 동의(개인정보 보호법 제23조): 다른 동의와 분리해 [선택]으로 받습니다.
+  const SENSITIVE = {
+    items: "마음 상태와 관련될 수 있는 응답과 글: 마음 점검 설문 응답(지각된 스트레스 척도 PSS, 웰빙 척도 K-PERMA 등), 걱정 풍선처럼 직접 적은 자유 서술 글, 감정·마음과 관련된 게임 속 선택",
+    purpose: "본인의 마음 변화 기록을 보여 드리는 기능 제공, 그리고 연구 활용에 함께 동의하신 경우 심리학 연구",
+    keep: "회원 탈퇴 시 또는 이 동의를 철회할 때까지(철회 뒤에는 새로 기록하지 않습니다). 연구 자료는 가명처리 후 연구윤리 심의(IRB) 승인 계획서에 정한 기간 동안 보관",
+    refuse: "동의하지 않아도 가입과 게임 이용에 제한이 없습니다. 다만 위 응답과 글은 기록하거나 연구에 쓰지 않습니다."
+  };
+  const sensitiveDetail = () => `<details class="consent-more"><summary>민감정보 처리 내용 보기</summary><dl class="kv"><dt>처리 항목</dt><dd>${SENSITIVE.items}</dd><dt>처리 목적</dt><dd>${SENSITIVE.purpose}</dd><dt>보유 기간</dt><dd>${SENSITIVE.keep}</dd><dt>거부할 권리</dt><dd>${SENSITIVE.refuse}</dd></dl></details>`;
   const researchDetail = () => `<details class="consent-more"><summary>연구 목적 활용 내용 보기</summary><ol>
       <li><b>활용 대상</b>: ${RESEARCH_REQUIRED ? "" : "동의하시면 "}온앤오프에서 수집되는 모든 정보(위 수집 항목)가 심리학 연구 자료로 활용됩니다. 심리나 정신건강과 관련될 수 있는 응답이 포함되며, 민감할 수 있는 정보이므로 이 항목을 따로 받습니다.</li>
       <li><b>연구 범위는 아직 정해지지 않았습니다.</b> 이 동의는 앞으로 정해질 심리학 연구에 위 정보를 활용하는 것에 대한 동의입니다. 연구의 주제·방법·기간이 정해지면 이 서비스 화면으로 알리고, 연구마다 연구기관의 윤리 심의(IRB) 절차를 거칩니다.</li>
@@ -309,6 +317,7 @@ OnOff.Views = (function () {
           <fieldset data-pane="3" hidden style="border:0;padding:0;margin:0;display:grid;gap:16px;min-width:0"><legend class="sr-only">약관 동의</legend>
             <div class="field" data-field="su-terms"><label class="choice"><input type="checkbox" id="su-terms" name="terms"><span><b>[필수]</b> 서비스 이용약관에 동의합니다. <a href="#terms" target="_blank" rel="noopener">내용 보기</a></span></label><div class="err-msg" id="su-terms-err" role="alert"></div></div>
             <div class="field" data-field="su-privacy"><label class="choice"><input type="checkbox" id="su-privacy" name="privacy"><span><b>[필수]</b> 개인정보 수집·이용에 동의합니다. <a href="#privacy" target="_blank" rel="noopener">처리방침 보기</a></span></label>${privacyDetail()}<div class="err-msg" id="su-privacy-err" role="alert"></div></div>
+            <div class="field" data-field="su-sensitive"><label class="choice"><input type="checkbox" id="su-sensitive" name="sensitive"><span><b>[선택]</b> 마음 상태와 관련될 수 있는 응답과 글(<b>민감정보</b>)의 처리에 동의합니다. 동의하지 않아도 이용에 제한이 없습니다.</span></label>${sensitiveDetail()}</div>
             <div class="field" data-field="su-research"><label class="choice"><input type="checkbox" id="su-research" name="research"><span><b>${TAG}</b> 수집되는 모든 정보를 <b>심리학 연구 자료로 활용</b>하는 것에 동의합니다. 연구 범위는 아직 정해지지 않았으며, 정해지면 안내받고 언제든 철회할 수 있습니다.</span></label>${researchDetail()}<div class="err-msg" id="su-research-err" role="alert"></div></div>
             ${CLOUD() ? `<div class="note"><strong>시험 운영 안내</strong> 가입 정보는 서버(서울)에 저장됩니다. 연구 동의와 개인정보 처리방침이 확정되기 전이므로, <b>실제 개인정보 대신 가상의 이름·이메일 등을 입력해 주세요.</b></div>` : `<div class="note"><strong>시제품 안내</strong> 입력한 정보는 서버로 전송되지 않고, 이 탭을 새로고침하면 사라집니다. 실제 개인정보는 입력하지 않아도 됩니다.</div>`}
           </fieldset>
@@ -367,7 +376,7 @@ OnOff.Views = (function () {
         const r = await S.register({
           email: val(form, "email").trim(), name: val(form, "name").trim(), gender: vals(form, "gender")[0] || "", adult: true,
           goals: vals(form, "goals"), goalsFree: val(form, "goalsFree").trim(),
-          consents: (() => { const d = new Date().toLocaleDateString("ko-KR"); return { terms: d, privacy: d, research: form.querySelector("#su-research").checked ? d : "" }; })()
+          consents: (() => { const d = new Date().toLocaleDateString("ko-KR"); return { terms: d, privacy: d, research: form.querySelector("#su-research").checked ? d : "", sensitive: form.querySelector("#su-sensitive").checked ? d : "" }; })()
         }, val(form, "password"));
         busy = false; if (dbtn) dbtn.disabled = false;
         if (!r.ok) {
@@ -433,13 +442,17 @@ OnOff.Views = (function () {
           </section>
 
           <section class="panel" id="sec-consent" aria-labelledby="h-consent"><h2 id="h-consent">개인정보 및 이용 동의</h2>
-            <dl class="kv"><dt>이용약관</dt><dd>동의함 (${esc((u.consents || {}).terms || "-")})</dd><dt>개인정보 수집·이용</dt><dd>동의함 (${esc((u.consents || {}).privacy || "-")})</dd><dt>연구 목적 활용</dt><dd>${(u.consents || {}).research ? `동의함 (${esc(u.consents.research)}). 연구 범위가 정해지면 안내합니다.` : "동의하지 않음"}</dd></dl>
+            <dl class="kv"><dt>이용약관</dt><dd>동의함 (${esc((u.consents || {}).terms || "-")})</dd><dt>개인정보 수집·이용</dt><dd>동의함 (${esc((u.consents || {}).privacy || "-")})</dd><dt>민감정보 처리</dt><dd>${(u.consents || {}).sensitive ? `동의함 (${esc(u.consents.sensitive)})` : "동의하지 않음"}</dd><dt>연구 목적 활용</dt><dd>${(u.consents || {}).research ? `동의함 (${esc(u.consents.research)}). 연구 범위가 정해지면 안내합니다.` : "동의하지 않음"}</dd></dl>
+            ${sensitiveDetail()}
             <h3 style="margin-top:6px">게임 이용 안내와 연구 수집 정보</h3>
             <div class="note"><strong>알아 두세요.</strong> 게임은 의료·상담을 대신하지 않습니다. 하다가 마음이 불편해지면 언제든 멈추셔도 되고, 마음이 많이 힘들 때는 가까운 전문 상담기관이나 의료기관의 도움을 받아 보세요. 게임에서 입력하거나 응답한 내용은 가입 때 연구 활용에 동의하신 경우에 한해 심리학 연구 자료로 활용될 수 있습니다.</div>
             ${GAMES.filter((g) => g.status !== "soon" && RESEARCH_ITEMS[g.id]).map((g) => `<details class="consent-more"><summary>${esc(g.title)} — 연구 자료로 수집되는 정보</summary>${researchPage(g)}</details>`).join("")}
             <div class="consent-act">${(u.consents || {}).research
               ? `<button class="btn ghost sm" type="button" id="research-off">연구 활용 동의 철회</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">철회하면 그 뒤로 수집되는 정보는 연구에 쓰지 않고, 걱정 풍선에 적은 글도 기록하지 않습니다. 이미 분석·발표된 결과에서는 제외하기 어려울 수 있습니다. 서비스 이용에는 제한이 없습니다.</p>`
               : `<button class="btn ghost sm" type="button" id="research-on">연구 활용에 다시 동의하기</button>`}</div>
+            <div class="consent-act">${(u.consents || {}).sensitive
+              ? `<button class="btn ghost sm" type="button" id="sensitive-off">민감정보 처리 동의 철회</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">철회하면 그 뒤로 마음 상태 관련 응답과 직접 적은 글을 기록하거나 연구에 쓰지 않습니다. 서비스 이용에는 제한이 없습니다.</p>`
+              : `<button class="btn ghost sm" type="button" id="sensitive-on">민감정보 처리에 동의하기</button>`}</div>
           </section>
 
           <section class="panel" id="sec-leave" aria-labelledby="h-leave"><h2 id="h-leave">로그아웃 · 계정 탈퇴</h2>
@@ -485,6 +498,11 @@ OnOff.Views = (function () {
       const setResearch = async (on, btn) => { btn.disabled = true; const r = await S.setResearchConsent(on); if (r.ok) { toast(on ? "연구 활용에 동의했습니다." : "연구 활용 동의를 철회했습니다."); OnOff.App.render(); } else { btn.disabled = false; toast("저장하지 못했습니다. 잠시 후 다시 시도해 주세요."); } };
       if (roff) roff.addEventListener("click", () => setResearch(false, roff));
       if (ron) ron.addEventListener("click", () => setResearch(true, ron));
+      // 민감정보 처리 동의 철회 / 동의
+      const soff = root.querySelector("#sensitive-off"), son = root.querySelector("#sensitive-on");
+      const setSensitive = async (on, btn) => { btn.disabled = true; const r = await S.setConsent("sensitive", on); if (r.ok) { toast(on ? "민감정보 처리에 동의했습니다." : "민감정보 처리 동의를 철회했습니다."); OnOff.App.render(); } else { btn.disabled = false; toast("저장하지 못했습니다. 잠시 후 다시 시도해 주세요."); } };
+      if (soff) soff.addEventListener("click", () => setSensitive(false, soff));
+      if (son) son.addEventListener("click", () => setSensitive(true, son));
     }
   };
 
@@ -675,7 +693,8 @@ OnOff.Views = (function () {
     ["2. 저장과 전송", [...(CLOUD() ? ["시험 운영 중 가입하면 이메일과 비밀번호는 로그인 서비스(Google Firebase Authentication)가 관리하고, 이름·성별·이용 목표·동의 기록·게임 진행 정보는 데이터베이스(Google Cloud Firestore, 서울 리전)에 저장됩니다. 이메일은 데이터베이스 문서에 따로 복사하지 않습니다.", "로그인 상태는 이 브라우저에 유지될 수 있으며, 로그아웃하면 해제됩니다. 로그아웃하면 이 기기에 남은 미니게임 기록도 지웁니다(서버 기록은 다시 로그인하면 돌아옵니다).", "인내의 미로·마율의 기록(단계 기록, 호흡 수 등)은 계정별로 같은 데이터베이스에 저장됩니다. 걱정 풍선에 적은 글의 내용은 이 기록에 넣지 않습니다."] : ["입력한 정보는 이 브라우저 화면 안에서만 임시로 쓰이며 서버로 전송되거나 저장되지 않습니다. 새로고침하거나 창을 닫으면 사라집니다."]), "게임 연결 화면으로 전달되는 정보에도 이름·이메일 같은 개인정보는 포함되지 않습니다."]],
     ["3. 개인정보 수집·이용 (정식 서비스 기준 안)", [CONSENT.privacy.join(": "), CONSENT.purpose.join(": "), CONSENT.keep.join(": "), CONSENT.refuse.join(": ")]],
     ["4. 연구 목적 활용 (정식 서비스 기준 안)", ["온앤오프에서 수집되는 모든 정보는 " + (RESEARCH_REQUIRED ? "" : "이용자가 동의한 경우에 한해 ") + "심리학 연구 자료로 활용됩니다. 가입할 때 이 항목에 대한 동의를 " + (RESEARCH_REQUIRED ? "필수로" : "선택으로") + " 따로 받습니다." + (RESEARCH_REQUIRED ? "" : " 동의하지 않아도 가입과 서비스 이용에 제한이 없습니다."), "연구 범위(주제·방법·기간)는 아직 정해지지 않았습니다. 정해지면 이 화면과 서비스로 안내하며, 연구마다 연구기관의 윤리 심의(IRB) 절차를 거칩니다.", "연구 결과는 개인을 알아볼 수 없는 형태로 분석·발표하는 것을 원칙으로 합니다. 동의는 언제든 철회할 수 있고, 철회 후 수집분은 연구에 쓰지 않습니다. 이미 분석·발표된 결과에서는 제외하기 어려울 수 있습니다.", "[확정 필요] 비식별 처리 방법, 정보를 볼 수 있는 사람의 범위, 외부 제공 여부, 철회 방법과 문의 창구는 정식 공개 전에 구체적으로 안내합니다."]],
-    ["5. 개인정보의 국외 이전", [
+    ["5. 민감정보 처리 (별도 동의)", ["마음 상태와 관련될 수 있는 응답과 글은 개인정보 보호법 제23조의 민감정보에 해당할 수 있어, 다른 동의와 분리해 [선택]으로 동의를 받습니다.", "처리 항목: " + SENSITIVE.items, "처리 목적: " + SENSITIVE.purpose, "보유 기간: " + SENSITIVE.keep, "거부할 권리: " + SENSITIVE.refuse, "연구에 쓰는 경우는 민감정보 처리와 연구 활용 두 동의가 모두 있을 때뿐이며, 연구마다 연구윤리 심의(IRB)를 거칩니다. 마이페이지에서 언제든 철회할 수 있습니다."]],
+    ["6. 개인정보의 국외 이전", [
       "온앤오프는 서비스 제공(계약 이행)을 위해 아래와 같이 해외 사업자의 서버를 이용하며, 이 과정에서 개인정보가 국외로 이전될 수 있습니다(개인정보 보호법 제28조의8 제1항 제3호).",
       "① 이전받는 자: Google LLC(Firebase Authentication) · 연락처: Google 개인정보 문의(policies.google.com/privacy) · 이전 국가: 미국 등 Google 데이터센터 소재국 · 이전 항목: 이메일, 비밀번호(암호화된 값), 로그인 기록 · 시기·방법: 가입·로그인할 때 암호화된 네트워크로 전송 · 목적: 로그인 인증과 계정 보안 · 보유 기간: 회원 탈퇴 시까지",
       "② 이전받는 자: Google LLC(Google Cloud Firestore) · 보관 위치: 대한민국 서울 리전(asia-northeast3) · 항목: 이름, 성별, 이용 목표, 동의 기록, 게임 진행·미니게임 기록 · 목적: 서비스 제공 · 보유 기간: 회원 탈퇴 시까지 · 데이터는 서울에 보관되지만 운영사가 해외 사업자이므로 함께 안내합니다.",
@@ -683,17 +702,17 @@ OnOff.Views = (function () {
       "④ 이전받는 자: Google LLC(Google Fonts, 글꼴 제공) · 이전 국가: 미국 등 · 항목: 접속 IP 주소, 브라우저 정보 · 시기·방법: 화면을 열 때 자동 전송 · 목적: 글꼴 표시 · 보유 기간: Google 정책에 따름",
       "이전을 원하지 않으시면 가입하지 않거나 탈퇴하실 수 있습니다. 다만 ①~③ 없이는 서비스를 제공할 수 없습니다."
     ]],
-    ["6. 보관 기간과 파기", [
+    ["7. 보관 기간과 파기", [
       "회원 정보(이름, 성별, 이용 목표, 동의 기록)와 게임 기록은 회원 탈퇴 시까지 보관하고, 탈퇴하면 지체 없이 파기합니다. 마이페이지의 '계정 탈퇴'에서 바로 삭제되며, 서버의 프로필·진행·미니게임 기록·동의 기록과 로그인 계정, 이 기기에 남은 기록이 함께 지워집니다.",
       "온앤오프는 유료 결제를 운영하지 않아, 결제·계약 기록을 법령에 따라 따로 보관하는 대상이 없습니다. 접속 기록은 온앤오프가 직접 수집·보관하지 않으며, 위 국외 이전 사업자의 정책에 따릅니다.",
       "장기간 이용하지 않은 계정의 별도 파기 의무는 2023년 9월 개정 개인정보 보호법 시행으로 없어졌습니다. 온앤오프는 탈퇴하실 때까지 정보를 보관하며, 장기 미이용 계정 정책을 정하면 미리 안내합니다.",
       "연구 활용에 동의하신 분의 연구 자료는 가명처리(이름·이메일 등 직접 식별 정보 제거) 후, 해당 연구의 연구윤리 심의(IRB) 승인 계획서에 정한 기간 동안 보관하고 기간이 끝나면 파기합니다.",
       "시험 운영이 끝나면 시험 중 저장된 정보는 일괄 파기합니다."
     ]],
-    ["7. 이용자의 권리", [
+    ["8. 이용자의 권리", [
       "마이페이지에서 프로필을 고치고, 연구 활용 동의를 철회하거나 다시 동의하고, 계정을 탈퇴(삭제)할 수 있습니다. 연구 동의를 철회하면 그 뒤 수집되는 정보는 연구에 쓰지 않으며, 걱정 풍선에 적은 글도 기록하지 않습니다."
     ]],
-    ["8. 정식 공개 시", ["이 문서는 법률 검토 전 안입니다. 정식 공개 전 법률·연구윤리(IRB) 검토를 거쳐 확정하고, 바뀌는 내용은 이 화면에 안내합니다."]]
+    ["9. 정식 공개 시", ["이 문서는 법률 검토 전 안입니다. 정식 공개 전 법률·연구윤리(IRB) 검토를 거쳐 확정하고, 바뀌는 내용은 이 화면에 안내합니다."]]
   ]);
   const contact = doc("문의", "정식 문의 창구는 아직 마련되지 않았습니다.", [
     ["시연 중 문의", ["시연 중 궁금한 점이나 불편한 점은 시연을 안내해 드린 담당자에게 직접 말씀해 주세요."]],
