@@ -108,6 +108,27 @@ OnOff.Cloud = (function () {
       label: String(data.label || "").slice(0, 40), percent: Math.max(0, Math.min(100, Number(data.percent) || 0)), test: !!data.test, updatedAt: FV.serverTimestamp()
     });
   };
+  // 연구 활용 동의 변경(철회 = 빈 문자열). 프로필의 동의 날짜를 바꾸고 동의 기록(consentLog)에 남깁니다.
+  out.setResearchConsent = async function (uid, granted) {
+    const ref = db.collection("users").doc(uid), value = granted ? new Date().toLocaleDateString("ko-KR") : "";
+    const batch = db.batch();
+    batch.update(ref, { "consents.research": value, updatedAt: FV.serverTimestamp() });
+    batch.set(ref.collection("consentLog").doc(), { item: "research", granted: !!granted, version: POLICY_VERSION, at: FV.serverTimestamp() });
+    await batch.commit();
+    return value;
+  };
+  // 계정 탈퇴: 이 계정의 서버 기록(진행·미니게임 기록·동의 기록·프로필)을 모두 지우고 로그인 계정을 삭제합니다.
+  // 최근에 로그인하지 않았으면 Firebase가 계정 삭제를 거부하므로(requires-recent-login), 그때는 다시 로그인하게 안내합니다.
+  out.deleteAccount = async function (uid) {
+    const fb = auth.currentUser; if (!fb || fb.uid !== uid) throw new Error("not-signed-in");
+    const ref = db.collection("users").doc(uid);
+    for (const sub of ["saves", "gameData", "consentLog"]) {
+      const snap = await ref.collection(sub).get();
+      const batch = db.batch(); snap.forEach((d) => batch.delete(d.ref)); if (!snap.empty) await batch.commit();
+    }
+    await ref.delete();
+    await fb.delete();
+  };
   // 미니게임 상세 기록: 게임별 1문서, JSON 문자열(최대 2만 자)로 저장
   out.setGameData = function (uid, gameId, data) {
     if (!GAME_DATA_IDS.includes(gameId)) return Promise.resolve();

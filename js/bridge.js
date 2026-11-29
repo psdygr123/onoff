@@ -62,6 +62,8 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
       } else if (m.type === "data" && m.payload && typeof m.payload === "object") {
         OnOff.State.setGameData(game.id, m.payload);   // 미니게임 상세 기록(계정별 서버 저장)
       } else if (m.type === "record" && m.payload) {
+        // 자유 서술 글(걱정 풍선 등)은 정신건강과 관련될 수 있어, 연구 활용에 동의한 경우에만 기록합니다.
+        if (m.payload.event === "worry_text" && !OnOff.State.researchConsent) return;
         OnOff.State.addRecord(game.id, m.payload);
       } else if (m.type === "exit") {
         opts.onExit();
