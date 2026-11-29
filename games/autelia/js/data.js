@@ -21,7 +21,7 @@ AU.ASSETS = {
   porto_general: { path: "assets/char/porto_general.webp" },
   porto_smith:  { path: "assets/char/porto_smith.webp" },
   porto_armor:  { path: "assets/char/porto_armor.webp" },
-  porto_foreman: { path: "assets/char/porto_foreman.webp" },
+  porto_foreman: { path: "assets/char/porto_foreman.webp?v=2" },
   general_store: { path: "assets/bg/general_store.webp" },
   weapon_store: { path: "assets/bg/weapon_store.webp" },
   guild_hall: { path: "assets/bg/guild_hall.webp" },
@@ -59,7 +59,7 @@ AU.ASSETS = {
   pt_porto_general: { path: "assets/portrait/porto_general.webp" },
   pt_porto_smith: { path: "assets/portrait/porto_smith.webp" },
   pt_porto_armor: { path: "assets/portrait/porto_armor.webp" },
-  pt_porto_foreman: { path: "assets/portrait/porto_foreman.webp" }
+  pt_porto_foreman: { path: "assets/portrait/porto_foreman.webp?v=2" }
 };
 
 
