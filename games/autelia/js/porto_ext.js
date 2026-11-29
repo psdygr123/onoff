@@ -56,6 +56,10 @@
 
   AU.NPCS.npc_cabinboy = { name: "루카", title: "견습 선원", sprite: "npc_cabinboy", portrait: "pt_npc_cabinboy", idle: ["밧줄 매듭을 백 번 묶어야 갑판에 오른대요!", "저도 언젠가 먼 바다로 나가는 배를 탈 거예요."] };
 
+  /* 주민 걷기 그림: assets/char/walk/<그림 이름>.webp (한 줄 4칸, 칸마다 크기 같고 발끝이 바닥에 맞춰짐). 목록에 있는 것만 읽음 */
+  const WALK = ["nikos", "baker", "npc_housewife", "npc_resident_f", "npc_townsman", "npc_peddler", "npc_fishwife", "npc_spicer", "npc_fisher", "npc_cabinboy", "npc_sailor", "npc_porter", "npc_netmender", "npc_porter_b", "npc_boatswain"];
+  WALK.forEach((s) => { AU.ASSETS[s + "_walk"] = { path: "assets/char/walk/" + s + ".webp", frames: 4, optional: true }; });
+
   const add = (id, x, extra) => P.npcs.push(Object.assign({ id, x }, extra || {}));
   /* 11-24 재배치: 주민이 앞쪽(왼쪽)에만 몰려 있던 것을 맵 전체(주택가→어시장→선착장→중앙 부두→조선소)에 고르게 나눔. 니코스·알렉시오스·피포·브루노 자리는 그대로. */
   add("npc_housewife", 420); add("npc_resident_f", 1020, L(900, 1150)); add("npc_townsman", 1650, L(1500, 1850)); add("npc_peddler", 2250, L(2100, 2420)); add("npc_fishwife", 2850, L(2700, 3000));
