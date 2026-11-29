@@ -28,17 +28,17 @@
   var log = document.getElementById("log");
   window.addEventListener("message", function (e) {
     var m = e.data;
-    if (!m || m.source !== "onoff-platform" || m.type !== "init") return;
+    if (e.source !== window.parent || e.origin !== location.origin) return; if (!m || m.source !== "onoff-platform" || m.type !== "init") return;
     log.textContent = "시작 정보 수신\n게임: " + m.gameId + "\n저장 키: " + m.saveKey + "\n이어하기 상태: " + (m.savedProgress ? m.savedProgress.label : "없음");
   });
   document.getElementById("save").addEventListener("click", function () {
-    parent.postMessage({ source: "onoff-game", type: "progress", payload: { label: "연결 시험 기록", percent: 5 } }, "*");
+    parent.postMessage({ source: "onoff-game", type: "progress", payload: { label: "연결 시험 기록", percent: 5 } }, location.origin);
     log.textContent += "\n진행 상태를 보냈습니다.";
   });
   document.getElementById("exit").addEventListener("click", function () {
-    parent.postMessage({ source: "onoff-game", type: "exit" }, "*");
+    parent.postMessage({ source: "onoff-game", type: "exit" }, location.origin);
   });
-  parent.postMessage({ source: "onoff-game", type: "ready" }, "*");
+  parent.postMessage({ source: "onoff-game", type: "ready" }, location.origin);
 </script>
 </body>
 </html>

@@ -16,6 +16,7 @@ service cloud.firestore {
         && d.gender is string && d.gender.size() <= 10
         && d.adult == true
         && d.goals is list && d.goals.size() <= 12
+        && (d.goals.size() == 0 || d.goals.hasOnly(['happiness', 'stress', 'growth', 'relation', 'self', 'fun']))
         && d.goalsFree is string && d.goalsFree.size() <= 200
         && d.consents is map
         && d.consents.keys().hasOnly(['terms', 'privacy', 'research'])
@@ -47,6 +48,7 @@ service cloud.firestore {
       match /saves/{gameId} {
         allow read: if isOwner(uid);
         allow create, update: if isOwner(uid)
+          && gameId in ['autelia', 'maul', 'maze']   // 등록된 게임만(임의 문서를 끝없이 만들지 못하게)
           && request.resource.data.keys().hasOnly(['label', 'percent', 'test', 'updatedAt'])
           && request.resource.data.label is string && request.resource.data.label.size() <= 40
           && request.resource.data.percent is number && request.resource.data.percent >= 0 && request.resource.data.percent <= 100

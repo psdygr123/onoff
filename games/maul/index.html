@@ -234,6 +234,9 @@
   </div>
 
   <script>
+    // 다른 출처의 틀(iframe) 안에서 열리면 화면을 숨깁니다(클릭재킹 방지). 혼자 열거나 온앤오프 안에서 열 때는 그대로.
+    (function () { if (window.parent === window) return; var same = false; try { same = window.parent.location.origin === location.origin; } catch (e) { same = false; } if (!same) document.documentElement.style.display = 'none'; })();
+
     // ================= 아이콘(외부 서버 없이 내장) =================
     window.__ICONS__ = {"sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\" /> <path d=\"M20 3v4\" /> <path d=\"M22 5h-4\" /> <path d=\"M4 17v2\" /> <path d=\"M5 18H3\" />", "volume-2": "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\" /> <path d=\"M16 9a5 5 0 0 1 0 6\" /> <path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\" />", "volume-x": "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\" /> <line x1=\"22\" x2=\"16\" y1=\"9\" y2=\"15\" /> <line x1=\"16\" x2=\"22\" y1=\"9\" y2=\"15\" />", "music": "<path d=\"M9 18V5l12-2v13\" /> <circle cx=\"6\" cy=\"18\" r=\"3\" /> <circle cx=\"18\" cy=\"16\" r=\"3\" />", "wind": "<path d=\"M12.8 19.6A2 2 0 1 0 14 16H2\" /> <path d=\"M17.5 8a2.5 2.5 0 1 1 2 4H2\" /> <path d=\"M9.8 4.4A2 2 0 1 1 11 8H2\" />", "flower-2": "<path d=\"M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1\" /> <circle cx=\"12\" cy=\"8\" r=\"2\" /> <path d=\"M12 10v12\" /> <path d=\"M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5Z\" /> <path d=\"M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5Z\" />", "waves": "<path d=\"M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1\" /> <path d=\"M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1\" /> <path d=\"M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1\" />", "plus": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />", "mouse-pointer-click": "<path d=\"M14 4.1 12 6\" /> <path d=\"m5.1 8-2.9-.8\" /> <path d=\"m6 12-1.9 2\" /> <path d=\"M7.2 2.2 8 5.1\" /> <path d=\"M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z\" />", "heart": "<path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\" />", "play": "<polygon points=\"6 3 20 12 6 21 6 3\" />", "square": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" />", "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /> <path d=\"M3 3v5h5\" />", "hand": "<path d=\"M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2\" /> <path d=\"M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2\" /> <path d=\"M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8\" /> <path d=\"M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\" />", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /> <path d=\"m9 12 2 2 4-4\" />"};
     const ICON_SVG = window.__ICONS__ || {};
@@ -263,7 +266,7 @@
     const markFirst = () => { if (ST.first === null) ST.first = Math.round(performance.now() - V.enter); };
     const mean = (a, d) => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * (d || 1)) / (d || 1) : '';
     function dwellNow() { return V.acc + (V.since ? performance.now() - V.since : 0); }
-    function emitRecord(p) { try { if (window.parent !== window) parent.postMessage({ source: 'onoff-game', type: 'record', payload: p }, '*'); } catch (e) { /* 무시 */ } }
+    function emitRecord(p) { try { if (window.parent !== window) parent.postMessage({ source: 'onoff-game', type: 'record', payload: p }, location.origin); } catch (e) { /* 무시 */ } }
     function flushTab(reason) {
       const dwell = Math.round(dwellNow()), name = TAB_NAMES[curTab];
       const acted = ST.first !== null;
@@ -719,7 +722,7 @@
 
     // --- 온앤오프 플랫폼 연결: 플랫폼 안(iframe)에서 열렸을 때만 준비 신호를 보냅니다(단독으로 열어도 그대로 동작). ---
     window.addEventListener('message', (e) => {
-      const m = e.data; if (!m || m.source !== 'onoff-platform' || m.type !== 'init' || e.source !== window.parent || !m.saveKey) return;
+      const m = e.data; if (!m || m.source !== 'onoff-platform' || m.type !== 'init' || e.source !== window.parent || e.origin !== location.origin || !m.saveKey) return;
       const key = STORE_BASE + '@' + m.saveKey; if (key === STORE_KEY) return;
       // 서버와 이 기기 중 더 최근 기록을 쓰고, 둘 다 없으면 계정 구분 전 이 기기 기록을 한 번만 가져옵니다
       const local = readRaw(key), sv = m.gameData && typeof m.gameData === 'object' && !Array.isArray(m.gameData) ? m.gameData : null, base = readRaw(STORE_BASE);
@@ -737,7 +740,7 @@
       audio.setVolume();
       const intro = document.getElementById('intro'); intro.classList.toggle('open', !store.seenIntro);
     });
-    try { if (window.parent !== window) parent.postMessage({ source: 'onoff-game', type: 'ready' }, '*'); } catch (e) { /* 무시 */ }
+    try { if (window.parent !== window) parent.postMessage({ source: 'onoff-game', type: 'ready' }, location.origin); } catch (e) { /* 무시 */ }
   </script>
 </body>
 </html>
