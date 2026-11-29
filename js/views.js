@@ -48,7 +48,7 @@ OnOff.Views = (function () {
   const privacyDetail = () => `<details class="consent-more"><summary>수집·이용 내용 보기</summary><dl class="kv">${["privacy", "purpose", "keep", "refuse"].map((k) => `<dt>${CONSENT[k][0]}</dt><dd>${CONSENT[k][1]}</dd>`).join("")}</dl></details>`;
 
   /* ---------- 홈 ---------- */
-  let io = null;
+  let io = null, onScroll = null;
   // 홈 배너: 게임이 아니라 서비스·이용 방식을 소개합니다. 문구는 기존 홈·서비스 소개 화면의 내용을 그대로 씁니다.
   const BANNERS = [
     { label: "하루 몇 분이어도", sub: "내 속도로 즐기는 여정", kicker: "내 속도로", title: "<span>하루 몇 분이어도</span><span><em>괜찮아요</em></span>",
@@ -72,25 +72,26 @@ OnOff.Views = (function () {
     render() {
       const user = S.user, g = first(), save = user ? S.getSave(g.id) : null;
       const g0 = GAMES[0], it = g0.intro || { who: "", purpose: "", parts: [], partsNote: "" };
+      // B안(풀화면 배너): 그림이 화면 폭 전체를 채우고, 글은 어두운 그늘 위 흰 글씨. 아래 띠에 번호 목록(01~05).
+      const num = (i) => String(i + 1).padStart(2, "0");
+      const more = (b) => (/data-target="lib"/.test(b.cta) ? "" : '<button class="link-line" type="button" data-action="scroll" data-target="lib">게임 둘러보기</button>');
       const slides = BANNERS.map((b, i) => `<div class="slide${i === 0 ? " on" : ""}" id="slide-${i}" role="group" aria-roledescription="슬라이드" aria-label="${i + 1} / ${BANNERS.length}" ${i === 0 ? "" : 'aria-hidden="true"'}>
           <img src="${b.img}" alt="${esc(b.alt)}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} width="1280" height="720" style="object-position:${b.pos}">
           <div class="slide-shade"></div>
-          <div class="slide-copy"><p class="eyebrow">${esc(b.kicker)}</p><h2 class="slide-title">${b.title}</h2><p>${esc(b.text)}</p>
-            <div class="hero-actions">${b.cta}</div></div></div>`).join("");
+          <div class="slide-copy"><p class="kicker"><span class="no">N°${num(i)}</span>${esc(b.kicker)}</p><h2 class="slide-title">${b.title}</h2><p>${esc(b.text)}</p>
+            <div class="hero-actions">${b.cta}${more(b)}</div></div></div>`).join("");
       const list = BANNERS.map((b, i) => `<button class="banner-item${i === 0 ? " on" : ""}" type="button" data-idx="${i}" aria-controls="slide-${i}" aria-current="${i === 0 ? "true" : "false"}">
-          <img src="${b.img}" alt="" width="160" height="160" loading="lazy" style="object-position:${b.pos}"><span><b>${esc(b.label)}</b><small>${esc(b.sub)}</small></span><i class="bar" aria-hidden="true"></i></button>`).join("");
+          <span class="no">${num(i)}</span><b>${esc(b.label)}</b><i class="bar" aria-hidden="true"></i></button>`).join("");
       return `
-      <div class="wrap">
-        <h1 class="sr-only">온앤오프 — 심리학 전공자들이 만든 성장형 게임 플랫폼</h1>
-        <section class="banner" aria-roledescription="캐러셀" aria-label="온앤오프 소개 배너">
-          <div class="banner-main">${slides}
-            <button class="banner-ctrl" type="button" data-banner="toggle" aria-label="자동 넘김 멈춤">❚❚</button>
-            <div class="banner-dots" aria-hidden="true">${BANNERS.map((_, i) => `<i${i === 0 ? ' class="on"' : ""}></i>`).join("")}</div>
-          </div>
+      <h1 class="sr-only">온앤오프 — 심리학 전공자들이 만든 성장형 게임 플랫폼</h1>
+      <section class="banner" aria-roledescription="캐러셀" aria-label="온앤오프 소개 배너">
+        <div class="banner-main">${slides}</div>
+        <div class="banner-rail"><div class="wrap">
           <div class="banner-list" role="group" aria-label="배너 목록">${list}</div>
-        </section>
-        <p class="banner-foot">성장과 행복, 마음 건강을 응원하는 심리 서비스</p>
-      </div>
+          <button class="banner-ctrl" type="button" data-banner="toggle" aria-label="자동 넘김 멈춤">❚❚</button>
+        </div></div>
+      </section>
+      <div class="wrap"><p class="banner-foot">성장과 행복, 마음 건강을 응원하는 심리 서비스</p></div>
       <section class="section tint reveal" id="lib" aria-labelledby="lib-title"><div class="wrap">
         <div class="section-head"><p class="eyebrow">추천 게임</p><h2 id="lib-title">지금 만날 수 있는 게임</h2><p>하나의 계정으로 게임을 고르고, 게임마다 따로 저장됩니다.</p></div>
         <div class="cards">${GAMES.map(gameCard).join("")}</div>
@@ -133,7 +134,7 @@ OnOff.Views = (function () {
     },
     mount(root) {
       const banner = root.querySelector(".banner"); if (!banner) return;
-      const slides = Array.from(banner.querySelectorAll(".slide")), items = Array.from(banner.querySelectorAll(".banner-item")), dots = Array.from(banner.querySelectorAll(".banner-dots i"));
+      const slides = Array.from(banner.querySelectorAll(".slide")), items = Array.from(banner.querySelectorAll(".banner-item"));
       const ctrl = banner.querySelector(".banner-ctrl"), reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
       let idx = 0, paused = reduce;
       const apply = () => { banner.classList.toggle("paused", paused); ctrl.textContent = paused ? "▶" : "❚❚"; ctrl.setAttribute("aria-label", paused ? "자동 넘김 시작" : "자동 넘김 멈춤"); banner.querySelector(".banner-main").setAttribute("aria-live", paused ? "polite" : "off"); };
@@ -141,7 +142,6 @@ OnOff.Views = (function () {
         idx = (i + slides.length) % slides.length;
         slides.forEach((el, k) => { el.classList.toggle("on", k === idx); el.setAttribute("aria-hidden", k === idx ? "false" : "true"); });
         items.forEach((el, k) => { el.classList.toggle("on", k === idx); el.setAttribute("aria-current", k === idx ? "true" : "false"); const bar = el.querySelector(".bar"); bar.style.animation = "none"; void bar.offsetWidth; bar.style.animation = ""; });
-        dots.forEach((el, k) => el.classList.toggle("on", k === idx));
       };
       banner.addEventListener("click", (e) => {
         const it = e.target.closest(".banner-item"); if (it) { show(+it.dataset.idx); return; }
@@ -151,6 +151,11 @@ OnOff.Views = (function () {
       let hold = false; const hoverOn = () => { hold = true; banner.classList.add("hold"); }, hoverOff = () => { hold = false; banner.classList.remove("hold"); };
       banner.addEventListener("mouseenter", hoverOn); banner.addEventListener("mouseleave", hoverOff); banner.addEventListener("focusin", hoverOn); banner.addEventListener("focusout", hoverOff);
       apply(); show(0);
+      // 홈에서는 상단 메뉴가 배너 그림 위에 투명하게 겹치고, 배너를 지나 내려가면 원래 색으로 고정됩니다.
+      document.body.classList.add("home-hero");
+      const hdr = document.getElementById("site-header");
+      onScroll = () => { if (hdr) hdr.classList.toggle("stuck", window.scrollY > banner.offsetTop + banner.offsetHeight - 80); };
+      window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
       // 게임 소개 탭
       const tabs = Array.from(root.querySelectorAll(".tab")), panels = Array.from(root.querySelectorAll(".tabpanel"));
       const pick = (i, focus) => { tabs.forEach((t, k) => { t.classList.toggle("on", k === i); t.setAttribute("aria-selected", String(k === i)); t.tabIndex = k === i ? 0 : -1; }); panels.forEach((p, k) => { p.classList.toggle("on", k === i); p.hidden = k !== i; }); if (focus) tabs[i].focus(); };
@@ -163,7 +168,11 @@ OnOff.Views = (function () {
         els.forEach((el) => io.observe(el));
       }
     },
-    unmount() { if (io) { io.disconnect(); io = null; } }
+    unmount() {
+      if (io) { io.disconnect(); io = null; }
+      if (onScroll) { window.removeEventListener("scroll", onScroll); onScroll = null; }
+      document.body.classList.remove("home-hero");
+    }
   };
 
   /* ---------- 게임 둘러보기 ---------- */
