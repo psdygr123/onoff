@@ -443,3 +443,24 @@ body.home-hero .site-header.stuck { position: fixed; top: env(safe-area-inset-to
   body.play-full .play-bar h1 { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.play-full .stage { height: calc(100dvh - 48px); margin-left: -16px; margin-right: -16px; width: auto; border: 0; border-radius: 0; aspect-ratio: auto; }
 }
+
+/* 관리자 데이터 화면(#admin) */
+.adm .note { margin: 0 0 18px; font-size: 13px; }
+.adm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.adm-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px 16px; display: grid; gap: 4px; }
+.adm-card span { font-size: 13px; color: var(--ink-2); }
+.adm-card b { font-family: var(--font-num, inherit); font-size: 26px; font-weight: 600; line-height: 1.1; }
+.adm-card small { font-size: 12px; color: var(--ink-2); }
+.adm-sec { margin-bottom: 18px; display: grid; gap: 12px; }
+.adm-sec h2 { font-size: var(--fs-lg); }
+.adm-sec h2 small, .adm-head small { font-size: 13px; font-weight: 400; color: var(--ink-2); margin-left: 6px; }
+.adm-sec h3 { font-size: 15px; }
+.adm-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.adm-bars { display: grid; gap: 6px; }
+.adm-bar { display: grid; grid-template-columns: 72px minmax(0, 1fr) 56px; gap: 10px; align-items: center; font-size: 13px; }
+.adm-bar i { display: block; height: 10px; border-radius: 3px; background: var(--accent); }
+.adm-bar b { font-weight: 500; text-align: right; }
+.adm-table { overflow-x: auto; }
+.adm-table table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+.adm-table th, .adm-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.adm-table th { font-weight: 600; color: var(--ink-2); background: var(--bg-2); }

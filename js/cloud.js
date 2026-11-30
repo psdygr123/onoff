@@ -137,5 +137,32 @@ OnOff.Cloud = (function () {
     if (!json || json.length > GAME_DATA_MAX) return Promise.reject(new Error("game data too large"));
     return db.collection("users").doc(uid).collection("gameData").doc(gameId).set({ json, updatedAt: FV.serverTimestamp() });
   };
+
+  /* ---------- 관리자(개발자) 화면용 ----------
+     관리자는 Firebase 콘솔에서 admins/{uid} 문서를 만든 계정뿐입니다(사이트에서는 만들 수 없음).
+     개인 기록(게임 진행·미니게임 기록)은 연구 활용에 동의한 사람 것만 읽습니다(최소 수집). 이메일은 Firestore에 없으므로 읽지 않습니다. */
+  out.isAdmin = async function () {
+    const fb = auth.currentUser; if (!fb) return false;
+    try { return (await db.collection("admins").doc(fb.uid).get()).exists; } catch (_) { return false; }
+  };
+  out.adminLoad = async function () {
+    const us = await db.collection("users").get();
+    const rows = [];
+    for (const doc of us.docs) {
+      const d = doc.data() || {}, c = d.consents || {};
+      const row = {
+        uid: doc.id, gender: d.gender || "", goals: d.goals || [], joined: d.joined || koDate(d.createdAt),
+        createdAt: d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().getTime() : 0,
+        research: !!c.research, sensitive: !!c.sensitive, saves: {}, gameData: {}
+      };
+      if (row.research) {
+        const [ss, gs] = await Promise.all([doc.ref.collection("saves").get(), doc.ref.collection("gameData").get()]);
+        ss.forEach((s) => { const v = s.data(); row.saves[s.id] = { label: v.label, percent: v.percent, updatedAt: koDate(v.updatedAt) }; });
+        gs.forEach((g) => { try { row.gameData[g.id] = JSON.parse(g.data().json); } catch (_) { /* 깨진 문서는 무시 */ } });
+      }
+      rows.push(row);
+    }
+    return rows;
+  };
   return out;
 })();
