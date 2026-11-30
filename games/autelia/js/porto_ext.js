@@ -58,7 +58,7 @@
 
   /* 주민 걷기 그림: assets/char/walk/<그림 이름>.webp (한 줄 4칸, 칸마다 크기 같고 발끝이 바닥에 맞춰짐). 목록에 있는 것만 읽음 */
   const WALK = ["nikos", "baker", "npc_housewife", "npc_resident_f", "npc_townsman", "npc_peddler", "npc_fishwife", "npc_spicer", "npc_fisher", "npc_cabinboy", "npc_sailor", "npc_porter", "npc_netmender", "npc_porter_b", "npc_boatswain"];
-  WALK.forEach((s) => { AU.ASSETS[s + "_walk"] = { path: "assets/char/walk/" + s + ".webp?v=2", frames: 4, optional: true }; });
+  WALK.forEach((s) => { AU.ASSETS[s + "_walk"] = { path: "assets/char/walk/" + s + ".webp?v=3", frames: 4, optional: true }; });
 
   const add = (id, x, extra) => P.npcs.push(Object.assign({ id, x }, extra || {}));
   /* 11-24 재배치: 주민이 앞쪽(왼쪽)에만 몰려 있던 것을 맵 전체(주택가→어시장→선착장→중앙 부두→조선소)에 고르게 나눔. 니코스·알렉시오스·피포·브루노 자리는 그대로. */
