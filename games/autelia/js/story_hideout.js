@@ -10,6 +10,7 @@ window.AU = window.AU || {};
   const HERO = { get name() { return AU.Profile.name(); }, get portrait() { return AU.Profile.portraitKey(); } };
   const J = () => AU.NPCS.jepeto;
   const FA = { name: "파우스토스", portrait: "pt_faustos" }, FA_MAD = { name: "파우스토스", portrait: "pt_faustos_mad" }, FA_SHOCK = { name: "파우스토스", portrait: "pt_faustos_shock" };
+  const RES = { name: "연구원 비렌", portrait: "pt_researcher" }, LEDGER = { name: "연구원의 기록장", portrait: "ob_spot_hide_gate" };   // 11-30 외곽 중간 간부(파우스토스의 조수)
 
   /* ---------- 적 ---------- */
   Object.assign(AU.MONSTERS, {
@@ -17,8 +18,14 @@ window.AU = window.AU || {};
     hide_beast:  { name: "실험체 늑대", lv: 12, hp: 380, atk: 47, speed: 118, chase: 250, sight: 280, w: 88, h: 54, exp: 330, silver: [10, 19], silverRate: 0.18, drops: [["wolf_pelt", 0.15, 1, 2], ["black_crystal", 0.3], ["potion", 0.05]], color: "#4A3A52", ear: true, motion: "leap", sprite: "mon_hide_beast", walk: ["mon_hide_beast_w1", "mon_hide_beast_w2", "mon_hide_beast_w3", "mon_hide_beast_w4"], walkIdle: "mon_hide_beast", pWind: "mon_hide_beast_a1", pLunge: "mon_hide_beast_a2", walkRefW: 480, frameLen: 26, sw: 140 },
     hide_keeper: { name: "연구소 감시병", lv: 13, hp: 440, atk: 50, speed: 92, chase: 240, sight: 340, w: 60, h: 112, exp: 390, silver: [12, 20], silverRate: 0.19, drops: [["iron_scrap", 0.15, 1, 3], ["black_crystal", 0.25], ["potion", 0.05]], color: "#35303E", motion: "swing", sprite: "mon_hide_keeper", walk: ["mon_hide_keeper_w1", "mon_hide_keeper_w2", "mon_hide_keeper_w3", "mon_hide_keeper_w4"], walkIdle: "mon_hide_keeper", pWind: "mon_hide_keeper_a1", pLunge: "mon_hide_keeper_a2", walkRefW: 116, frameLen: 22, sw: 52 },
     umbra_boss:  { name: "움브라", lv: 15, hp: 3000, atk: 63, cd: 2.8, cdRage: 1.9, patterns: ["lunge", "slam", "wave"], ragePatterns: ["chain", "slam"], slamR: 210, speed: 80, chase: 520, w: 240, h: 150, exp: 1500, silver: [120, 160], silverRate: 1, drops: [["black_crystal", 1, 2, 3], ["potion", 1, 2, 3]], color: "#9B7FD1", boss: true, motion: "swing",
-      sprite: "mon_umbra_base", sw: 300, refW: 345, poses: { idle: "mon_umbra_base", walkA: "mon_umbra_walkA", walkB: "mon_umbra_walkB", windup: "mon_umbra_windup", attack: "mon_umbra_attack", hurt: "mon_umbra_hurt", down: "mon_umbra_down" } }
+      sprite: "mon_umbra_base", sw: 300, refW: 345, poses: { idle: "mon_umbra_base", walkA: "mon_umbra_walkA", walkB: "mon_umbra_walkB", windup: "mon_umbra_windup", attack: "mon_umbra_attack", hurt: "mon_umbra_hurt", down: "mon_umbra_down" } },
+    /* 11-30 외곽 중간 간부: 직접 싸우지 않고 거리를 두며 변형체(실험체 여우)를 불러내고, 약병을 바닥으로 굴려 던짐(점프로 피함). 쓰러뜨리면 기록장을 떨어뜨림 */
+    hide_researcher: { name: "연구원 비렌", lv: 12, hp: 1100, atk: 40, speed: 95, chase: 560, w: 60, h: 112, exp: 900, silver: [30, 45], silverRate: 1, drops: [["potion", 1, 2, 2]], color: "#5D4E6E", boss: true,
+      kite: 240, arena: [2260, 2470], summon: "hide_mutfox", summonMax: 2, patterns: ["summon", "wave"], cd: 2.6, cdRage: 1.9, motion: "", sprite: "mon_researcher", pWind: "mon_researcher_cast", walkRefW: 178, sw: 78 }
   });
+  if (AU.MONSTERS.mutfox) AU.MONSTERS.hide_mutfox = Object.assign({}, AU.MONSTERS.mutfox, { name: "실험체 여우", lv: 11, hp: 200, exp: 120, silverRate: 0, drops: [] });   // 연구원이 불러내는 변형체(보상 없음·재등장 없음)
+  Object.assign(AU.ASSETS, { mon_researcher: { path: "assets/monster/hide_researcher.webp", optional: true }, mon_researcher_cast: { path: "assets/monster/hide_researcher_cast.webp", optional: true }, pt_researcher: { path: "assets/portrait/researcher.webp", optional: true } });
+  AU.ITEMS.hide_ledger = { name: "연구원의 기록장", type: "quest", img: "assets/object/spot_hide_gate.webp", desc: "연구원 비렌이 떨어뜨린 두꺼운 기록장입니다. 매달 들여온 짐승과 검은 원석의 수, 파우스토스의 서명이 적혀 있습니다." };
 
   /* ---------- 맵 ---------- */
   Object.assign(AU.ASSETS, {
@@ -39,23 +46,21 @@ window.AU = window.AU || {};
   const AREA = (x, y, d) => ({ x, y, desc: d });
   AU.MAPS.hide_outer = {
     name: "검은 아지트 외곽", bg: "bg_hideout_outer_1", bgs: ["bg_hideout_outer_1", "bg_hideout_outer_2"], width: 2558, safe: false, stealth: true,
-    stealthMission: { quest: "q_h1a", next: "q_h1b", flag: "hide_outer_clear", start: 120 }, hideSpots: [{ x: 960 }, { x: 1490 }, { x: 2030 }],
+    // 11-30 난이도 조정: 잠입 중 경비 시야 330→170, 알아채는 시간 0.35초, 경비 4→3, 조사 지점 옆 숨는 상자. 초소 장부는 없애고 끝의 연구원을 쓰러뜨려 기록장을 얻음
+    stealthMission: { quest: "q_h1a", next: "q_h1b", flag: "hide_outer_clear", start: 120, notice: 0.35, sight: 170 }, hideSpots: [{ x: 540 }, { x: 900 }, { x: 1250 }, { x: 1760 }, { x: 1980 }, { x: 2210 }],
     platforms: [FLOOR], ropes: [],
     portals: [{ x: 40, to: "gorge", toX: 2740, label: "협곡 바위틈" },
-              { x: 2510, to: "hide_tunnel", toX: 90, label: "갱도 입구", reqQuest: "q_h1a", reqIn: ["active", "ready", "done"], reqText: "제페토의 부탁을 받아야 안으로 들어갈 수 있습니다." }],
+              { x: 2510, to: "hide_tunnel", toX: 90, label: "갱도 입구", reqQuest: "q_h1a", reqIn: ["done"], reqText: "갱도 입구를 지키는 연구원을 먼저 쓰러뜨려야 합니다." }],
     npcs: [],
+    boss: { type: "hide_researcher", x: 2400, quest: "q_h1a", afterFlag: "hide_outer_clear" },
     spots: [
-      { id: "hide_gate", img: "ob_spot_hide_gate", w: 190, x: 700, kind: "investigate", label: "초소의 출입 장부", lines: [
-        "초소 탁자 위에 출입 장부가 펼쳐져 있습니다. 매달 '짐승 N두, 원석 N상자'라는 숫자가 적혀 있고, 서명란에는 같은 이름이 반복됩니다.",
-        "서명은 '실험 책임 파우스토스'. 장부 맨 아래에는 붉은 잉크로 '움브라 완성 임박'이라고 휘갈겨 있습니다.",
-        L(HERO, "(이곳이 그 짐승들을 실험하는 곳인가 보다. 파우스토스? 이 사람은 누구지? 그리고 움브라? 이건 뭐지?)")] },
-      { id: "hide_cargo", img: "ob_spot_hide_cargo", w: 240, x: 1750, kind: "investigate", label: "빈 수송 우리", lines: [
+      { id: "hide_cargo", img: "ob_spot_hide_cargo", w: 240, x: 1600, kind: "investigate", label: "빈 수송 우리", lines: [
         "검은 쇠창살로 짠 우리가 층층이 쌓여 있습니다. 모두 비어 있지만 바닥에는 긁힌 자국과 검게 굳은 결정 가루가 남아 있습니다.",
         "우리마다 번호표가 달려 있습니다. 가장 큰 번호는 사백을 넘깁니다.",
         L(HERO, "(번호가 사백이 넘는다…? 이 짐승들이 전부 실험에 쓰였다는 건가. 도대체 얼마나 많은 실험을 한 거지.)")] }
     ],
-    spawns: [{ type: "hide_guard", x: 560, min: 450, max: 900 }, { type: "hide_guard", x: 1180, min: 1020, max: 1420 }, { type: "hide_guard", x: 1700, min: 1560, max: 1950 }, { type: "hide_guard", x: 2230, min: 2100, max: 2420 }],
-    area: AREA(88, 6, "협곡 안쪽 깊은 곳에 숨은 검은 아지트의 바깥 구역입니다. 경비에게 들키면 입구에서 다시 시작합니다. 금빛 상자 앞에서 Space로 숨어 시선을 피하세요.")
+    spawns: [{ type: "hide_guard", x: 540, min: 380, max: 700 }, { type: "hide_guard", x: 1250, min: 1100, max: 1400 }, { type: "hide_guard", x: 1980, min: 1880, max: 2080 }],
+    area: AREA(88, 6, "협곡 안쪽 깊은 곳에 숨은 검은 아지트의 바깥 구역입니다. 경비에게 들키면 입구에서 다시 시작합니다. 금빛 상자 앞에서 Space로 숨어 시선을 피하고, 갱도 입구를 지키는 연구원을 쓰러뜨리세요.")
   };
   AU.MAPS.hide_tunnel = {
     name: "검은 아지트 갱도", bg: "bg_hideout_tunnel", width: 1280, safe: false, stealth: true,
@@ -124,12 +129,13 @@ window.AU = window.AU || {};
   const rec = (fl) => AU.G.S.flags[fl];
   AU.QUESTS.q_h1a = Object.assign({}, STEP, {
     title: "그림자 속으로", pre: ["q_a3_jepeto"], area: "hide_outer", noWhere: true, autoDone: true, next: "q_h1b",
-    desc: "협곡 안쪽 아지트 외곽으로 숨어듭니다. 경비의 시선을 피해 초소 장부와 빈 수송 우리를 조사한 뒤 갱도 입구로 향합니다.",
-    objectives: [{ kind: "investigate", targets: ["hide_gate", "hide_cargo"] }],
+    desc: "협곡 안쪽 아지트 외곽으로 숨어듭니다. 경비의 시선을 피해 빈 수송 우리를 조사하고, 갱도 입구를 지키는 연구원을 쓰러뜨려 기록장을 손에 넣습니다.",
+    objectives: [{ kind: "investigate", targets: ["hide_cargo"] }, { kind: "kill", target: "hide_researcher", count: 1 }],
     offer: [L(J(), "때가 되었네. 협곡 안쪽의 길을 열었네. 저 바위 너머가 어둠 세력의 아지트일세."),
             L(J(), "바깥은 경비병이 지키고 있네. 붉은 시선에 걸리면 잡히니, 입구로 돌려보내질 걸세. 금빛 상자 앞에서 Space를 눌러 숨으며 지나가게. 몇 번을 다시 해도 잃는 건 없네."),
-            L(J(), "길을 쭉 가다보면 갱도가 나올 걸세. 거기에서 무슨 일이 벌어지는지 꼭 알아오게.")],
-    reminder: ["초소의 장부와 빈 수송 우리를 살피고 갱도 입구로 가게. 경비의 시선은 금빛 상자 앞에서 Space로 숨어 피하게."],
+            L(J(), "길을 쭉 가다보면 갱도가 나올 걸세. 입구 앞에는 놈들의 연구원이 있다는 소문이 있네. 짐승을 부린다니 조심하게."),
+            L(J(), "그자를 쓰러뜨리면 무언가 기록을 지니고 있을지도 모르네. 갱도에서 무슨 일이 벌어지는지 꼭 알아오게.")],
+    reminder: ["빈 수송 우리를 살피고, 갱도 입구의 연구원을 쓰러뜨리게. 경비의 시선은 금빛 상자 앞에서 Space로 숨어 피하게."],
     reward: { exp: 400, silver: 40, items: [] }
   });
   AU.QUESTS.q_h1b = Object.assign({}, STEP, {
@@ -214,6 +220,18 @@ window.AU = window.AU || {};
   /* ---------- 훅(world.js에서 호출) ---------- */
   // 보스 처치: 파우스토스가 놀란 채 서 있게 함
   H.onKill = function (W, m) {
+    if (m.type === "hide_researcher") {   // 11-30 연구원 처치: 남은 변형체는 연기처럼 흩어지고, 기록장을 떨어뜨림
+      W.monsters.forEach((q) => { if (q.alive && q.tag === "sum") { q.alive = false; q.respawnT = -1; W.fx.push({ kind: "ring", x: q.x, y: q.y - 4, t: 0, dur: 0.5, r: 60, color: "#B07AE8" }); } });
+      AU.G.giveItem("hide_ledger", 1, true);
+      setTimeout(() => AU.UI.say(LEDGER, [
+        L(RES, "크윽... 내 아이들이 이렇게 쉽게... 파우스토스 님께... 보고를..."),
+        "쓰러진 연구원의 품에서 두꺼운 가죽 기록장이 떨어집니다. 연구원은 기록장을 놓친 줄도 모른 채 바위 틈새로 기어 달아납니다.",
+        "기록장에는 매달 아지트로 들여온 수가 빼곡히 적혀 있습니다. '짐승 서른두 마리, 검은 원석 열두 상자.' 달마다 숫자가 늘어나고, 칸마다 같은 서명이 반복됩니다.",
+        "서명은 '실험 책임 파우스토스'. 마지막 장에는 붉은 잉크로 '움브라 완성 임박'이라고 휘갈겨 있습니다.",
+        L(HERO, "(이곳이 그 짐승들을 실험하는 곳인가 보다. 파우스토스? 이 사람은 누구지? 그리고 움브라? 이건 뭐지?)"),
+        L(HERO, "(갱도 입구가 열렸다. 안으로 들어가 보자.)")]), 700);
+      return;
+    }
     if (m.type !== "umbra_boss") return;
     W.fx.push({ kind: "runner", tag: "faustos", img: "faustos", x: 1020, y: 590, h: 190, vx: 0, t: 0, dur: 9999 });
   };
@@ -227,7 +245,19 @@ window.AU = window.AU || {};
     const W = AU.World; if (!W || W.mapId !== "hide_lab" || W.spotted || !AU.G || !AU.G.S || W.player.dead) return;
     if (W.player.x >= 1750 && AU.G.spotDone("lab_records")) H.sneakPass("q_h1c", "hide_lab_clear", "들키지 않고 실험 구역을 가로질렀습니다! 싸우지 않고 기록을 빼냈습니다.");
   }, 300);
-  // 외곽에서 안 들키고 갱도에 도착하면 보너스(한 번만)
+  /* 11-30 외곽: 들키지 않고 연구원 앞(x≥2270)까지 오면 잠입 구간 끝 → 연구원이 알아채고 전투 시작(안 들켰으면 보너스 한 번) */
+  const clearOuter = () => {
+    const S = AU.G.S; if (S.flags.hide_outer_clear) return; S.flags.hide_outer_clear = true;   // 이후 경비는 평소처럼 행동
+    if (!(S.flags.stealth_tries_hide_outer > 0) && !S.flags.hide_sneak_bonus) { S.flags.hide_sneak_bonus = true; AU.G.gainSilver(100); AU.G.giveItem("potion", 3, true); AU.G.toast("한 번도 들키지 않고 외곽을 지났습니다! 보너스: 은화 100, 물약 3", "good"); }
+  };
+  setInterval(() => {
+    const W = AU.World; if (!W || W.mapId !== "hide_outer" || !AU.G || !AU.G.S || W.player.dead || W.trans || AU.G.S.flags.hide_outer_clear) return;
+    if (!W.stealthOn() || W.player.x < 2270) return;
+    clearOuter(); W.syncBoss();
+    AU.UI.say(RES, [L(RES, "누구냐! 경비는 뭘 하고... 그 손목, 낙인이잖아? 용사가 제 발로 기어들어 왔군."),
+      L(RES, "마침 잘됐어. 파우스토스 님께 바칠 좋은 실험 재료야. 내 아이들이 상대해 주지!")]);
+  }, 300);
+  // 외곽에서 갱도로 들어갈 때(이전 저장 대비: 아직 잠입 구간이 안 끝났으면 여기서 정리)
   H.onTravel = function (W, to) {
     if (to === "yard" && !AU.G.S.flags.yard_hint) { AU.G.S.flags.yard_hint = true; setTimeout(() => AU.UI.toast("금빛으로 빛나는 상자 앞에서 Space를 누르면 숨을 수 있습니다. 용병의 붉은 시야를 피해 가세요.", "info"), 1200); } // 첫 입장 안내
     if (W.mapId === "yard" && to === "valley") { // 하차장 잠입 성공: 두 곳을 모두 조사하고 입구로 나왔을 때
@@ -241,12 +271,7 @@ window.AU = window.AU || {};
     if (W.mapId === "hide_tunnel" && to === "hide_lab" && !W.spotted && AU.G.spotDone("tun_cages") && AU.G.spotDone("tun_notes")) H.sneakPass("q_h1b", "hide_tunnel_clear", "들키지 않고 갱도를 지났습니다! 싸우지 않고 우리의 흔적을 확인했습니다.");
     if ((to === "hide_tunnel" || to === "hide_lab") && AU.G.questStatus(to === "hide_tunnel" ? "q_h1b" : "q_h1c") === "active" && !AU.G.S.flags[to === "hide_tunnel" ? "hide_tunnel_clear" : "hide_lab_clear"]) setTimeout(() => AU.UI.toast("실험체의 시선(붉은 부채꼴)에 걸리지 않고 지나가면 싸우지 않고도 완료됩니다. 금빛 상자 앞에서 Space로 숨을 수 있어요.", "info"), 900);
     if (W.mapId !== "hide_outer" || to !== "hide_tunnel") return;
-    const S = AU.G.S; if (!AU.G.questStatus || S.flags.hide_outer_clear) return;
-    S.flags.hide_outer_clear = true; // 외곽 잠입 구간 통과: 이후 경비는 평소처럼 행동
-    if (!(S.flags.stealth_tries_hide_outer > 0) && !S.flags.hide_sneak_bonus) {
-      S.flags.hide_sneak_bonus = true; AU.G.gainSilver(100); AU.G.giveItem("potion", 3, true);
-      AU.G.toast("한 번도 들키지 않고 외곽을 통과했습니다! 보너스: 은화 100, 물약 3", "good");
-    } else AU.G.toast("외곽을 통과했습니다. 갱도로 들어갑니다.", "good");
+    clearOuter();
   };
 
   /* 파우스토스 NPC: 안쪽 인기척을 확인한 뒤 선택을 마칠 때까지만 서 있음 */
