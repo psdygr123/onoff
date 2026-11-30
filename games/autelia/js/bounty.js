@@ -25,20 +25,22 @@ window.AU = window.AU || {};
     return near.length >= 2 ? near : ok.length ? ok : GROUNDS.filter((g) => has(g.mon)).slice(0, 2);
   }
   const silverAvg = (m) => Math.round(((m.silver || [2, 6])[0] + (m.silver || [2, 6])[1]) / 2);
+  // 받침에 맞는 조사(을/를): 마지막 글자가 한글이면 받침 유무로, 아니면 '을(를)'
+  const eul = (w) => { const c = String(w).charCodeAt(String(w).length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 ? ((c - 0xAC00) % 28 ? "을" : "를") : "을(를)"); };
 
   function killDef(id, g, count, mult, tag) {
     const m = AU.MONSTERS[g.mon];
-    return { title: tag + " " + m.name + " " + count + "마리", type: "sub", giver: GIVER, minLevel: MIN_LV, pre: [GATE], bounty: tag,
-      area: g.map, desc: g.where + "의 " + m.name + "을(를) " + count + "마리 처치합니다.", objectives: [{ kind: "kill", target: g.mon, count }],
-      offer: [tag === "[이번 주]" ? "이번 주 길드 게시판의 큰 의뢰예요. 한 주 동안 천천히 해 주셔도 돼요." : "오늘 게시판에 올라온 의뢰예요.", g.where + "의 " + m.name + "을(를) " + count + "마리 줄여 주세요. 오늘 안에 못 해도 괜찮아요. 의뢰는 " + (tag === "[이번 주]" ? "월요일" : "자정") + "에 새로 바뀌어요."],
+    return { title: tag + " " + m.name + " " + count + "마리", type: "sub", giver: GIVER, minLevel: MIN_LV, pre: [GATE], bounty: tag, noWhere: true,
+      area: g.map, desc: g.where + "의 " + eul(m.name) + " " + count + "마리 처치합니다.", objectives: [{ kind: "kill", target: g.mon, count }],
+      offer: [tag === "[이번 주]" ? "이번 주 길드 게시판의 큰 의뢰예요. 한 주 동안 천천히 해 주셔도 돼요." : "오늘 게시판에 올라온 의뢰예요.", g.where + "의 " + eul(m.name) + " " + count + "마리 줄여 주세요. 오늘 안에 못 해도 괜찮아요. 의뢰는 " + (tag === "[이번 주]" ? "월요일" : "자정") + "에 새로 바뀌어요."],
       reminder: [g.where + "의 " + m.name + " " + count + "마리예요."],
       done: ["확인했어요. 오늘도 수고 많으셨어요.", "보수 받으세요. 쉬엄쉬엄 하세요."],
       reward: { exp: Math.round(m.exp * count * mult), silver: silverAvg(m) * count + 20, items: tag === "[이번 주]" ? [["potion", 5]] : [] }, tokens: tag === "[이번 주]" ? 5 : 1 };
   }
   function collectDef(id, g, count) {
     const m = AU.MONSTERS[g.mon], it = AU.ITEMS[g.item]; if (!it) return killDef(id, g, 8, 1.2, "[오늘]");
-    return { title: "[오늘] " + it.name + " " + count + "개 모으기", type: "sub", giver: GIVER, minLevel: MIN_LV, pre: [GATE], bounty: "[오늘]",
-      area: g.map, desc: g.where + "의 " + m.name + "에게서 " + it.name + "을(를) " + count + "개 모아 다프네에게 가져갑니다.", objectives: [{ kind: "collect", item: g.item, count }],
+    return { title: "[오늘] " + it.name + " " + count + "개 모으기", type: "sub", giver: GIVER, minLevel: MIN_LV, pre: [GATE], bounty: "[오늘]", noWhere: true,
+      area: g.map, desc: g.where + "의 " + m.name + "에게서 " + eul(it.name) + " " + count + "개 모아 다프네에게 가져갑니다.", objectives: [{ kind: "collect", item: g.item, count }],
       offer: ["상인 조합에서 재료 주문이 들어왔어요.", it.name + " " + count + "개가 필요해요. " + g.where + "의 " + m.name + "에게서 얻을 수 있어요."],
       reminder: [it.name + " " + count + "개예요. " + g.where + "의 " + m.name + "에게서 나와요."],
       done: ["딱 필요한 만큼이네요. 고마워요.", "조합에서 주는 보수예요."],
@@ -55,7 +57,7 @@ window.AU = window.AU || {};
     defs["dq_" + today + "_3"] = killDef("3", g3, AU.MONSTERS[g3.mon].lv <= 3 ? 12 : 10, 0.5, "[오늘]");
     const big = pool.slice().sort((a, b) => AU.MONSTERS[b.mon].lv - AU.MONSTERS[a.mon].lv)[0];
     defs["wq_" + week] = killDef("w", big, 30, 0.8, "[이번 주]");
-    return { v: 2, date: today, week, lv, defs };
+    return { v: 3, date: today, week, lv, defs };
   }
 
   const B = AU.Bounty = {
@@ -65,17 +67,30 @@ window.AU = window.AU || {};
       if (!S || !S.quests) return;
       const today = AU.dateStr(), week = AU.weekId();
       let bt = S.bounty && typeof S.bounty === "object" ? S.bounty : null;
-      if (!bt || !bt.defs || bt.date !== today || bt.v !== 2) {
-        const fresh = build(S), keepWeek = bt && bt.v === 2 && bt.week === week && bt.defs && bt.defs["wq_" + week];
+      if (!bt || !bt.defs || bt.date !== today || bt.v !== 3) {
+        const fresh = build(S), keepWeek = bt && bt.v === 3 && bt.week === week && bt.defs && bt.defs["wq_" + week];
         if (keepWeek) fresh.defs["wq_" + week] = bt.defs["wq_" + week];   // 주간 의뢰는 그 주 안에서는 그대로
         bt = S.bounty = fresh;
       }
       // 지난 의뢰 정리(퀘스트 정의가 없으면 다른 코드가 멈추므로 반드시 먼저)
       for (const id of Object.keys(S.quests)) if (this.isId(id) && !bt.defs[id]) delete S.quests[id];
       for (const id of Object.keys(AU.QUESTS)) if (this.isId(id) && !bt.defs[id]) delete AU.QUESTS[id];
-      Object.assign(AU.QUESTS, bt.defs);
+      for (const id of Object.keys(bt.defs)) AU.QUESTS[id] = Object.assign({}, bt.defs[id]);   // 저장본(S.bounty)과 따로 둔 사본(아래에서 대사 계산을 붙여도 저장 내용은 그대로)
+      // 다프네가 오늘의 의뢰를 건넬 때: 게시판 현황(오늘 몇 개, 어디까지 했는지)을 먼저 한 줄로 알려 줌
+      for (const id of Object.keys(bt.defs)) {
+        const q = AU.QUESTS[id]; if (!q || q._sumHooked || !id.startsWith("dq_")) continue;
+        const base = Array.isArray(q.offer) ? q.offer.slice() : []; q._sumHooked = true;
+        Object.defineProperty(q, "offer", { enumerable: false, configurable: true, get() { const s = B.summary(); return s ? [s].concat(base) : base; } });
+      }
       const npc = AU.NPCS[GIVER]; if (npc) npc.quests = npc.quests.filter((id) => !this.isId(id) || bt.defs[id]).concat(Object.keys(bt.defs).filter((id) => !npc.quests.includes(id)));
       this.day = today;
+    },
+    // 게시판 현황 한 줄: "오늘 게시판 의뢰 3개 — ① 부두 쥐 8마리(끝냄) · ② … (진행 중) · ③ …"
+    summary() {
+      const S = AU.G && AU.G.S, bt = S && S.bounty; if (!bt || !bt.defs) return "";
+      const ids = Object.keys(bt.defs).filter((id) => id.startsWith("dq_")); if (!ids.length) return "";
+      const st = (id) => { const s = AU.G.questStatus(id); return s === "done" ? "끝냄" : s === "ready" ? "보고만 남음" : s === "active" ? "진행 중" : ""; };
+      return "오늘 게시판 의뢰는 " + ids.length + "개예요 — " + ids.map((id, i) => "①②③④⑤".charAt(i) + " " + bt.defs[id].title.replace("[오늘] ", "") + (st(id) ? "(" + st(id) + ")" : "")).join(" · ");
     },
     // 하루 동안 끝낸 오늘의 의뢰 수(다프네 인사말 등에 씀)
     todayDone(S) { return Object.keys((S.bounty && S.bounty.defs) || {}).filter((id) => id.startsWith("dq_") && S.quests[id] && S.quests[id].state === "done").length; },
