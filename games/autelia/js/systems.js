@@ -804,6 +804,8 @@ window.AU = window.AU || {};
         if (d && d.state !== "done" && (d.prog || []).length !== 1) Q.q_h1d = { state: "active", prog: [0], spots: {} };
         if (e && e.state !== "done") { e.state = "done"; e.prog = [6]; if (!f) Q.q_h1f = { state: "active", prog: [0], spots: {} }; }   // 늑대 습격 중이던 저장 → 바로 움브라 단계로
         if (f && f.state !== "done" && (f.prog || []).length !== 1) Q.q_h1f = { state: f.prog && f.prog[0] >= 1 ? "ready" : "active", prog: [f.prog && f.prog[0] >= 1 ? 1 : 0], spots: {} }; }   // 11-30 갱도 단계 변경(조사·늑대 처치 → 갱도 확인 후 제페토 보고)   // 11-30 외곽 1단계 목표 변경(장부 조사 → 연구원 처치): 진행 중이던 저장 정리   // 아지트 퀘스트 6단계 분할: 이전 저장의 q_h1을 단계별 기록으로 옮김   // 전직 시험 폐지: 이전 저장의 기록 제거
+      // 12-01 지금 게임에 없는 퀘스트(삭제·이름 변경된 예전 퀘스트) 기록이 남아 있으면 퀘스트창·추적창이 멈춤 → 정리. 길드 반복 의뢰(dq_/wq_)는 bounty.js가 따로 정리
+      { const gone = Object.keys(merged.quests).filter((id) => !AU.QUESTS[id] && !/^(dq|wq)_/.test(id)); for (const id of gone) delete merged.quests[id]; if (gone.length) console.warn("[autelia] 없는 퀘스트 기록 정리:", gone.join(", ")); }
       // 프롤로그 추가 전(v1) 저장: 이미 시작한 본편 진행을 그대로 유지하고 프롤로그는 '완료'로 간주(필요하면 제목 화면에서 다시 볼 수 있음)
       merged.prologue = raw.prologue && typeof raw.prologue === "object" ? raw.prologue : { state: "COMPLETED", flags: {}, seen: {}, legacy: true };
       return merged;
