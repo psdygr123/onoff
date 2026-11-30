@@ -147,6 +147,11 @@
             footer { flex-direction: column; align-items: stretch; gap: 8px; }
             .speed-meter-container { width: 140px; }
         }
+        /* PC: 창(또는 전체화면)이 크면 미로도 높이에 맞춰 크게 — 위·아래 줄(머리말·목표·게이지)이 들어갈 자리만 남김 */
+        @media (pointer: fine) and (min-height: 700px) and (min-width: 820px) {
+            #stage-wrap { width: min(92vw, calc((100vh - 190px) * 1.2)); }
+            canvas { width: 100%; }
+        }
         /* 터치 기기: 스크롤 없이 한 화면 — 미로는 화면 폭에 맞추고, 남는 아래 공간은 모두 조작 칸 */
         @media (pointer: coarse) {
             #joy { display: block; flex: 1 1 auto; min-height: 140px; }
