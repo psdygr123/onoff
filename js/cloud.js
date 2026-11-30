@@ -124,9 +124,11 @@ OnOff.Cloud = (function () {
   out.deleteAccount = async function (uid) {
     const fb = auth.currentUser; if (!fb || fb.uid !== uid) throw new Error("not-signed-in");
     const ref = db.collection("users").doc(uid);
-    for (const sub of ["saves", "gameData", "consentLog"]) {
+    for (const sub of ["saves", "gameData", "consentLog", "events"]) {
       const snap = await ref.collection(sub).get();
-      const batch = db.batch(); snap.forEach((d) => batch.delete(d.ref)); if (!snap.empty) await batch.commit();
+      for (let i = 0; i < snap.docs.length; i += 400) {   // 한 번에 500개까지만 지울 수 있어 나눠서
+        const batch = db.batch(); snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref)); await batch.commit();
+      }
     }
     await ref.delete();
     await fb.delete();
@@ -137,6 +139,22 @@ OnOff.Cloud = (function () {
     const json = JSON.stringify(data);
     if (!json || json.length > GAME_DATA_MAX) return Promise.reject(new Error("game data too large"));
     return db.collection("users").doc(uid).collection("gameData").doc(gameId).set({ json, updatedAt: FV.serverTimestamp() });
+  };
+
+  /* 게임 행동 기록(회기·시도·사건): 연구 동의자만. 문서 이름을 기기에서 정해 같은 기록을 두 번 보내도 한 번만 남습니다(이미 있으면 규칙상 거절 → 보낸 것으로 처리). */
+  out.addEvents = async function (uid, list) {
+    if (!list.length) return [];
+    const ref = db.collection("users").doc(uid).collection("events"), done = [];
+    const batch = db.batch();
+    list.forEach((e) => batch.set(ref.doc(e.id), { game: e.game, type: e.type, at: FV.serverTimestamp(), t: e.t, sid: e.sid, data: e.data }));
+    try { await batch.commit(); list.forEach((e) => done.push(e.id)); }
+    catch (err) {   // 묶음 중 하나라도 이미 있으면 전체가 거절되므로 하나씩 다시
+      for (const e of list) {
+        try { await ref.doc(e.id).set({ game: e.game, type: e.type, at: FV.serverTimestamp(), t: e.t, sid: e.sid, data: e.data }); done.push(e.id); }
+        catch (er) { if (er && er.code === "permission-denied") done.push(e.id); }   // 이미 저장됐거나 동의가 없으면 다시 보내지 않음
+      }
+    }
+    return done;
   };
 
   /* ---------- 관리자(개발자) 화면용 ----------
@@ -160,6 +178,12 @@ OnOff.Cloud = (function () {
         const [ss, gs] = await Promise.all([doc.ref.collection("saves").get(), doc.ref.collection("gameData").get()]);
         ss.forEach((s) => { const v = s.data(); row.saves[s.id] = { label: v.label, percent: v.percent, updatedAt: koDate(v.updatedAt) }; });
         gs.forEach((g) => { try { row.gameData[g.id] = JSON.parse(g.data().json); } catch (_) { /* 깨진 문서는 무시 */ } });
+        row.events = [];
+        try {   // 최근 기록 최대 3000건(시험 운영 규모 기준)
+          const es = await doc.ref.collection("events").orderBy("t", "desc").limit(3000).get();
+          es.forEach((e) => { const v = e.data(); row.events.push({ game: v.game, type: v.type, t: v.t, sid: v.sid, data: v.data || {} }); });
+          row.events.reverse();
+        } catch (e) { console.warn("행동 기록을 읽지 못했습니다(규칙 게시 전일 수 있음)", e); }
       }
       rows.push(row);
     }

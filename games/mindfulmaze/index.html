@@ -488,6 +488,7 @@
             });
             this.inBreatheZone = insideAnyBreathe;
             if (!insideAnyBreathe) this.breatheTimer = 0;
+            if (M && insideAnyBreathe) { M.zoneMs += 1000 / 60; if (this.speed >= 1.0) M.zoneRestlessMs += 1000 / 60; }   // 숨 원 안에 있던 시간 / 그중 멈추지 못하고 움직인 시간
 
             // 위험지역(함정) 감지: 공의 가장자리가 닿기만 해도 부서집니다(속도와 무관)
             hazards.forEach(h => {
@@ -753,13 +754,16 @@
 
     // --- 필수 지표 수집(연구용 행동 로그). 닉네임·이름 등 개인정보는 담지 않습니다. 플랫폼 안(iframe)일 때만 전달합니다. ---
     const RUN_ID = Math.random().toString(36).slice(2, 10);   // 이 화면을 연 한 번의 접속(세션) 구분용 무작위 값
-    const attemptNo = {}; let totalActiveMs = 0, bestStage = 0, usedKeys = false, usedTouch = false, hiddenCount = 0;
+    const attemptNo = {}; let totalActiveMs = 0, bestStage = 0, usedKeys = false, usedTouch = false, hiddenCount = 0, runAttempts = 0, lastEnd = null;
     let M = null;   // 현재 시도의 누적값
     function newAttempt() {
         const sd = stages[currentStage];
-        attemptNo[currentStage] = (attemptNo[currentStage] || 0) + 1;
+        attemptNo[currentStage] = (attemptNo[currentStage] || 0) + 1; runAttempts++;
         bestStage = Math.max(bestStage, currentStage + 1);
-        M = { t0: performance.now(), last: performance.now(), active: 0, firstInput: null, sumSpeed: 0, maxSpeed: 0, overMs: 0, hotMs: 0, hidden: 0, safe: sd.safe, keysUsed: false, touchUsed: false };
+        const now = performance.now();
+        // 직전 시도가 끝난 뒤 다시 시작하기까지 걸린 시간(실패 뒤라면 '다시 도전하는 속도' = 끈기 지표)
+        const gap = lastEnd ? Math.round(now - lastEnd.at) : null, prev = lastEnd ? lastEnd.result : '';
+        M = { t0: now, last: now, active: 0, firstInput: null, sumSpeed: 0, maxSpeed: 0, overMs: 0, hotMs: 0, hidden: 0, safe: sd.safe, keysUsed: false, touchUsed: false, zoneMs: 0, zoneRestlessMs: 0, gap, prev, sameStage: !!(lastEnd && lastEnd.stage === currentStage) };
     }
     function sampleMetrics(ball) {   // 매 프레임: 속도·시간 누적
         if (!M) return;
@@ -786,8 +790,12 @@
             over_safe_ratio: a.active ? r(a.overMs / a.active, 1000) : 0, hot_ratio: a.active ? r(a.hotMs / a.active, 1000) : 0,
             speed_at_end: r(speedAtEnd || 0, 100), total_playtime_ms: Math.round(totalActiveMs), best_stage: bestStage,
             input: a.keysUsed && a.touchUsed ? 'both' : a.touchUsed ? 'touch' : 'keyboard', tab_hidden: a.hidden,
+            zone_ms: Math.round(a.zoneMs), zone_restless_ms: Math.round(a.zoneRestlessMs),
+            zones_cleared: clearedCount(stages[currentStage]), zones_total: stages[currentStage].breatheZones.length,
+            retry_gap_ms: a.gap == null ? '' : a.gap, prev_result: a.prev, same_stage_retry: a.sameStage, run_attempt: runAttempts,
             viewport: window.innerWidth + 'x' + window.innerHeight, ts: new Date().toISOString()
         });
+        lastEnd = { at: performance.now(), result, stage: currentStage };
     }
     function emitRecord(p) { try { if (window.parent !== window) parent.postMessage({ source: "onoff-game", type: "record", payload: p }, location.origin); } catch (e) { /* 무시 */ } }
 

@@ -279,7 +279,7 @@
       if (name === 'breath') Object.assign(rec, { breath_started: ST.brStart, breath_cycles: ST.brCycles, breath_aborts: ST.brAbort, breath_abort_phase: ST.brAbortPhase, breath_ms: Math.round(ST.brMs + (isBreathing ? performance.now() - brSince : 0)) });
       if (name === 'zen') Object.assign(rec, { zen_taps: ST.zTaps, zen_taps_per_min: dwell ? Math.round(ST.zTaps / (dwell / 60000) * 10) / 10 : 0, zen_tap_gap_mean_ms: mean(ST.zGaps) });
       Object.assign(rec, { tab_switches: tabSwitches, total_playtime_ms: Math.round(totalMs), input: usedTouch && usedMouse ? 'both' : usedTouch ? 'touch' : 'mouse',
-        viewport: window.innerWidth + 'x' + window.innerHeight, sound_on: audio.soundEnabled ? 1 : 0, ambient_on: audio.ambientEnabled ? 1 : 0, tab_hidden: ST.hidden, ts: new Date().toISOString() });
+        viewport: window.innerWidth + 'x' + window.innerHeight, sound_on: audio.soundEnabled ? 1 : 0, ambient_on: audio.ambientEnabled ? 1 : 0, tab_hidden: ST.hidden, pattern: store.pattern || '', days_total: (store.days || []).length, ts: new Date().toISOString() });
       emitRecord(rec);
       if (isBreathing) { ST.brMs = 0; brSince = performance.now(); } else { ST.brMs = 0; }
       V.acc = 0; V.since = document.hidden ? null : performance.now(); V.enter = performance.now(); ST = newStats();
@@ -288,7 +288,7 @@
       if (document.hidden) { hiddenCount++; ST.hidden++; V.acc = dwellNow(); V.since = null; flushTab('hidden'); }
       else { V.since = performance.now(); V.enter = performance.now(); }
     });
-    window.addEventListener('pagehide', () => flushTab('exit'));
+    window.addEventListener('pagehide', () => { if (isBreathing && BS) stopBreathingSession(false); flushTab('exit'); });   // 나갈 때 진행 중이던 호흡 회기와 탭 기록을 마저 보냄
     window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') usedTouch = true; else usedMouse = true; }, true);
 
     // ================= 소리 합성 (Web Audio) =================
@@ -569,13 +569,18 @@
       if (depth >= 3 && hash(id + 17) < Math.min(.5, breathCount / 16)) out.push({ x: x2, y: y2, hue: 300 + hash(id + 5) * 60, rot: hash(id) * 6.28, s: 3 + hash(id + 1) * 3.5 });
     }
     function setBreathClass(c) { breathCircle.classList.remove('inhale', 'hold', 'exhale'); if (c) breathCircle.classList.add(c); }
+    // 호흡 회기 기록: 시작부터 멈출 때까지(호흡법·완료한 호흡 수·시간·멈춘 방식·배경음). 연구 동의자만 플랫폼이 서버에 남김
+    let BS = null;
+    function emitEvent(type, data) { try { if (window.parent !== window) parent.postMessage({ source: 'onoff-game', type: 'event', payload: { type, data } }, location.origin); } catch (e) { /* 무시 */ } }
     function startBreathingSession() {
       if (isBreathing) { stopBreathingSession(true); return; }
       audio.init(); autoBgmForBreath(); markFirst(); ST.brStart++; isBreathing = true; brSince = performance.now(); orbWrap.classList.add('run');
+      BS = { t0: performance.now(), cycles: 0, pattern: store.pattern || '478', bgm: !!audio.ambientEnabled };
       startBreathBtn.innerHTML = '<i data-lucide="square" class="w-4 h-4"></i><span>호흡 멈추기</span>'; renderIcons(); runBreathCycle();
     }
     function stopBreathingSession(byUser) {
       if (isBreathing) { ST.brMs += performance.now() - brSince; if (byUser && breathStep > 0) { ST.brAbort++; ST.brAbortPhase = ['', 'in', 'hold', 'out'][breathStep]; } }
+      if (BS) { emitEvent('breath_session', { pattern: BS.pattern, cycles: BS.cycles, duration_ms: Math.round(performance.now() - BS.t0), ended: byUser ? (breathStep > 0 ? 'stopped_mid_cycle' : 'stopped') : 'left', abort_phase: byUser && breathStep > 0 ? ['', 'in', 'hold', 'out'][breathStep] : '', bgm_on: BS.bgm }); BS = null; }
       isBreathing = false; clearTimeout(breathTimerId); breathStep = 0; orbWrap.classList.remove('run'); setBreathClass(null);
       breathPhaseText.textContent = '시작 준비'; breathTimerText.textContent = '버튼을 눌러 호흡 시작';
       startBreathBtn.innerHTML = '<i data-lucide="play" class="w-4 h-4"></i><span>호흡 안내 시작</span>'; renderIcons();
@@ -603,7 +608,7 @@
       const steps = PATTERNS[store.pattern] || PATTERNS['478'];
       const go = (k) => {
         if (k >= steps.length) {
-          breathCount++; store.breaths = breathCount; saveStore(); ST.brCycles++; breathStep = 0; breathCountDisplay.textContent = breathCount + '회'; breathCountDisplay.classList.remove('count-pop'); void breathCountDisplay.offsetWidth; breathCountDisplay.classList.add('count-pop');
+          breathCount++; store.breaths = breathCount; saveStore(); ST.brCycles++; if (BS) BS.cycles++; breathStep = 0; breathCountDisplay.textContent = breathCount + '회'; breathCountDisplay.classList.remove('count-pop'); void breathCountDisplay.offsetWidth; breathCountDisplay.classList.add('count-pop');
           cycleNo++; addGardenGrowth(); breathTimerId = setTimeout(runBreathCycle, 500); return;
         }
         const [st, label, cls, f, secs, tips] = steps[k], tip = tips[(cycleNo + k) % tips.length];

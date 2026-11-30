@@ -90,6 +90,22 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isOwner(uid);   // 탈퇴 시에만 본인 동의 기록 삭제
       }
+
+      // 게임 행동 기록(회기·시도·사건): 연구 활용에 동의한 사람만, 추가만 가능(수정 불가). 글 내용은 담지 않습니다.
+      match /events/{eventId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if isOwner(uid)
+          && get(/databases/$(database)/documents/users/$(uid)).data.consents.research != ''
+          && request.resource.data.keys().hasOnly(['game', 'type', 'at', 't', 'sid', 'data'])
+          && request.resource.data.game in ['autelia', 'maul', 'maze', 'platform']
+          && request.resource.data.type is string && request.resource.data.type.size() <= 30
+          && request.resource.data.at == request.time
+          && request.resource.data.t is number
+          && request.resource.data.sid is string && request.resource.data.sid.size() <= 40
+          && request.resource.data.data is map && request.resource.data.data.keys().size() <= 40;
+        allow update: if false;
+        allow delete: if isOwner(uid);   // 탈퇴 시 본인 기록 삭제
+      }
     }
 
     // 그 밖의 모든 경로는 막습니다.
