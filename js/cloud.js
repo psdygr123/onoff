@@ -19,7 +19,7 @@ OnOff.Cloud = (function () {
 
   const FV = firebase.firestore.FieldValue;
   const koDate = (ts) => { try { return (ts && ts.toDate ? ts.toDate() : new Date()).toLocaleDateString("ko-KR"); } catch (_) { return ""; } };
-  const POLICY_VERSION = "demo-draft-2026-11-10"; // 안내문 초안 버전(정식 문서 확정 시 갱신)
+  const POLICY_VERSION = "2026-11-30"; // 약관·처리방침 버전(동의 기록에 남음). 11-30 정식 문구
   let registering = false, onUser = null, held = null;
   const deliver = (u, sv, gd) => { if (onUser) onUser(u, sv, gd); else held = [u, sv, gd]; }; // 화면 쪽이 아직 연결 전이면 잠시 보관
   const GAME_DATA_IDS = ["maze", "maul", "farm", "wallet", "autelia"], GAME_DATA_MAX = 20000, GAME_DATA_MAX_BIG = 900000;   // farm: 농장 게임 저장, wallet: 공용 토큰 지갑, autelia: 캐릭터·진행 전체(큰 묶음)
