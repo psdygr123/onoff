@@ -687,31 +687,134 @@ OnOff.Views = (function () {
     return `<section class="rest" aria-labelledby="rest-title"><div class="section-head"><p class="eyebrow"><span class="no">01</span>마음 쉼터 기록</p><h2 id="rest-title">내가 쉬어 간 흔적</h2><p>미니게임에서 쌓은 기록이 이곳에 모여요. 이 기기와 이 계정에만 저장됩니다.</p></div>
       <div class="rest-grid">${card(gMaze, mazeBody, mz && mz.totals && mz.totals.tries ? "이어서 걷기" : "처음 걸어 보기")}${card(gMaul, maulBody, ml && ml.breaths ? "정원 가꾸러 가기" : "마음 쉼터 열기")}</div></section>`;
   }
+  /* ---------- 나만의 공간 = 농장 안 '농부의 집' ----------
+     집 안 그림 위의 탁자 책을 누르면 '마음기록 책'이 펼쳐짐: 아우텔리아의 일상 활동·쉼·마음 점검 기록과 미니게임(인내의 미로·마율) 쉼터 기록을 한데 모아 봄.
+     기록은 계정 서버 저장(또는 이 기기 저장 중 더 최근 것)을 읽기만 하고 바꾸지 않음. 아우텔리아 갤러리(키보드 화면)는 PC에서 아래에 펼쳐 열 수 있음. */
+  const PERMA_NAME = { P: "긍정정서", E: "몰입", R: "관계", M: "의미", A: "성취" };
+  let auNames = null;   // 활동 id → 이름(아우텔리아 데이터 파일에서 한 번 읽어 옴)
+  function loadActivityNames() {
+    if (auNames) return Promise.resolve(auNames);
+    return fetch("games/autelia/js/data.js", { cache: "force-cache" }).then((r) => (r.ok ? r.text() : "")).then((txt) => {
+      const map = {}, re = /\{\s*id:\s*"((?:m|r)_[A-Za-z0-9_]+)",([^\n]*?)title:\s*"([^"]+)"/g; let m;
+      while ((m = re.exec(txt))) { const pm = /perma:\s*"([PERMA])"/.exec(m[2]); map[m[1]] = { title: m[3], perma: pm ? pm[1] : null }; }
+      auNames = map; return map;
+    }).catch(() => { auNames = {}; return auNames; });
+  }
+  function readAutelia() {
+    const k = S.saveKey("autelia"), sv = S.getGameData("autelia");
+    const loc = (key) => { try { return k ? JSON.parse(localStorage.getItem(key + ":onoff:" + k) || "null") : null; } catch (e) { return null; } };
+    const localAt = Number(loc("autelia.syncAt")) || 0;
+    let keys = null;
+    if (sv && sv.keys && (Number(sv.updatedAt) || 0) >= localAt) keys = sv.keys;
+    else if (k) keys = { "autelia.active": loc("autelia.active"), "autelia.save": loc("autelia.save"), "autelia.save.2": loc("autelia.save.2"), "autelia.save.3": loc("autelia.save.3") };
+    if (!keys) return null;
+    const slot = [1, 2, 3].includes(keys["autelia.active"]) ? keys["autelia.active"] : 1, st = keys[slot === 1 ? "autelia.save" : "autelia.save." + slot];
+    return st && typeof st === "object" ? st : null;
+  }
+  const dstr = (t) => { const s = String(t || ""); return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10).replace(/-/g, ".") : s; };
+  function bookPages(names) {
+    const au = readAutelia(), mz = readGameStore("onoff.mindfulmaze.v1", "maze"), ml = readGameStore("onoff.maul.v1", "maul");
+    const who = (au && au.profile && au.profile.name) || (S.user && S.user.name) || "나";
+    const acts = au && au.missions && Array.isArray(au.missions.log) ? au.missions.log.filter((e) => e && (e.state === "done" || e.state === "partial")) : [];
+    const rests = au && au.rest && Array.isArray(au.rest.log) ? au.rest.log : [];
+    const checks = au && au.mind && Array.isArray(au.mind.checkins) ? au.mind.checkins : [];
+    const mzCleared = mz ? Object.values(mz.best || {}).filter((b) => b && b.clears > 0).length : 0;
+    const nm = (id) => (names[id] && names[id].title) || "이름을 찾지 못한 활동";
+    const chunk = (arr, n) => { const out = []; for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n)); return out.length ? out : [[]]; };
+    const stars = (v) => (Number.isFinite(v) ? "●".repeat(Math.max(0, Math.min(5, v))) + "○".repeat(Math.max(0, 5 - Math.min(5, v))) : "");
+    const pages = [];
+    // 1. 표지 안쪽: 한눈에 보기
+    const permaCount = { P: 0, E: 0, R: 0, M: 0, A: 0 }; acts.forEach((e) => { if (e.state === "done" && permaCount[e.perma] != null) permaCount[e.perma]++; });
+    const maxP = Math.max(1, ...Object.values(permaCount));
+    pages.push({ key: "cover", tab: "처음", html: `<h3 class="bk-h">${esc(who)}의 마음기록</h3>
+      <p class="bk-sub">게임 속에서, 그리고 일상에서 내가 해 온 작은 일들이 이 책에 쌓여요.</p>
+      <div class="bk-sum"><div><b>${acts.length}</b><span>일상 활동</span></div><div><b>${rests.length}</b><span>쉬어 간 기록</span></div><div><b>${checks.length}</b><span>마음 점검</span></div></div>
+      <h4 class="bk-h4">다섯 가지 마음 영역에서 해 본 활동</h4>
+      <div class="bk-perma">${Object.keys(PERMA_NAME).map((p) => `<div><span>${PERMA_NAME[p]}</span><i style="width:${Math.round(permaCount[p] / maxP * 100)}%"></i><b>${permaCount[p]}</b></div>`).join("")}</div>
+      ${au ? "" : `<p class="bk-empty">아직 아우텔리아 기록이 없어요. 모험을 시작하면 이곳에 기록이 쌓여요.</p>`}` });
+    // 2. 일상 활동(최근 것부터)
+    chunk(acts.slice().reverse(), 4).forEach((grp, i) => pages.push({ key: "acts", tab: i ? null : "일상 활동", html: `<h3 class="bk-h">일상에서 해 본 작은 활동</h3>${grp.length ? grp.map((e) => { const r = e.reflection || {}; return `<article class="bk-item"><div class="bk-top"><span class="bk-date">${esc(dstr(e.t))}</span>${PERMA_NAME[e.perma] ? `<span class="bk-chip">${PERMA_NAME[e.perma]}</span>` : ""}${e.state === "partial" ? `<span class="bk-chip soft">조금 해 봄</span>` : ""}</div><b class="bk-title">${esc(nm(e.id))}</b>${Number.isFinite(r.satisfaction) ? `<span class="bk-rate">만족 ${stars(r.satisfaction)}</span>` : ""}${r.mood ? `<span class="bk-rate">기분: ${esc(r.mood)}</span>` : ""}${r.note ? `<p class="bk-note">“${esc(r.note)}”</p>` : ""}</article>`; }).join("") : `<p class="bk-empty">아직 기록한 활동이 없어요. 아우텔리아의 모험일지에서 오늘 해 볼 작은 활동을 골라 보세요.</p>`}` }));
+    // 3. 쉼 기록
+    chunk(rests.slice().reverse(), 4).forEach((grp, i) => pages.push({ key: "rests", tab: i ? null : "쉼", html: `<h3 class="bk-h">쉬어 간 기록</h3>${grp.length ? grp.map((e) => `<article class="bk-item"><div class="bk-top"><span class="bk-date">${esc(dstr(e.t))}</span>${e.feeling ? `<span class="bk-chip soft">${esc(e.feeling)}</span>` : ""}</div><b class="bk-title">${esc(nm(e.id))}</b>${e.did ? `<p class="bk-note">${esc(e.did)}</p>` : ""}${e.note ? `<p class="bk-note">“${esc(e.note)}”</p>` : ""}</article>`).join("") : `<p class="bk-empty">아직 쉬어 간 기록이 없어요. 지칠 때는 모험일지의 '쉼' 활동을 해 보세요.</p>`}` }));
+    // 4. 마음 점검(점수만, 판정 없이)
+    const recent = checks.slice(-10).reverse();
+    pages.push({ key: "checks", tab: "마음 점검", html: `<h3 class="bk-h">마음 점검</h3><p class="bk-sub">점수는 좋고 나쁨을 가르는 것이 아니라, 그날의 나를 기억하기 위한 기록이에요.</p>${recent.length ? `<table class="bk-table"><thead><tr><th>날짜</th><th>점검</th><th>점수</th></tr></thead><tbody>${recent.map((c) => `<tr><td>${esc(dstr(c.t))}</td><td>${c.scale === "PSS" ? "스트레스" : c.scale === "PERMA" ? "웰빙" : esc(c.scale || "")}</td><td>${esc(String(Math.round((Number(c.score) || 0) * 10) / 10))}</td></tr>`).join("")}</tbody></table>` : `<p class="bk-empty">아직 마음 점검 기록이 없어요. 아우텔리아에서 언제든 '나의 마음 점검'을 해 볼 수 있어요.</p>`}` });
+    // 5. 마음 쉼터(미니게임)
+    pages.push({ key: "rest-games", tab: "마음 쉼터", html: `<h3 class="bk-h">마음 쉼터에서 보낸 시간</h3>
+      <div class="bk-item"><b class="bk-title">인내의 미로</b>${mz && mz.totals && mz.totals.tries ? `<p class="bk-note">열린 단계 ${Math.min(19, mz.unlocked || 0) + 1}/20 · 완주한 단계 ${mzCleared} · 누적 ${esc(minutes(mz.totals.playMs))} · 마지막으로 걸은 날 ${esc(lastDay(mz.lastPlayed))}</p>` : `<p class="bk-note">아직 걸어 본 기록이 없어요. 한 판은 1~3분이면 충분해요.</p>`}<button class="btn sm ghost" type="button" data-action="go" data-to="intro-maze">미로 걸으러 가기</button></div>
+      <div class="bk-item"><b class="bk-title">마율</b>${ml && (ml.breaths || ml.released || ml.zenTaps) ? `<p class="bk-note">놓아준 걱정 ${ml.released || 0} · 정원에 쌓인 호흡 ${ml.breaths || 0} · 쉬어 간 날 ${(ml.days || []).length}</p>` : `<p class="bk-note">아직 정원에 쌓인 호흡이 없어요. 5분이면 첫 꽃이 피어요.</p>`}<button class="btn sm ghost" type="button" data-action="go" data-to="intro-maul">정원 가꾸러 가기</button></div>` });
+    return pages;
+  }
+  function openBook(root) {
+    const modal = root.querySelector("#book-modal"), body = modal.querySelector(".bk-pages"), tabs = modal.querySelector(".bk-tabs"), num = modal.querySelector(".bk-num");
+    let pages = [], at = 0;
+    const per = () => (window.matchMedia && matchMedia("(min-width: 900px)").matches ? 2 : 1);
+    const show = () => {
+      const n = per(); at = Math.max(0, Math.min(at - (at % n), pages.length - 1));
+      body.innerHTML = pages.slice(at, at + n).map((p, i) => `<section class="bk-page${n === 2 ? (i ? " right" : " left") : ""}">${p.html}<span class="bk-pno">${at + i + 1}</span></section>`).join("");
+      num.textContent = (at + 1) + (n === 2 && at + 1 < pages.length ? "–" + (at + 2) : "") + " / " + pages.length;
+      modal.querySelector(".bk-prev").disabled = at === 0; modal.querySelector(".bk-next").disabled = at + n >= pages.length;
+      tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", +b.dataset.i <= at + n - 1 && (+b.dataset.next || pages.length) > at));
+    };
+    const turn = (d) => { at = Math.max(0, Math.min(pages.length - 1, at + d * per())); show(); };
+    modal.hidden = false; document.body.classList.add("book-open"); body.innerHTML = `<section class="bk-page"><p class="bk-sub">책을 펼치는 중…</p></section>`;
+    loadActivityNames().then((names) => {
+      pages = bookPages(names); at = 0;
+      const starts = pages.map((p, i) => (p.tab ? i : -1)).filter((i) => i >= 0);
+      tabs.innerHTML = starts.map((i, j) => `<button type="button" data-i="${i}" data-next="${starts[j + 1] || pages.length}">${esc(pages[i].tab)}</button>`).join("");
+      tabs.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { at = +b.dataset.i; show(); }));
+      show(); modal.querySelector(".bk-close").focus();
+    });
+    const close = () => { modal.hidden = true; document.body.classList.remove("book-open"); document.removeEventListener("keydown", onKey); window.removeEventListener("resize", show); root.querySelector("#house-book").focus(); };
+    const onKey = (e) => { if (e.key === "Escape") close(); else if (e.key === "ArrowRight") turn(1); else if (e.key === "ArrowLeft") turn(-1); };
+    modal.querySelector(".bk-close").onclick = close; modal.querySelector(".bk-prev").onclick = () => turn(-1); modal.querySelector(".bk-next").onclick = () => turn(1);
+    modal.querySelector(".bk-dim").onclick = close;
+    let sx = null; body.onpointerdown = (e) => { sx = e.clientX; }; body.onpointerup = (e) => { if (sx != null && Math.abs(e.clientX - sx) > 50) turn(e.clientX < sx ? 1 : -1); sx = null; };   // 휴대폰: 옆으로 밀어 넘기기
+    document.addEventListener("keydown", onKey); window.addEventListener("resize", show);
+  }
   let disposeSpaceBridge = null;
   const space = {
     render(ctx) {
       const g = GAMES.find(x => x.id === ctx.param);
       if (!g || g.id !== "autelia") return notfound.render();
-      const pc = !OnOff.Device.touch();   // 나만의 공간은 휴대폰에서 열지 않음(키보드 화면)
-      return `<div class="wrap page space-page">
-        <div class="play-bar"><h1>나만의 공간</h1><button class="btn ghost sm" type="button" data-action="go" data-to="mypage">마이페이지로 돌아가기</button></div>
-        ${restCards()}
-        <section aria-labelledby="sp-title" style="margin-top:clamp(40px,6vw,64px)"><div class="section-head"><p class="eyebrow"><span class="no">02</span>아우텔리아 공간</p><h2 id="sp-title">모험일지와 갤러리</h2>
-          <p>RPG를 플레이하지 않아도 오늘의 방문을 기록하거나 갤러리를 꾸밀 수 있어요. 게임 안에서 열어도 같은 캐릭터 기록이 유지됩니다.</p></div>
-        ${pc ? `<div class="stage" id="space-stage"></div>${devOn() ? `<p class="bridge-log" id="space-log" role="status"></p>` : ""}` : `<p class="note">아우텔리아 공간은 키보드로 조작하는 화면이라 PC에서 열 수 있어요. 위의 마음 쉼터 기록은 휴대폰에서도 볼 수 있습니다.</p>`}</section>
+      const pc = !OnOff.Device.touch();   // 아우텔리아 갤러리는 키보드 화면이라 PC에서만
+      const au = readAutelia(), who = (au && au.profile && au.profile.name) || (S.user && S.user.name) || "";
+      return `<div class="wrap page space-page house-page">
+        <div class="house-scene">
+          <div class="house-art"><img class="house-bg" src="img/farmhouse.webp" alt="햇살이 드는 농부의 집 안. 벽난로와 흔들의자, 창밖의 밭, 탁자 위에 펼쳐진 책" width="1600" height="900">
+          <button class="house-book" id="house-book" type="button" aria-label="마음기록 책 열기"><span>마음기록 책</span></button></div>
+          <div class="house-top"><h1>${esc(who ? who + "의 집" : "나만의 공간")}</h1><div class="house-acts"><button class="btn sm" type="button" data-action="go" data-to="intro-farm">농장으로 나가기</button><button class="btn ghost sm" type="button" data-action="go" data-to="mypage">마이페이지</button></div></div>
+          <p class="house-hint">탁자 위의 책을 눌러 지금까지의 마음기록을 펼쳐 보세요.</p>
+        </div>
+        <details class="house-gallery" ${pc ? "" : "data-touch"}><summary>아우텔리아 갤러리·모험일지 꾸미기${pc ? "" : " (PC에서 열 수 있어요)"}</summary>
+          ${pc ? `<p class="note">RPG를 플레이하지 않아도 오늘의 방문을 기록하거나 갤러리를 꾸밀 수 있어요. 게임 안에서 열어도 같은 캐릭터 기록이 유지됩니다.</p><div class="stage" id="space-stage"></div>${devOn() ? `<p class="bridge-log" id="space-log" role="status"></p>` : ""}` : `<p class="note">아우텔리아 갤러리는 키보드로 조작하는 화면이라 PC에서 열 수 있어요. 마음기록 책은 휴대폰에서도 볼 수 있어요.</p>`}
+        </details>
+        <div class="book-modal" id="book-modal" hidden role="dialog" aria-modal="true" aria-label="마음기록 책">
+          <div class="bk-dim"></div>
+          <div class="bk-book"><div class="bk-bar"><div class="bk-tabs"></div><button class="bk-close" type="button" aria-label="책 덮기">✕</button></div>
+            <div class="bk-pages"></div>
+            <div class="bk-nav"><button class="bk-prev" type="button" aria-label="이전 쪽">◀</button><span class="bk-num"></span><button class="bk-next" type="button" aria-label="다음 쪽">▶</button></div></div>
+        </div>
       </div>`;
     },
     mount(root, ctx) {
       const g = GAMES.find(x => x.id === ctx.param);
-      if (!g || g.id !== "autelia" || OnOff.Device.touch()) return;
-      const stage = root.querySelector("#space-stage"), log = root.querySelector("#space-log");
-      OnOff.Bridge.mount(stage, g, {
-        entryOverride: "games/autelia/index.html?space=1",
-        onLog: msg => { if (log) log.textContent = msg; },
-        onExit: () => { toast("나만의 공간을 종료했습니다."); go("mypage"); }
-      }).then(dispose => { disposeSpaceBridge = dispose; });
+      if (!g || g.id !== "autelia") return;
+      const book = root.querySelector("#house-book"); if (book) book.addEventListener("click", () => openBook(root));
+      if (OnOff.Device.touch()) return;
+      // 갤러리는 펼칠 때 처음 엶(집 화면은 가볍게)
+      const det = root.querySelector(".house-gallery");
+      det.addEventListener("toggle", () => {
+        if (!det.open || disposeSpaceBridge) return;
+        const stage = root.querySelector("#space-stage"), log = root.querySelector("#space-log");
+        OnOff.Bridge.mount(stage, g, {
+          entryOverride: "games/autelia/index.html?space=1",
+          onLog: msg => { if (log) log.textContent = msg; },
+          onExit: () => { toast("갤러리를 닫았습니다."); det.open = false; }
+        }).then(dispose => { disposeSpaceBridge = dispose; });
+      });
     },
-    unmount() { if (disposeSpaceBridge) { disposeSpaceBridge(); disposeSpaceBridge = null; } }
+    unmount() { document.body.classList.remove("book-open"); if (disposeSpaceBridge) { disposeSpaceBridge(); disposeSpaceBridge = null; } }
   };
 
   /* ---------- 정책·문의·없는 화면 ---------- */
