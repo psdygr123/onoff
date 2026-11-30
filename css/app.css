@@ -443,6 +443,19 @@ body.home-hero .site-header.stuck { position: fixed; top: env(safe-area-inset-to
   body.play-full .play-bar h1 { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.play-full .stage { height: calc(100dvh - 48px); margin-left: -16px; margin-right: -16px; width: auto; border: 0; border-radius: 0; aspect-ratio: auto; }
 }
+/* 터치 기기에서 게임 중: 바깥 페이지가 끌려 올라가거나 확대되지 않게 */
+@media (pointer: coarse) {
+  body.play-full { overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
+}
+/* 휴대폰 가로 모드(화면 폭이 760px보다 넓어도 높이가 낮으면): 머리말을 숨기고 게임이 화면을 가득 채움 */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+  body.play-full #chrome-top, body.play-full #chrome-bottom, body.play-full .bridge-log, body.play-full details.dev { display: none; }
+  body.play-full .page { padding-top: 0; padding-bottom: 0; max-width: none; }
+  body.play-full .play-bar { height: 36px; margin: 0; flex-wrap: nowrap; }
+  body.play-full .play-bar h1 { font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.play-full .play-bar .btn { padding-top: 4px; padding-bottom: 4px; }
+  body.play-full .stage { height: calc(100dvh - 36px); margin-left: -16px; margin-right: -16px; width: auto; border: 0; border-radius: 0; aspect-ratio: auto; }
+}
 
 /* 관리자 데이터 화면(#admin) */
 .adm .note { margin: 0 0 18px; font-size: 13px; }
