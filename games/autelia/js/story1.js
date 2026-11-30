@@ -154,16 +154,16 @@ window.AU = window.AU || {};
      상자 앞에서 Space로 숨습니다. 두 곳을 조사한 뒤 입구(왼쪽 끝)로 나가면 성공입니다. */
   AU.MAPS.yard = {
     name: "용병 하차장", bg: "bg_yard", width: 3720, safe: false, stealth: true,
-    stealthMission: { quest: "q_a3_recon", flag: "yard_clear", start: 120 }, hideCrate: "ob_hide_crate_brand", hideSpots: [{ x: 260 }, { x: 720 }, { x: 1120 }, { x: 1560 }, { x: 1860 }, { x: 2200 }, { x: 2640 }, { x: 3040 }, { x: 3420 }, { x: 3640 }], blockers: [],   // 11-25: 시야 막는 기둥 삭제, 상자는 검은 물결 불도장, 맵 가로 3720으로 확장
+    stealthMission: { quest: "q_a3_recon", flag: "yard_clear", start: 120 }, hideCrate: "ob_hide_crate_brand", hideSpots: [{ x: 260 }, { x: 720 }, { x: 1120 }, { x: 1560 }, { x: 1860 }, { x: 2200 }, { x: 2640 }, { x: 3040 }, { x: 3360 }, { x: 3680 }], blockers: [],   // 11-25: 시야 막는 기둥 삭제, 상자는 검은 물결 불도장, 맵 가로 3720으로 확장 / 11-30: 조사 지점과 겹치지 않게 끝 쪽 상자 위치 조정(겹치면 Space가 조사로 먼저 처리되어 숨지 못함)
     platforms: [{ x: 0, y: 590, w: 3798 }], ropes: [],
     portals: [{ x: 40, to: "valley", toX: 620, label: "검은 골짜기" }],
     npcs: [],
     spots: [
-      { id: "yard_crates", img: "ob_trace_crystal_crate", x: 1860, kind: "investigate", label: "불도장 찍힌 궤짝", lines: [
+      { id: "yard_crates", img: "ob_trace_crystal_crate", x: 2030, kind: "investigate", label: "불도장 찍힌 궤짝", lines: [
         "짐수레 곁에 궤짝이 산처럼 쌓여 있습니다. 옆면마다 불도장으로 찍힌 '검은 물결' 표식이 선명합니다.",
         "열린 궤짝 하나에는 검은 결정 원석이 가득합니다. 안쪽에 붉은 줄이 희미하게 비칩니다.",
         L(HERO, "(이 궤짝들이 전부 골짜기 안쪽으로 들어간다. 먹이는 게 결정이구나.)")] },
-      { id: "yard_ledger", img: "ob_yard_ledger", imgFb: "ob_trace_crate", w: 200, x: 3600, kind: "investigate", label: "하차 장부", lines: [
+      { id: "yard_ledger", img: "ob_yard_ledger", imgFb: "ob_trace_crate", w: 140, x: 3530, kind: "investigate", label: "하차 장부", lines: [
         "리프트 아래 목탁자 위에 하차 장부가 펼쳐져 있습니다. 날짜마다 '결정 N상자, 짐승 N두'라는 숫자가 적혀 있습니다.",
         "마지막 줄에는 다른 필체로 '투입량을 올린다. 변형이 덜 된 개체는 중심 천막으로.'라고 적혀 있습니다.",
         L(HERO, "(중심 천막... 이 골짜기 안쪽에서 누가 짐승을 만지고 있다는 뜻이다. 들키기 전에 빠져나가자.)")] }
