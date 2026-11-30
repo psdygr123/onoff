@@ -39,11 +39,32 @@ window.AU = window.AU || {};
       let done = false; const fin = () => { if (!done) { done = true; resolve(); } };
       window.addEventListener("message", (e) => {
         if (!main.trusted(e)) return; const m = e.data; if (!m || m.source !== "onoff-platform") return;
-        if (m.type === "init") { main.platform = m; if (m.saveKey) AU.Store.ns = "onoff:" + String(m.saveKey).slice(0, 80); fin(); }
+        if (m.type === "init") { main.platform = m; if (m.saveKey) { AU.Store.ns = "onoff:" + String(m.saveKey).slice(0, 80); main.cloudLoad(m.gameData); } fin(); }
       });
       main.post("ready"); setTimeout(fin, 900);
     });
   }
+  /* ---------- 11-30 계정 저장: 캐릭터 3칸·설정을 한 묶음으로 플랫폼에 보내 계정(서버)에 저장. 어느 기기에서 로그인해도 이어서 하기 ----------
+     게임을 열 때 서버 묶음과 이 기기 기록 중 더 최근 것을 씁니다(같은 계정이 다른 기기에서 더 나중에 저장했으면 서버 것). */
+  const SYNC_KEYS = ["autelia.save", "autelia.save.2", "autelia.save.3", "autelia.active", "autelia.settings", "autelia.introSeen"];
+  main.cloudLoad = function (gd) {
+    const local = Number(AU.Store.get("autelia.syncAt")) || 0;
+    if (gd && typeof gd === "object" && gd.keys && typeof gd.keys === "object" && (Number(gd.updatedAt) || 0) > local) {
+      const save = AU.Store.onSet; AU.Store.onSet = null;   // 받아 쓰는 동안은 다시 올려 보내지 않음
+      for (const k of SYNC_KEYS) if (k in gd.keys) { if (gd.keys[k] == null) AU.Store.remove(k); else AU.Store.set(k, gd.keys[k]); }
+      AU.Store.set("autelia.syncAt", Number(gd.updatedAt)); AU.Store.onSet = save;
+    } else if (local) setTimeout(() => main.cloudPush(), 2000);   // 이 기기 기록이 더 최근이면 서버로 올림
+    else if (AU.Store.get("autelia.save")) setTimeout(() => main.cloudPush(), 2000);   // 예전(기기 전용) 저장을 처음으로 계정에 올림
+  };
+  let pushT = null;
+  main.cloudPush = function () {
+    if (!embedded || !main.platform || !main.platform.saveKey || main.isDemo()) return;
+    const keys = {}; for (const k of SYNC_KEYS) { const v = AU.Store.get(k); keys[k] = v == null ? null : v; }
+    const at = Date.now(); AU.Store.set("autelia.syncAt", at);
+    main.post("data", { keys, updatedAt: at });
+  };
+  AU.Store.onSet = (key) => { if (!SYNC_KEYS.includes(key) || !embedded) return; clearTimeout(pushT); pushT = setTimeout(main.cloudPush, 1500); };
+  window.addEventListener("pagehide", () => { if (pushT) { clearTimeout(pushT); main.cloudPush(); } });   // 닫기 직전 남은 저장을 보냄
   main.reportProgress = function () {
     if (!embedded || !AU.G.S) return;
     const S = AU.G.S; if (AU.Prologue && AU.Prologue.on) { main.post("progress", { label: "프롤로그", percent: 0 }); return; }
