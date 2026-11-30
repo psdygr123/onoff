@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="icon" href="../../img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../img/favicon-32.png" sizes="32x32" type="image/png">
+<title>나의 작은 농장 (My Little Farm)</title>
+<link rel="stylesheet" href="../../fonts/fonts.css?v=1">
+<style>
+  :root { --ink: #4a3424; --paper: #fbf3df; --paper2: #f3e3bf; --gold: #b98b45; --gold-d: #8a6326; --green: #6f9a3f; --red: #b6503f; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #a9c97b; font-family: "Pretendard", "Noto Sans KR", system-ui, sans-serif; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .bar { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; pointer-events: none; }
+  .pill { pointer-events: auto; background: linear-gradient(#fff8e6, #f3e3bf); border: 2px solid var(--gold); border-radius: 14px; padding: 6px 12px; box-shadow: 0 3px 10px rgba(60,40,20,.25); font-weight: 700; }
+  .tok { display: flex; align-items: center; gap: 6px; font-size: 18px; }
+  .coin { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe78a, #e0a92e 60%, #a8741b); border: 2px solid #8a5d12; display: inline-block; }
+  .title { flex: 1; min-width: 200px; text-align: center; font-size: 17px; }
+  .title small { display: block; font-weight: 500; font-size: 12px; color: #7a5a3a; }
+  .xp { height: 6px; border-radius: 4px; background: #e6d3a8; margin-top: 4px; overflow: hidden; } .xp i { display: block; height: 100%; background: linear-gradient(90deg, #8fbf4f, #5f9a2f); }
+  .today { position: fixed; left: 10px; right: 10px; bottom: 10px; pointer-events: none; display: flex; justify-content: center; }
+  .today .pill { font-weight: 500; font-size: 13px; }
+  .panel { position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%); width: min(560px, calc(100% - 20px)); background: linear-gradient(#fff8e6, #f3e3bf); border: 2px solid var(--gold); border-radius: 16px; padding: 10px 12px 12px; box-shadow: 0 6px 20px rgba(60,40,20,.35); display: none; }
+  .panel.on { display: block; }
+  .panel h3 { margin: 0 0 4px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+  .panel p { margin: 2px 0 8px; font-size: 13px; color: #6a4c30; }
+  .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .acts button { flex: 1 1 120px; min-height: 46px; border: 2px solid var(--gold); background: #fffaf0; border-radius: 12px; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 6px; }
+  .acts button small { font-weight: 500; font-size: 12px; color: #7a5a3a; }
+  .acts button:disabled { opacity: .45; cursor: default; }
+  .acts button.main { background: linear-gradient(#f7d983, #e5b34c); border-color: var(--gold-d); }
+  .x { border: 0; background: none; font-size: 20px; cursor: pointer; color: #7a5a3a; }
+  .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: rgba(60,40,20,.88); color: #fff; padding: 8px 14px; border-radius: 12px; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: calc(100% - 30px); text-align: center; }
+  .toast.on { opacity: 1; }
+  .homebtn { pointer-events: auto; cursor: pointer; font: inherit; font-weight: 700; color: var(--ink); }
+  .intro { position: fixed; inset: 0; background: rgba(40,28,16,.55); display: none; align-items: center; justify-content: center; padding: 16px; }
+  .intro.on { display: flex; }
+  .intro .box { background: linear-gradient(#fff8e6, #f3e3bf); border: 2px solid var(--gold); border-radius: 18px; padding: 18px 20px; max-width: 460px; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+  .intro h2 { margin: 0 0 8px; font-size: 20px; } .intro li { margin: 4px 0; font-size: 14px; } .intro button { margin-top: 10px; width: 100%; min-height: 44px; border-radius: 12px; border: 2px solid var(--gold-d); background: linear-gradient(#f7d983, #e5b34c); font: inherit; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="bar">
+  <div class="pill tok" title="농장 토큰: 다른 게임에서 모아요"><span class="coin"></span><span id="tok">0</span></div>
+  <div class="pill title"><span id="farmName">나의 농장</span> · <span id="lvl">Lv.1</span><small id="xpTxt">수확하면 농장이 자라요</small><div class="xp"><i id="xpBar" style="width:0%"></i></div></div>
+  <button class="pill homebtn" id="homeBtn" type="button">🏠 집</button>
+</div>
+<div class="today"><div class="pill" id="today">오늘 들어온 토큰: 아직 없어요</div></div>
+<div class="panel" id="panel"><h3><span id="pTitle"></span><button class="x" id="pClose" type="button" aria-label="닫기">×</button></h3><p id="pDesc"></p><div class="acts" id="pActs"></div></div>
+<div class="toast" id="toast"></div>
+<div class="intro" id="intro"><div class="box"><h2>나의 작은 농장에 오신 걸 환영해요</h2><ul>
+  <li>🪙 <b>농장 토큰</b>은 다른 게임에서 모여요. 아우텔리아의 일상 활동·쉼, 마율의 호흡 쉼, 인내의 미로 단계 통과가 토큰이 돼요.</li>
+  <li>🌱 땅을 눌러 <b>밭을 일구고 씨앗</b>을 심어요. 작물은 실제 시간이 지나면 자라고, 오래 들어오지 않아도 <b>시들지 않아요.</b></li>
+  <li>🧺 다 자란 작물을 <b>수확</b>하면 농장 레벨이 올라 새 씨앗과 건물이 열려요.</li>
+  <li>🏠 천막에서 시작해 <b>오두막 → 나무집 → 2층집</b>으로 집을 키워 보세요.</li></ul><button id="introOk" type="button">농장 시작하기</button></div></div>
+<script>
+(function () {
+  "use strict";
+  /* ---------- 데이터 ---------- */
+  const N = 9, TW = 128, TH = 64;                       // 9×9 격자, 마름모 칸 크기
+  const CROPS = {
+    carrot:  { name: "당근", cost: 1, min: 30,  xp: 2, lv: 1 },
+    wheat:   { name: "밀",   cost: 1, min: 60,  xp: 3, lv: 2 },
+    tomato:  { name: "토마토", cost: 2, min: 180, xp: 5, lv: 3 },
+    pumpkin: { name: "호박", cost: 3, min: 480, xp: 8, lv: 4 }
+  };
+  const HOUSE = [null, { name: "천막", img: "house1" }, { name: "오두막", img: "house2", cost: 10, lv: 1 }, { name: "나무집", img: "house3", cost: 25, lv: 3 }, { name: "2층집", img: "house4", cost: 50, lv: 5 }];
+  const BUILD = {
+    barn:    { name: "헛간", cost: 15, lv: 2, img: "barn", w: 1.55, desc: "건초와 도구를 두는 헛간" },
+    coop:    { name: "닭장", cost: 20, lv: 3, img: "coop", w: 1.35, desc: "4시간마다 달걀을 얻어요(수확 시 경험치)" },
+    flowers: { name: "꽃밭", cost: 2, lv: 1, img: "flowers", w: 0.95 },
+    fence:   { name: "울타리", cost: 1, lv: 1, img: "fence", w: 0.8 },
+    hay:     { name: "건초 더미", cost: 2, lv: 2, img: "hay", w: 0.95 },
+    tree:    { name: "나무", cost: 3, lv: 2, img: "tree", w: 1.15 },
+    pond:    { name: "연못", cost: 6, lv: 3, img: "pond", w: 1.05 }
+  };
+  const UNLOCK_COST = 5, TILL_COST = 1, EGG_MIN = 240;
+  const LV_XP = [0, 0, 10, 30, 60, 100, 150, 220, 300, 400];   // 레벨 n이 되는 누적 경험치
+  const IMGS = ["house1", "house2", "house3", "house4", "barn", "coop", "bush", "rock", "flowers", "sign", "tree", "pond", "fence", "hay"].concat(Object.keys(CROPS).flatMap((k) => [k + "1", k + "2", k + "3"]));
+  const img = {}; let loaded = 0;
+  IMGS.forEach((k) => { const i = new Image(); i.onload = () => { loaded++; draw(); }; i.src = "assets/" + k + ".webp"; img[k] = i; });
+
+  /* ---------- 상태 ---------- */
+  const HOUSE_TILES = [[2, 2], [3, 2], [2, 3], [3, 3]];   // 집 자리(2×2)
+  function fresh() {
+    const t = [];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) t.push({ s: x >= 2 && x <= 6 && y >= 2 && y <= 6 ? "grass" : "locked" });
+    HOUSE_TILES.forEach(([x, y]) => { t[y * N + x].s = "house"; });
+    return { v: 1, tiles: t, house: 1, xp: 0, harvest: {}, created: Date.now(), seenIntro: false, updatedAt: Date.now() };
+  }
+  let F = fresh(), saveKey = null, embedded = window.parent !== window, wallet = { balance: 0, today: {}, cap: {} }, playerName = "";
+  const LS_BASE = "onoff.farm.v1";
+  const lsKey = () => LS_BASE + (saveKey ? "@" + saveKey : "");
+  function readLocal(k) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && v.tiles ? v : null; } catch (e) { return null; } }
+  function valid(o) { return o && Array.isArray(o.tiles) && o.tiles.length === N * N; }
+  let saveTimer = null;
+  function save() {
+    F.updatedAt = Date.now();
+    try { localStorage.setItem(lsKey(), JSON.stringify(F)); } catch (e) { /* 저장소를 못 쓰면 이번 접속만 */ }
+    if (embedded && saveKey) { clearTimeout(saveTimer); saveTimer = setTimeout(() => { post("data", F); post("progress", { label: "Lv." + level() + " · " + HOUSE[F.house].name, percent: Math.min(100, Math.round((level() - 1) * 12 + F.house * 5)) }); }, 800); }
+  }
+  function post(type, payload) { try { if (embedded) parent.postMessage({ source: "onoff-game", type, payload }, location.origin); } catch (e) { /* 무시 */ } }
+
+  /* 지갑: 플랫폼 안에서는 플랫폼 지갑, 단독으로 열면 이 기기의 연습용 지갑(30토큰) */
+  let reqN = 0; const waits = {};
+  function spend(n, why) {
+    return new Promise((res) => {
+      if (!embedded || !saveKey) { const w = Number(localStorage.getItem("onoff.farm.devwallet") || 30); if (w < n) return res(false); localStorage.setItem("onoff.farm.devwallet", String(w - n)); wallet.balance = w - n; renderHud(); return res(true); }
+      const req = "r" + (++reqN); waits[req] = res; post("spend", { amount: n, why, req });
+      setTimeout(() => { if (waits[req]) { delete waits[req]; res(false); toast("토큰을 쓰지 못했어요. 잠시 후 다시 해 주세요."); } }, 4000);
+    });
+  }
+  window.addEventListener("message", (e) => {
+    const m = e.data; if (!m || m.source !== "onoff-platform" || e.source !== window.parent || e.origin !== location.origin) return;
+    if (m.type === "init" && m.saveKey) {
+      saveKey = String(m.saveKey).slice(0, 80);
+      if (m.player && m.player.name) playerName = String(m.player.name).slice(0, 20);
+      if (m.wallet) wallet = m.wallet;
+      const sv = valid(m.gameData) ? m.gameData : null, local = readLocal(lsKey());
+      const src = sv && (!local || (sv.updatedAt || 0) >= (local.updatedAt || 0)) ? sv : local;
+      F = valid(src) ? Object.assign(fresh(), src) : fresh();
+      renderHud(); draw(); if (!F.seenIntro) $("intro").classList.add("on");
+    } else if (m.type === "wallet" && m.wallet) {
+      wallet = m.wallet; renderHud();
+      if (m.req && waits[m.req]) { const r = waits[m.req]; delete waits[m.req]; r(!!m.ok); }
+    }
+  });
+
+  /* ---------- 계산 ---------- */
+  const level = () => { let l = 1; for (let i = 2; i < LV_XP.length; i++) if (F.xp >= LV_XP[i]) l = i; return l; };
+  const T = (x, y) => (x < 0 || y < 0 || x >= N || y >= N) ? null : F.tiles[y * N + x];
+  const adjOpen = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const t = T(x + dx, y + dy); return t && t.s !== "locked"; });
+  function cropStage(c) { const p = (Date.now() - c.t0) / (CROPS[c.k].min * 60000); return p >= 1 ? 3 : p >= 0.35 ? 2 : 1; }
+  function leftText(ms) { ms = Math.max(0, ms); const m = Math.ceil(ms / 60000); return m >= 60 ? Math.floor(m / 60) + "시간 " + (m % 60 ? (m % 60) + "분" : "") : m + "분"; }
+
+  /* ---------- 그리기 ---------- */
+  const cv = document.getElementById("cv"), ctx = cv.getContext("2d"); let S = 1, OX = 0, OY = 0, sel = null, dpr = 1;
+  function layout() {
+    dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    const gw = N * TW, gh = N * TH + 140; S = Math.min(innerWidth / (gw + 40), (innerHeight - 150) / gh); S = Math.max(0.35, Math.min(1.25, S));
+    OX = innerWidth / 2; OY = 70 + 120 * S; draw();
+  }
+  const iso = (x, y) => ({ x: OX + (x - y) * TW / 2 * S, y: OY + (x + y) * TH / 2 * S });   // 칸의 위쪽 꼭짓점
+  function diamond(x, y) { const p = iso(x, y); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + TW / 2 * S, p.y + TH / 2 * S); ctx.lineTo(p.x, p.y + TH * S); ctx.lineTo(p.x - TW / 2 * S, p.y + TH / 2 * S); ctx.closePath(); return p; }
+  const hash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
+  function sprite(k, cx, by, wTiles) { const i = img[k]; if (!i || !i.complete || !i.naturalWidth) return; const w = TW * wTiles * S, h = w * i.naturalHeight / i.naturalWidth; ctx.drawImage(i, cx - w / 2, by - h, w, h); }
+  function draw() {
+    if (!ctx) return; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const g = ctx.createLinearGradient(0, 0, 0, innerHeight); g.addColorStop(0, "#cfe6a8"); g.addColorStop(1, "#8fb565"); ctx.fillStyle = g; ctx.fillRect(0, 0, innerWidth, innerHeight);
+    // 바닥
+    for (let s = 0; s < 2 * N - 1; s++) for (let y = 0; y < N; y++) { const x = s - y; if (x < 0 || x >= N) continue; const t = T(x, y);
+      diamond(x, y);
+      if (t.s === "plot" || t.s === "crop") { ctx.fillStyle = "#8a5a35"; ctx.fill(); ctx.save(); ctx.clip(); ctx.strokeStyle = "rgba(60,35,18,.45)"; ctx.lineWidth = 2 * S; const p = iso(x, y); for (let k = -3; k <= 3; k++) { ctx.beginPath(); ctx.moveTo(p.x + k * 16 * S - 40 * S, p.y + TH / 2 * S - 20 * S); ctx.lineTo(p.x + k * 16 * S + 40 * S, p.y + TH / 2 * S + 20 * S); ctx.stroke(); } ctx.restore(); }
+      else { const h = hash(x, y) % 3; ctx.fillStyle = t.s === "locked" ? ["#7f9f52", "#83a456", "#7a9a4e"][h] : ["#a3c76a", "#9fc365", "#a7ca70"][h]; ctx.fill(); }
+      ctx.strokeStyle = "rgba(70,90,40,.25)"; ctx.lineWidth = 1; ctx.stroke(); }
+    // 위에 놓이는 것들(앞쪽이 나중에)
+    for (let s = 0; s < 2 * N - 1; s++) for (let y = 0; y < N; y++) { const x = s - y; if (x < 0 || x >= N) continue; const t = T(x, y), p = iso(x, y), cx = p.x, by = p.y + TH * S * 0.78;
+      if (t.s === "locked") sprite(hash(x, y) % 3 === 0 ? "rock" : "bush", cx, by, hash(x, y) % 3 === 0 ? 0.72 : 0.86);
+      else if (t.s === "crop") { const st = cropStage(t.crop); sprite(t.crop.k + st, cx, by, st === 1 ? 0.32 : st === 2 ? 0.62 : 0.82); if (st === 3) { ctx.fillStyle = "#ffe17a"; ctx.beginPath(); ctx.arc(cx, by - 70 * S, 6 * S + 2 * Math.sin(Date.now() / 250), 0, 7); ctx.fill(); } }
+      else if (t.s === "bld") { const b = BUILD[t.b]; sprite(b.img, cx, by + 4 * S, b.w); if (t.b === "coop" && Date.now() - (t.egg || 0) >= EGG_MIN * 60000) { ctx.font = (18 * S + 6) + "px sans-serif"; ctx.fillText("🥚", cx + 20 * S, by - 70 * S); } }
+      if (x === 3 && y === 3) { const q = iso(3, 3); sprite(HOUSE[F.house].img, q.x, q.y + TH * S * 0.95, F.house === 1 ? 1.75 : F.house === 4 ? 2.15 : 1.95); }
+    }
+    // 이름 간판(왼쪽 아래 가장자리)
+    { const p = iso(1, 7); sprite("sign", p.x - 10 * S, p.y + TH * S * 0.9, 1.15); const name = (playerName ? playerName + "의 농장" : "나의 농장"); ctx.fillStyle = "#4a2e16"; ctx.textAlign = "center"; ctx.font = "700 " + Math.max(10, Math.round(15 * S)) + "px Pretendard, sans-serif"; ctx.fillText(name.length > 9 ? name.slice(0, 9) + "…" : name, p.x - 10 * S, p.y + TH * S * 0.9 - 82 * S); }
+    if (sel) { diamond(sel.x, sel.y); ctx.strokeStyle = "#ffd23f"; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = "rgba(255,230,120,.22)"; ctx.fill(); }
+  }
+  function pick(mx, my) {   // 화면 좌표 → 칸
+    const dx = (mx - OX) / (TW / 2 * S), dy = (my - OY) / (TH / 2 * S);
+    const x = Math.floor((dx + dy) / 2), y = Math.floor((dy - dx) / 2);
+    return x >= 0 && y >= 0 && x < N && y < N ? { x, y } : null;
+  }
+
+  /* ---------- 화면(위·아래 표시줄, 행동 칸) ---------- */
+  const $ = (id) => document.getElementById(id);
+  function renderHud() {
+    $("tok").textContent = wallet.balance | 0;
+    $("farmName").textContent = playerName ? playerName + "의 농장" : "나의 농장";
+    const l = level(), a = LV_XP[l], b = LV_XP[l + 1]; $("lvl").textContent = "Lv." + l;
+    $("xpBar").style.width = b ? Math.round((F.xp - a) / (b - a) * 100) + "%" : "100%"; $("xpTxt").textContent = b ? "다음 레벨까지 경험치 " + (b - F.xp) : "최고 레벨이에요";
+    const NAMES = { autelia: "아우텔리아", maul: "마율", maze: "인내의 미로" }, td = wallet.today || {}, parts = Object.keys(NAMES).filter((k) => td[k]).map((k) => NAMES[k] + " +" + td[k]);
+    $("today").textContent = embedded ? "오늘 들어온 토큰: " + (parts.length ? parts.join(" · ") : "아직 없어요 (다른 게임에서 모을 수 있어요)") : "단독 실행: 연습용 토큰 사용 중";
+  }
+  let toastT = null; function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2600); }
+  function btn(label, sub, fn, opt) { const b = document.createElement("button"); b.type = "button"; b.innerHTML = label + (sub ? "<small>" + sub + "</small>" : ""); if (opt && opt.main) b.className = "main"; if (opt && opt.off) b.disabled = true; b.onclick = fn; return b; }
+  function openPanel(title, desc, buttons) { $("pTitle").textContent = title; $("pDesc").textContent = desc; const a = $("pActs"); a.innerHTML = ""; buttons.forEach((b) => a.appendChild(b)); $("panel").classList.add("on"); }
+  function closePanel() { $("panel").classList.remove("on"); sel = null; draw(); }
+  $("pClose").onclick = closePanel;
+  const can = (n) => (wallet.balance | 0) >= n;
+  async function pay(n, why) { if (!can(n)) { toast("토큰이 " + (n - (wallet.balance | 0)) + "개 모자라요. 다른 게임에서 모아 보세요."); return false; } const ok = await spend(n, why); if (ok) post("event", { type: "farm_spend", data: { amount: n, what: why.slice(0, 30) } }); return ok; }
+  function gain(xp, label) { const l0 = level(); F.xp += xp; toast(label + " · 경험치 +" + xp); if (level() > l0) setTimeout(() => toast("농장 레벨 " + level() + "! 새로운 씨앗과 건물이 열렸어요"), 1400); }
+  function act(x, y) {
+    const t = T(x, y); if (!t) return; sel = { x, y }; draw(); const L = level();
+    if (t.s === "house") return houseMenu();
+    if (t.s === "locked") {
+      if (!adjOpen(x, y)) return openPanel("덤불 우거진 땅", "옆의 땅을 먼저 개간해야 이곳까지 닿을 수 있어요.", []);
+      return openPanel("덤불 우거진 땅", "덤불과 돌을 치우면 농장이 넓어져요.", [btn("개간하기", "토큰 " + UNLOCK_COST, async () => { if (await pay(UNLOCK_COST, "땅 개간")) { t.s = "grass"; save(); closePanel(); toast("땅을 개간했어요!"); } }, { main: true, off: !can(UNLOCK_COST) })]);
+    }
+    if (t.s === "grass") {
+      const bs = Object.keys(BUILD).map((k) => { const b = BUILD[k], lock = L < b.lv; return btn(b.name, lock ? "Lv." + b.lv + "부터" : "토큰 " + b.cost, async () => { if (await pay(b.cost, b.name + " 짓기")) { t.s = "bld"; t.b = k; if (k === "coop") t.egg = Date.now(); save(); closePanel(); toast(b.name + "을(를) 놓았어요!"); } }, { off: lock || !can(b.cost) }); });
+      return openPanel("빈 풀밭", "밭을 일구거나 건물·장식을 놓을 수 있어요.", [btn("밭 일구기", "토큰 " + TILL_COST, async () => { if (await pay(TILL_COST, "밭 일구기")) { t.s = "plot"; save(); closePanel(); toast("밭을 일궜어요. 씨앗을 심어 보세요!"); } }, { main: true, off: !can(TILL_COST) })].concat(bs));
+    }
+    if (t.s === "plot") {
+      return openPanel("빈 밭", "씨앗을 골라 심어요. 작물은 실제 시간이 지나면 자라고 시들지 않아요.", Object.keys(CROPS).map((k) => { const c = CROPS[k], lock = L < c.lv; return btn(c.name, lock ? "Lv." + c.lv + "부터" : "토큰 " + c.cost + " · " + leftText(c.min * 60000), async () => { if (await pay(c.cost, c.name + " 씨앗")) { t.s = "crop"; t.crop = { k, t0: Date.now() }; save(); closePanel(); toast(c.name + " 씨앗을 심었어요!"); } }, { off: lock || !can(c.cost) }); }).concat([btn("풀밭으로 되돌리기", "무료", () => { t.s = "grass"; save(); closePanel(); })]));
+    }
+    if (t.s === "crop") {
+      const c = CROPS[t.crop.k], st = cropStage(t.crop), left = t.crop.t0 + c.min * 60000 - Date.now();
+      if (st === 3) return openPanel(c.name + " · 다 자랐어요!", "수확하면 농장 경험치를 얻어요.", [btn("수확하기", "경험치 +" + c.xp, () => { F.harvest[t.crop.k] = (F.harvest[t.crop.k] || 0) + 1; gain(c.xp, c.name + " 수확"); t.s = "plot"; delete t.crop; post("event", { type: "farm_harvest", data: { crop: c.name } }); save(); closePanel(); renderHud(); }, { main: true })]);
+      return openPanel(c.name + " · 자라는 중", "다 자라기까지 " + leftText(left) + " 남았어요. 시들지 않으니 편할 때 들러요.", [btn("뽑아 버리기", "되돌릴 수 없어요", () => { t.s = "plot"; delete t.crop; save(); closePanel(); })]);
+    }
+    if (t.s === "bld") {
+      const b = BUILD[t.b], acts = [];
+      if (t.b === "coop") { const ready = Date.now() - (t.egg || 0) >= EGG_MIN * 60000; acts.push(btn(ready ? "달걀 줍기" : "달걀 기다리는 중", ready ? "경험치 +3" : leftText((t.egg || 0) + EGG_MIN * 60000 - Date.now()) + " 남음", () => { t.egg = Date.now(); F.harvest.egg = (F.harvest.egg || 0) + 1; gain(3, "달걀 줍기"); save(); closePanel(); renderHud(); }, { main: ready, off: !ready })); }
+      acts.push(btn("치우기", "토큰은 돌려받지 않아요", () => { t.s = "grass"; delete t.b; delete t.egg; save(); closePanel(); }));
+      return openPanel(b.name, b.desc || "농장을 꾸미는 장식이에요.", acts);
+    }
+  }
+  function houseMenu() {
+    const h = F.house, nx = HOUSE[h + 1], L = level(); sel = { x: 3, y: 3 }; draw();
+    // 집에 들어가기: 아우텔리아에서 해 온 활동 기록(나만의 공간 갤러리)을 봄
+    const enter = btn("집에 들어가기", "아우텔리아 활동 갤러리", () => { if (embedded) post("nav", { to: "space-autelia" }); else toast("온앤오프에서 열면 아우텔리아 활동 기록을 볼 수 있어요."); }, { main: !nx });
+    if (!nx) return openPanel("내 집 · " + HOUSE[h].name, "가장 멋진 집을 완성했어요! 집 안에서 지금까지의 활동 기록을 돌아볼 수 있어요.", [enter]);
+    const lock = L < nx.lv;
+    openPanel("내 집 · " + HOUSE[h].name, "집 안에서는 아우텔리아에서 해 온 활동 기록을 돌아볼 수 있어요. 토큰을 모아 집을 키워 보세요(천막 → 오두막 → 나무집 → 2층집).", [enter, btn(nx.name + "(으)로 짓기", lock ? "농장 Lv." + nx.lv + "부터" : "토큰 " + nx.cost, async () => { if (await pay(nx.cost, nx.name + " 짓기")) { F.house = h + 1; save(); closePanel(); toast(nx.name + "을(를) 지었어요! 🎉"); post("event", { type: "farm_house", data: { stage: F.house } }); } }, { main: true, off: lock || !can(nx.cost) })]);
+  }
+  $("homeBtn").onclick = houseMenu;
+  $("introOk").onclick = () => { $("intro").classList.remove("on"); F.seenIntro = true; save(); };
+  cv.addEventListener("click", (e) => { const t = pick(e.clientX, e.clientY); if (!t) { closePanel(); return; } act(t.x, t.y); });
+
+  window.addEventListener("resize", layout);
+  setInterval(draw, 1000);   // 작물 자라는 모습·수확 표시 갱신
+  // 단독 실행: 이 기기 기록과 연습용 지갑
+  if (!embedded) { const l = readLocal(LS_BASE); if (l) F = Object.assign(fresh(), l); wallet.balance = Number(localStorage.getItem("onoff.farm.devwallet") || 30); if (!F.seenIntro) $("intro").classList.add("on"); }
+  layout(); renderHud();
+  post("ready");
+  window.FARM = { get state() { return F; }, act, level };   // 확인용
+})();
+</script>
+</body>
+</html>

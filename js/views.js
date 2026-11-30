@@ -23,11 +23,11 @@ OnOff.Views = (function () {
     if (soon) cta = `<button class="btn ghost sm" type="button" disabled aria-disabled="true">준비 중</button>`;
     else cta = `<button class="btn sm" type="button" data-action="go" data-to="intro-${g.id}">${save ? "이어하기 · 설명 보기" : "게임 설명 보기"}</button>`;
     const art = soon
-      ? (g.cover ? `<div class="card-art"><img src="${g.cover}" alt="${esc(g.coverAlt || "")}" loading="lazy" width="1000" height="720"><span class="badge soon">${esc(g.statusLabel)}</span></div>` : `<div class="card-art soon">${icons.soon}<span class="badge soon">${esc(g.statusLabel)}</span></div>`)
-      : `<div class="card-art"><img src="${g.cover}" alt="${esc(g.coverAlt || (g.title + " 대표 이미지: 노을 진 항구에 정박한 범선"))}" loading="lazy" width="1000" height="720"><span class="badge">${esc(g.statusLabel)}</span></div>`;
+      ? (g.cover ? `<div class="card-art"><img src="${g.cover}" alt="${esc(g.coverAlt || "")}" loading="lazy" width="1000" height="720">${g.statusLabel ? `<span class="badge soon">${esc(g.statusLabel)}</span>` : ""}</div>` : `<div class="card-art soon">${icons.soon}${g.statusLabel ? `<span class="badge soon">${esc(g.statusLabel)}</span>` : ""}</div>`)
+      : `<div class="card-art"><img src="${g.cover}" alt="${esc(g.coverAlt || (g.title + " 대표 이미지: 노을 진 항구에 정박한 범선"))}" loading="lazy" width="1000" height="720">${g.statusLabel ? `<span class="badge">${esc(g.statusLabel)}</span>` : ""}</div>`;
     return `<article class="card${soon ? "" : " card-link"}"${soon ? "" : ` data-action="go" data-to="intro-${g.id}"`}>${art}<div class="card-body">
       <h3>${esc(g.title)}</h3>
-      <div class="card-meta">${esc(g.genre)}${soon ? "" : " · " + (g.metaNote || "플레이 연결 전 (시제품)")}</div>
+      <div class="card-meta">${esc(g.genre)}${!soon && g.metaNote ? " · " + esc(g.metaNote) : ""}</div>
       <div><p>${esc(g.summary)}</p>${g.audienceNote ? `<p class="card-aud">${esc(g.audienceNote)}</p>` : ""}${!soon && !OnOff.Device.canPlay(g) ? `<p class="card-aud pc-note">${esc(OnOff.PC_ONLY_NOTE)}</p>` : ""}</div>
       <div class="card-foot">${cta}</div>
     </div></article>`;
@@ -229,7 +229,7 @@ OnOff.Views = (function () {
           <button class="btn block" type="submit">로그인</button>
           <div class="link-row"><button type="button" data-action="go" data-to="reset">비밀번호를 잊으셨나요?</button><button type="button" data-action="go" data-to="signup">회원가입</button></div>
           <hr style="border:0;border-top:1px solid var(--line);width:100%">
-          ${CLOUD() ? `<div class="note"><strong>시험 운영 안내</strong> 가입한 계정으로 로그인합니다. 정식 공개 전이므로 실제 개인정보 대신 가상의 정보를 사용해 주세요. 화면 구성만 보려면 체험 계정을 쓰세요.</div>` : `<div class="note"><strong>시제품 안내</strong> 실제 인증은 아직 없습니다. 이 화면에서 가입한 계정으로만 로그인되며, 새로고침하면 사라집니다. 화면 구성을 보려면 체험 계정을 쓰세요.</div>`}
+          ${CLOUD() ? `` : `<div class="note"><strong>시제품 안내</strong> 실제 인증은 아직 없습니다. 이 화면에서 가입한 계정으로만 로그인되며, 새로고침하면 사라집니다. 화면 구성을 보려면 체험 계정을 쓰세요.</div>`}
           <button class="btn ghost block" type="button" data-action="demo">체험 계정으로 둘러보기</button>
         </form></div></div>`;
     },
@@ -322,7 +322,7 @@ OnOff.Views = (function () {
             <div class="field" data-field="su-privacy"><label class="choice"><input type="checkbox" id="su-privacy" name="privacy"><span><b>[필수]</b> 개인정보 수집·이용에 동의합니다. <a href="#privacy" target="_blank" rel="noopener">처리방침 보기</a></span></label>${privacyDetail()}<div class="err-msg" id="su-privacy-err" role="alert"></div></div>
             <div class="field" data-field="su-sensitive"><label class="choice"><input type="checkbox" id="su-sensitive" name="sensitive"><span><b>[선택]</b> 마음 상태와 관련될 수 있는 응답과 글(<b>민감정보</b>)의 처리에 동의합니다. 동의하지 않아도 이용에 제한이 없습니다.</span></label>${sensitiveDetail()}</div>
             <div class="field" data-field="su-research"><label class="choice"><input type="checkbox" id="su-research" name="research"><span><b>${TAG}</b> 수집되는 모든 정보를 <b>심리학 연구 자료로 활용</b>하는 것에 동의합니다. 연구 범위는 아직 정해지지 않았으며, 정해지면 안내받고 언제든 철회할 수 있습니다.</span></label>${researchDetail()}<div class="err-msg" id="su-research-err" role="alert"></div></div>
-            ${CLOUD() ? `<div class="note"><strong>시험 운영 안내</strong> 가입 정보는 서버(서울)에 저장됩니다. 연구 동의와 개인정보 처리방침이 확정되기 전이므로, <b>실제 개인정보 대신 가상의 이름·이메일 등을 입력해 주세요.</b></div>` : `<div class="note"><strong>시제품 안내</strong> 입력한 정보는 서버로 전송되지 않고, 이 탭을 새로고침하면 사라집니다. 실제 개인정보는 입력하지 않아도 됩니다.</div>`}
+            ${CLOUD() ? `` : `<div class="note"><strong>시제품 안내</strong> 입력한 정보는 서버로 전송되지 않고, 이 탭을 새로고침하면 사라집니다. 실제 개인정보는 입력하지 않아도 됩니다.</div>`}
           </fieldset>
 
           <div class="form-actions">

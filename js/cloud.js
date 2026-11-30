@@ -22,7 +22,7 @@ OnOff.Cloud = (function () {
   const POLICY_VERSION = "demo-draft-2026-11-10"; // 안내문 초안 버전(정식 문서 확정 시 갱신)
   let registering = false, onUser = null, held = null;
   const deliver = (u, sv, gd) => { if (onUser) onUser(u, sv, gd); else held = [u, sv, gd]; }; // 화면 쪽이 아직 연결 전이면 잠시 보관
-  const GAME_DATA_IDS = ["maze", "maul"], GAME_DATA_MAX = 20000;
+  const GAME_DATA_IDS = ["maze", "maul", "farm", "wallet"], GAME_DATA_MAX = 20000;   // farm: 농장 게임 저장, wallet: 공용 토큰 지갑
 
   async function loadUser(fb) {
     const ref = db.collection("users").doc(fb.uid);

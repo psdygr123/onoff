@@ -58,7 +58,7 @@ service cloud.firestore {
       match /saves/{gameId} {
         allow read: if isOwner(uid) || isAdmin();
         allow create, update: if isOwner(uid)
-          && gameId in ['autelia', 'maul', 'maze']   // 등록된 게임만(임의 문서를 끝없이 만들지 못하게)
+          && gameId in ['autelia', 'maul', 'maze', 'farm']   // 등록된 게임만(임의 문서를 끝없이 만들지 못하게)
           && request.resource.data.keys().hasOnly(['label', 'percent', 'test', 'updatedAt'])
           && request.resource.data.label is string && request.resource.data.label.size() <= 40
           && request.resource.data.percent is number && request.resource.data.percent >= 0 && request.resource.data.percent <= 100
@@ -67,11 +67,11 @@ service cloud.firestore {
         allow delete: if isOwner(uid);   // 탈퇴 시 본인 기록 삭제
       }
 
-      // 미니게임 상세 기록(인내의 미로·마율): 게임별 1문서, JSON 문자열 하나(최대 2만 자)
+      // 미니게임 상세 기록(인내의 미로·마율·농장)과 공용 토큰 지갑(wallet): 게임별 1문서, JSON 문자열 하나(최대 2만 자)
       match /gameData/{gameId} {
         allow read: if isOwner(uid) || isAdmin();
         allow create, update: if isOwner(uid)
-          && gameId in ['maze', 'maul']
+          && gameId in ['maze', 'maul', 'farm', 'wallet']
           && request.resource.data.keys().hasOnly(['json', 'updatedAt'])
           && request.resource.data.json is string && request.resource.data.json.size() <= 20000
           && request.resource.data.updatedAt == request.time;
@@ -97,7 +97,7 @@ service cloud.firestore {
         allow create: if isOwner(uid)
           && get(/databases/$(database)/documents/users/$(uid)).data.consents.research != ''
           && request.resource.data.keys().hasOnly(['game', 'type', 'at', 't', 'sid', 'data'])
-          && request.resource.data.game in ['autelia', 'maul', 'maze', 'platform']
+          && request.resource.data.game in ['autelia', 'maul', 'maze', 'farm', 'platform']
           && request.resource.data.type is string && request.resource.data.type.size() <= 30
           && request.resource.data.at == request.time
           && request.resource.data.t is number
