@@ -825,11 +825,12 @@ window.AU = window.AU || {};
   };
 
   /* 시간이 필요한 일상·쉼 미션: 게임 안에서 안내와 타이머를 보여 주고, 시간이 지난 뒤에만 ‘해 봤어요’를 누를 수 있게 함 */
-  UI.guided = function (title, g, onDone) {
+  UI.guided = function (title, g, onDone, gopt) {
+    gopt = gopt || {};
     const wrap = UI.modalEl; UI.modal = true; wrap.classList.remove("hidden"); wrap.innerHTML = "";
     const end = Date.now() + g.secs * 1000, fmt = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
     const circle = h("div", { class: "gcircle" }), phase = h("div", { class: "gphase" }), clock = h("div", { class: "gclock" }), tip = h("div", { class: "gtip" });
-    const done = btn("해 봤어요", "primary", () => { close(); onDone(); }, { disabled: "" }), quit = btn("그만두기", "", () => close());
+    const done = btn(gopt.doneLabel || "해 봤어요", "primary", () => { close(); onDone(); }, { disabled: "" }), quit = btn("그만두기", "", () => close());
     const intro = g.intro ? h("ul", { class: "gintro" }, g.intro.map((t) => h("li", { text: t }))) : null;
     wrap.append(h("div", { class: "panel modal guided" }, h("h3", { text: title }), g.kind === "timer" ? null : circle, phase, clock, intro, g.kind === "steps" ? tip : null, h("div", { class: "choices" }, done, quit)));
     let iv = null;
@@ -892,11 +893,11 @@ window.AU = window.AU || {};
     ];
     const ans = { challenge: null, meaning: null, satisfaction: null };
     let step = 0, busy = false;
-    let feelText = ""; const steps = (ropts.feeling ? [{ feeling: true }] : []).concat(Q.map((q) => ({ q })));
+    let feelText = "", didText = ""; const steps = (ropts.feeling ? [{ feeling: true }] : []).concat(Q.map((q) => ({ q }))).concat(ropts.didAsk ? [{ did: true }] : []);   // 11-30 쉼: 소감 → 평정 3문항 → 무엇을 했는지(마지막)
     const close = () => { evidencePanel.dispose(); UI.modal = false; wrap.classList.add("hidden"); wrap.innerHTML = ""; };
     const finish = async (review) => { if (busy) return; busy = true; try { const evidence = await evidencePanel.value(); close(); const ok = onSubmit(review, evidence); if (ok === false) { if (evidence && evidence.photoId && AU.MissionEvidence) AU.MissionEvidence.remove(evidence.photoId).catch(() => {}); AU.G.toast("지금은 이 활동을 기록할 수 없습니다. 상태가 바뀌었을 수 있어 목록을 새로 불러왔습니다. 첨부한 사진은 저장하지 않았습니다.", "info"); UI.renderWin && UI.renderWin(); } else if (next === "done" && AU.FirstMissionGuide) setTimeout(() => AU.FirstMissionGuide.maybeOffer(), 350); } catch (e) { busy = false; AU.G.toast(e.message || "보조 기록 저장 실패. 첨부를 제거하고 다시 시도하세요.", "info"); } };
     const submit = () => {
-      const review = { ...ans, efficacy: null, mood: null, note: feelText.trim().slice(0, 200) };
+      const review = { ...ans, efficacy: null, mood: null, note: feelText.trim().slice(0, 200), did: didText.trim().slice(0, 200) };
       if (!AU.G.validMissionFeedback(review)) return;
       finish(review);
     };
@@ -922,14 +923,23 @@ window.AU = window.AU || {};
         const sp = AU.SPAN_LABEL[m.span || 1] || (m.span + "일"), ta = h("textarea", { class: "memo", maxlength: "200", rows: "3", placeholder: "예: 처음엔 귀찮았는데 하고 나니 가벼워졌어요." });
         ta.value = feelText; const nb = btn("다음", "primary", () => go(step + 1), feelText.trim() ? {} : { disabled: "" });
         ta.addEventListener("input", () => { feelText = ta.value; if (feelText.trim()) nb.removeAttribute("disabled"); else nb.setAttribute("disabled", ""); });
-        body.push(h("p", { class: "rv-q", text: sp + " 동안 수행하면서 기분이 어떠했나요?" }), h("p", { class: "note rv-hint", text: "좋았던 점, 힘들었던 점 모두 괜찮아요. 느낀 그대로 적어 주세요." }), ta);
+        body.push(h("p", { class: "rv-q", text: ropts.feelQ || (sp + " 동안 수행하면서 기분이 어떠했나요?") }), h("p", { class: "note rv-hint", text: "좋았던 점, 힘들었던 점 모두 괜찮아요. 느낀 그대로 적어 주세요." }), ta);
         acts.push(nb);
         const foot0 = h("div", { class: "rv-foot" }, btn("취소", "", close));
         wrap.append(h("div", { class: "panel modal restnote review-step" }, h("h3", { text: m.title + " · " + REVIEW_NAME }), h("div", { class: "rv-prog" }, dots, h("span", { text: (step + 1) + " / " + total })), ...body, h("div", { class: "choices" }, ...acts), foot0));
         return;
       }
+      if (s.did) {   // 11-30 마지막 질문: 구체적으로 무엇을 했는지 기록(쉼)
+        const ta = h("textarea", { class: "memo", maxlength: "200", rows: "3", placeholder: "예: 창문을 열고 5분 동안 새소리를 들으며 눈을 감고 있었어요." });
+        ta.value = didText; ta.addEventListener("input", () => { didText = ta.value; });
+        const ready = ["challenge", "meaning", "satisfaction"].every((k) => ans[k]);
+        body.push(h("p", { class: "rv-q", text: "구체적으로 무엇을 하며 쉬었나요?" }), h("p", { class: "note rv-hint", text: "어디서, 무엇을, 어떻게 했는지 한두 줄로 적어 주세요. 적은 글은 이 기기에만 저장돼요." }), ta);
+        acts.push(btn("이전", "", () => go(step - 1)), btn("쉼 기록하고 마치기", "primary", submit, ready ? {} : { disabled: "" }));
+        wrap.append(h("div", { class: "panel modal restnote review-step" }, ...head, ...body, h("div", { class: "choices" }, ...acts), h("div", { class: "rv-foot" }, btn("취소", "", close))));
+        return;
+      }
       const q = s.q;
-      body.push(h("p", { class: "rv-q", text: q.text }), h("p", { class: "note rv-hint", text: q.hint }), likertRow(q));
+      body.push(h("p", { class: "rv-q", text: (ropts.rest && ropts.restQ && ropts.restQ[q.key]) || q.text }), h("p", { class: "note rv-hint", text: q.hint }), likertRow(q));
       if (step > 0) acts.push(btn("이전", "", () => go(step - 1)));
       if (last) {
         // 사진·시간 기록은 질문이 아닌 첨부이므로 선택 사항으로 마지막 화면에만 둔다.
@@ -1088,7 +1098,12 @@ window.AU = window.AU || {};
   };
 
   // 11-25: 쉼 소감도 일상 활동과 같은 '돌아보기' 3문항(도전·의미·만족, 한 화면씩)을 거친다. 사진·타이머 인증은 없음
-  UI.restNote = function (m, onSubmit) { UI.missionReview(m, "done", (review) => onSubmit(review), { rest: true }); };
+  UI.restNote = function (m, onSubmit) { UI.missionReview(m, "done", (review) => onSubmit(review), { rest: true, feeling: true, didAsk: true, feelQ: "쉬고 난 지금, 기분은 어떤가요? 소감을 적어 주세요." }); };   // 11-30: 소감 → 평정 → 무엇을 했는지
+  /* 11-30 쉼 활동: '해 봤어요' 대신 활동을 안내하고, 정해진 시간 동안 타이머로 실제로 쉬게 한 뒤(끝나기 전엔 넘어갈 수 없음) 소감·평정·한 일을 기록 */
+  UI.restSession = function (m) {
+    const g = m.guide || { kind: "timer", secs: Math.max(1, m.minutes || 5) * 60, intro: [m.desc, "타이머가 끝날 때까지는 다음으로 넘어갈 수 없어요. 그동안 화면에서 잠시 눈을 떼고 쉬어 보세요.", "그만두면 기록되지 않아요. 언제든 다시 시작할 수 있어요."] };
+    UI.guided(m.title, g, () => UI.restNote(m, (t) => AU.G.doRestMission(m.id, t)), { doneLabel: "다 쉬었어요 · 돌아보기" });
+  };
 
   R.stats = function (b) {
     const S = AU.G.S, P = UI.pending, pend = Object.values(P).reduce((a, c) => a + c, 0), pool = AU.G.pool(), left = pool - pend;
@@ -1388,10 +1403,10 @@ window.AU = window.AU || {};
       const grid = h("div", { class: "missions" });
       for (const m of AU.G.restDaily()) { const ok = AU.G.restMissionAvailable(m.id);
         grid.append(h("div", { class: "mission st-" + (ok ? "available" : "done") }, h("div", { class: "mh" }, h("span", { class: "tag", text: AU.G.restRecoverLeft() ? "쉼 · 피로도 절반 회복" : "쉼 · 오늘 회복 끝(기록만)" }), h("span", { class: "tag", text: AU.G.restDoneToday(m.id) ? "오늘 " + AU.G.restDoneToday(m.id) + "회 완료" : "오늘 가능" }), h("span",{class:"tag",text:(AU.REST_CATEGORIES[m.category]||"쉼")+" · 약 "+m.minutes+"분"})), h("b", { text: m.title }), h("p", { text: m.desc }),
-          ok ? h("div", { class: "macts" }, btn(m.guide ? "시작하기 (" + Math.round(m.guide.secs / 60 * 10) / 10 + "분)" : "해 봤어요", "primary", () => (m.guide ? UI.guided(m.title, m.guide, () => UI.restNote(m, (t) => AU.G.doRestMission(m.id, t))) : UI.restNote(m, (t) => AU.G.doRestMission(m.id, t))))) : null)); }
+          ok ? h("div", { class: "macts" }, btn("쉬러 가기 (" + (m.guide ? Math.round(m.guide.secs / 60 * 10) / 10 : (m.minutes || 5)) + "분)", "primary", () => UI.restSession(m))) : null)); }   // 11-30: 바로 '해 봤어요'가 아니라 타이머로 쉬고 나서 기록
       b.append(grid);
       const rl = ((S.rest && S.rest.log) || []).slice(-5).reverse();   // 최근 쉼 기록(마음 기록 탭에서 빠진 쉼 기록을 여기서 확인)
-      if (rl.length) b.append(h("div", { class: "msummary" }, h("b", { text: "최근 쉼 기록" }), h("div", { class: "logs actlog" }, rl.map((e) => { const m = AU.G.restMission(e.id); return h("div", { class: "logrow" }, h("span", { text: e.t }), h("div", null, h("b", { text: m ? m.title : e.id }), h("span", { class: "note", text: "  피로도 −" + (e.recover || 0) }))); }))));
+      if (rl.length) b.append(h("div", { class: "msummary" }, h("b", { text: "최근 쉼 기록" }), h("div", { class: "logs actlog" }, rl.map((e) => { const m = AU.G.restMission(e.id); return h("div", { class: "logrow" }, h("span", { text: e.t }), h("div", null, h("b", { text: m ? m.title : e.id }), h("span", { class: "note", text: "  피로도 −" + (e.recover || 0) }), e.did ? h("div", { class: "note", text: "한 일: " + e.did }) : null)); }))));
     }
   };
 
