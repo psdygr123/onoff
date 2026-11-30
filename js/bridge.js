@@ -23,7 +23,7 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
     const entry = opts.entryOverride || game.entry;
     let iframe = null, handler = null;
 
-    const DEV = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]dev=1\b/.test(location.search);
+    const DEV = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]dev=1\b/.test(location.search) || !!(OnOff.State.user && OnOff.State.user.admin);
     const placeholder = (why) => {
       stage.innerHTML = DEV ? `<div class="stage-empty">
         <h2>게임 파일이 아직 연결되지 않았습니다</h2>
@@ -57,7 +57,7 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
       if (m.type === "ready") {
         OnOff.State.setAck(game.id);   // 게임이 실제로 열렸다면 안내 확인을 거친 것이므로 다시 묻지 않습니다
         const save = OnOff.State.getSave(game.id);
-        iframe.contentWindow.postMessage({ source: "onoff-platform", type: "init", version: 1, gameId: game.id, saveKey: OnOff.State.saveKey(game.id), locale: "ko", savedProgress: save, gameData: OnOff.State.getGameData(game.id), consents: { research: OnOff.State.researchConsent, sensitive: OnOff.State.sensitiveConsent } }, location.origin && location.origin !== "null" ? location.origin : "*");
+        iframe.contentWindow.postMessage({ source: "onoff-platform", type: "init", version: 1, gameId: game.id, saveKey: OnOff.State.saveKey(game.id), locale: "ko", savedProgress: save, gameData: OnOff.State.getGameData(game.id), role: (() => { const u = OnOff.State.user; return u && u.demo ? "demo" : u && u.admin ? "admin" : "user"; })(), consents: { research: OnOff.State.researchConsent, sensitive: OnOff.State.sensitiveConsent } }, location.origin && location.origin !== "null" ? location.origin : "*");
         opts.onLog("게임이 준비되었습니다. 플랫폼이 시작 정보를 보냈습니다.");
       } else if (m.type === "progress" && m.payload) {
         const p = m.payload;

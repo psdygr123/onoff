@@ -409,7 +409,19 @@
       resizeCanvases(); audio.playTrack(target);
       if (target === 1) autoBgmForBreath();
     }
-    tabBtns.forEach((b, i) => b.addEventListener('click', () => switchTab(i)));
+    // 체험 계정: 호흡 정원만 열어 둠(플랫폼이 init에서 role:'demo'를 보냄)
+    let demoMode = false;
+    function showLockNote(msg) {
+      let el = document.getElementById('demoNote');
+      if (!el) { el = document.createElement('div'); el.id = 'demoNote'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(15,23,42,.94);color:#e0e7ff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:80;max-width:90vw;text-align:center;transition:opacity .4s'; document.body.append(el); }
+      el.textContent = msg; el.style.opacity = '1'; clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = '0'; }, 3200);
+    }
+    function applyDemo() {
+      if (demoMode) return; demoMode = true;
+      tabBtns.forEach((b, i) => { if (i === 1) return; b.style.opacity = '.45'; b.setAttribute('aria-disabled', 'true'); b.title = '체험 계정에서는 이용할 수 없어요'; const s = b.querySelector('span'); if (s) s.textContent += ' · 가입 후'; });
+      switchTab(1);
+    }
+    tabBtns.forEach((b, i) => b.addEventListener('click', () => { if (demoMode && i !== 1) { showLockNote('체험 계정은 호흡 정원만 이용할 수 있어요. 가입하면 모두 이용할 수 있어요.'); return; } switchTab(i); }));
 
     function setupCanvas(canvas) {
       const dpr = window.devicePixelRatio || 1, rect = canvas.getBoundingClientRect();
@@ -725,6 +737,7 @@
     // --- 온앤오프 플랫폼 연결: 플랫폼 안(iframe)에서 열렸을 때만 준비 신호를 보냅니다(단독으로 열어도 그대로 동작). ---
     window.addEventListener('message', (e) => {
       const m = e.data; if (!m || m.source !== 'onoff-platform' || m.type !== 'init' || e.source !== window.parent || e.origin !== location.origin || !m.saveKey) return;
+      if (m.role === 'demo') applyDemo();
       const key = STORE_BASE + '@' + m.saveKey; if (key === STORE_KEY) return;
       // 서버와 이 기기 중 더 최근 기록을 쓰고, 둘 다 없으면 계정 구분 전 이 기기 기록을 한 번만 가져옵니다
       const local = readRaw(key), sv = m.gameData && typeof m.gameData === 'object' && !Array.isArray(m.gameData) ? m.gameData : null, base = readRaw(STORE_BASE);

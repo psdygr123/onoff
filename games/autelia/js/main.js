@@ -9,6 +9,10 @@ window.AU = window.AU || {};
   main.trusted = (e) => e.source === window.parent && (location.origin === "null" || e.origin === location.origin);
   /* 개발용 주소(?dev=1, F2 개발창)는 내 컴퓨터(localhost)에서만 켜집니다. */
   main.isLocalHost = () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  /* 플랫폼이 알려 주는 계정 종류: "demo"(체험, 프롤로그까지만) | "admin"(관리자, 개발 창 사용) | "user" */
+  main.role = () => (main.platform && main.platform.role) || "user";
+  main.isDemo = () => main.role() === "demo";
+  main.isDev = () => main.isLocalHost() || main.role() === "admin";
 
   /* ---------- 설정(키 배치 등): 게임 저장과 분리 ---------- */
   main.saveSettings = function () { AU.Store.set(C.save.settingsKey, { v: 1, bindings: AU.Input.bindings, confirmUnload: AU.UI.settings.confirmUnload, reduceFx: !!AU.UI.settings.reduceFx, mute: !!AU.UI.settings.mute, volBgm: AU.UI.settings.volBgm, volSfx: AU.UI.settings.volSfx, volCombat: AU.UI.settings.volCombat }); };
@@ -81,7 +85,7 @@ window.AU = window.AU || {};
     fit(); window.addEventListener("resize", fit);
     AU.Img.load();
     await handshake();
-    AU.UI.devVisible = main.isLocalHost() && /[?&]dev=1/.test(location.search);
+    AU.UI.devVisible = (main.isLocalHost() && /[?&]dev=1/.test(location.search)) || main.role() === "admin";   // 관리자 계정은 개발 버튼이 보임(체험·일반 계정은 숨김)
     main.slot = main.activeSlot(); C.save.key = main.slotKey(main.slot);
     const saved = AU.G.load(), state = saved || AU.newState();
     AU.G.init(state);
@@ -94,7 +98,7 @@ window.AU = window.AU || {};
     AU.Input.handlers.push((id) => { if (!main.running) return; if (AU.UI.onAction(id)) return; AU.World.onAction(id); });
     AU.Input.rawHandlers.push((e) => {
       if ((e.code === "Enter" || e.code === "NumpadEnter") && !e.repeat && main.running && AU.UI.onEnterKey && AU.UI.onEnterKey()) return true;   // 퀘스트 수락창: Enter로 수락
-      if (e.code === "F2" && main.running && main.isLocalHost()) { AU.UI.devVisible = true; AU.UI.toggleWin("dev"); return true; }
+      if (e.code === "F2" && main.running && main.isDev()) { AU.UI.devVisible = true; AU.UI.toggleWin("dev"); return true; }
       return false;
     });
 
@@ -130,10 +134,12 @@ window.AU = window.AU || {};
     const needSetup = !AU.Profile.isSet() && S.prologue.state === "NOT_STARTED";
     const openSetup = (mode, onDone) => AU.Profile.openSetup(t, { mode, initial: AU.Profile.get(), onBack: () => buildTitle(hasSave), onDone });
     b1.onclick = needSetup ? () => openSetup("new", (name, gender, look, line) => { AU.Profile.set(name, gender, look, line); AU.G.save("profile"); start(); }) : start;
+    // 체험 계정: 프롤로그를 마쳤으면 본편 대신 프롤로그 다시 보기만
+    if (main.isDemo() && !inPro && P.isDone()) { b1.textContent = "체험은 프롤로그까지예요 · 다시 보기"; b1.onclick = () => { t.classList.add("hidden"); main.running = true; window.focus(); P.startReplay(); }; }
     const box = document.createElement("div"); box.className = "panel titlebox";
     box.innerHTML = '<div class="tlogo">아우텔리아</div><div class="tsub">시제품</div>';
     box.append(b1);
-    if (hasSave && !inPro) { const bp = document.createElement("button"); bp.type = "button"; bp.className = "btn"; bp.id = "btn-replay"; bp.textContent = "프롤로그 다시 보기"; bp.onclick = () => { t.classList.add("hidden"); main.running = true; window.focus(); P.startReplay(); }; box.append(bp); }
+    if (hasSave && !inPro && !(main.isDemo() && P.isDone())) { const bp = document.createElement("button"); bp.type = "button"; bp.className = "btn"; bp.id = "btn-replay"; bp.textContent = "프롤로그 다시 보기"; bp.onclick = () => { t.classList.add("hidden"); main.running = true; window.focus(); P.startReplay(); }; box.append(bp); }
     if (hasSave) { const bc = document.createElement("button"); bc.type = "button"; bc.className = "btn"; bc.id = "btn-profile"; bc.textContent = "캐릭터 설정 (" + AU.Profile.name() + ")"; bc.onclick = () => openSetup("edit", (name, gender, look) => { AU.Profile.set(name, gender, look); AU.G.save("profile"); buildTitle(hasSave); }); box.append(bc); }
     const strip = document.createElement("div"); strip.className = "slotstrip";
     for (const n of main.SLOTS) {

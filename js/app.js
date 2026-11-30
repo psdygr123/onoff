@@ -43,6 +43,7 @@ OnOff.App = (function () {
 
     if ((route.name === "mypage" || route.name === "intro" || route.name === "play" || route.name === "space" || route.name === "admin") && !u) { S.pending = route.raw; return go("login"); }
     if ((route.name === "login" || route.name === "signup") && u) return go("games");
+    if (route.name === "space" && u && u.demo) { OnOff.UI.toast("나만의 공간은 가입한 계정에서 이용할 수 있어요."); return go("mypage"); }   // 체험 계정 제한
 
     const view = Vw[route.name] && route.name !== "GATED" ? Vw[route.name] : Vw.notfound;
     current = view;
