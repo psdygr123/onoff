@@ -845,6 +845,11 @@ window.AU = window.AU || {};
         if (cf) return PA.spr(ctx, cb, cf, p.x, p.y, p.dir);
       }
       let key = act, fr = "idle";
+      if (this.listen && p.onGround && !moving) {   // 엿듣기 자세: 손 떼면 무릎 꿇고 숙임(kneel), 누르고 있으면 절벽 쪽으로 몸을 기울여 귀 기울임(숨 쉬듯 살짝 흔들림)
+        if (p.crouch) return PA.spr(ctx, act, "kneel", p.x, p.y, p.dir);
+        const sw = Math.sin(this.time * 2.2) * 0.012, a = p.dir * (0.11 + sw);
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(a); ctx.translate(-p.x, -p.y); const ok = PA.spr(ctx, act, "idle", p.x + p.dir * 6, p.y + 4, p.dir); ctx.restore(); return ok;
+      }
       if (!p.onGround) { key = loco; fr = p.vy < 0 ? "jump_up" : "jump_down"; } else if (moving) { key = loco; fr = "walk" + (1 + (Math.floor(this.time * 9) % 4)); }
       return PA.spr(ctx, key, fr, p.x + lean, p.y, p.dir);
     },
@@ -858,7 +863,7 @@ window.AU = window.AU || {};
       let skm = null; if (p.sk && !pro && !AU.Img.has("pc_player_" + AU.Profile.gender() + "_combat")) { const q = p.sk.t / p.sk.dur, e = Math.sin(Math.min(1, q) * Math.PI); skm = p.sk.id === "strike" ? { dx: p.dir * 16 * e, rot: p.dir * (q < 0.35 ? -0.1 * (q / 0.35) : 0.2 * e), sx: 1 + 0.06 * e, sy: 1 - 0.04 * e } : p.sk.id === "spin" ? { dx: 0, rot: 0, sx: Math.cos(q * Math.PI * 4), sy: 1 + 0.03 * e } : { dx: 0, rot: 0, sx: 1 + 0.03 * e, sy: 1 - 0.07 * e }; if (Math.abs(skm.sx) < 0.12) skm.sx = skm.sx < 0 ? -0.12 : 0.12; }
       if (skm) { ctx.save(); ctx.translate(p.x + skm.dx, p.y); ctx.rotate(skm.rot); ctx.scale(skm.sx, skm.sy); ctx.translate(-p.x, -p.y); }
       if (pose) { ctx.save(); ctx.translate(p.x + (pose.dx || 0), p.y + (pose.dy || 0)); ctx.rotate(pose.rot || 0); ctx.scale(pose.sx || 1, pose.sy || 1); ctx.translate(-p.x, -p.y); }
-      const cr = p.crouch && this.listen && !pro; if (cr) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(-p.dir * 0.06); ctx.scale(1.04, 0.8); ctx.translate(-p.x, -p.y); }   // 엿듣다 몸을 숙인 모습
+      const cr = p.crouch && this.listen && !pro && !AU.Img.has("pc_player_" + AU.Profile.gender() + "_actions"); if (cr) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(-p.dir * 0.06); ctx.scale(1.04, 0.8); ctx.translate(-p.x, -p.y); }   // 엿듣다 몸을 숙인 모습
       if (pro && PR.drawHero(ctx, p, pose, moving)) { /* 프롤로그 정식 그림 */ }
       else if (!pro && this.drawHeroArt(ctx, p, lean, moving)) { /* 프롤로그와 같은 주인공 그림 */ }
       else if (!this.sprite(ctx, key, p.x + lean, p.y, C.player.spriteHeight, p.dir, frame)) { ctx.fillStyle = "#FFB3C7"; this.rr(ctx, p.x - 22, p.y - 118, 44, 118, 16); ctx.fill(); }
