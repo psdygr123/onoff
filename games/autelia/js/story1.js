@@ -30,7 +30,7 @@ window.AU = window.AU || {};
     mon_merc_w1: { path: "assets/monster/merc_w1.webp", optional: true }, mon_merc_w2: { path: "assets/monster/merc_w2.webp", optional: true }, mon_merc_w3: { path: "assets/monster/merc_w3.webp", optional: true }, mon_merc_w4: { path: "assets/monster/merc_w4.webp", optional: true }, mon_merc_idle: { path: "assets/monster/merc_idle.webp", optional: true },   // 용병 걷기 4칸(한 걸음 주기)
     bg_yard: { path: "assets/bg/yard_long.webp", optional: true },   // 용병 하차장(잠입 맵) 배경(11-25 가로로 1.5배 늘림, 3720px)
     ob_hide_crate_brand: { path: "assets/object/hide_crate_brand.webp", optional: true },
-    ob_yard_ledger: { path: "assets/object/yard_ledger.webp", optional: true },   // 하차 장부 그림(GPT 제작 완료). 파일이 없으면 임시로 궤짝 그림   // 숨는 상자 옆면에 불도장 검은 물결 표식
+    ob_yard_ledger: { path: "assets/object/yard_ledger.webp", optional: true }, ob_yard_crates: { path: "assets/object/yard_crates.webp", optional: true },   // 하차 장부 그림(GPT 제작 완료). 파일이 없으면 임시로 궤짝 그림   // 숨는 상자 옆면에 불도장 검은 물결 표식
     mon_mutfox: { path: "assets/monster/mutant_fox.webp", optional: true },
     ob_plank: { path: "assets/object/plank.webp", optional: true },
     ob_rope: { path: "assets/object/rope.webp", optional: true },
@@ -154,12 +154,12 @@ window.AU = window.AU || {};
      상자 앞에서 Space로 숨습니다. 두 곳을 조사한 뒤 입구(왼쪽 끝)로 나가면 성공입니다. */
   AU.MAPS.yard = {
     name: "용병 하차장", bg: "bg_yard", width: 3720, safe: false, stealth: true,
-    stealthMission: { quest: "q_a3_recon", flag: "yard_clear", start: 120 }, hideCrate: "ob_hide_crate_brand", hideSpots: [{ x: 260 }, { x: 720 }, { x: 1120 }, { x: 1560 }, { x: 1860 }, { x: 2200 }, { x: 2640 }, { x: 3040 }, { x: 3360 }, { x: 3680 }], blockers: [],   // 11-25: 시야 막는 기둥 삭제, 상자는 검은 물결 불도장, 맵 가로 3720으로 확장 / 11-30: 조사 지점과 겹치지 않게 끝 쪽 상자 위치 조정(겹치면 Space가 조사로 먼저 처리되어 숨지 못함)
+    stealthMission: { quest: "q_a3_recon", flag: "yard_clear", start: 120 }, hideCrate: "ob_hide_crate_brand", hideSpots: [{ x: 260 }, { x: 720 }, { x: 1120 }, { x: 1560 }, { x: 1840 }, { x: 2240 }, { x: 2640 }, { x: 3040 }, { x: 3360 }, { x: 3680 }], blockers: [],   // 11-25: 시야 막는 기둥 삭제, 상자는 검은 물결 불도장, 맵 가로 3720으로 확장 / 11-30: 조사 지점과 겹치지 않게 끝 쪽 상자 위치 조정(겹치면 Space가 조사로 먼저 처리되어 숨지 못함)
     platforms: [{ x: 0, y: 590, w: 3798 }], ropes: [],
     portals: [{ x: 40, to: "valley", toX: 620, label: "검은 골짜기" }],
     npcs: [],
     spots: [
-      { id: "yard_crates", img: "ob_trace_crystal_crate", x: 2030, kind: "investigate", label: "불도장 찍힌 궤짝", lines: [
+      { id: "yard_crates", img: "ob_yard_crates", imgFb: "ob_trace_crystal_crate", w: 210, x: 2040, kind: "investigate", label: "불도장 찍힌 궤짝", lines: [
         "짐수레 곁에 궤짝이 산처럼 쌓여 있습니다. 옆면마다 불도장으로 찍힌 '검은 물결' 표식이 선명합니다.",
         "열린 궤짝 하나에는 검은 결정 원석이 가득합니다. 안쪽에 붉은 줄이 희미하게 비칩니다.",
         L(HERO, "(이 궤짝들이 전부 골짜기 안쪽으로 들어간다. 먹이는 게 결정이구나.)")] },
