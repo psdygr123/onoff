@@ -870,7 +870,10 @@
         hideModal(); initStage(idx);
         particles = []; gameState = 'PLAYING'; newAttempt();
     }
-    const unlockedTop = () => Math.min(TOTAL_STAGES - 1, store.unlocked);
+    // 체험 계정: 1~3단계만(플랫폼이 init에서 role:'demo'를 보냄)
+    let DEMO_TOP = Infinity;
+    const isDemo = () => DEMO_TOP !== Infinity;
+    const unlockedTop = () => Math.min(TOTAL_STAGES - 1, store.unlocked, DEMO_TOP);
     const resumeAt = () => Math.min(unlockedTop(), Math.max(store.last, 0));
 
     function showHome() {
@@ -917,8 +920,8 @@
         gameState = 'START';
         const top = unlockedTop(), t = store.totals;
         const cells = stages.map((st, i) => {
-            const b = store.best[i], locked = i > top, done = b && b.clears > 0;
-            return `<button type="button" class="cell${done ? ' done' : ''}${i === currentStage ? ' cur' : ''}" data-i="${i}" ${locked ? 'disabled aria-label="잠긴 단계"' : ''} style="--tc:${TIERS[st.tier].glow}">${locked ? '🔒' : i + 1}<small>${locked ? '' : done ? fmtTime(b.ms) : st.name.split(' ')[0]}</small></button>`;
+            const b = store.best[i], locked = i > top, done = b && b.clears > 0, demoLock = i > DEMO_TOP;
+            return `<button type="button" class="cell${done ? ' done' : ''}${i === currentStage ? ' cur' : ''}" data-i="${i}" ${locked ? `disabled aria-label="${demoLock ? '가입 후 열리는 단계' : '잠긴 단계'}"` : ''} style="--tc:${TIERS[st.tier].glow}">${locked ? '🔒' : i + 1}<small>${demoLock ? '가입 후' : locked ? '' : done ? fmtTime(b.ms) : st.name.split(' ')[0]}</small></button>`;
         }).join('');
         showModal({
             kicker: '단계 고르기 · 나의 기록', title: '어디서부터 걸어 볼까요?', wide: true,
@@ -939,6 +942,16 @@
         createParticles(playerBall.x, playerBall.y, '#E7C38F', 14);
         const n = stages.length, i = currentStage, r = lastResult || { ms: 0 }, b = store.best[i];
         const stats = `<div class="result"><div><b>${fmtTime(r.ms)}${r.newBest ? '<span class="badge">신기록</span>' : ''}</b><span>이번 기록</span></div><div><b>${fmtTime(b.ms)}</b><span>최고 기록</span></div><div><b>${stageFails}</b><span>이번 단계 실패</span></div></div>`;
+        if (isDemo() && i >= DEMO_TOP) {   // 체험 계정의 마지막 단계
+            reportProgress(false);
+            showModal({
+                kicker: `Stage ${i + 1} 완주`, title: '체험은 여기까지예요',
+                html: stats + `체험 계정은 Stage ${DEMO_TOP + 1}까지 할 수 있어요. 가입하면 20단계 전체와 기록 저장을 이용할 수 있어요.`,
+                actions: [{ label: '다시 해서 기록 줄이기', primary: true, onClick: () => playStage(i, true) },
+                          { label: '단계 고르기', onClick: showStages }]
+            });
+            return;
+        }
         if (i < n - 1) {
             reportProgress(false);
             const nx = stages[i + 1], tierUp = nx.tier !== stages[i].tier;
@@ -1161,6 +1174,7 @@
     // --- 온앤오프 플랫폼 연결: 플랫폼 안(iframe)에서 열렸을 때만 준비 신호를 보냅니다(단독으로 열어도 그대로 동작). ---
     window.addEventListener('message', (e) => {
         const m = e.data; if (!m || m.source !== 'onoff-platform' || m.type !== 'init' || e.source !== window.parent || e.origin !== location.origin) return;
+        if (m.role === 'demo' && !isDemo()) { DEMO_TOP = 2; if (currentStage > DEMO_TOP && gameState !== 'PLAYING') initStage(0); }
         if (useAccount(m.saveKey, m.gameData) && gameState !== 'PLAYING') {   // 계정 기록으로 바꿨으면 첫 화면을 다시 그림
             needReset = true; initStage(resumeAt());
             if (!store.seenIntro) showHowTo(0, () => playStage(0, true)); else showHome();

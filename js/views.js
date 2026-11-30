@@ -7,8 +7,9 @@ OnOff.Views = (function () {
   const CLOUD = () => !!(OnOff.Cloud && OnOff.Cloud.enabled);
   const first = () => GAMES.find((g) => g.status !== "soon" && OnOff.Device.canPlay(g)) || GAMES.find((g) => g.status !== "soon");
   const go = (to) => { location.hash = to; };
-  // 개발용 표시(게임 연결 기록·연결 규격)는 내 컴퓨터(localhost)나 주소에 ?dev=1 을 붙였을 때만 보임
-  const DEV = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]dev=1\b/.test(location.search);
+  // 개발용 표시(게임 연결 기록·연결 규격)는 내 컴퓨터(localhost)·주소에 ?dev=1·관리자 계정에서만 보임(체험·일반 계정은 숨김)
+  const DEV_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]dev=1\b/.test(location.search);
+  const devOn = () => DEV_HOST || !!(S.user && S.user.admin);
 
   /* ---------- 공통 조각 ---------- */
   // 추천 대상: 배열이면 목록으로, 예전처럼 문장이면 그대로
@@ -418,7 +419,8 @@ OnOff.Views = (function () {
         </nav>
         <div class="stack">
           <h1 style="font-family:var(--font-display);font-size:var(--fs-2xl)">마이페이지</h1>
-          ${u.demo ? '<div class="note"><strong>체험 계정</strong> 화면 구성을 보여 주기 위한 예시 데이터입니다. 실제 이용 기록이 아닙니다.</div>' : ""}
+          ${u.demo ? '<div class="note"><strong>체험 계정</strong> 화면 구성을 보여 주기 위한 예시 데이터입니다. 실제 이용 기록이 아닙니다. 게임은 일부만 체험할 수 있어요(인내의 미로 1~3단계, 마율 호흡 정원, 아우텔리아 프롤로그). 가입하면 모두 이용할 수 있어요.</div>' : ""}
+          ${u.admin ? '<div class="note"><strong>관리자 계정</strong> 전체 데이터는 <a href="#admin">관리자 데이터 화면</a>에서 볼 수 있어요. 게임 안에서는 F2(개발 창)를 쓸 수 있어요.</div>' : ""}
 
           <section class="panel" id="sec-account" aria-labelledby="h-account"><h2 id="h-account">계정 정보</h2>
             <dl class="kv"><dt>이메일</dt><dd>${esc(u.email)}</dd><dt>이름</dt><dd>${esc(u.name)}</dd><dt>성별</dt><dd>${esc(gname)}</dd><dt>가입일</dt><dd>${esc(u.joined)}</dd></dl>
@@ -435,12 +437,12 @@ OnOff.Views = (function () {
               <div><button class="btn sm" type="submit">저장</button></div></form>
           </section>
 
-          <section class="panel" id="sec-games" aria-labelledby="h-games"><h2 id="h-games">이용 중인 게임</h2><p class="note">모험을 시작하지 않고도 나만의 공간에서 현실 활동과 갤러리 기록을 관리할 수 있습니다.</p><a class="btn" href="#space-autelia">나만의 공간 열기</a><div>${rows}</div>
+          <section class="panel" id="sec-games" aria-labelledby="h-games"><h2 id="h-games">이용 중인 게임</h2><p class="note">모험을 시작하지 않고도 나만의 공간에서 현실 활동과 갤러리 기록을 관리할 수 있습니다.</p>${u.demo ? `<p class="note">나만의 공간은 가입한 계정에서 이용할 수 있어요.</p>` : `<a class="btn" href="#space-autelia">나만의 공간 열기</a>`}<div>${rows}</div>
             <p style="color:var(--ink-2);font-size:var(--fs-xs)">게임별 진행 기록은 서로 독립적으로 저장됩니다.</p></section>
 
           <section class="panel" id="sec-records" aria-labelledby="h-records"><h2 id="h-records">내 플레이 기록 내려받기</h2>
             <p style="font-size:var(--fs-sm);color:var(--ink-2)">게임을 하면 단계마다 소요 시간·속도 같은 행동 기록이 남습니다. 지금은 이 화면을 열어 둔 동안만 보관되며, 서버로 전송되지 않습니다. 새로고침하면 사라지니 필요하면 먼저 내려받아 주세요.</p>
-            ${GAMES.filter((g) => g.status !== "soon").map((g) => { const n = S.getRecords(g.id).length; return `<div class="game-row" style="grid-template-columns:1fr auto"><div><h3>${esc(g.title)}</h3><p>${n ? n + "건의 기록이 있습니다." : "아직 기록이 없습니다."}</p></div><button class="btn sm ${n ? "" : "ghost"}" type="button" data-action="export-records" data-id="${g.id}" ${n ? "" : "disabled"}>CSV 내려받기</button></div>`; }).join("")}
+            ${GAMES.filter((g) => g.status !== "soon").map((g) => { const n = S.getRecords(g.id).length; return `<div class="game-row" style="grid-template-columns:1fr auto"><div><h3>${esc(g.title)}</h3><p>${n ? n + "건의 기록이 있습니다." : "아직 기록이 없습니다."}</p></div><button class="btn sm ${n ? "" : "ghost"}" type="button" data-action="export-records" data-id="${g.id}" ${n && !u.demo ? "" : "disabled"}>${u.demo ? "가입 후 이용" : "CSV 내려받기"}</button></div>`; }).join("")}
           </section>
 
           <section class="panel" id="sec-consent" aria-labelledby="h-consent"><h2 id="h-consent">개인정보 및 이용 동의</h2>
@@ -449,10 +451,10 @@ OnOff.Views = (function () {
             <h3 style="margin-top:6px">게임 이용 안내와 연구 수집 정보</h3>
             <div class="note"><strong>알아 두세요.</strong> 게임은 의료·상담을 대신하지 않습니다. 하다가 마음이 불편해지면 언제든 멈추셔도 되고, 마음이 많이 힘들 때는 가까운 전문 상담기관이나 의료기관의 도움을 받아 보세요. 게임에서 입력하거나 응답한 내용은 가입 때 연구 활용에 동의하신 경우에 한해 심리학 연구 자료로 활용될 수 있습니다.</div>
             ${GAMES.filter((g) => g.status !== "soon" && RESEARCH_ITEMS[g.id]).map((g) => `<details class="consent-more"><summary>${esc(g.title)} — 연구 자료로 수집되는 정보</summary>${researchPage(g)}</details>`).join("")}
-            <div class="consent-act">${(u.consents || {}).research
+            ${u.demo ? `<p class="note">체험 계정은 동의 내용을 바꿀 수 없어요. 가입하면 동의를 관리할 수 있어요.</p>` : ""}<div class="consent-act" ${u.demo ? "hidden" : ""}>${(u.consents || {}).research
               ? `<button class="btn ghost sm" type="button" id="research-off">연구 활용 동의 철회</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">철회하면 그 뒤로 수집되는 정보는 연구에 쓰지 않고, 걱정 풍선에 적은 글도 기록하지 않습니다. 이미 분석·발표된 결과에서는 제외하기 어려울 수 있습니다. 서비스 이용에는 제한이 없습니다.</p>`
               : `<button class="btn ghost sm" type="button" id="research-on">연구 활용에 다시 동의하기</button>`}</div>
-            <div class="consent-act">${(u.consents || {}).sensitive
+            <div class="consent-act" ${u.demo ? "hidden" : ""}>${(u.consents || {}).sensitive
               ? `<button class="btn ghost sm" type="button" id="sensitive-off">민감정보 처리 동의 철회</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">철회하면 그 뒤로 마음 상태 관련 응답과 직접 적은 글을 기록하거나 연구에 쓰지 않습니다. 서비스 이용에는 제한이 없습니다.</p>`
               : `<button class="btn ghost sm" type="button" id="sensitive-on">민감정보 처리에 동의하기</button>`}</div>
           </section>
@@ -600,7 +602,7 @@ OnOff.Views = (function () {
       return `<div class="wrap page">
         <div class="play-bar"><h1>${esc(g.title)}</h1><button class="btn ghost sm" type="button" data-action="go" data-to="games" style="white-space:nowrap"><span class="hide-sm">플랫폼으로 </span>돌아가기</button></div>
         <div class="stage" id="stage" aria-live="polite"></div>
-        ${DEV ? `<p class="bridge-log" id="bridge-log" role="status"></p>
+        ${devOn() ? `<p class="bridge-log" id="bridge-log" role="status"></p>
         <details class="dev"><summary>개발용: 게임 연결 규격</summary>
           <p style="font-size:var(--fs-sm);color:var(--ink-2);margin:8px 0">게임 파일을 <code>${esc(g.entry)}</code> 에 넣으면 이 영역에 iframe으로 열립니다. 플랫폼과 게임은 아래 메시지로만 대화하며, 이름·이메일 같은 개인정보는 게임에 전달하지 않습니다.</p>
           <pre>${esc(OnOff.Bridge.SPEC)}</pre></details>` : ""}
@@ -659,7 +661,7 @@ OnOff.Views = (function () {
         ${restCards()}
         <section aria-labelledby="sp-title" style="margin-top:clamp(40px,6vw,64px)"><div class="section-head"><p class="eyebrow"><span class="no">02</span>아우텔리아 공간</p><h2 id="sp-title">모험일지와 갤러리</h2>
           <p>RPG를 플레이하지 않아도 오늘의 방문을 기록하거나 갤러리를 꾸밀 수 있어요. 게임 안에서 열어도 같은 캐릭터 기록이 유지됩니다.</p></div>
-        ${pc ? `<div class="stage" id="space-stage"></div>${DEV ? `<p class="bridge-log" id="space-log" role="status"></p>` : ""}` : `<p class="note">아우텔리아 공간은 키보드로 조작하는 화면이라 PC에서 열 수 있어요. 위의 마음 쉼터 기록은 휴대폰에서도 볼 수 있습니다.</p>`}</section>
+        ${pc ? `<div class="stage" id="space-stage"></div>${devOn() ? `<p class="bridge-log" id="space-log" role="status"></p>` : ""}` : `<p class="note">아우텔리아 공간은 키보드로 조작하는 화면이라 PC에서 열 수 있어요. 위의 마음 쉼터 기록은 휴대폰에서도 볼 수 있습니다.</p>`}</section>
       </div>`;
     },
     mount(root, ctx) {

@@ -34,6 +34,7 @@ OnOff.Cloud = (function () {
       goals: d ? d.goals || [] : [], goalsFree: d ? d.goalsFree || "" : "",
       joined: d ? d.joined || koDate(d.createdAt) : "", consents: d ? d.consents || {} : {}, incomplete: !d
     };
+    try { user.admin = (await db.collection("admins").doc(fb.uid).get()).exists; } catch (_) { user.admin = false; }   // 관리자: 콘솔에서만 지정
     const saves = {};
     const ss = await ref.collection("saves").get();
     ss.forEach((doc) => { const v = doc.data(); saves[doc.id] = { label: v.label, percent: v.percent, test: !!v.test, updatedAt: koDate(v.updatedAt) }; });
