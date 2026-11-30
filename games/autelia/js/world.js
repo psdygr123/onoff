@@ -3,7 +3,7 @@
 window.AU = window.AU || {};
 (function () {
   const C = AU.CONFIG, W = C.W, H = C.H, GROUND = C.GROUND;
-  const NPC_STRIDE = 16;   // 주민 걷기 그림: 이만큼(px) 걸을 때마다 다음 칸(발이 바닥에서 미끄러져 보이지 않게 걸은 거리 기준)
+  const NPC_STRIDE = 22;   // 주민 걷기 그림: 이만큼(px) 걸을 때마다 다음 칸(걸은 거리 기준이라 멈추면 다리도 멈춤. 너무 작으면 제자리 종종걸음처럼 보임)
   const rnd = (a, b) => a + Math.random() * (b - a);
   const sign = (n) => (n > 0 ? 1 : n < 0 ? -1 : 0);
 
@@ -423,7 +423,8 @@ window.AU = window.AU || {};
         const near = blocked || Math.abs(px - n.x) < 55, lo = n.patrol[0], hi = n.patrol[1];
         if (near) { n._walk = false; n._v = 0; return; }
         if (n._go) {
-          const d = n._tx - n.x, ad = Math.abs(d), want = n._sp * Math.min(1, 0.3 + ad / 60);   // 출발·도착 때 느리게
+          const wa = AU.NPCS[n.id] && AU.Img.has(AU.NPCS[n.id].sprite + "_walk") ? 1.6 : 1;   // 걷기 그림이 있으면 다리 움직임과 맞도록 조금 빠르게(산책 속도)
+          const d = n._tx - n.x, ad = Math.abs(d), want = n._sp * wa * Math.min(1, 0.3 + ad / 60);   // 출발·도착 때 느리게
           n._v += (want - n._v) * Math.min(1, dt * 3.5); const st = Math.min(ad, n._v * dt); n.x += Math.sign(d) * st; n._step += st; n._f = Math.sign(d) || n._f;
           if (ad <= 1.5) { n._go = false; n._v = 0; n._wt = 2 + Math.random() * 5; }
         } else {
@@ -733,9 +734,10 @@ window.AU = window.AU || {};
       /* 걷기 그림(<그림 이름>_walk, 4칸)이 있으면 걸은 거리에 맞춰 한 칸씩 넘김. 없을 때만 예전처럼 한 장을 기울여 걷는 흉내 */
       const wkey = d0.sprite + "_walk", real = n.patrol && n._walk && AU.Img.has(wkey), wf = real ? Math.floor((n._step || 0) / NPC_STRIDE) % (AU.Img.map[wkey].frames || 4) : 0;
       const d = real ? Object.assign({}, d0, { sprite: wkey }) : d0, sf = wf;
-      const bob = n.patrol && n._walk && !real ? Math.abs(Math.sin((n._step || 0) * 0.11)) * 3 * Math.min(1, n._v / 20) : 0;
+      const fit = real ? this.walkFit(d0.sprite, wkey) : null;   // 걷기 그림을 서 있는 그림의 실제 몸 높이·발 위치에 맞춤(커졌다 작아졌다 하지 않게)
+      const bob = fit ? fit.gap * 150 * (d0.scale || 1) : n.patrol && n._walk && !real ? Math.abs(Math.sin((n._step || 0) * 0.11)) * 3 * Math.min(1, n._v / 20) : 0;
       const wk = n.patrol && n._walk && !real; if (wk) { const s = Math.sin((n._step || 0) * 0.11), k = Math.min(1, n._v / 20); ctx.save(); ctx.translate(n.x, y); ctx.rotate(s * 0.045 * k * face); ctx.scale(1 + Math.abs(s) * 0.025 * k, 1 - Math.abs(s) * 0.02 * k); ctx.translate(-n.x, -y); }   // 걸을 때: 발끝을 축으로 좌우 기우뚱 + 걸음마다 살짝 눌림
-      const hh = 150 * (d.scale || 1), lit = this.vis === "rim" && !(AU.Prologue && AU.Prologue.on) && AU.Img.has(d.sprite) && Math.abs(n.x - (this.camX + W / 2)) < W / 2 + 160; // 화면 밖 NPC는 효과 생략(필터 비용 절약)
+      const hh = 150 * (d.scale || 1) * (fit ? fit.k : 1), lit = this.vis === "rim" && !(AU.Prologue && AU.Prologue.on) && AU.Img.has(d.sprite) && Math.abs(n.x - (this.camX + W / 2)) < W / 2 + 160; // 화면 밖 NPC는 효과 생략(필터 비용 절약)
       if (lit) { // 배경과 섞이지 않도록: 뒤쪽 은은한 역광 + 밝은 테두리 빛 + 얇은 어두운 윤곽(주인공만큼 또렷하게)
         ctx.save(); ctx.translate(n.x, y - hh * 0.5); ctx.scale(0.62, 1); const g = ctx.createRadialGradient(0, 0, 6, 0, 0, hh * 0.78);
         g.addColorStop(0, "rgba(255,238,196,.34)"); g.addColorStop(1, "rgba(255,238,196,0)"); ctx.fillStyle = g; ctx.fillRect(-hh, -hh, hh * 2, hh * 2); ctx.restore();
@@ -746,6 +748,25 @@ window.AU = window.AU || {};
       }
       if (!lit && !this.sprite(ctx, d.sprite, n.x, y - bob, hh, face, sf)) { ctx.fillStyle = "#C9B8A0"; this.rr(ctx, n.x - 30, y - 130, 60, 130, 20); ctx.fill(); ctx.fillStyle = "#5B4636"; ctx.font = "14px sans-serif"; ctx.textAlign = "center"; ctx.fillText("이미지 없음", n.x, y - 60); }
       if (wk) ctx.restore();
+    },
+    /* 서 있는 그림과 걷기 그림의 '실제로 그려진 몸'(투명 부분 제외)을 재서, 걷기 그림의 크기(k)와 발 위치(gap: 서 있는 그림 아래 여백 비율)를 맞춤. 그림마다 한 번만 잼 */
+    walkFit(standKey, walkKey) {
+      this._wfit = this._wfit || {}; const c = this._wfit[walkKey]; if (c) return c;
+      const vbox = (im, sx, sw) => { const H = im.naturalHeight, cv = document.createElement("canvas"); cv.width = sw; cv.height = H; const g = cv.getContext("2d"); g.drawImage(im, sx, 0, sw, H, 0, 0, sw, H);
+        const p = g.getImageData(0, 0, sw, H).data; let t = -1, b = -1;
+        for (let y = 0; y < H && t < 0; y++) for (let x = 0; x < sw; x++) if (p[(y * sw + x) * 4 + 3] > 100) { t = y; break; }
+        for (let y = H - 1; y >= 0 && b < 0; y--) for (let x = 0; x < sw; x++) if (p[(y * sw + x) * 4 + 3] > 100) { b = y; break; }
+        return { t: Math.max(0, t), b: b < 0 ? H - 1 : b, H }; };
+      let fit = { k: 1, gap: 0 };
+      try {
+        const s = AU.Img.get(standKey), w = AU.Img.get(walkKey), fr = AU.Img.map[walkKey].frames || 4;
+        const sb = vbox(s, 0, s.naturalWidth), fw = w.naturalWidth / fr, wb = Array.from({ length: fr }, (_, i) => vbox(w, i * fw, fw));
+        const sFrac = (sb.b - sb.t + 1) / sb.H, wTop = Math.min(...wb.map((x) => x.t)), wBot = Math.max(...wb.map((x) => x.b)), wFrac = (wBot - wTop + 1) / w.naturalHeight;
+        const wGap = (w.naturalHeight - 1 - wBot) / w.naturalHeight, sGap = (sb.H - 1 - sb.b) / sb.H;
+        const k = wFrac > 0 ? sFrac / wFrac : 1;
+        fit = { k: Math.max(0.7, Math.min(1.3, k)), gap: sGap - wGap * k };
+      } catch (e) { /* 재지 못하면 그대로 그림 */ }
+      return (this._wfit[walkKey] = fit);
     },
     npcRole(id) { // 역할별 구분(글자·색): 상점/전직/안내/의뢰
       const d = AU.NPCS[id];
