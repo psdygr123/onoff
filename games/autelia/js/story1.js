@@ -62,7 +62,7 @@ window.AU = window.AU || {};
   /* ---------- 적 ---------- */
   Object.assign(AU.MONSTERS, {
     merc: { name: "블랙 웨이브 용병", lv: 9, hp: 260, atk: 36, speed: 90, chase: 210, w: 60, h: 112, exp: 300, silver: [7, 16], silverRate: 0.16, drops: [["iron_scrap", 0.15, 1, 2], ["potion", 0.05]], color: "#4D4D5C", motion: "swing", sprite: "mon_merc", walk: ["mon_merc_w1", "mon_merc_w2", "mon_merc_w3", "mon_merc_w4"], walkIdle: "mon_merc_idle", pWind: "mon_merc_a1", pLunge: "mon_merc_a2", walkRefW: 215, frameLen: 24, sw: 88 },
-    merc_sentry: { name: "블랙 웨이브 용병", lv: 9, hp: 260, atk: 36, speed: 70, patrolSpeed: 55, chase: 210, sight: 200, w: 60, h: 112, exp: 300, silver: [7, 16], silverRate: 0.16, drops: [["iron_scrap", 0.15, 1, 2], ["potion", 0.05]], color: "#4D4D5C", motion: "swing", sprite: "mon_merc", walk: ["mon_merc_w1", "mon_merc_w2", "mon_merc_w3", "mon_merc_w4"], walkIdle: "mon_merc_idle", pWind: "mon_merc_a1", pLunge: "mon_merc_a2", walkRefW: 215, frameLen: 24, sw: 88 },
+    merc_sentry: { name: "블랙 웨이브 용병", lv: 9, hp: 260, atk: 36, speed: 70, patrolSpeed: 55, chase: 210, sight: 150, w: 60, h: 112, exp: 300, silver: [7, 16], silverRate: 0.16, drops: [["iron_scrap", 0.15, 1, 2], ["potion", 0.05]], color: "#4D4D5C", motion: "swing", sprite: "mon_merc", walk: ["mon_merc_w1", "mon_merc_w2", "mon_merc_w3", "mon_merc_w4"], walkIdle: "mon_merc_idle", pWind: "mon_merc_a1", pLunge: "mon_merc_a2", walkRefW: 215, frameLen: 24, sw: 88 },
     mutfox: { name: "변형된 여우", lv: 9, hp: 260, atk: 36, speed: 125, chase: 250, w: 84, h: 56, exp: 300, silver: [7, 16], silverRate: 0.16, drops: [["fur", 0.2, 1, 2], ["black_crystal", 0.75, 1, 1, "q_a3_crystal"], ["potion", 0.05]], color: "#7A2A35", ear: true, motion: "pounce", sprite: "mon_mutfox", walk: ["mon_mutfox_w1", "mon_mutfox_w2", "mon_mutfox_w3", "mon_mutfox_w4"], walkIdle: "mon_mutfox", pWind: "mon_mutfox_a1", pLunge: "mon_mutfox_a2", walkRefW: 480, frameLen: 26, sw: 132 },
     wolf: { name: "오염된 늑대", lv: 10, hp: 300, atk: 40, speed: 115, chase: 230, w: 88, h: 54, exp: 320, silver: [8, 18], silverRate: 0.17, drops: [["wolf_pelt", 0.15, 1, 2], ["potion", 0.05]], color: "#6C6F7A", ear: true, motion: "leap", sprite: "mon_wolf", walk: ["mon_wolf_w1", "mon_wolf_w2", "mon_wolf_w3", "mon_wolf_w4"], walkIdle: "mon_wolf", pWind: "mon_wolf_a1", pLunge: "mon_wolf_a2", walkRefW: 480, frameLen: 26, sw: 140 }
   });
@@ -154,7 +154,7 @@ window.AU = window.AU || {};
      상자 앞에서 Space로 숨습니다. 두 곳을 조사한 뒤 입구(왼쪽 끝)로 나가면 성공입니다. */
   AU.MAPS.yard = {
     name: "용병 하차장", bg: "bg_yard", width: 3720, safe: false, stealth: true,
-    stealthMission: { quest: "q_a3_recon", flag: "yard_clear", start: 120 }, hideCrate: "ob_hide_crate_brand", hideSpots: [{ x: 260 }, { x: 720 }, { x: 1120 }, { x: 1560 }, { x: 1840 }, { x: 2240 }, { x: 2640 }, { x: 3040 }, { x: 3360 }, { x: 3680 }], blockers: [],   // 11-25: 시야 막는 기둥 삭제, 상자는 검은 물결 불도장, 맵 가로 3720으로 확장 / 11-30: 조사 지점과 겹치지 않게 끝 쪽 상자 위치 조정(겹치면 Space가 조사로 먼저 처리되어 숨지 못함)
+    stealthMission: { quest: "q_a3_recon", flag: "yard_clear", start: 120, notice: 0.7 }, hideCrate: "ob_hide_crate_brand", hideSpots: [{ x: 260 }, { x: 720 }, { x: 1120 }, { x: 1560 }, { x: 1840 }, { x: 2240 }, { x: 2640 }, { x: 3040 }, { x: 3360 }, { x: 3680 }], blockers: [],   // 11-25: 시야 막는 기둥 삭제, 상자는 검은 물결 불도장, 맵 가로 3720으로 확장 / 11-30: 조사 지점과 겹치지 않게 끝 쪽 상자 위치 조정(겹치면 Space가 조사로 먼저 처리되어 숨지 못함)
     platforms: [{ x: 0, y: 590, w: 3798 }], ropes: [],
     portals: [{ x: 40, to: "valley", toX: 620, label: "검은 골짜기" }],
     npcs: [],
@@ -168,7 +168,8 @@ window.AU = window.AU || {};
         "마지막 줄에는 다른 필체로 '투입량을 올린다. 변형이 덜 된 개체는 중심 천막으로.'라고 적혀 있습니다.",
         L(HERO, "(중심 천막... 이 골짜기 안쪽에서 누가 짐승을 만지고 있다는 뜻이다. 들키기 전에 빠져나가자.)")] }
     ],
-    spawns: [{ type: "merc_sentry", x: 560, min: 380, max: 860 }, { type: "merc_sentry", x: 1020, min: 820, max: 1260 }, { type: "merc_sentry", x: 1420, min: 1180, max: 1700 }, { type: "merc_sentry", x: 1860, min: 1620, max: 2120 }, { type: "merc_sentry", x: 2300, min: 2060, max: 2560 }, { type: "merc_sentry", x: 2720, min: 2480, max: 2960 }, { type: "merc_sentry", x: 3120, min: 2900, max: 3360 }, { type: "merc_sentry", x: 3500, min: 3300, max: 3680 }],
+    spawns: [   // 11-30 난이도 완화: 경비 8→6명(사이사이 쉬어 갈 구간), 시야 200→150, 시야에 0.7초 머물러야 들킴(notice)
+      { type: "merc_sentry", x: 560, min: 380, max: 860 }, { type: "merc_sentry", x: 1420, min: 1180, max: 1700 }, { type: "merc_sentry", x: 1860, min: 1620, max: 2120 }, { type: "merc_sentry", x: 2300, min: 2060, max: 2560 }, { type: "merc_sentry", x: 3120, min: 2900, max: 3360 }, { type: "merc_sentry", x: 3500, min: 3300, max: 3680 }],
     area: { x: 80, y: 32, desc: "검은 골짜기 안쪽의 용병 하차장입니다. 용병에게 들키면 입구에서 다시 시작합니다. 금빛으로 빛나는 상자 앞에서 Space로 숨으세요." }
   };
   AU.MAPS.gorge = {
