@@ -23,12 +23,16 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
     const entry = opts.entryOverride || game.entry;
     let iframe = null, handler = null;
 
+    const DEV = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]dev=1\b/.test(location.search);
     const placeholder = (why) => {
-      stage.innerHTML = `<div class="stage-empty">
+      stage.innerHTML = DEV ? `<div class="stage-empty">
         <h2>게임 파일이 아직 연결되지 않았습니다</h2>
         <p>${esc(why)}</p>
         <p>연결 위치: <code>${esc(game.entry || "(없음)")}</code></p>
         <div><button class="btn ghost sm" type="button" data-action="stub-open">연결 시험 화면 열기</button></div>
+      </div>` : `<div class="stage-empty">
+        <h2>게임을 불러오지 못했어요</h2>
+        <p>잠시 후 다시 열어 주세요. 계속되면 새로고침해 주세요.</p>
       </div>`;
     };
 
