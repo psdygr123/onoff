@@ -176,6 +176,7 @@ window.AU = window.AU || {};
         this.setText(el.querySelector(".skey"), "skey" + i, keyOf("skill" + (i + 1)));
         this.setText(el.querySelector(".scost"), "scost" + i, sk ? String(AU.G.skillCost(id)) : "");
         this.setText(el.querySelector(".sc"), "sc" + i, cd > 0.05 ? cd.toFixed(1) : "");
+        { const ic = sk && sk.icon ? sk.icon : ""; if (el.dataset.icon !== ic) { el.dataset.icon = ic; if (ic) el.style.setProperty("background-image", "url(" + ic + ")", "important"); else el.style.removeProperty("background-image"); el.classList.toggle("hasicon", !!ic); } }   // 11-30 스킬 아이콘 그림
         el.classList.toggle("empty", !sk); el.classList.toggle("cool", cd > 0.05); el.classList.toggle("low", !!sk && !AU.G.canSpend(id));
       });
       // 메뉴 버튼 알림점(분배 가능 포인트)
