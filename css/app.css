@@ -443,6 +443,23 @@ body.home-hero .site-header.stuck { position: fixed; top: env(safe-area-inset-to
   body.play-full .play-bar h1 { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.play-full .stage { height: calc(100dvh - 48px); margin-left: -16px; margin-right: -16px; width: auto; border: 0; border-radius: 0; aspect-ratio: auto; }
 }
+/* ---------- 게임 전체화면(PC·안드로이드: 브라우저 전체화면 / 아이폰: 화면을 덮는 방식) ---------- */
+.play-acts { display: flex; gap: 8px; align-items: center; flex: none; }
+.play-shell { position: relative; }
+.fs-exit { display: none; }
+body.fs-on .fs-exit { display: block; position: absolute; top: max(6px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 5; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .35); background: rgba(0, 0, 0, .45); color: #fff; font: 500 12px/1.4 var(--font-sans, sans-serif); opacity: .5; cursor: pointer; }
+body.fs-on .fs-exit:hover, body.fs-on .fs-exit:focus-visible { opacity: 1; }
+.play-shell:fullscreen { width: 100vw; height: 100vh; background: #000; }
+.play-shell:-webkit-full-screen { width: 100vw; height: 100vh; background: #000; }
+.play-shell:fullscreen .stage, .play-shell:-webkit-full-screen .stage,
+body.fs-fake .play-shell .stage { width: 100% !important; height: 100% !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; aspect-ratio: auto !important; }
+body.fs-fake { overflow: hidden; }
+body.fs-fake .play-shell { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9999; height: 100dvh; background: #000; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.fs-start { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; background: rgba(15, 12, 10, .82); color: #fff; text-align: center; }
+.fs-start p { margin: 0; font-size: 1.05rem; }
+.fs-start .btn.ghost { color: #fff; border-color: rgba(255, 255, 255, .55); background: transparent; }
+@media (max-width: 760px) { .play-acts .btn { padding-left: 10px; padding-right: 10px; } }
+
 /* 터치 기기에서 게임 중: 바깥 페이지가 끌려 올라가거나 확대되지 않게 */
 @media (pointer: coarse) {
   body.play-full { overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }

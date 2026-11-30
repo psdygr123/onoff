@@ -598,15 +598,19 @@ OnOff.Views = (function () {
   };
 
   /* ---------- 게임 실행 ---------- */
-  let disposeBridge = null;
+  let disposeBridge = null, fsCleanup = null;
   const play = {
     render(ctx) {
       const g = GAMES.find((x) => x.id === ctx.param);
       if (!g || g.status === "soon") return notfound.render();
       if (!OnOff.Device.canPlay(g)) return `<div class="wrap page"><div class="page-narrow"><div class="panel"><h1>${esc(g.title)}</h1><p>${esc(OnOff.PC_ONLY_NOTE)}</p><div><button class="btn" type="button" data-action="go" data-to="games">게임 둘러보기</button></div></div></div></div>`;
       return `<div class="wrap page">
-        <div class="play-bar"><h1>${esc(g.title)}</h1><button class="btn ghost sm" type="button" data-action="go" data-to="games" style="white-space:nowrap"><span class="hide-sm">플랫폼으로 </span>돌아가기</button></div>
-        <div class="stage" id="stage" aria-live="polite"></div>
+        <div class="play-bar"><h1>${esc(g.title)}</h1><div class="play-acts"><button class="btn ghost sm" type="button" id="fs-btn" style="white-space:nowrap">전체화면</button><button class="btn ghost sm" type="button" data-action="go" data-to="games" style="white-space:nowrap"><span class="hide-sm">플랫폼으로 </span>돌아가기</button></div></div>
+        <div class="play-shell" id="play-shell">
+          <div class="stage" id="stage" aria-live="polite"></div>
+          <button class="fs-exit" type="button" id="fs-exit" aria-label="전체화면 끝내기">✕ 전체화면 끝내기</button>
+          ${OnOff.Device.touch() ? `<div class="fs-start" id="fs-start"><p>화면을 가득 채워서 할까요?</p><button class="btn" type="button" id="fs-go">전체화면으로 하기</button><button class="btn ghost sm" type="button" id="fs-no">이대로 하기</button></div>` : ""}
+        </div>
         ${devOn() ? `<p class="bridge-log" id="bridge-log" role="status"></p>
         <details class="dev"><summary>개발용: 게임 연결 규격</summary>
           <p style="font-size:var(--fs-sm);color:var(--ink-2);margin:8px 0">게임 파일을 <code>${esc(g.entry)}</code> 에 넣으면 이 영역에 iframe으로 열립니다. 플랫폼과 게임은 아래 메시지로만 대화하며, 이름·이메일 같은 개인정보는 게임에 전달하지 않습니다.</p>
@@ -625,8 +629,36 @@ OnOff.Views = (function () {
       };
       stage.addEventListener("click", (e) => { if (e.target.closest('[data-action="stub-open"]')) open("games/_stub/index.html"); });
       open(null);
+      /* 전체화면: 게임 틀(플랫폼 쪽 상자)을 통째로 화면 가득. 브라우저 전체화면을 못 쓰는 기기(아이폰 사파리)는 화면을 덮는 방식으로 대신함.
+         휴대폰은 전체화면이 되면 가로로 고정을 시도(안드로이드 크롬). 나갈 때는 ✕ 버튼, Esc, 뒤로 가기 */
+      const shell = root.querySelector("#play-shell"), fsBtn = root.querySelector("#fs-btn"), fsExit = root.querySelector("#fs-exit"), fsStart = root.querySelector("#fs-start");
+      const realFs = () => document.fullscreenElement || document.webkitFullscreenElement;
+      const focusGame = () => { const f = stage.querySelector("iframe"); if (f) try { f.focus(); } catch (e) { /* 무시 */ } };
+      const sync = () => { const on = !!realFs() || document.body.classList.contains("fs-fake"); document.body.classList.toggle("fs-on", on); if (fsBtn) fsBtn.textContent = on ? "전체화면 끝내기" : "전체화면"; };
+      const enter = () => {
+        if (fsStart) fsStart.remove();
+        const req = shell.requestFullscreen || shell.webkitRequestFullscreen;
+        const fake = () => { document.body.classList.add("fs-fake"); sync(); window.scrollTo(0, 0); focusGame();
+          const standalone = (navigator.standalone === true) || (window.matchMedia && matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
+          if (OnOff.Device.touch() && !standalone) toast("아이폰은 공유 버튼 › '홈 화면에 추가'로 열면 주소창 없이 화면이 꽉 차요."); };
+        if (!req) return fake();
+        try {
+          const p = req.call(shell, { navigationUI: "hide" });
+          const after = () => { sync(); focusGame(); if (OnOff.Device.touch() && screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {}); };
+          let done = false; const ok = () => { if (done) return; done = true; after(); }, no = () => { if (done) return; done = true; fake(); };
+          if (p && p.then) p.then(ok).catch(no); else setTimeout(() => (realFs() ? ok() : no()), 300);
+          setTimeout(() => { if (!done) (realFs() ? ok() : no()); }, 900);   // 응답이 없는 브라우저도 있어 잠시 뒤 결과로 판단
+        } catch (e) { fake(); }
+      };
+      const exit = () => { document.body.classList.remove("fs-fake"); if (realFs()) { try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* 무시 */ } (document.exitFullscreen || document.webkitExitFullscreen).call(document); } sync(); };
+      const onEsc = (e) => { if (e.key === "Escape" && document.body.classList.contains("fs-fake")) exit(); };
+      document.addEventListener("fullscreenchange", sync); document.addEventListener("webkitfullscreenchange", sync); document.addEventListener("keydown", onEsc);
+      fsCleanup = () => { document.removeEventListener("fullscreenchange", sync); document.removeEventListener("webkitfullscreenchange", sync); document.removeEventListener("keydown", onEsc); exit(); document.body.classList.remove("fs-on"); };
+      if (fsBtn) fsBtn.addEventListener("click", () => (document.body.classList.contains("fs-on") ? exit() : enter()));
+      if (fsExit) fsExit.addEventListener("click", exit);
+      if (fsStart) { fsStart.querySelector("#fs-go").addEventListener("click", enter); fsStart.querySelector("#fs-no").addEventListener("click", () => fsStart.remove()); }
     },
-    unmount() { document.body.classList.remove("play-full"); if (disposeBridge) { disposeBridge(); disposeBridge = null; } }
+    unmount() { document.body.classList.remove("play-full"); if (fsCleanup) { fsCleanup(); fsCleanup = null; } if (disposeBridge) { disposeBridge(); disposeBridge = null; } }
   };
 
   /* ---------- 나만의 공간: 마음 쉼터 기록(인내의 미로·마율) + 아우텔리아 공간 ----------
