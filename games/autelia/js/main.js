@@ -12,6 +12,9 @@ window.AU = window.AU || {};
   /* 플랫폼이 알려 주는 계정 종류: "demo"(체험, 프롤로그까지만) | "admin"(관리자, 개발 창 사용) | "user" */
   main.role = () => (main.platform && main.platform.role) || "user";
   main.isDemo = () => main.role() === "demo";
+  // 휴대폰(터치)은 프롤로그까지만: 체험 계정과 같은 길(본편 대신 안내·다시 보기). 저장은 그대로 되어 PC에서 제1장부터 이어짐
+  main.proOnly = () => main.isDemo() || !!AU.TOUCH;
+  main.proOnlyNote = () => main.isDemo() ? "체험은 여기까지예요. 가입하면 제1장부터 이어서 할 수 있어요." : "휴대폰에서는 여기까지예요. 제1장부터는 PC에서 같은 계정으로 이어서 할 수 있어요.";
   main.isDev = () => main.isLocalHost() || main.role() === "admin";
 
   /* ---------- 설정(키 배치 등): 게임 저장과 분리 ---------- */
@@ -28,7 +31,8 @@ window.AU = window.AU || {};
 
   /* ---------- 화면 크기 맞추기: 1280×720 고정 무대를 창 크기에 맞춰 확대·축소 ---------- */
   function fit() {
-    const st = document.getElementById("stage"), w = window.innerWidth, hh = window.innerHeight, k = Math.min(w / C.W, hh / C.H);
+    const vv = AU.TOUCH && window.visualViewport;   // 휴대폰: 주소창이 생기고 사라질 때도 실제로 보이는 크기에 맞춤
+    const st = document.getElementById("stage"), w = vv ? Math.min(vv.width, window.innerWidth) : window.innerWidth, hh = vv ? Math.min(vv.height, window.innerHeight) : window.innerHeight, k = Math.min(w / C.W, hh / C.H);
     st.style.transform = "translate(-50%,-50%) scale(" + k + ")"; main.scale = k;
   }
 
@@ -104,6 +108,7 @@ window.AU = window.AU || {};
   /* ---------- 시작 ---------- */
   async function boot() {
     fit(); window.addEventListener("resize", fit);
+    if (AU.TOUCH) { if (window.visualViewport) visualViewport.addEventListener("resize", fit); window.addEventListener("orientationchange", () => setTimeout(fit, 300)); setTimeout(fit, 500); }
     AU.Img.load();
     await handshake();
     AU.UI.devVisible = (main.isLocalHost() && /[?&]dev=1/.test(location.search)) || main.role() === "admin";   // 관리자 계정은 개발 버튼이 보임(체험·일반 계정은 숨김)
@@ -156,11 +161,11 @@ window.AU = window.AU || {};
     const openSetup = (mode, onDone) => AU.Profile.openSetup(t, { mode, initial: AU.Profile.get(), onBack: () => buildTitle(hasSave), onDone });
     b1.onclick = needSetup ? () => openSetup("new", (name, gender, look, line) => { AU.Profile.set(name, gender, look, line); AU.G.save("profile"); start(); }) : start;
     // 체험 계정: 프롤로그를 마쳤으면 본편 대신 프롤로그 다시 보기만
-    if (main.isDemo() && !inPro && P.isDone()) { b1.textContent = "체험은 프롤로그까지예요 · 다시 보기"; b1.onclick = () => { t.classList.add("hidden"); main.running = true; window.focus(); P.startReplay(); }; }
+    if (main.proOnly() && !inPro && P.isDone()) { b1.textContent = main.isDemo() ? "체험은 프롤로그까지예요 · 다시 보기" : "프롤로그 다시 보기 (휴대폰)"; b1.onclick = () => { t.classList.add("hidden"); main.running = true; window.focus(); P.startReplay(); }; }
     const box = document.createElement("div"); box.className = "panel titlebox";
     box.innerHTML = '<div class="tlogo">아우텔리아</div><div class="tsub">Autelia</div>';
     box.append(b1);
-    if (hasSave && !inPro && !(main.isDemo() && P.isDone())) { const bp = document.createElement("button"); bp.type = "button"; bp.className = "btn"; bp.id = "btn-replay"; bp.textContent = "프롤로그 다시 보기"; bp.onclick = () => { t.classList.add("hidden"); main.running = true; window.focus(); P.startReplay(); }; box.append(bp); }
+    if (hasSave && !inPro && !(main.proOnly() && P.isDone())) { const bp = document.createElement("button"); bp.type = "button"; bp.className = "btn"; bp.id = "btn-replay"; bp.textContent = "프롤로그 다시 보기"; bp.onclick = () => { t.classList.add("hidden"); main.running = true; window.focus(); P.startReplay(); }; box.append(bp); }
     if (hasSave) { const bc = document.createElement("button"); bc.type = "button"; bc.className = "btn"; bc.id = "btn-profile"; bc.textContent = "캐릭터 설정 (" + AU.Profile.name() + ")"; bc.onclick = () => openSetup("edit", (name, gender, look) => { AU.Profile.set(name, gender, look); AU.G.save("profile"); buildTitle(hasSave); }); box.append(bc); }
     const strip = document.createElement("div"); strip.className = "slotstrip";
     for (const n of main.SLOTS) {

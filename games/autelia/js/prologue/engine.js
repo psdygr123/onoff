@@ -171,8 +171,8 @@ window.AU = window.AU || {};
       const el = this.endEl; el.innerHTML = '<div class="eb"><div class="e1">PROLOGUE COMPLETE</div><div class="e2">빛의 축제, 그리고 무너진 신전</div><div class="e3">이어서</div><div class="e4">제1장 — 포르투 노바</div></div>';
       const b = document.createElement("button"); b.type = "button"; b.className = "btn primary big"; b.id = "btn-main"; b.textContent = this.replay ? "프롤로그 다시 보기를 마치기" : "본편 시작"; b.onclick = () => this.completeToMain(); el.querySelector(".eb").append(b);
       // 체험 계정은 프롤로그까지만: 본편 대신 안내와 플랫폼으로 돌아가기
-      if (!this.replay && AU.main && AU.main.isDemo && AU.main.isDemo()) {
-        const n = document.createElement("div"); n.className = "e3"; n.style.marginTop = "14px"; n.textContent = "체험은 여기까지예요. 가입하면 제1장부터 이어서 할 수 있어요."; el.querySelector(".eb").insertBefore(n, b);
+      if (!this.replay && AU.main && AU.main.proOnly && AU.main.proOnly()) {   // 체험 계정·휴대폰은 프롤로그까지
+        const n = document.createElement("div"); n.className = "e3"; n.style.marginTop = "14px"; n.style.fontSize = "20px"; n.style.lineHeight = "1.6"; n.style.letterSpacing = "0"; n.textContent = AU.main.proOnlyNote(); el.querySelector(".eb").insertBefore(n, b);
         b.textContent = "플랫폼으로 돌아가기"; b.onclick = () => { if (AU.main.embedded) AU.main.post("exit"); else location.reload(); };
       }
       el.classList.remove("hidden"); el.classList.add("show"); setTimeout(() => b.focus(), 50);

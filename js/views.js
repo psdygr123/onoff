@@ -28,7 +28,7 @@ OnOff.Views = (function () {
     return `<article class="card${soon ? "" : " card-link"}"${soon ? "" : ` data-action="go" data-to="intro-${g.id}"`}>${art}<div class="card-body">
       <h3>${esc(g.title)}</h3>
       <div class="card-meta">${esc(g.genre)}${!soon && g.metaNote ? " · " + esc(g.metaNote) : ""}</div>
-      <div><p>${esc(g.summary)}</p>${g.audienceNote ? `<p class="card-aud">${esc(g.audienceNote)}</p>` : ""}${!soon && !OnOff.Device.canPlay(g) ? `<p class="card-aud pc-note">${esc(OnOff.PC_ONLY_NOTE)}</p>` : ""}</div>
+      <div><p>${esc(g.summary)}</p>${g.audienceNote ? `<p class="card-aud">${esc(g.audienceNote)}</p>` : ""}${!soon && !OnOff.Device.canPlay(g) ? `<p class="card-aud pc-note">${esc(OnOff.PC_ONLY_NOTE)}</p>` : !soon && OnOff.Device.partial(g) ? `<p class="card-aud pc-note">${esc(OnOff.MOBILE_PRO_NOTE)}</p>` : ""}</div>
       <div class="card-foot">${cta}</div>
     </div></article>`;
   }
@@ -559,7 +559,7 @@ OnOff.Views = (function () {
         <div class="panel"><div>
           <h1>${esc(g.title)}</h1>
           <p style="color:var(--ink-2);font-size:var(--fs-sm)">${esc(g.summary || "")}</p>
-          ${playable ? "" : `<div class="note"><strong>PC 전용 게임입니다.</strong> ${esc(OnOff.PC_ONLY_NOTE)}</div>`}
+          ${playable ? (OnOff.Device.partial(g) ? `<div class="note"><strong>휴대폰은 프롤로그까지.</strong> ${esc(OnOff.MOBILE_PRO_NOTE)}</div>` : "") : `<div class="note"><strong>PC 전용 게임입니다.</strong> ${esc(OnOff.PC_ONLY_NOTE)}</div>`}
           <div class="form-actions"><button class="btn ghost" type="button" data-action="go" data-to="games">뒤로</button><button class="btn" type="button" id="intro-go" ${playable ? "" : "disabled aria-disabled=\"true\" data-blocked=\"1\""}>게임 플레이하기</button></div>
           <p style="color:var(--ink-2);font-size:var(--fs-xs)">안내·동의 내용은 <a href="#mypage" id="to-consent">마이페이지 › 동의 관리</a>에서 다시 볼 수 있습니다.</p>
         </div></div></div></div>`;
@@ -575,7 +575,7 @@ OnOff.Views = (function () {
           <div><h3>이런 경험을 드려요</h3><p style="color:var(--ink-2);font-size:var(--fs-sm)">${esc(g.intro.purpose)}.</p></div>
           <div><h3>게임 구성</h3><ul class="checklist">${g.intro.parts.map((p) => `<li>${esc(p)}</li>`).join("")}</ul><p style="color:var(--ink-2);font-size:var(--fs-xs);margin-top:8px">${esc(g.intro.partsNote)}</p></div>
           <div class="note"><strong>알아 두세요.</strong> 이 게임은 의료·상담을 대신하지 않습니다. 하다가 마음이 불편해지면 언제든 멈추셔도 됩니다. 마음이 많이 힘들 때는 가까운 전문 상담기관이나 의료기관의 도움을 받아 보세요. 이 게임에서 입력하거나 응답한 내용은 가입 때 연구 활용에 동의하신 경우에 한해 심리학 연구 자료로 활용될 수 있습니다.</div>
-          ${playable ? "" : `<div class="note"><strong>PC 전용 게임입니다.</strong> ${esc(OnOff.PC_ONLY_NOTE)}</div>`}
+          ${playable ? (OnOff.Device.partial(g) ? `<div class="note"><strong>휴대폰은 프롤로그까지.</strong> ${esc(OnOff.MOBILE_PRO_NOTE)}</div>` : "") : `<div class="note"><strong>PC 전용 게임입니다.</strong> ${esc(OnOff.PC_ONLY_NOTE)}</div>`}
           ${research ? `<details class="consent-more"><summary>연구 자료로 수집되는 정보 보기</summary>${research}</details>` : ""}
           <div class="intro-bar">
             <label class="choice"><input type="checkbox" id="intro-ok"><span>${research ? "안내(연구 수집 정보 포함)를 읽었습니다." : "안내를 읽었습니다."}</span></label>
@@ -660,7 +660,7 @@ OnOff.Views = (function () {
     render(ctx) {
       const g = GAMES.find(x => x.id === ctx.param);
       if (!g || g.id !== "autelia") return notfound.render();
-      const pc = OnOff.Device.canPlay(g);
+      const pc = !OnOff.Device.touch();   // 나만의 공간은 휴대폰에서 열지 않음(키보드 화면)
       return `<div class="wrap page space-page">
         <div class="play-bar"><h1>나만의 공간</h1><button class="btn ghost sm" type="button" data-action="go" data-to="mypage">마이페이지로 돌아가기</button></div>
         ${restCards()}
@@ -671,7 +671,7 @@ OnOff.Views = (function () {
     },
     mount(root, ctx) {
       const g = GAMES.find(x => x.id === ctx.param);
-      if (!g || g.id !== "autelia" || !OnOff.Device.canPlay(g)) return;
+      if (!g || g.id !== "autelia" || OnOff.Device.touch()) return;
       const stage = root.querySelector("#space-stage"), log = root.querySelector("#space-log");
       OnOff.Bridge.mount(stage, g, {
         entryOverride: "games/autelia/index.html?space=1",
