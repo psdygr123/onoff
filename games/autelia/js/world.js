@@ -327,7 +327,7 @@ window.AU = window.AU || {};
     },
     hurtMonster(m, mult, kbDir, kb) {
       if (!m.alive) return;
-      const r = this.rollDamage(mult); m.hp -= r.dmg; m.flash = 0.18;
+      const r = this.rollDamage(mult); m.hp -= r.dmg; m.flash = 0.18; if (m.d.noDie && m.hp < 1) m.hp = 1;   // noDie: 쓰러지지 않고 연출로 넘어감(아지트 심부의 비렌 → 변형)
       // 공격 중(준비·돌진·타격)인 몬스터는 맞아도 동작이 끊기거나 밀려나지 않고 그대로 진행한다(예전에는 맞을 때마다 준비가 취소돼 영원히 공격이 안 나갔음). 걷는 중일 때만 밀려남, 보스는 거의 밀리지 않음.
       const busy = m.state === "windup" || m.state === "lunge" || m.state === "strike";
       m.kb = busy ? 0 : (kbDir || this.player.dir) * (kb || 120) * (m.d.boss ? 0.15 : 1);
@@ -335,7 +335,7 @@ window.AU = window.AU || {};
       if (m.hp <= 0) this.killMonster(m);
     },
     killMonster(m) {
-      m.alive = false; m.respawnT = m.d.boss || m.tag === "sum" ? -1 : 8; m.hp = 0;   // 소환된 변형체(sum)는 다시 나오지 않음
+      m.alive = false; m.respawnT = m.d.boss || m.d.noRespawn || m.tag === "sum" ? -1 : 8; m.hp = 0;   // 소환된 변형체(sum)는 다시 나오지 않음
       if (m.d.sprite && AU.Img.has(m.d.sprite)) this.fx.push({ kind: "ghost", img: (m.d.poses && m.d.poses.down) || m.d.sprite, sw: m.d.sw, refW: m.d.refW, still: !!m.d.poses, x: m.x, y: m.y, dir: m.dir, t: 0, dur: 0.55 });
       const S = AU.G.S, mult = C.exp.killMultiplier;
       const gap = S.level - (m.d.lv || S.level), gm = m.d.boss ? 1 : gap <= 0 ? Math.min(1.3, 1 - gap * 0.1) : gap <= 2 ? 1 : gap === 3 ? 0.7 : gap === 4 ? 0.45 : gap === 5 ? 0.25 : 0.1; // 몬스터 레벨 기준: 높은 상대는 보너스, 한참 낮은 상대는 경험치 급감
@@ -553,7 +553,7 @@ window.AU = window.AU || {};
       this.projs = this.projs.filter((q) => q.t < q.life);
     },
     drawBossWarn(ctx, m) {
-      if (m.state !== "windup" || !m.d.boss) return;
+      if (m.state !== "windup" || !(m.d.boss || m.d.warn)) return;   // warn: 보스가 아니어도 예고 표시(실험 구역 연구원)
       const k = Math.min(1, m.st / (m.wt || 0.5)), pulse = 0.5 + 0.5 * Math.sin(m.st * 28);
       ctx.save();
       if (m.pat === "slam") { const R = this.slamRadius(m); ctx.fillStyle = "rgba(255,70,60," + (0.14 + 0.2 * k * pulse) + ")"; ctx.strokeStyle = "rgba(255,120,100,.85)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(m.x, m.y - 4, R, 26, 0, 0, 7); ctx.fill(); ctx.stroke(); }
@@ -699,6 +699,10 @@ window.AU = window.AU || {};
           continue;
         }
         if (!act && !(done && sp.kind === "repair")) continue;
+        if (sp.needFlag && !AU.G.S.flags[sp.needFlag]) {   // 11-30 아직 열리지 않은 지점(예: 연구원을 다 물리치기 전 실험 기록대): 그림만 두고 ? 표시·이름은 숨김
+          const lim = sp.img && AU.Img.has(sp.img) ? AU.Img.get(sp.img) : null; if (lim) { const w = sp.w || 160, h = w * lim.naturalHeight / lim.naturalWidth; ctx.drawImage(lim, sp.x - w / 2, y - h + 6, w, h); }
+          continue;
+        }
         const x = sp.x;
         // 정식 그림이 있으면 그림으로(방책은 고치기 전·후 두 장이 같은 틀), 없으면 아래 임시 도형
         const key = sp.img === "fence" ? (done ? "ob_fence_fixed" : "ob_fence_broken") : sp.img, im = key && AU.Img.has(key) ? AU.Img.get(key) : (sp.imgFb && AU.Img.has(sp.imgFb) ? AU.Img.get(sp.imgFb) : null);
