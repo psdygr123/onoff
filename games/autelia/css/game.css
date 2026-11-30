@@ -379,6 +379,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1F1A15; fon
 
 .jgroup { display: flex; gap: 0; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; } .jg { flex: 1; font: inherit; font-size: 14px; font-weight: 600; padding: 9px 0; border: 0; background: #fff; color: var(--ink2); cursor: pointer; } .jg.on.game { background: #4a3a22; color: #fff; } .jg.on.real { background: #3d6f80; color: #fff; }
 .realband { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: #E4EFF3; color: #2f5a69; font-size: 13px; }
+/* 12-01 연속 기록 띠(모험일지 ▸ 일상 활동) */
+.streakband { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: -4px 0 10px; padding: 8px 12px; border-radius: 8px; background: #EAF2DF; border: 1px solid #c9dcae; color: #3f5a22; font-size: 13px; }
+.streakband b { font-size: 15px; } .streakband .sb-r { margin-left: auto; color: #6b7f52; font-size: 12px; }
 .chaphead { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; } .chaphead b { font-size: 17px; } .steps { display: grid; gap: 4px; margin: 8px 0 12px; } .step { display: flex; gap: 6px; align-items: center; padding: 7px 12px; background: #fff; border-radius: 8px; font-size: 14px; } .step.ok { color: var(--ink2); } .step em { font-style: normal; margin-left: auto; font-size: 12px; color: var(--sage); }
 
 .maptoggle { position: absolute; left: 10px; top: 10px; z-index: 5; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; cursor: pointer; } .maptoggle:hover { background: var(--sage-l); }
