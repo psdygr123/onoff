@@ -95,10 +95,11 @@ AU.MAPS = {
     portals: [{ x: 50, to: "forest", toX: 2860, label: "멧돼지 숲" }, { x: 2400, to: "porto", toX: 90, label: "포르투 노바" }],
     npcs: [],
     spawns: [
-      { type: "snake", x: 480 }, { type: "fox", x: 760 }, { type: "snake", x: 1040 }, { type: "fox", x: 1320 },
-      { type: "snake", x: 1600 }, { type: "fox", x: 1860 }, { type: "snake", x: 2100 }, { type: "fox", x: 2300 }
+      // 11-30 포르투 노바 쪽(오른쪽, 들어오는 곳) 앞부분은 뱀, 안쪽(왼쪽, 멧돼지 숲 쪽)은 여우 — 들어가자마자 '뱀길'다움이 보이고, 깊이 갈수록 더 센 여우
+      { type: "snake", x: 2180 }, { type: "snake", x: 1960 }, { type: "snake", x: 1740 }, { type: "snake", x: 1520 },
+      { type: "fox", x: 1180 }, { type: "fox", x: 940 }, { type: "fox", x: 700 }, { type: "fox", x: 460 }
     ],
-    area: { x: 58, y: 56, desc: "포르투 노바로 이어지는 바닷가 길입니다. 풀숲에는 뱀이, 길가에는 날쌘 들여우가 삽니다. 뱀길이라 불립니다." }
+    area: { x: 58, y: 56, desc: "포르투 노바로 이어지는 바닷가 길입니다. 마을 쪽 풀숲에는 뱀이, 안쪽 길가에는 날쌘 들여우가 삽니다. 뱀길이라 불립니다." }
   },
   porto: {
     name: "포르투 노바", bg: "harbor", width: 2689, safe: true,
@@ -192,7 +193,7 @@ AU.MONSTERS = {
   fox:   { motion: "pounce", name: "들여우", lv: 3, hp: 88, atk: 15, speed: 85, chase: 150, w: 72, h: 50, exp: 100, silver: [2, 7], silverRate: 0.12, drops: [["fur", 0.15, 1, 2], ["fox_tail", 0.07], ["potion", 0.04], ["fox_scarf", 0.012]], color: "#F5A25D", ear: true, sprite: "mon_fox", walk: ["mon_fox_w1", "mon_fox_w2", "mon_fox_w3", "mon_fox_w4"], walkIdle: "mon_fox", pWind: "mon_fox_a1", pLunge: "mon_fox_a2", walkRefW: 480, frameLen: 26, sw: 92 },
   wild_boar: { motion: "leap", name: "굶주린 멧돼지", lv: 7, hp: 230, atk: 33, speed: 95, windT: 0.75, chargeT: 0.5, chargeSpd: 3.4, recoverT: 1.2, chase: 200, w: 96, h: 58, exp: 260, silver: [4, 12], silverRate: 0.14, drops: [["boar_tusk", 0.15], ["potion", 0.05]], color: "#7A5C45", sprite: "mon_boar", walk: ["mon_boar_w1", "mon_boar_w2", "mon_boar_w3", "mon_boar_w4"], walkIdle: "mon_boar", pWind: "mon_boar_a1", pLunge: "mon_boar_a2", walkRefW: 480, frameLen: 26, sw: 150 },
   snake: { motion: "coil", name: "뱀", lv: 1, hp: 51, atk: 8, speed: 70, chase: 130, w: 90, h: 34, exp: 50, silver: [1, 4], silverRate: 0.1, drops: [["snake_skin", 0.15], ["snake_fang", 0.07], ["potion", 0.05], ["snake_ring", 0.012]], color: "#7DBE6B", snake: true, sprite: "mon_snake", walk: ["mon_snake_w1", "mon_snake_w2", "mon_snake_w3", "mon_snake_w4"], walkIdle: "mon_snake", walkRefW: 250, pWind: "mon_snake_w5", pLunge: "mon_snake_w6", frameLen: 24, sw: 128 },
-  rat:   { motion: "scurry", name: "부두 쥐", lv: 5, hp: 144, atk: 22, speed: 100, chase: 160, w: 70, h: 46, exp: 170, silver: [3, 10], silverRate: 0.14, drops: [["rat_tooth", 0.15, 1, 2], ["black_crystal", 0.4, 1, 1, "q_a1_variant"], ["potion", 0.05]], color: "#A79C94", ear: true, sprite: "mon_rat", walk: ["mon_rat_w1", "mon_rat_w2", "mon_rat_w3", "mon_rat_w4"], walkIdle: "mon_rat", walkRefW: 190, pWind: "mon_rat_w5", pLunge: "mon_rat_w6", frameLen: 24, sw: 88 },
+  rat:   { motion: "scurry", name: "부두 쥐", lv: 5, hp: 144, atk: 22, speed: 100, chase: 160, w: 70, h: 46, exp: 170, silver: [3, 10], silverRate: 0.14, drops: [["rat_tooth", 0.15, 1, 2], ["black_crystal", 0.25, 1, 1, "q_a1_variant"], ["potion", 0.05]], color: "#A79C94", ear: true, sprite: "mon_rat", walk: ["mon_rat_w1", "mon_rat_w2", "mon_rat_w3", "mon_rat_w4"], walkIdle: "mon_rat", walkRefW: 190, pWind: "mon_rat_w5", pLunge: "mon_rat_w6", frameLen: 24, sw: 88 },
   crab:  { motion: "sidestep", name: "집게 게", lv: 6, hp: 185, atk: 26, speed: 60, chase: 150, w: 92, h: 56, exp: 190, silver: [5, 14], silverRate: 0.16, drops: [["crab_claw", 0.15, 1, 2], ["crab_shell", 0.07], ["potion", 0.06], ["crab_vest", 0.01]], color: "#E9777A", crab: true, sprite: "mon_crab", walk: ["mon_crab_w1", "mon_crab_w2", "mon_crab_w3", "mon_crab_w4"], walkIdle: "mon_crab", walkRefW: 250, pWind: "mon_crab_w5", pLunge: "mon_crab_w6", frameLen: 24, sw: 116 },
   trial_boss: { name: "움브라", lv: 10, hp: 1500, atk: 44, patterns: ["lunge", "slam", "wave"], ragePatterns: ["chain"], slamR: 180, cd: 2.2, cdRage: 1.5, speed: 75, chase: 420, w: 240, h: 150, exp: 600, silver: [60, 80], silverRate: 1, drops: [], color: "#9B7FD1", boss: true, motion: "swing",
     sprite: "mon_umbra_base", sw: 300, refW: 345, poses: { idle: "mon_umbra_base", walkA: "mon_umbra_walkA", walkB: "mon_umbra_walkB", windup: "mon_umbra_windup", attack: "mon_umbra_attack", hurt: "mon_umbra_hurt", down: "mon_umbra_down" } }
@@ -201,8 +202,32 @@ AU.MONSTERS = {
 /* ---------- 아이템 ---------- */
 AU.ITEMS = {
   sword_a: { name: "견습용 검", type: "equip", slot: "weapon", buy: 60, stats: { atk: 4 }, desc: "견습 모험가가 쓰는 기본 검입니다." },
-  cloth_a: { name: "견습용 작업복", type: "equip", slot: "armor", buy: 50, stats: { hp: 20 }, desc: "움직이기 편한 작업복입니다." },
-  charm_a: { name: "작은 부적", type: "equip", slot: "accessory", buy: 80, stats: { dodge: 1, crit: 1 }, desc: "작은 행운이 깃들었다는 부적입니다." },
+  cloth_a: { name: "견습용 작업복", type: "equip", slot: "top", buy: 50, stats: { hp: 20, def: 2 }, desc: "움직이기 편한 작업복입니다." },
+  charm_a: { name: "작은 부적 목걸이", type: "equip", slot: "neck", buy: 80, stats: { dodge: 1, crit: 1 }, look: { wear: "neck_diamond" }, desc: "작은 행운이 깃들었다는 부적을 끈에 꿴 목걸이입니다." },
+  /* 11-30 착용 제한 장비(무기점): 모자·상의·하의·신발·목걸이 × (Lv.5 2종 + Lv.10 2종). 강화 없음.
+     가격 기준: Lv.5까지 퀘스트로 받는 은화 약 150~250 → 한 부위 90~120 / Lv.10까지 누적 약 900~1200 → 한 부위 250~320.
+     look: 착용 시 주인공 외형. 상의=조끼 색, 하의=바지 색, 신발=발 쪽 색 {h,s,v}(그림 필요 없음) /
+     모자·목걸이 = wear: 틀 그림 이름(assets/wear/<틀>.webp, 주인공과 같은 각도) + 선택 tint:{h,s,v}(틀 색을 바꿈) → 새 모자·목걸이는 틀과 색만 적으면 됨(새 모양일 때만 틀 추가) */
+  hat_leather:  { name: "가죽 모자", type: "equip", slot: "hat", reqLv: 5, buy: 90, stats: { hp: 20, def: 3 }, look: { wear: "wear_cap" }, desc: "햇볕과 나뭇가지를 막아 주는 수수한 가죽 모자입니다." },
+  hat_hood:     { name: "여행자 두건", type: "equip", slot: "hat", reqLv: 5, buy: 100, stats: { crit: 1, dodge: 1, def: 1 }, look: { wear: "wear_hood" }, desc: "가볍게 둘러 쓰는 초록 천 두건입니다. 시야가 넓어집니다." },
+  hat_iron:     { name: "철테 투구", type: "equip", slot: "hat", reqLv: 10, buy: 260, stats: { hp: 50, def: 8 }, look: { wear: "wear_helmet" }, desc: "테두리를 쇠로 두른 단단한 투구입니다." },
+  hat_feather:  { name: "깃털 챙모자", type: "equip", slot: "hat", reqLv: 10, buy: 280, stats: { atk: 3, crit: 3, def: 3 }, look: { wear: "wear_widehat" }, desc: "긴 깃털을 꽂은 보라색 챙모자입니다. 쓰면 감각이 날카로워집니다." },
+  top_quilt:    { name: "누빔 상의", type: "equip", slot: "top", reqLv: 5, buy: 120, stats: { hp: 30, def: 4 }, look: { h: 215, s: 0.55, v: 1.0 }, desc: "솜을 넣어 누빈 푸른 상의입니다. 충격을 잘 받아 줍니다." },
+  top_leather:  { name: "가죽 조끼", type: "equip", slot: "top", reqLv: 5, buy: 120, stats: { hp: 20, atk: 2, def: 2 }, look: { h: 28, s: 0.7, v: 0.9 }, desc: "움직임이 편한 갈색 가죽 조끼입니다." },
+  top_chain:    { name: "사슬 셔츠", type: "equip", slot: "top", reqLv: 10, buy: 300, stats: { hp: 80, def: 10 }, look: { h: 210, s: 0.08, v: 1.25 }, desc: "작은 쇠고리를 엮어 만든 은빛 사슬 셔츠입니다." },
+  top_ranger:   { name: "숲지기 코트", type: "equip", slot: "top", reqLv: 10, buy: 300, stats: { hp: 50, atk: 3, dodge: 2, def: 5 }, look: { h: 135, s: 0.55, v: 0.7 }, desc: "숲지기들이 입는 짙은 초록 코트입니다." },
+  pants_cotton: { name: "튼튼한 면바지", type: "equip", slot: "bottom", reqLv: 5, buy: 100, stats: { hp: 20, def: 3 }, look: { h: 40, s: 0.3, v: 1.3 }, desc: "두꺼운 면으로 지은 베이지색 바지입니다." },
+  pants_leather:{ name: "가죽 바지", type: "equip", slot: "bottom", reqLv: 5, buy: 110, stats: { hp: 15, dodge: 1, def: 2 }, look: { h: 25, s: 0.65, v: 0.75 }, desc: "무릎이 잘 굽혀지는 갈색 가죽 바지입니다." },
+  pants_plate:  { name: "무릎 철판 바지", type: "equip", slot: "bottom", reqLv: 10, buy: 260, stats: { hp: 60, def: 8 }, look: { h: 215, s: 0.1, v: 0.8 }, desc: "무릎에 쇠판을 댄 회색 바지입니다." },
+  pants_wind:   { name: "바람결 바지", type: "equip", slot: "bottom", reqLv: 10, buy: 270, stats: { hp: 30, dodge: 3, def: 3 }, look: { h: 175, s: 0.45, v: 1.15 }, desc: "바람처럼 가벼운 청록빛 천 바지입니다." },
+  shoes_leather:{ name: "가죽 단화", type: "equip", slot: "shoes", reqLv: 5, buy: 90, stats: { hp: 10, dodge: 1, def: 1 }, look: { h: 28, s: 0.6, v: 0.8 }, desc: "발에 꼭 맞는 갈색 가죽 신발입니다." },
+  boots_travel: { name: "여행자 장화", type: "equip", slot: "shoes", reqLv: 5, buy: 110, stats: { dodge: 2, def: 2 }, look: { h: 35, s: 0.45, v: 1.2 }, desc: "오래 걸어도 발이 편한 황갈색 장화입니다." },
+  boots_iron:   { name: "철징 장화", type: "equip", slot: "shoes", reqLv: 10, buy: 250, stats: { hp: 30, dodge: 1, def: 6 }, look: { h: 220, s: 0.12, v: 0.55 }, desc: "앞코에 쇠를 댄 짙은 장화입니다." },
+  boots_feather:{ name: "깃털 장화", type: "equip", slot: "shoes", reqLv: 10, buy: 280, stats: { dodge: 4, def: 2 }, look: { h: 175, s: 0.3, v: 1.5 }, desc: "작은 깃털 날개가 달린 흰 장화입니다. 발걸음이 가볍습니다." },
+  neck_pebble:  { name: "조약돌 목걸이", type: "equip", slot: "neck", reqLv: 5, buy: 100, stats: { hp: 15, crit: 1 }, look: { wear: "neck_round" }, desc: "냇가의 매끈한 조약돌을 끈에 꿴 목걸이입니다." },
+  neck_fang:    { name: "늑대 송곳니 목걸이", type: "equip", slot: "neck", reqLv: 5, buy: 120, stats: { atk: 3 }, look: { wear: "neck_fang" }, desc: "늑대 송곳니를 매단 목걸이입니다. 용기가 솟습니다." },
+  neck_jade:    { name: "청옥 목걸이", type: "equip", slot: "neck", reqLv: 10, buy: 280, stats: { hp: 50, crit: 2 }, look: { wear: "neck_drop" }, desc: "금줄에 푸른 옥을 단 목걸이입니다." },
+  neck_moon:    { name: "달빛 목걸이", type: "equip", slot: "neck", reqLv: 10, buy: 320, stats: { atk: 6, crit: 2 }, look: { wear: "neck_moon" }, desc: "은줄에 초승달 펜던트를 단 목걸이입니다. 은은하게 빛납니다." },
   town_scroll: { name: "마을 귀환 주문서", type: "use", recall: true, buy: 60, desc: "가까운 마을로 즉시 귀환합니다. 마을 안에서는 쓸 수 없습니다." },
   potion:  { name: "작은 회복약", type: "use", heal: 50, buy: 15, desc: "HP를 50 회복합니다." },
   fatigue_tonic: { name: "피로회복제", type: "use", relieve: 10, buy: 30, desc: "피로도를 10 회복합니다. 잡화상점에서 은화로 살 수 있습니다." },   // 11-24: 피로도는 쉼 활동 또는 이 아이템으로 줄임(은화 휴식 대체). 회복량 10은 고정값, 가격은 임시
@@ -216,9 +241,9 @@ AU.ITEMS = {
   rat_tooth: { name: "쥐 이빨", type: "etc", rarity: "common", sell: 6, desc: "작지만 단단한 이빨입니다. 팔 수 있습니다." },
   crab_claw: { name: "게 집게 조각", type: "etc", rarity: "common", sell: 8, desc: "떨어져 나온 집게 조각입니다. 팔 수 있습니다." },
   crab_shell: { name: "단단한 게딱지", type: "etc", rarity: "uncommon", sell: 18, desc: "바닷가 게의 단단한 껍데기입니다. 상점에 팔 수 있습니다." },
-  fox_scarf: { name: "여우 털 목도리", type: "equip", slot: "accessory", rarity: "rare", sell: 0, stats: { crit: 2, dodge: 1 }, desc: "여우 털로 짠 포근한 목도리입니다." },
-  snake_ring: { name: "뱀 비늘 반지", type: "equip", slot: "accessory", rarity: "rare", sell: 0, stats: { dodge: 3 }, desc: "비늘 무늬가 새겨진 반지입니다." },
-  crab_vest: { name: "게딱지 조끼", type: "equip", slot: "armor", rarity: "rare", sell: 0, stats: { hp: 40 }, desc: "단단한 게딱지를 이어 붙인 조끼입니다." },
+  fox_scarf: { name: "여우 털 목도리", type: "equip", slot: "neck", rarity: "rare", sell: 0, stats: { crit: 2, dodge: 1 }, look: { wear: "neck_scarf" }, desc: "여우 털로 짠 포근한 목도리입니다." },
+  snake_ring: { name: "뱀 비늘 목걸이", type: "equip", slot: "neck", rarity: "rare", sell: 0, stats: { dodge: 3 }, look: { wear: "neck_leaf" }, desc: "비늘 무늬가 새겨진 펜던트를 단 목걸이입니다." },
+  crab_vest: { name: "게딱지 조끼", type: "equip", slot: "top", rarity: "rare", sell: 0, stats: { hp: 40, def: 5 }, look: { h: 355, s: 0.55, v: 1.0 }, desc: "단단한 게딱지를 이어 붙인 조끼입니다." },
   silver_coin: { name: "은화", type: "currency", rarity: "common", desc: "줍으면 은화가 됩니다." },
   teodoros_letter: { name: "카시안의 서신과 보고서", type: "quest", desc: "창고에서 본 일을 정리한 보고서와, 정보상 바르샤에게 의뢰를 맡긴다는 카시안의 서신입니다. 봉인되어 있습니다." },
   guild_token: { name: "선창 길드 증표", type: "quest", desc: "선창 길드의 의뢰를 받았다는 표시입니다." },
@@ -226,11 +251,11 @@ AU.ITEMS = {
   black_crystal: { name: "검은 결정", type: "quest", desc: "변형된 몬스터의 몸에서 나온 각진 검은 돌입니다. 안쪽에 붉은 줄이 희미하게 비칩니다." }
 };
 // 상점: 잡화상인은 재료를 사고 소비 아이템을 팔며, 무기상인은 기본 장비를 팔고, 장비 제작은 2막부터 마을마다 있는 대장간의 대장장이가 함
-AU.SHOP = { general: { buy: ["potion", "fatigue_tonic", "town_scroll"] }, weapon: { buy: ["sword_a", "cloth_a", "charm_a"] } };
+AU.SHOP = { general: { buy: ["potion", "fatigue_tonic", "town_scroll"] }, weapon: { buy: ["sword_a", "hat_leather", "hat_hood", "top_quilt", "top_leather", "pants_cotton", "pants_leather", "shoes_leather", "boots_travel", "neck_pebble", "neck_fang", "hat_iron", "hat_feather", "top_chain", "top_ranger", "pants_plate", "pants_wind", "boots_iron", "boots_feather", "neck_jade", "neck_moon"] } };   // 11-30 착용 제한 장비로 교체(Lv.5 → Lv.10 순)
 AU.RARITY = { common: { label: "흔함", color: "#D9C79A" }, uncommon: { label: "드묾", color: "#7FC8A9" }, rare: { label: "희귀", color: "#F2C14E" } };
 // 제작: 안전한 곳(마을)에서 재료와 은화로 희귀 장비를 직접 만듦(드롭보다 확실하지만 재료가 많이 듦). 제작법은 처음부터 알지 못하고, 의뢰 보상으로 받는 '제작서' 아이템을 사용해야 배움(필요 재료·수량이 그때부터 보임). 제작은 무기상인에게서 재료와 은화를 내고 함
 AU.RECIPES = []; // 제작 기능은 당분간 사용하지 않음(제작서·제작법 탭 제거)
-AU.SLOT_LABEL = { weapon: "무기", armor: "방어구", accessory: "장신구" };
+AU.SLOT_LABEL = { weapon: "무기", hat: "모자", top: "상의", bottom: "하의", shoes: "신발", neck: "목걸이" };   // 11-30 방어구→상의, 장신구→목걸이
 
 /* ---------- 직업 ---------- */
 AU.JOBS = {

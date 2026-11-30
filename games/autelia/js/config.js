@@ -17,6 +17,8 @@ AU.CONFIG = {
     invuln: 1.0,            // 피격 후 무적 시간(초): 연속 피격 방지
     knockback: 260, basePower: 8, baseHp: 60,
     baseCrit: 3, critMult: 1.5,
+    monDef: { normal: 2, boss: 2 },   // 11-30 몬스터 방어력 = 레벨 × 이 값(data의 def로 따로 지정 가능)
+    lvGap: { per: 0.12, minOut: 0.25, bonusPer: 0.04, maxBonus: 1.2 },   // 몬스터가 1레벨 높을 때마다 주는 피해 −12%(최저 25%)·받는 피해 +12%, 내가 높으면 주는 피해 +4%씩(최대 +20%)
     respawnDelay: 1.8, deathExpLoss: 0.05, /* 쓰러지면 현재 레벨 경험치의 10%를 잃음(레벨은 내려가지 않음) */
     skillGlobalCooldown: 0.35
   },
@@ -28,7 +30,7 @@ AU.CONFIG = {
     jobLevels: [10, 30, 50],      // 1·2·3차 전직 레벨
     autoGrowthUntil: 10,          // 이 레벨까지는 기본 능력치가 자동 성장
     hpGain: { base: 2, every: 5 },  // 레벨업마다 최대 HP가 자동으로 조금씩 늘어남: (base + 레벨÷every 의 몫)씩. 레벨이 오를수록 상승폭이 커짐(2레벨~4레벨 +2, 5~9 +3, 10~14 +4, 15~ +5)
-    freePointsPerLevel: 3,        // 11레벨 이후 레벨업마다
+    freePointsPerLevel: 1,        // 11레벨 이후 레벨업마다(11-30: 3 → 1)
     freePointsOnJobChange: 3,     // 10레벨 전직 시
     capWithoutJob: 15             // 전직 전(1막)에는 15레벨에서 멈춤. 10레벨에서는 전직이 아니라 제페토의 "힘의 각성"이 일어남
   },
@@ -36,7 +38,7 @@ AU.CONFIG = {
   // [임시] 스탯 1점당 효과. 요청서 8장 가안
   stats: {
     base: { STR: 5, VIT: 5, AGI: 5, DEX: 5, WIL: 5 },
-    perPoint: { STR: { atk: 2 }, VIT: { hp: 40 }, AGI: { dodge: 0.2 }, DEX: { crit: 0.25 }, WIL: { eff: 0.2 } },
+    perPoint: { STR: { atk: 2 }, VIT: { hp: 40, def: 0.5 }, AGI: { dodge: 0.2 }, DEX: { crit: 0.25 }, WIL: { eff: 0.2 } },
     autoGrowth: { STR: 1, VIT: 1 }, autoGrowthRotating: ["AGI", "DEX", "WIL"], // 1~9레벨 자동 성장(임시)
     maxEfficiency: 50
   },

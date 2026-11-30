@@ -158,7 +158,7 @@ window.AU = window.AU || {};
     // 체험 계정: 프롤로그를 마쳤으면 본편 대신 프롤로그 다시 보기만
     if (main.isDemo() && !inPro && P.isDone()) { b1.textContent = "체험은 프롤로그까지예요 · 다시 보기"; b1.onclick = () => { t.classList.add("hidden"); main.running = true; window.focus(); P.startReplay(); }; }
     const box = document.createElement("div"); box.className = "panel titlebox";
-    box.innerHTML = '<div class="tlogo">아우텔리아</div><div class="tsub">시제품</div>';
+    box.innerHTML = '<div class="tlogo">아우텔리아</div><div class="tsub">Autelia</div>';
     box.append(b1);
     if (hasSave && !inPro && !(main.isDemo() && P.isDone())) { const bp = document.createElement("button"); bp.type = "button"; bp.className = "btn"; bp.id = "btn-replay"; bp.textContent = "프롤로그 다시 보기"; bp.onclick = () => { t.classList.add("hidden"); main.running = true; window.focus(); P.startReplay(); }; box.append(bp); }
     if (hasSave) { const bc = document.createElement("button"); bc.type = "button"; bc.className = "btn"; bc.id = "btn-profile"; bc.textContent = "캐릭터 설정 (" + AU.Profile.name() + ")"; bc.onclick = () => openSetup("edit", (name, gender, look) => { AU.Profile.set(name, gender, look); AU.G.save("profile"); buildTitle(hasSave); }); box.append(bc); }

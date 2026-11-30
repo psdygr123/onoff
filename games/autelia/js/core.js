@@ -61,7 +61,7 @@ window.AU = window.AU || {};
       freePoints: 0, trainingPoints: 0, gateBand: 0,
       outfit: { head: null, top: "basic", bottom: "basic", shoes: "basic", cloak: null }, // 옷 변경 준비(착용 중인 외형 아이템 id, 지금은 기본만)
       hp: 1, fatigue: 0, fatigueMax: C.fatigue.max, fatigueWeek: AU.weekId(), rest: { done: {}, log: [], silverToday: { d: "", n: 0 } },
-      silver: 0, inv: {}, equip: { weapon: null, armor: null, accessory: null },
+      silver: 0, inv: {}, equip: { weapon: null, hat: null, top: null, bottom: null, shoes: null, neck: null },   // 11-30 장비 칸 6개(무기·모자·상의·하의·신발·목걸이)
       map: "pro_temple", x: AU.MAPS.pro_temple.start, visited: { pro_temple: true },
       profile: { name: "", gender: "" }, // 캐릭터 설정(닉네임·모습). 신규 시작 때 정함. 비어 있으면 기본값(주인공·남성형)
       prologue: { state: "NOT_STARTED", flags: {}, seen: {} }, // 신규 시작은 프롤로그부터. 기본 소지품(회복약)은 프롤로그 완료 시 지급
@@ -79,7 +79,7 @@ window.AU = window.AU || {};
   AU.statTotal = (st, k) => st.stats[k] + st.alloc[k];
   AU.equipBonus = function (st, override) {
     const eq = Object.assign({}, st.equip, override || {});
-    const b = { atk: 0, hp: 0, dodge: 0, crit: 0 };
+    const b = { atk: 0, hp: 0, dodge: 0, crit: 0, def: 0 };
     for (const slot of Object.keys(eq)) {
       const it = eq[slot] && AU.ITEMS[eq[slot]];
       if (it && it.stats) for (const [k, v] of Object.entries(it.stats)) b[k] = (b[k] || 0) + v;
@@ -97,6 +97,7 @@ window.AU = window.AU || {};
       maxHp: Math.round(C.combat.baseHp + tot("VIT") * P.VIT.hp + eq.hp + AU.levelHpBonus(st.level)),
       dodge: +(tot("AGI") * P.AGI.dodge + eq.dodge).toFixed(2),
       crit: +(C.combat.baseCrit + tot("DEX") * P.DEX.crit + eq.crit).toFixed(2),
+      def: Math.round(tot("VIT") * (P.VIT.def || 0) + eq.def),   // 11-30 방어력: 받는 피해 × 100/(100+방어력)
       eff: +eff.toFixed(2), costMult: 1 - eff / 100
     };
   };

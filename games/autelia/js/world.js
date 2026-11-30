@@ -232,6 +232,7 @@ window.AU = window.AU || {};
     dash() {
       const p = this.player, D = AU.CONFIG.dash, S = AU.G.S;
       if (p.dead || p.rope || this.isBlocked()) return false;
+      if (this.stealthOn()) { const t = performance.now(); if (!(this._noDashT > t)) { this._noDashT = t + 2500; AU.G.toast("잠입 중에는 이동기를 쓸 수 없어요. 조용히 걸어서 지나가세요.", "warn"); } return false; }   // 11-30: 잠입 임무 중 이동기 금지
       if (S.level < D.level) { AU.G.toast("이동기는 Lv." + D.level + "에 배웁니다.", "warn"); return false; }
       if (p.dashN < 1) { AU.G.toast("이동기 충전 중입니다. (" + Math.ceil(D.recharge - p.dashRt) + "초)", "warn"); return false; }
       const I = AU.Input, h = (I.isHeld("right") ? 1 : 0) - (I.isHeld("left") ? 1 : 0);
@@ -320,6 +321,12 @@ window.AU = window.AU || {};
     },
 
     /* ---------- 전투 ---------- */
+    /* 11-30 방어력·레벨 차이: 받는 피해 = 공격 × 100/(100+방어력). 몬스터 레벨이 높을수록 주는 피해↓ 받는 피해↑ → 뒤쪽 지역은 레벨을 올려야 깰 수 있음 */
+    defMult(def) { return 100 / (100 + Math.max(0, def || 0)); },
+    monDef(m) { const D = C.combat.monDef; return m.d.def != null ? m.d.def : Math.round((m.d.lv || 1) * (m.d.boss ? D.boss : D.normal)); },
+    lvGap(m) { return (m.d.lv || 1) - AU.G.S.level; },   // 양수 = 몬스터가 더 높음
+    gapOut(m) { const g = this.lvGap(m), L = C.combat.lvGap; return g > 0 ? Math.max(L.minOut, 1 - L.per * g) : Math.min(L.maxBonus, 1 + L.bonusPer * -g); },
+    gapIn(m) { const g = this.lvGap(m); return g > 0 ? 1 + C.combat.lvGap.per * g : 1; },
     rollDamage(mult) {
       const S = AU.G.S, d = AU.G.d(); let dmg = d.atk * (mult || 1) * rnd(0.9, 1.1), crit = false;
       if (Math.random() * 100 < d.crit) { dmg *= C.combat.critMult; crit = true; }
@@ -327,7 +334,7 @@ window.AU = window.AU || {};
     },
     hurtMonster(m, mult, kbDir, kb) {
       if (!m.alive) return;
-      const r = this.rollDamage(mult); m.hp -= r.dmg; m.flash = 0.18; if (m.d.noDie && m.hp < 1) m.hp = 1;   // noDie: 쓰러지지 않고 연출로 넘어감(아지트 심부의 비렌 → 변형)
+      const r = this.rollDamage(mult); r.dmg = Math.max(1, Math.round(r.dmg * this.defMult(this.monDef(m)) * this.gapOut(m))); m.hp -= r.dmg;   // 11-30 몬스터 방어력·레벨 차이 반영 m.flash = 0.18; if (m.d.noDie && m.hp < 1) m.hp = 1;   // noDie: 쓰러지지 않고 연출로 넘어감(아지트 심부의 비렌 → 변형)
       // 공격 중(준비·돌진·타격)인 몬스터는 맞아도 동작이 끊기거나 밀려나지 않고 그대로 진행한다(예전에는 맞을 때마다 준비가 취소돼 영원히 공격이 안 나갔음). 걷는 중일 때만 밀려남, 보스는 거의 밀리지 않음.
       const busy = m.state === "windup" || m.state === "lunge" || m.state === "strike";
       m.kb = busy ? 0 : (kbDir || this.player.dir) * (kb || 120) * (m.d.boss ? 0.15 : 1);
@@ -357,6 +364,7 @@ window.AU = window.AU || {};
       }
       for (const row of m.d.drops || []) {
         const [id, rate, lo = 1, hi = lo, need] = row; if (!AU.ITEMS[id] || Math.random() >= rate) continue; if (need && AU.G.questStatus(need) !== "active") continue;
+        if (need) { const ob = ((AU.QUESTS[need] || {}).objectives || []).find((o) => o.kind === "collect" && o.item === id); if (ob && AU.G.count(id) >= ob.count) continue; }   // 11-30 퀘스트에 필요한 개수를 다 모으면 더 나오지 않음
         const n = Math.round(lo + Math.random() * (hi - lo)); const dir = (k % 2 ? -1 : 1) * (0.7 + 0.5 * Math.floor(k / 2) + Math.random() * 0.4); k++;
         this.drops.push({ id, n, x: m.x + (k - 1) * 6, y: m.y - m.d.h * 0.5, vx: dir * (50 + Math.random() * 70), vy: -(260 + Math.random() * 120), gy: m.y, age: 0, onGround: false });
       }
@@ -429,8 +437,8 @@ window.AU = window.AU || {};
       const d = AU.G.d();
       p.invuln = C.combat.invuln;
       if (Math.random() * 100 < d.dodge) { this.floater(p.x, p.y - 130, "MISS", "#9FD6F5"); return; }
-      let dmg = Math.max(1, Math.round(m.d.atk * (pm || 1) * rnd(0.9, 1.1)));
-      if (m.d.boss) dmg = Math.min(dmg, Math.round(d.maxHp * 0.4)); // 보스 한 방에 쓰러지지 않도록 최대 HP의 40%로 제한
+      let dmg = Math.max(1, Math.round(m.d.atk * (pm || 1) * rnd(0.9, 1.1) * this.defMult(d.def) * this.gapIn(m)));   // 11-30 내 방어력·레벨 차이 반영
+      if (m.d.boss) dmg = Math.min(dmg, Math.round(d.maxHp * 0.1)); // 11-30 보스 한 방은 주인공 최대 HP의 10%까지(40% → 10%)
       S.hp -= dmg; p.flash = 0.25; p.vx = sign(p.x - m.x) * C.combat.knockback; p.vy = -180; p.onGround = false; p.rope = null;
       this.floater(p.x, p.y - 130, "-" + dmg, "#FF6B6B");
       if (S.hp <= 0) { S.hp = 0; p.dead = true; this.deadT = 0; AU.Ev.emit("dead"); }
@@ -440,6 +448,11 @@ window.AU = window.AU || {};
     updateNpcs(dt, blocked) { // 오가는 주민: patrol:[왼끝,오른끝] 안에서 목적지를 골라 천천히 가속·감속하며 걷고, 도착하면 잠시 쉬며 가끔 반대쪽을 둘러본다. 플레이어가 바로 앞(55px)까지 오거나 대화·창이 열리면 멈춰 선다
       const map = AU.MAPS[AU.G.S.map]; if (!map || !map.npcs) return; const px = this.player.x;
       map.npcs.forEach((n, i) => {
+        if (n.walkIn != null && !this.npcEdit) {   // 11-30 등장 연출: walkIn(시작 x)에서 x(서는 자리)까지 걸어 들어온 뒤 멈춰 섬(움브라 처치 후 동료들)
+          if (n._home == null) { n._home = n.x; n.x = n.walkIn; n._step = 0; n.patrol = [n._home, n._home]; }
+          const d = n._home - n.x; if (Math.abs(d) <= 1) { n._walk = false; n._v = 0; return; }
+          const sp = n.walkSpeed || 120, st = Math.min(Math.abs(d), sp * dt); n.x += Math.sign(d) * st; n._step += st; n._v = sp; n._f = Math.sign(d) || 1; n._walk = true; return;
+        }
         if (!n.patrol || this.npcEdit) { if (n.patrol) n._walk = false; return; } n._f = n._f || 1; n._t = (n._t || 0) + dt;
         if (n._v == null) { n._v = 0; n._go = false; n._wt = 0.5 + ((i * 7) % 5); n._step = 0; n._sp = (n.speed || 38) * (0.8 + ((i * 3) % 5) * 0.1); }   // 걷는 속도는 주민마다 조금씩 다르게
         const near = blocked || Math.abs(px - n.x) < 55, lo = n.patrol[0], hi = n.patrol[1];
@@ -556,10 +569,8 @@ window.AU = window.AU || {};
       if (m.state !== "windup" || !(m.d.boss || m.d.warn)) return;   // warn: 보스가 아니어도 예고 표시(실험 구역 연구원)
       const k = Math.min(1, m.st / (m.wt || 0.5)), pulse = 0.5 + 0.5 * Math.sin(m.st * 28);
       ctx.save();
-      if (m.pat === "slam") { const R = this.slamRadius(m); ctx.fillStyle = "rgba(255,70,60," + (0.14 + 0.2 * k * pulse) + ")"; ctx.strokeStyle = "rgba(255,120,100,.85)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(m.x, m.y - 4, R, 26, 0, 0, 7); ctx.fill(); ctx.stroke(); }
-      else if (m.pat === "summon") { ctx.fillStyle = "rgba(176,122,232," + (0.18 + 0.25 * k * pulse) + ")"; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(m.x + s * 140, m.y - 4, 60 * k + 10, 14, 0, 0, 7); ctx.fill(); } }   // 소환 예고: 양옆 바닥에 보랏빛 웅덩이
-      else if (m.pat === "wave") { const L = 420; ctx.fillStyle = "rgba(255,70,60," + (0.12 + 0.18 * pulse) + ")"; ctx.fillRect(m.dir > 0 ? m.x : m.x - L, m.y - 26, L, 30); }
-      else { const L = 230; ctx.fillStyle = "rgba(255,70,60," + (0.12 + 0.18 * pulse) + ")"; ctx.fillRect(m.dir > 0 ? m.x : m.x - L, m.y - 14, L, 16); }
+      // 11-30 공격 범위 빨간 표시(내려치기 원·충격파·돌진 띠)는 모두 없앰 — 몬스터 동작(준비 자세)을 보고 피하도록. 소환 웅덩이(보라)만 연출로 남김
+      if (m.pat === "summon") { ctx.fillStyle = "rgba(176,122,232," + (0.18 + 0.25 * k * pulse) + ")"; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(m.x + s * 140, m.y - 4, 60 * k + 10, 14, 0, 0, 7); ctx.fill(); } }   // 소환 예고: 양옆 바닥에 보랏빛 웅덩이
       ctx.restore();
     },
     drawProjs(ctx) {
@@ -669,7 +680,9 @@ window.AU = window.AU || {};
       if (!AU.Img.has(key)) return false;
       const rec = AU.Img.map[key], im = rec.image, fr = rec.frames, fw = im.naturalWidth / fr, fh = im.naturalHeight, dw = height * fw / fh;
       ctx.save(); ctx.translate(x, y); ctx.scale(dir < 0 ? -1 : 1, 1);
-      ctx.drawImage(im, Math.max(0, Math.min(fr - 1, frame)) * fw, 0, fw, fh, -dw / 2, -height, dw, height); ctx.restore(); return true;
+      ctx.drawImage(im, Math.max(0, Math.min(fr - 1, frame)) * fw, 0, fw, fh, -dw / 2, -height, dw, height); ctx.restore();
+      if (AU.Tint && AU.Tint.overlay && (AU.Tint.hat || AU.Tint.neck) && AU.Tint.HERO_RE.test(key)) AU.Tint.overlay(ctx, key, Math.max(0, Math.min(fr - 1, frame)), x, y, height, dir);   // 11-30 모자·목걸이 덧그림
+      return true;
     },
     litSprite(key, hh, face, frame) { // 테두리 빛·윤곽 효과를 입힌 NPC 그림을 크기·방향·칸별로 한 번만 만들어 둠(필터는 비싸서 매 프레임 쓰지 않음)
       frame = frame | 0; this._lit = this._lit || {}; const k = key + "|" + Math.round(hh) + "|" + face + "|" + frame; if (this._lit[k]) return this._lit[k];
@@ -875,6 +888,7 @@ window.AU = window.AU || {};
       return PA.spr(ctx, key, fr, p.x + lean, p.y, p.dir);
     },
     drawPlayer(ctx, p) {
+      if (AU.Tint && AU.Tint.syncEquip && AU.G.S) AU.Tint.syncEquip(AU.G.S.equip);   // 11-30 장비가 바뀌면 외형 다시 칠함
       if (p.invuln > 0 && Math.floor(this.time * 20) % 2 === 0 && !p.dead) ctx.globalAlpha = 0.45;
       if (p.hidden) ctx.globalAlpha = 0.3;
       if (p.dead) ctx.globalAlpha = 0.5;
@@ -1054,7 +1068,7 @@ window.AU = window.AU || {};
         ctx.fillStyle = "rgba(60,40,30,.8)"; this.rr(ctx, x - bw / 2 - 2, by - 2, bw + 4, 11, 5); ctx.fill();
         ctx.fillStyle = "#FF7B7B"; this.rr(ctx, x - bw / 2, by, Math.max(0, bw * m.hp / m.maxHp), 7, 3); ctx.fill();
       }
-      this.nameTag(ctx, "Lv." + d.lv + " " + d.name, x, y - th - (d.boss ? 40 : 30), "rgba(120,40,40,.7)");
+      { const gp = (d.lv || 1) - AU.G.S.level; this.nameTag(ctx, "Lv." + d.lv + " " + d.name + (gp >= 3 ? " ⚠" : ""), x, y - th - (d.boss ? 40 : 30), gp >= 3 ? "rgba(170,20,20,.85)" : gp >= 1 ? "rgba(160,90,20,.8)" : "rgba(120,40,40,.7)"); }   // 11-30 레벨 차이 경고(3 이상 빨강+⚠, 1~2 주황)
     }
   };
 })();

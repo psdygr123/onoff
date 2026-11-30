@@ -12,8 +12,8 @@ const { chromium } = require("playwright");
   const r = await p.evaluate(() => { const W = AU.World, pl = W.player; pl.atkCD = 0; pl.atkT = 0; W.basicAttack(); return { cd: pl.atkCD, t: pl.atkT }; });
   ok(r.cd > 0 && r.t > 0, "기본 공격 시 atkCD/atkT 설정 " + JSON.stringify(r));
   // 저장에 없는 아이템을 심고 저장 → 다시 불러오기
-  await p.evaluate(() => { AU.G.S.inv.zz_removed_item = 2; AU.G.S.equip.accessory = "zz_removed_equip"; AU.Store.set(AU.CONFIG.save.key, AU.G.S); });
-  const loaded = await p.evaluate(() => { const s = AU.G.load(); AU.G.S = s; return { inv: !!s.inv.zz_removed_item, eq: s.equip.accessory }; });
+  await p.evaluate(() => { AU.G.S.inv.zz_removed_item = 2; AU.G.S.equip.neck = "zz_removed_equip"; AU.Store.set(AU.CONFIG.save.key, AU.G.S); });
+  const loaded = await p.evaluate(() => { const s = AU.G.load(); AU.G.S = s; return { inv: !!s.inv.zz_removed_item, eq: s.equip.neck }; });
   ok(!loaded.inv && loaded.eq === null, "알 수 없는 아이템 정리 " + JSON.stringify(loaded));
   for (const k of ["KeyE", "KeyI"]) { await p.keyboard.press(k); await p.waitForTimeout(400);
     ok(await p.evaluate(() => document.querySelectorAll(".window").length === 1), k + " 창 열림");

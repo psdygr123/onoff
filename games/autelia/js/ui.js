@@ -211,15 +211,27 @@ window.AU = window.AU || {};
     whereText(fromMap, refX, toMap) {
       if (!fromMap || !toMap || fromMap === toMap || !AU.MAPS[toMap]) return "";
       const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + ((c >= 0 && c <= 11171 && c % 28 !== 0) ? a : b); };
-      const parts = []; let cur = fromMap, x = refX;
-      for (let i = 0; i < 4 && cur !== toMap; i++) {
+      const parts = [], seen = []; let cur = fromMap, x = refX;
+      for (let i = 0; i < 6 && cur !== toMap; i++) {
         const hop = this.route(cur, toMap), m = AU.MAPS[cur], pt = m && (m.portals || []).find((q) => q.to === hop); if (!hop || !pt) return "";
         if (pt.label === "나가기") parts.push(jo(this.areaName(cur), "을", "를") + " 나가서");
-        else { const edge = (pt.x < 300 || pt.x > m.width - 300), near = x != null && Math.abs(pt.x - x) < 160;
+        else if (seen.length && seen[seen.length - 1] === pt.label) { /* 11-30 같은 이름의 입구가 이어지면(결투 구역 등) 한 번만 말함 */ }
+        else { const edge = (pt.x < 300 || pt.x > m.width - 300), near = x != null && Math.abs(pt.x - x) < 160; seen.push(pt.label);
           parts.push((near ? "바로 근처의" : (pt.x > (x == null ? 0 : x) ? "오른쪽" : "왼쪽") + (edge ? " 끝의" : "의")) + " '" + pt.label + "' 쪽으로 가면"); if (hop === toMap && pt.label === this.areaName(toMap)) parts[parts.length - 1] = parts[parts.length - 1].replace(/ '[^']*' 쪽으로 가면$/, "으로 쭉 가면").replace(/의으로/, "으로").replace("바로 근처으로", "바로 근처에 있는 입구로"); }
         x = pt.toX; cur = hop;
       }
-      return cur === toMap && parts.length ? jo(this.areaName(toMap), "은", "는") + " " + parts.join(" ") + " 있어요." : "";
+      if (cur !== toMap || !parts.length) return "";
+      // 11-30 세 번 이상 이어지면 "~가면 ~가면 ~가면" 대신 첫 길만 자세히, 나머지는 순서대로
+      if (seen.length >= 3) { const i0 = parts.findIndex((s) => / '[^']*' 쪽으로 가면$/.test(s)); const head = parts.slice(0, i0 + 1).join(" ").replace(/ 가면$/, " 가서,");
+        return jo(this.areaName(toMap), "은", "는") + " " + head + " 계속 '" + seen.slice(1).join("' → '") + "' 순서로 가면 있어요."; }
+      return jo(this.areaName(toMap), "은", "는") + " " + parts.join(" ") + " 있어요.";
+    },
+    /* 11-30 길 안내 끝맺음을 인물 말투에 맞춤: 하게체(~네·~게·~세) → "있다네", 하오체(~오·~소) → "있소", 그 밖은 "있어요" */
+    toneWhere(wh, npcId, q) {
+      const n = (AU.NPCS && AU.NPCS[npcId]) || {}, txt = [].concat(n.idle || [], (q && q.offer) || [], (q && q.done) || []).filter((s) => typeof s === "string").join(" ");
+      const cnt = (re) => (txt.match(re) || []).length, hage = cnt(/(네|게|세|군|나|가)[.!?…]/g), hao = cnt(/(오|소)[.!?…]/g), yo = cnt(/요[.!?…]/g);
+      const t = n.tone || (hage > yo && hage >= hao ? "hage" : hao > yo ? "hao" : "yo");
+      return t === "hage" ? wh.replace(/있어요\.$/, "있다네.") : t === "hao" ? wh.replace(/있어요\.$/, "있소.") : wh;
     },
     questGuide(id) {
       const q = AU.QUESTS[id], rec = AU.G.S.quests[id]; if (!q || !rec) return "";
@@ -399,7 +411,7 @@ window.AU = window.AU || {};
       if (qid) {
         const q = AU.QUESTS[qid];
         if (q.fee && S.silver < q.fee) { this.toast("은화가 필요합니다. (" + q.fee + ")", "warn"); return this.say(npc, q.feeShort || ["은화가 모자랍니다."]); }
-        { let wh = q.area && !q.noWhere && !/왼쪽|오른쪽|끝으로/.test(q.offer.join(" ")) ? this.whereText(AU.World.mapId, (AU.World.nearNpc || {}).x, q.area) : "";  if (wh && /(네|게|세|군)[.!?…]/.test(q.offer.join(" "))) wh = wh.replace(/있어요\.$/, "있다네."); /* 말투 맞춤: "~하게/~네"로 말하는 인물은 "있다네" */ return this.say(npc, wh ? q.offer.concat([wh]) : q.offer, { accept: true, choices: [{ label: "수락 (Enter)", key: "enter", primary: true, fn: () => AU.G.startQuest(qid) }, { label: "나중에", key: "menu", fn: () => {} }] }); }
+        { let wh = q.area && !q.noWhere && !/왼쪽|오른쪽|끝으로/.test(q.offer.join(" ")) ? this.whereText(AU.World.mapId, (AU.World.nearNpc || {}).x, q.area) : "";  if (wh) wh = this.toneWhere(wh, npcId, q); /* 11-30 말투 맞춤: 인물의 평소 대사(의뢰·혼잣말) 말투로 끝맺음 */ return this.say(npc, wh ? q.offer.concat([wh]) : q.offer, { accept: true, choices: [{ label: "수락 (Enter)", key: "enter", primary: true, fn: () => AU.G.startQuest(qid) }, { label: "나중에", key: "menu", fn: () => {} }] }); }
       }
       const act = (npc.quests || []).find((id) => AU.G.questStatus(id) === "active" && AU.QUESTS[id].giver === npcId);
       if (act) return this.say(npc, ["아직 진행 중이에요. (" + AU.QUESTS[act].title.replace(" (임시)", "") + ")"]);   // 11-25: 수락 뒤 다시 말을 걸면 이 한 줄만
@@ -445,8 +457,11 @@ window.AU = window.AU || {};
       // 본래 초상화가 아직 오는 중이면 어른 대체 그림(alt) 대신 이름 첫 글자 표시(틀린 얼굴 방지). 대체 그림은 본래 그림 파일이 아예 없을 때만 사용
       const pend = np.portrait && AU.Img.map[np.portrait] && !AU.Img.map[np.portrait].done, ppk = AU.Img.has(np.portrait) ? np.portrait : (!pend && np.alt && AU.Img.has(np.alt) ? np.alt : np.portrait), pt = AU.Img.has(ppk) ? h("img", { src: AU.ASSETS[ppk].path, alt: "" }) : h("div", { class: "ptfallback", text: np.name.slice(0, 1) });
       const back = d.i > 0 ? btn("◀ 이전 (" + AU.keyLabel(AU.Input.bindings.left) + ")", "dback", () => this.backDialog()) : null;
-      const choices = last && d.opt.choices ? h("div", { class: "choices" }, back, d.opt.choices.map((c) => btn(c.label + (keyOf(c.key) ? "  (" + keyOf(c.key) + ")" : ""), c.key === "interact" || c.primary ? "primary" : "", () => this.finishDialog(c)))) : null;
-      this.dlgEl.innerHTML = ""; this.dlgEl.append(h("div", { class: "panel dlgbox" + (cap ? " narr" : "") }, cap ? null : h("div", { class: "pt" }, pt), h("div", { class: "dtext" }, cap ? null : h("div", { class: "dname", text: AU.Profile.fmt(np.name) }), h("div", { class: "dline", text: cap ? text.replace(/^\(|\)$/g, "") : text }), AU.G.S.flags.tipDlg ? null : h("div", { class: "dtip", text: keyOf("interact") + " : 다음 대사 · " + AU.keyLabel(AU.Input.bindings.left) + " : 이전 대사 (아래 버튼을 눌러도 됩니다)" }),
+      // 11-30 선택지: Space를 눌러도 바로 고르지 않음. ↑↓·숫자키로 고르고(테두리 표시) Space/Enter로 결정, 또는 클릭
+      const multi = last && this.isPick(d);
+      const choices = last && d.opt.choices ? h("div", { class: "choices" + (multi ? " pick" : "") }, back, d.opt.choices.map((c, i) => btn((multi ? (i + 1) + ". " : "") + c.label + (!multi && keyOf(c.key) ? "  (" + keyOf(c.key) + ")" : ""), (c.key === "interact" || c.primary) && !multi ? "primary" : multi && d.sel === i ? "csel" : "", () => this.finishDialog(c)))) : null;
+      const pickTip = multi ? h("div", { class: "dtip pick", text: d.sel == null ? "↑↓ 또는 숫자키(1·2…)로 고른 뒤 " + keyOf("interact") + "로 결정하세요. 클릭해도 됩니다." : "[" + (d.sel + 1) + ". " + d.opt.choices[d.sel].label + "] 선택 중 — " + keyOf("interact") + "를 한 번 더 누르면 결정해요." }) : null;
+      this.dlgEl.innerHTML = ""; this.dlgEl.append(h("div", { class: "panel dlgbox" + (cap ? " narr" : "") }, cap ? null : h("div", { class: "pt" }, pt), h("div", { class: "dtext" }, cap ? null : h("div", { class: "dname", text: AU.Profile.fmt(np.name) }), h("div", { class: "dline", text: cap ? text.replace(/^\(|\)$/g, "") : text }), pickTip, AU.G.S.flags.tipDlg || pickTip ? null : h("div", { class: "dtip", text: keyOf("interact") + " : 다음 대사 · " + AU.keyLabel(AU.Input.bindings.left) + " : 이전 대사 (아래 버튼을 눌러도 됩니다)" }),
         choices || h("div", { class: "dnext" }, back, btn(last ? "닫기 (" + keyOf("interact") + ")" : "다음 ▶ (" + keyOf("interact") + ")", "", () => this.advanceDialog())))));
     },
     backDialog() { const d = this.dialog; if (!d || d.i <= 0) return; d.i--; this.renderDialog(); },
@@ -454,8 +469,15 @@ window.AU = window.AU || {};
       const d = this.dialog; if (!d) return;
       if (d.i < d.lines.length - 1) { d.i++; this.renderDialog(); return; }
       if (d.opt.accept) return;   // 수락창에서는 Space로 넘어가지 않음(Enter 또는 클릭, Esc는 '나중에')
-      if (d.opt.choices) { this.finishDialog(d.opt.choices[0]); return; }
+      if (d.opt.choices) { if (this.isPick(d)) { if (d.sel == null) { d.sel = 0; this.renderDialog(); return; } this.finishDialog(d.opt.choices[d.sel]); return; }   // 11-30 이야기 선택지: 첫 Space는 고르기만(결정은 한 번 더)
+        this.finishDialog(d.opt.choices.find((c) => c.key === "interact") || d.opt.choices[0]); return; }
       this.finishDialog(null);
+    },
+    isPick(d) { const c = d && d.opt.choices; return !!(c && c.length > 1 && !d.opt.accept && !c.some((x) => x.key === "interact")); },   // Space 키가 정해진 메뉴(상점 등)·수락창은 제외
+    pickChoice(dir, idx) {   // ↑↓(dir) 또는 숫자키(idx)로 선택지 고르기
+      const d = this.dialog; if (!d || d.i < d.lines.length - 1 || !this.isPick(d)) return false; const n = d.opt.choices.length;
+      if (idx != null) { if (idx >= n) return true; d.sel = idx; } else d.sel = d.sel == null ? (dir > 0 ? 0 : n - 1) : (d.sel + dir + n) % n;
+      this.renderDialog(); return true;
     },
     finishDialog(choice) {
       const d = this.dialog; if (!d) return;
@@ -495,7 +517,8 @@ window.AU = window.AU || {};
       if (this.modal) { if (id === "menu") { this.modal = false; this.modalEl.classList.add("hidden"); this.modalEl.innerHTML = ""; } return true; }
       if (this.listening) return true;
       if (this.dialog) {
-        if (id === "interact") this.advanceDialog(); else if (id === "left") this.backDialog(); else if (id === "menu") this.cancelDialog();
+        const sk = /^skill(\d)$/.exec(id);
+        if (id === "interact") this.advanceDialog(); else if (id === "up" || id === "down") this.pickChoice(id === "up" ? -1 : 1); else if (sk) this.pickChoice(0, +sk[1] - 1); else if (id === "left") this.backDialog(); else if (id === "menu") this.cancelDialog();
         return true;
       }
       const PR = AU.Prologue;
@@ -653,10 +676,10 @@ window.AU = window.AU || {};
     if (kind === "smith") { UI.craftPanel(b); b.append(h("div", { class: "silver", text: "은화 " + S.silver })); return; }
     const weapon = kind === "weapon";
     const wrap = h("div", { class: "shopsplit" }), left = h("div", { class: "shopleft" });   // 왼쪽: 살 물건 / 오른쪽: 내 가방(물건마다 판매 버튼, 1117)
-    left.append(h("h4", { text: weapon ? "무기·방어구" : "판매 중인 물건" }), h("div", { class: "silver", text: "은화 " + S.silver }));
+    left.append(h("h4", { text: weapon ? "무기·장비 (🔒 = 착용 레벨 부족)" : "판매 중인 물건" }), h("div", { class: "silver", text: "은화 " + S.silver }));
     const list = h("div", { class: "shoplist" });
     for (const id of AU.SHOP[kind].buy) { const it = AU.ITEMS[id], max = it.type === "equip" ? 1 : Math.max(1, Math.min(99, Math.floor(S.silver / it.buy))), q = UI.shopQtyGet("buy:" + id, max);
-      list.append(UI.shopRow(id, 34, "보유 " + AU.G.count(id) + " · 개당 " + it.buy, max > 1 ? "buy:" + id : null, q, max, btn("사기 " + it.buy * q, "mini shopbtn", () => { if (AU.G.buyItem(id, q)) UI.shopQty["buy:" + id] = 1; }, { disabled: S.silver >= it.buy * q ? null : "" }))); }
+      list.append(UI.shopRow(id, 34, (it.reqLv ? (S.level < it.reqLv ? "🔒 " : "") + "Lv." + it.reqLv + " · " + Object.entries(it.stats || {}).map(([k, v]) => statName(k) + "+" + v).join(" ") + " · " : "") + "보유 " + AU.G.count(id) + " · 개당 " + it.buy, max > 1 ? "buy:" + id : null, q, max, btn("사기 " + it.buy * q, "mini shopbtn", () => { if (AU.G.buyItem(id, q)) UI.shopQty["buy:" + id] = 1; }, { disabled: S.silver >= it.buy * q ? null : "" }))); }
     left.append(list); wrap.append(left, UI.shopBag(weapon)); b.append(wrap);
   };
   // 수량 고르기(−  n  +  최대): 사고팔 때 개수를 정함
@@ -712,7 +735,7 @@ window.AU = window.AU || {};
   const HAS_ART = new Set(["black_crystal", "sword_a", "cloth_a", "charm_a", "fox_scarf", "snake_ring", "crab_vest", "fur", "fox_tail", "snake_skin", "snake_fang", "rat_tooth", "crab_claw", "crab_shell", "iron_scrap", "wolf_pelt", "potion", "fatigue_tonic", "guild_token", "guild_parcel", "barsha_map", "jepeto_blueprint", "metal_fragment", "carpenter_bag", "boar_tusk", "town_scroll", "teodoros_letter"]);
   UI.itemIcon = function (id, px) {
     const it = AU.ITEMS[id] || {}, size = px || 40, box = h("span", { class: "iicon r-" + (it.rarity || it.type), style: "width:" + size + "px;height:" + size + "px" });
-    const art = it.img || (HAS_ART.has(id) ? "assets/item/" + id + ".webp" : null);
+    const art = it.img || (HAS_ART.has(id) || it.reqLv ? "assets/item/" + id + ".webp" : null);   // 착용 제한 장비(reqLv)는 모두 그림 있음
     if (art) { box.append(h("img", { src: art, alt: "", draggable: "false" })); return box; }
     const g = GL[ICON_OF[id]] || (it.type === "equip" ? GL.sword : it.type === "use" ? GL.potion : GL.box);
     box.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + g + "</svg>";
@@ -744,31 +767,43 @@ window.AU = window.AU || {};
     } else det.append(h("p", { class: "empty", text: "아이템을 선택하면 설명이 표시됩니다." }));
     b.append(h("div", { class: "silver", text: "은화 " + S.silver }), h("div", { class: "split inv" }, grid, det));
   };
-  const statName = (k) => ({ atk: "공격력", hp: "최대 HP", dodge: "회피율", crit: "치명타율" }[k] || k);
+  const statName = (k) => ({ atk: "공격력", hp: "최대 HP", dodge: "회피율", crit: "치명타율", def: "방어력" }[k] || k);
 
   R.equipment = function (b) {
-    const S = AU.G.S, d0 = AU.G.d();
-    const slots = h("div", { class: "eqslots" });
-    for (const slot of Object.keys(S.equip)) {
-      const id = S.equip[slot], it = id && AU.ITEMS[id];
-      slots.append(h("div", { class: "eqslot" }, h("div", { class: "eqlabel", text: AU.SLOT_LABEL[slot] }), it ? UI.itemIcon(id, 40) : null, h("div", { class: "eqname" + (it ? "" : " eqempty"), text: it ? it.name.replace(" (임시)", "") : "비어 있음" }),
-        it ? h("div", { class: "stat", text: Object.entries(it.stats).map(([k, v]) => statName(k) + " +" + v).join(" · ") }) : null,
-        it ? btn("해제", "", () => AU.G.unequip(slot)) : null));
-    }
-    const cands = Object.keys(S.inv).filter((id) => AU.ITEMS[id].type === "equip");
-    const sel = UI.selected.eq && S.inv[UI.selected.eq] ? UI.selected.eq : cands[0]; UI.selected.eq = sel;
-    const list = h("div", { class: "itemgrid small" }); if (!cands.length) list.append(h("p", { class: "empty", text: "가방에 장착할 수 있는 장비가 없습니다." }));
-    cands.forEach((id) => list.append(h("button", { type: "button", class: "item" + (id === sel ? " sel" : ""), onclick: () => { UI.selected.eq = id; UI.renderWin(); } }, UI.itemIcon(id, 30), h("span", { class: "iname", text: AU.ITEMS[id].name.replace(" (임시)", "") }), h("span", { class: "itype t-equip", text: AU.SLOT_LABEL[AU.ITEMS[id].slot] }))));
+    /* 11-30 장비창: 가운데 주인공(착용한 모습 그대로) + 양옆 6칸(왼쪽 모자·상의·하의 / 오른쪽 목걸이·무기·신발), 아래에 가방 장비(부위별 보기·착용 레벨) */
+    const S = AU.G.S, d0 = AU.G.d(); if (AU.Tint && AU.Tint.syncEquip) AU.Tint.syncEquip(S.equip);
+    const sl = (slot) => { const id = S.equip[slot], it = id && AU.ITEMS[id];
+      return h("div", { class: "eqslot" + (it ? "" : " empty"), title: it ? it.name : AU.SLOT_LABEL[slot] + " 칸이 비어 있어요" }, it ? UI.itemIcon(id, 40) : h("span", { class: "iicon eqph", style: "width:40px;height:40px" }),
+        h("div", { class: "eqtxt" }, h("div", { class: "eqlabel", text: AU.SLOT_LABEL[slot] }), h("div", { class: "eqname" + (it ? "" : " eqempty"), text: it ? it.name.replace(" (임시)", "") : "비어 있음" }),
+          it ? h("div", { class: "stat", text: Object.entries(it.stats).map(([k, v]) => statName(k) + " +" + v).join(" · ") }) : null),
+        it ? btn("해제", "mini", () => AU.G.unequip(slot)) : null); };
+    const cv = h("canvas", { class: "eqhero", width: 180, height: 230, "aria-label": "착용한 모습" });
+    const draw = () => { if (!cv.isConnected) return; const g = cv.getContext("2d"); g.clearRect(0, 0, cv.width, cv.height);
+      const gd = AU.Profile.gender(), act = "pc_player_" + gd + "_actions", PA = AU.PArt;
+      if (!(PA && PA.spr && PA.spr(g, act, "idle", 90, 222, 1, 1.35))) AU.World.sprite(g, gd === "f" ? "player_female" : "player_male", 90, 222, 200, 1, 0);
+      setTimeout(() => requestAnimationFrame(draw), 300); };   // 색 입히기가 끝나면 바로 반영되도록 잠깐마다 다시 그림
+    setTimeout(() => requestAnimationFrame(draw), 0);
+    const tot = h("div", { class: "eqtotal" }, [["공격력", "atk", ""], ["최대 HP", "maxHp", ""], ["방어력", "def", ""], ["회피", "dodge", "%"], ["치명", "crit", "%"]].map(([n, k, u]) => h("span", null, n + " ", h("b", { text: d0[k] + u }))));
+    const doll = h("div", { class: "eqslots eqdoll" }, h("div", { class: "eqcol" }, sl("hat"), sl("top"), sl("bottom")), h("div", { class: "eqmid" }, cv, tot), h("div", { class: "eqcol" }, sl("neck"), sl("weapon"), sl("shoes")));
+    // 가방 속 장비: 부위별로 보기. 레벨이 모자라면 자물쇠 표시
+    const f = UI.tab.eqf || "all", all = Object.keys(S.inv).filter((id) => AU.ITEMS[id].type === "equip");
+    const fb = h("div", { class: "catbar" }, [["all", "전체"]].concat(Object.entries(AU.SLOT_LABEL)).map(([k, l]) => { const n = all.filter((id) => k === "all" || AU.ITEMS[id].slot === k).length; return h("button", { type: "button", class: "cat" + (k === f ? " on" : ""), onclick: () => { UI.tab.eqf = k; UI.renderWin(); } }, h("span", { text: l }), h("em", { text: n })); }));
+    const cands = all.filter((id) => f === "all" || AU.ITEMS[id].slot === f).sort((a, c) => (AU.ITEMS[a].reqLv || 0) - (AU.ITEMS[c].reqLv || 0));
+    const sel = UI.selected.eq && S.inv[UI.selected.eq] && cands.includes(UI.selected.eq) ? UI.selected.eq : cands[0]; UI.selected.eq = sel;
+    const locked = (id) => (AU.ITEMS[id].reqLv || 0) > S.level;
+    const list = h("div", { class: "itemgrid small" }); if (!cands.length) list.append(h("p", { class: "empty", text: all.length ? "이 부위의 장비가 가방에 없습니다." : "가방에 장착할 수 있는 장비가 없습니다. 포르투 노바 무기점에서 살 수 있어요." }));
+    cands.forEach((id) => { const it = AU.ITEMS[id]; list.append(h("button", { type: "button", class: "item" + (id === sel ? " sel" : "") + (locked(id) ? " locked" : ""), onclick: () => { UI.selected.eq = id; UI.renderWin(); } }, UI.itemIcon(id, 30), h("span", { class: "iname", text: it.name.replace(" (임시)", "") }), h("span", { class: "itype t-equip", text: AU.SLOT_LABEL[it.slot] + (it.reqLv ? " · Lv." + it.reqLv : "") }))); });
     const pv = h("div", { class: "detail" }, h("h3", { text: "능력치 변화 미리보기" }));
     if (sel) {
       const it = AU.ITEMS[sel], d1 = AU.derive(S, { equip: { [it.slot]: sel } });
       pv.append(h("p", { class: "note", text: AU.SLOT_LABEL[it.slot] + " 칸에 [" + it.name.replace(" (임시)", "") + "]을 장착하면:" }));
-      [["공격력", "atk", ""], ["최대 HP", "maxHp", ""], ["회피율", "dodge", "%"], ["치명타율", "crit", "%"]].forEach(([n, k, u]) => {
+      [["공격력", "atk", ""], ["최대 HP", "maxHp", ""], ["방어력", "def", ""], ["회피율", "dodge", "%"], ["치명타율", "crit", "%"]].forEach(([n, k, u]) => {
         const diff = +(d1[k] - d0[k]).toFixed(2); pv.append(h("div", { class: "cmp" }, h("span", { text: n }), h("span", { text: d0[k] + u + " → " }), h("b", { class: diff > 0 ? "up" : diff < 0 ? "down" : "", text: d1[k] + u }), h("span", { class: "diff", text: diff ? (diff > 0 ? "+" : "") + diff : "변화 없음" })));
       });
-      pv.append(btn("장착", "primary", () => AU.G.equip(sel)));
+      if (locked(sel)) pv.append(h("p", { class: "eqlock", text: "🔒 Lv." + it.reqLv + "부터 착용할 수 있어요 (지금 Lv." + S.level + ")" }), btn("장착", "primary", () => {}, { disabled: "" }));
+      else pv.append(btn("장착", "primary", () => AU.G.equip(sel)));
     } else pv.append(h("p", { class: "empty", text: "장비를 고르면 장착 전 변화를 볼 수 있습니다." }));
-    b.append(slots, h("div", { class: "split" }, list, pv));
+    b.append(doll, fb, h("div", { class: "split" }, list, pv));
   };
 
   /* 마음 능력치(PERMA 5) 표시: 수치·막대·방금 오른 양. 스탯 창과 수행 기록 탭에서 같이 씀 */
@@ -1122,7 +1157,7 @@ window.AU = window.AU || {};
     }
     const eq = AU.equipBonus(S);
     const cmp = (label, k, u, bonus) => h("div", { class: "cmp" }, h("span", { text: label }), h("b", { text: d0[k] + u }), d1[k] !== d0[k] ? h("span", { text: "→ " }) : null, d1[k] !== d0[k] ? h("b", { class: "up", text: d1[k] + u }) : null, bonus ? h("em", { text: "장비 +" + bonus + u }) : null);
-    const derived = h("div", { class: "derived" }, h("h3", { text: "전투 능력치" }), cmp("공격력", "atk", "", eq.atk), cmp("최대 HP", "maxHp", "", eq.hp), cmp("회피율", "dodge", "%", eq.dodge), cmp("치명타율", "crit", "%", eq.crit), cmp("스킬 피로 감소", "eff", "%", 0));
+    const derived = h("div", { class: "derived" }, h("h3", { text: "전투 능력치" }), cmp("공격력", "atk", "", eq.atk), cmp("최대 HP", "maxHp", "", eq.hp), cmp("회피율", "dodge", "%", eq.dodge), cmp("치명타율", "crit", "%", eq.crit), cmp("방어력", "def", "", eq.def), cmp("스킬 피로 감소", "eff", "%", 0));
     const actions = h("div", { class: "statactions" }, btn("초기화", "", () => { UI.resetPending(); UI.renderWin(); }, { disabled: pend ? null : "" }), btn("적용 (" + pend + "점)", "primary", () => { const a = {}; for (const k of Object.keys(P)) if (P[k]) a[k] = P[k]; if (AU.G.applyAllocation(a)) UI.resetPending(); UI.renderWin(); }, { disabled: pend ? null : "" }));
     const locked = false, hint = pool > 0 ? "레벨 포인트는 일상 미션을 하지 않아도 사용할 수 있습니다. 기존에 획득한 훈련 포인트도 사용할 수 있습니다. ＋ 버튼으로 배분한 뒤 [적용]을 눌러 확정하세요." : (AU.G.awakened() ? "남은 포인트가 없습니다. 레벨업하면 전투 스탯을 얻으며, 일상 미션은 갤러리 토큰과 마음 성장을 제공합니다." : "1~9레벨은 능력치가 자동으로 성장합니다. 10레벨 힘의 각성 이후 직접 분배할 수 있습니다.");
     b.append(h("div", { class: "statlayout" }, left1, h("div", { class: "statmid" }, rows, h("p", { class: "note", text: hint }), locked ? btn("일상 미션 보기", "primary", () => { UI.tab.jg = "real"; UI.tab.j = "missions"; UI.open("journal"); }) : null, actions), derived));
@@ -1356,7 +1391,8 @@ window.AU = window.AU || {};
           cards.append(h("div", { class: "mission" },
             h("div", { class: "mh" }, h("span", { class: "tag", text: suggestion.moment || "스토리 연계" }), h("span", { class: "tag perma", text: m.perma + " · " + AU.PERMA[m.perma] }), h("span", { class: "tag", text: AU.MISSION_STATES[state] || state })),
             h("b", { text: m.title }), h("p", { text: suggestion.story || "" }), h("p", { class: "note", text: m.desc }),
-            state === "available" ? h("div", { class: "macts" }, btn("이 활동도 수락", "primary", () => { AU.RealBridge.acceptSuggested(key); UI.renderWin(); }), btn("나중에", "", () => { UI.tab.missionArea = "all"; UI.tab.j = "missions"; UI.renderWin(); })) : h("p", { class: "note", text: "기록과 완료는 '내 활동'에서 진행할 수 있습니다." })));
+            state === "available" ? h("div", { class: "macts" }, btn("이 활동도 수락", "primary", () => { AU.RealBridge.acceptSuggested(key); UI.renderWin(); }), btn("나중에", "", () => { UI.tab.missionArea = "all"; UI.tab.j = "missions"; UI.renderWin(); }))
+              : (() => { const mc = missionCard(m), all = mc ? mc.querySelectorAll(".macts") : [], ma = all[all.length - 1], sp = mc && mc.querySelector(".span-progress"); return ma && ma.children.length ? h("div", null, sp, ma) : h("p", { class: "note", text: state === "done" ? "완료한 활동이에요. 다시 하고 싶으면 '내 활동'에서 기록할 수 있어요." : "기록과 완료는 '내 활동'에서 진행할 수 있습니다." }); })()));   // 11-30 수락한 활동은 카드에서 바로 기록(내 활동과 같은 버튼)
         }
         rec.append(cards); return rec;
       };
