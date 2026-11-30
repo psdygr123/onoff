@@ -16,7 +16,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const accept = async (npc) => { await ev((n) => AU.UI.talkNpc(n), npc); await sleep(200); for (let i = 0; i < 14 && (await ev(() => !!AU.UI.dialog)); i++) { const has = await ev(() => !!(AU.UI.dialog && AU.UI.dialog.opt.choices) && AU.UI.dialog.i >= AU.UI.dialog.lines.length - 1); await key((await ev(() => !!(AU.UI.dialog && AU.UI.dialog.opt.accept && AU.UI.dialog.i >= AU.UI.dialog.lines.length - 1))) ? 'Enter' : 'Space'); await sleep(120); if (has) break; } await sleep(150); };
 
   // A. 데이터
-  const bad = await ev(() => { const out = []; const need = ['hide_outer','hide_duel','hide_tunnel','hide_lab','hide_boss'];
+  const bad = await ev(() => { const out = []; const need = ['hide_outer','hide_duel','hide_tunnel','hide_lab','hide_study','hide_boss'];
     for (const id of need) { const m = AU.MAPS[id]; if (!m) { out.push('맵 없음 ' + id); continue; } for (const pt of m.portals) if (!AU.MAPS[pt.to]) out.push(id + ' 포털 ' + pt.to); for (const s of (m.spawns || [])) if (!AU.MONSTERS[s.type]) out.push('몬스터 ' + s.type); for (const k of (m.bgs || [m.bg])) if (!AU.ASSETS[k]) out.push('배경 미등록 ' + k); }
     for (const q of ['q_h1a','q_h1b','q_h1c','q_h1d','q_h1e','q_h1f'].map((k) => AU.QUESTS[k])) for (const o of q.objectives) { if (o.kind === 'kill' && !AU.MONSTERS[o.target]) out.push('kill ' + o.target); for (const t of o.targets || []) if (t !== 'tun_wolves' && !Object.values(AU.MAPS).some((m) => (m.spots || []).some((s) => s.id === t))) out.push('지점 ' + t); }
     if (!AU.NPCS.jepeto.quests.includes('q_h1a') || !AU.NPCS.jepeto.quests.includes('q_h1f')) out.push('제페토 quests'); if (AU.MONSTERS.umbra_boss.lv !== 15) out.push('움브라 레벨');
@@ -71,18 +71,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const ch = await ev(() => { const d = AU.UI.dialog; if (!d || !d.opt.choices) return null; d.opt.choices[0].fn(); return d.opt.choices.length; }); for (let i = 0; i < 6 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(100); }
   note('B8', '실험 구역: 연구원 3종만·전멸 전 기록대 잠김 → 기록대·기록 선택 → 4단계 시작', !lab.st && lab.types === 'lab_injector,lab_summoner,lab_thrower' && lab.wolves === 0 && lock0 && ok2 && ch === 2 && (await ev(() => AU.G.S.flags.choice_faustos_records)) === 'take' && (await st('q_h1c')) === 'done' && (await st('q_h1d')) === 'active', JSON.stringify(lab) + ' lock0=' + lock0 + ' ch=' + ch + ' ' + await st('q_h1d'));
   // 심부: 파우스토스·비렌 2차전 → 절반에서 변형 → 변형 비렌 처치 → 움브라 소환·파우스토스 도주
-  await ev(() => AU.World.enterMap('hide_boss', 90)); await sleep(1200); for (let i = 0; i < 8 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(100); }
+  await ev(() => AU.World.enterMap('hide_study', 90)); await sleep(1200); for (let i = 0; i < 8 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(100); }
   const b0s = await ev(() => ({ v: AU.World.monsters.filter((m) => m.alive).map((m) => m.type).join(), fa: AU.World.fx.some((f) => f.tag === 'faustos') }));
   await ev(() => { const v = AU.World.monsters.find((m) => m.type === 'hide_viren2'); v.hp = Math.floor(v.maxHp * 0.5) - 1; }); await sleep(700); for (let i = 0; i < 8 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(100); }
   const mut = await ev(() => AU.World.monsters.filter((m) => m.alive).map((m) => m.type).join());
   await ev(() => { const W = AU.World, m = W.monsters.find((m) => m.alive && m.type === 'hide_viren_mut'); m.hp = 1; W.hurtMonster(m, 1, 1, 0); }); await sleep(1100); for (let i = 0; i < 8 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(100); } await sleep(300);
-  const um = await ev(() => ({ u: AU.World.monsters.some((m) => m.alive && m.type === 'umbra_boss'), run: AU.World.fx.some((f) => f.tag === 'faustos' && f.vx > 0) }));
-  note('B9', '심부: 비렌 2차전 → 검은 주사로 변형 → 처치 시 움브라 등장·파우스토스 도주', b0s.v === 'hide_viren2' && b0s.fa && mut === 'hide_viren_mut' && um.u && um.run && (await st('q_h1d')) === 'done' && (await st('q_h1f')) === 'active', JSON.stringify(b0s) + ' ' + mut + ' ' + JSON.stringify(um));
+  const run1 = await ev(() => AU.World.fx.some((f) => f.tag === 'faustos' && f.vx > 0));
+  await ev(() => AU.World.enterMap('hide_boss', 90)); await sleep(400); const u0 = await ev(() => AU.World.monsters.some((m) => m.alive && m.type === 'umbra_boss')); await sleep(600); for (let i = 0; i < 6 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(100); } await sleep(300);
+  const um = await ev(() => ({ u: AU.World.monsters.some((m) => m.alive && m.type === 'umbra_boss'), run: AU.World.fx.some((f) => f.tag === 'faustos' && f.vx > 0) })); um.before = u0; um.run1 = run1;
+  note('B9', '연구실: 비렌 2차전 → 검은 주사로 변형 → 처치 시 파우스토스 도주 / 심부: 대사 뒤 움브라 등장', b0s.v === 'hide_viren2' && b0s.fa && mut === 'hide_viren_mut' && um.run1 && !um.before && um.u && um.run && (await st('q_h1d')) === 'done' && (await st('q_h1f')) === 'active', JSON.stringify(b0s) + ' ' + mut + ' ' + JSON.stringify(um));
   await ev(() => { const W = AU.World, b = W.monsters.find((m) => m.alive && m.type === 'umbra_boss'); b.hp = 1; W.hurtMonster(b, 1, 1, 0); }); await sleep(300);
-  note('B10', '움브라 처치 → 6단계 보고 가능', (await st('q_h1f')) === 'ready', await st('q_h1f'));
-  await ev(() => AU.World.enterMap('gorge', 740, true)); await sleep(200);
-  await talk('jepeto');
-  note('B14', '제페토 보고 → 완료·Lv15·1막 종료 플래그', (await st('q_h1f')) === 'done' && (await ev(() => AU.G.S.level)) === 15 && (await ev(() => AU.G.S.flags.a1_hideout_done)), (await st('q_h1f')) + ' Lv' + await ev(() => AU.G.S.level));
+  await sleep(1500); const allies = await ev(() => AU.MAPS.hide_boss.npcs.map((n) => n.id).join()); for (let i = 0; i < 20 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(90); }
+  note('B10', '움브라 처치 → 카시안·제페토·바르샤 등장·이야기 후 1막 완료', allies === 'porto_foreman,jepeto,barsha' && (await st('q_h1f')) === 'done', allies + ' ' + await st('q_h1f'));
+  note('B14', '1막 마무리: 완료·Lv15·1막 종료 플래그', (await st('q_h1f')) === 'done' && (await ev(() => AU.G.S.level)) === 15 && (await ev(() => AU.G.S.flags.a1_hideout_done)), (await st('q_h1f')) + ' Lv' + await ev(() => AU.G.S.level));
   const bad2 = errs.filter((e) => !/Failed to load/.test(e)); note('Z', '콘솔 오류 없음', bad2.length === 0, bad2.join(' | ') || '0건');
   await b.close(); const f = R.filter((r) => !r.ok); console.log('\n' + (R.length - f.length) + '/' + R.length + ' 통과'); process.exit(f.length ? 1 : 0);
 })();
