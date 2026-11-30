@@ -100,7 +100,10 @@ window.AU = window.AU || {};
       this.hud.menuBtn = btn("메뉴", "menubtn", () => this.toggleMenu(), { title: "메뉴 (Esc)" });
       this.hud.menuBtn.append(h("span", { class: "dot", id: "menudot" }));
       // 우측 하단: 스킬 슬롯
-      this.hud.quick = [["potion", "물약"], ["tonic", "피로약"], ["scroll", "귀환"], ["quick4", "(빈칸)"]].map(([k, n]) => h("div", { class: "slot quick", onclick: () => AU.World.onAction(k) }, h("div", { class: "sk", text: n }), h("div", { class: "skey" }), h("div", { class: "scost" })));
+      // 11-30 아이템 칸에 아이템 그림 표시(물약·피로회복제·귀환 주문서)
+      const QICON = { potion: "assets/item/potion.webp", tonic: "assets/item/fatigue_tonic.webp", scroll: "assets/item/town_scroll.webp" };
+      this.hud.quick = [["potion", "물약"], ["tonic", "피로약"], ["scroll", "귀환"], ["quick4", "(빈칸)"]].map(([k, n]) => { const el = h("div", { class: "slot quick" + (QICON[k] ? " itemicon" : ""), onclick: () => AU.World.onAction(k) }, h("div", { class: "sk", text: n }), h("div", { class: "skey" }), h("div", { class: "scost" }));
+        if (QICON[k]) el.style.setProperty("background-image", "url(" + QICON[k] + ")", "important"); return el; });
       this.hud.slots = [0, 1, 2, 3, 4].map((i) => h("div", { class: "slot", onclick: () => AU.World.onAction("skill" + (i + 1)) }, h("div", { class: "sk" }), h("div", { class: "sc" }), h("div", { class: "skey" }), h("div", { class: "scost" })));
       this.hud.prompt = h("div", { class: "prompt" });
       this.hud.mapName = h("div", { class: "mapname" });
@@ -109,7 +112,8 @@ window.AU = window.AU || {};
       this.hud.banner = h("div", { class: "banner" });
       this.hud.warn = h("div", { class: "storewarn" });
       this.hud.devBtn = btn("개발", "devbtn", () => this.toggleWin("dev"), { title: "개발 테스트 (F2)" });
-      this.hud.dashEl = h("div", { class: "slot quick", title: "이동기: 최대 3번 충전, 10초마다 1번 충전", onclick: () => AU.World.onAction("dash") }, h("div", { class: "sk", text: "이동기" }), h("div", { class: "skey" }), h("div", { class: "scost" }));
+      this.hud.dashEl = h("div", { class: "slot quick hasicon dashicon", title: "이동기: 최대 3번 충전, 10초마다 1번 충전", onclick: () => AU.World.onAction("dash") }, h("div", { class: "sk", text: "이동기" }), h("div", { class: "skey" }), h("div", { class: "scost" }));
+      this.hud.dashEl.style.setProperty("background-image", "url(assets/skill/dash.webp)", "important");   // 11-30 이동기 아이콘(시안 B: 잔상을 남기며 달리는 모험가)
       R.append(this.hud.keyhint, panel, topleft, this.hud.menuBtn, h("div", { class: "slots" }, h("div", { class: "srow" }, ...this.hud.slots), h("div", { class: "srow items" }, this.hud.dashEl, ...this.hud.quick)), this.hud.prompt, this.hud.mapName, this.hud.toasts, this.hud.save, this.hud.banner, this.hud.warn, this.hud.devBtn);
       this.hud.cache = {};
       this.winEl = h("div", { class: "winwrap hidden" }); this.dlgEl = h("div", { class: "dialog hidden" }); this.modalEl = h("div", { class: "modalwrap hidden" });
