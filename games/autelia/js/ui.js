@@ -471,6 +471,17 @@ window.AU = window.AU || {};
     flushAfter() { while (this.afterDialog.length) { const n = this.afterDialog.shift(); this.open(n); } },
 
     /* ============ 확인 창 ============ */
+    /* 게임 종료 확인 문구: 진행 중인 일상 미션(현실 미션)이 있으면 강요하지 않는 말투로 이어서 해 보기를 권함 */
+    exitMessage() {
+      let list = [];
+      try { if (AU.G.S.flags.missionsUnlocked) list = AU.G.activeMissionsByDue(); } catch (e) { list = []; }
+      if (!list.length) return "정말로 종료하겠습니까?\n현재까지 게임을 저장합니다.";
+      const lines = list.slice(0, 3).map((m) => { const p = AU.G.missionProgress(m.id) || {}; return "· " + m.title + (p.span > 1 ? " (" + p.day + "일째 / " + p.span + "일)" : "") + (p.overdue ? " · 기간이 지났어요" : p.left === 0 ? " · 오늘까지" : ""); });
+      if (list.length > 3) lines.push("· 그 밖에 " + (list.length - 3) + "개");
+      return "진행 중인 일상 미션이 " + list.length + "개 있어요.\n" + lines.join("\n") +
+        "\n\n게임을 닫은 뒤에 오늘 잠깐이라도 해 보면 어떨까요? 해 본 다음 다시 들러 기록해 주면 보상도 받을 수 있어요. 하기 어려운 날이면 쉬어 가도 괜찮아요." +
+        "\n\n현재까지 게임을 저장하고 종료할까요?";
+    },
     confirm(text, yes, fn) {
       this.modal = true; this.modalEl.classList.remove("hidden"); this.modalEl.innerHTML = "";
       const close = () => { this.modal = false; this.modalEl.classList.add("hidden"); this.modalEl.innerHTML = ""; };
@@ -614,7 +625,7 @@ window.AU = window.AU || {};
     b.append(h("div", { class: "menugrid" }, items.map(([label, name]) => btn(h("span", null, label, h("em", { text: WIN_KEYS[name] ? "[" + keyOf(WIN_KEYS[name]) + "]" : "" })), "menuitem", () => this.open(name)))));
     const row = h("div", { class: "menurow" },
       btn("게임으로 돌아가기", "primary", () => this.close()),
-      btn("게임 종료하기", "", () => this.confirm("정말로 종료하겠습니까?\n현재까지 게임을 저장합니다.", "저장하고 종료", () => AU.main.exitGame())));
+      btn("게임 종료하기", "", () => this.confirm(this.exitMessage(), "저장하고 종료", () => AU.main.exitGame())));
     b.append(row);
     b.append(h("p", { class: "note", text: "저장 위치: 이 브라우저(" + (AU.Store.persistent ? "로컬 저장소" : "저장 공간을 쓸 수 없어 접속을 종료하면 사라집니다") + ") · 마지막 저장: " + (S.savedAt ? new Date(S.savedAt).toLocaleTimeString("ko-KR") : "없음") + " · 버전 " + AU.VERSION }));
   };
