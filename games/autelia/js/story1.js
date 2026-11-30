@@ -46,7 +46,7 @@ window.AU = window.AU || {};
 
   /* 말하는 사람(대화창 이름·초상화). 주인공은 성별·이름을 따라감 */
   /* 조사 지점 그림(옵션): assets/object/spot_<id>.webp 파일을 넣으면 임시 도형 대신 그려집니다. 규격은 docs의 요청문 참고 */
-  Object.assign(AU.ASSETS, { ob_spot_barsha_lens: { path: "assets/object/spot_barsha_lens.webp", optional: true }, ob_spot_barsha_map: { path: "assets/object/spot_barsha_map.webp", optional: true }, ob_spot_relay_tent: { path: "assets/object/spot_relay_tent.webp", optional: true }, pt_claude: { path: "assets/portrait/claude.webp", optional: true }, pt_baltein: { path: "assets/portrait/baltein.webp", optional: true } });
+  Object.assign(AU.ASSETS, { ob_spot_barsha_lens: { path: "assets/object/spot_barsha_lens.webp", optional: true }, ob_spot_barsha_map: { path: "assets/object/spot_barsha_map.webp", optional: true }, ob_spot_relay_tent: { path: "assets/object/spot_relay_tent.webp", optional: true }, pt_claude: { path: "assets/portrait/claude.webp", optional: true }, pt_baltein: { path: "assets/portrait/baltein.webp", optional: true }, pt_chief: { path: "assets/portrait/chief.webp", optional: true } });
   const HERO = { get name() { return AU.Profile.name(); }, get portrait() { return AU.Profile.portraitKey(); } };
   const B = () => AU.NPCS.barsha, J = () => AU.NPCS.jepeto;
   const CLAUDE = { name: "클로드", portrait: "pt_claude" }, BALTEIN = { name: "흰 로브를 입은 남자", portrait: "pt_baltein" }, VOICE = { name: "용병", portrait: "" };
@@ -126,7 +126,7 @@ window.AU = window.AU || {};
   /* 중계소 천막 앞(11-30 개편): 검은 골짜기 안쪽 포탈로 들어오는 짧은 맵. 예전엔 능선 위에서 아래 천막을 내려다보며 게이지를 채웠지만,
      이제 천막 바로 옆 바위 사이에 숨어(Space 한 번) 천막 안 두 사람의 대화를 보통 대화창으로 엿듣습니다.
      엿듣다 자갈이 굴러떨어져 들킴 → 추격 → 제페토 구출 컷신이 이어지고, 끝나면 협곡의 제페토 거처로 이동합니다. (맵 id는 저장 호환을 위해 ridge 그대로) */
-  const CHIEF = { name: "용병 대장", portrait: "" };
+  const CHIEF = { name: "용병 대장", portrait: "pt_chief" };
   AU.MAPS.ridge = {
     name: "중계소 천막", bg: "bg_relay_camp", hint: "오른쪽 천막 옆 바위 사이로 가서 Space를 눌러 숨어 엿들으세요", width: 1280, safe: true,
     platforms: [{ x: 0, y: 590, w: 1280 }], ropes: [],
