@@ -26,6 +26,36 @@ OnOff.State = (function () {
     });
     return Promise.all(jobs);
   }
+  /* ---------- 게임 행동 기록(회기·시도·사건) ----------
+     연구 활용에 동의한 가입 계정만 서버(users/{uid}/events)에 보냅니다. 체험 계정·미동의 계정은 아무것도 남기지 않습니다.
+     네트워크가 끊기거나 창을 닫아도 잃지 않도록 이 기기에 잠시 모았다가 15초마다·화면을 옮길 때 묶어서 보내고, 보낸 것은 지웁니다.
+     값은 숫자·참거짓·짧은 글(80자)만, 항목 40개까지. 자유 서술 글(text)은 담지 않습니다. */
+  const EVQ = (id) => "onoff-evq:" + id;
+  const readQ = (id) => { try { const v = JSON.parse(localStorage.getItem(EVQ(id)) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  const writeQ = (id, q) => { try { if (q.length) localStorage.setItem(EVQ(id), JSON.stringify(q)); else localStorage.removeItem(EVQ(id)); } catch (e) { /* 저장소가 가득 차면 이번 기록은 버림 */ } };
+  const cleanData = (d) => {
+    const o = {}; let n = 0; if (!d || typeof d !== "object") return o;
+    for (const k of Object.keys(d)) {
+      if (n >= 40) break; const v = d[k];
+      if (!/^[A-Za-z0-9_]{1,30}$/.test(k) || k === "text" || k === "event") continue;
+      if (typeof v === "number" && isFinite(v)) o[k] = Math.round(v * 1000) / 1000;
+      else if (typeof v === "boolean") o[k] = v;
+      else if (typeof v === "string" && v !== "") o[k] = v.slice(0, 80);
+      else continue;
+      n++;
+    }
+    return o;
+  };
+  let evTimer = null, evBusy = false;
+  function flushEvents(userId, list) {
+    const c = cloud(); if (!c || !userId || evBusy) return Promise.resolve();
+    const q = list || readQ(userId); if (!q.length) return Promise.resolve();
+    evBusy = true; const chunk = q.slice(0, 100);
+    return c.addEvents(userId, chunk).then((done) => {
+      if (!list) { const set = new Set(done); writeQ(userId, readQ(userId).filter((e) => !set.has(e.id))); }
+      if (!list && q.length > 100) setTimeout(() => flushEvents(userId), 500);
+    }).catch((e) => console.warn("행동 기록 서버 저장 실패(다음에 다시 보냄)", e)).finally(() => { evBusy = false; });
+  }
   const subs = [];
   const emit = () => subs.forEach((f) => f());
   const uid = () => "u" + Math.random().toString(36).slice(2, 10);
@@ -51,7 +81,7 @@ OnOff.State = (function () {
 
     get cloud() { return !!cloud(); },
     /* 서버 연결 시 로그인 상태가 바뀔 때(새로고침 후 복원 포함) 불립니다. */
-    _fromCloud(user, saves, gameData) { s.user = user; if (user) { s.saves[user.id] = saves || {}; s.gameData[user.id] = gameData || {}; } emit(); },
+    _fromCloud(user, saves, gameData) { s.user = user; if (user) { s.saves[user.id] = saves || {}; s.gameData[user.id] = gameData || {}; setTimeout(() => flushEvents(user.id), 3000); } emit(); },   // 지난번에 못 보낸 기록이 있으면 보냄
 
     emailTaken(email) { return s.accounts.some((a) => a.email.toLowerCase() === email.toLowerCase()); },
 
@@ -95,8 +125,9 @@ OnOff.State = (function () {
 
     logout() {
       const wasDemo = s.user && s.user.demo, id = s.user && s.user.id;
-      if (id) clearDeviceData(id);   // 공용 기기 보호: 이 계정의 미니게임 기록을 기기에서 지움(서버에 있으면 다시 로그인할 때 돌아옴)
-      const pending = id && !wasDemo ? flushGameData(id) : Promise.resolve();
+      const evLeft = id && !wasDemo ? readQ(id) : [];   // 아직 못 보낸 행동 기록은 지우기 전에 꺼내 두었다가 보냄
+      if (id) { clearDeviceData(id); writeQ(id, []); }   // 공용 기기 보호: 이 계정의 미니게임 기록을 기기에서 지움(서버에 있으면 다시 로그인할 때 돌아옴)
+      const pending = id && !wasDemo ? Promise.all([flushGameData(id), evLeft.length ? flushEvents(id, evLeft.slice(0, 100)) : null]) : Promise.resolve();
       s.user = null; s.pending = null; emit();
       const c = cloud(); if (c && !wasDemo) pending.then(() => c.logout()).catch(warn);
     },
@@ -162,6 +193,17 @@ OnOff.State = (function () {
       arr.push(clean); if (arr.length > 5000) arr.shift();
     },
     getRecords(gameId) { return s.user && s.records[s.user.id] ? s.records[s.user.id][gameId] || [] : []; },
+    /* 행동 기록 한 건 추가(연구 동의 가입 계정만). sid = 회기(한 번 게임을 연 것) 구분 값 */
+    get canLogEvents() { const u = s.user; return !!(u && !u.demo && u.consents && u.consents.research && cloud()); },
+    addEvent(game, type, data, sid) {
+      if (!this.canLogEvents || !game || !type) return;
+      const id = s.user.id, q = readQ(id);
+      q.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10), game: String(game).slice(0, 20), type: String(type).slice(0, 30), t: Date.now(), sid: String(sid || "").slice(0, 40), data: cleanData(data) });
+      if (q.length > 3000) q.splice(0, q.length - 3000);
+      writeQ(id, q);
+      if (!evTimer) evTimer = setTimeout(() => { evTimer = null; if (s.user) flushEvents(s.user.id); }, 15000);
+    },
+    flushEvents() { if (s.user && !s.user.demo) return flushEvents(s.user.id); return Promise.resolve(); },
     recordsCsv(gameId) {
       const rows = this.getRecords(gameId); if (!rows.length) return "";
       const cols = []; rows.forEach((r) => Object.keys(r).forEach((k) => { if (!cols.includes(k)) cols.push(k); }));

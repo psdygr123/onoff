@@ -441,7 +441,7 @@ OnOff.Views = (function () {
             <p style="color:var(--ink-2);font-size:var(--fs-xs)">게임별 진행 기록은 서로 독립적으로 저장됩니다.</p></section>
 
           <section class="panel" id="sec-records" aria-labelledby="h-records"><h2 id="h-records">내 플레이 기록 내려받기</h2>
-            <p style="font-size:var(--fs-sm);color:var(--ink-2)">게임을 하면 단계마다 소요 시간·속도 같은 행동 기록이 남습니다. 지금은 이 화면을 열어 둔 동안만 보관되며, 서버로 전송되지 않습니다. 새로고침하면 사라지니 필요하면 먼저 내려받아 주세요.</p>
+            <p style="font-size:var(--fs-sm);color:var(--ink-2)">게임을 하면 단계마다 소요 시간·속도 같은 행동 기록이 남습니다. 여기서 내려받는 파일은 이 화면을 열어 둔 동안의 기록이며, 새로고침하면 사라지니 필요하면 먼저 내려받아 주세요. ${(u.consents || {}).research && !u.demo ? "연구 활용에 동의하셔서 같은 행동 기록(글 내용 제외)이 서버에도 저장됩니다." : "연구 활용에 동의하지 않았거나 체험 계정이라 서버에는 저장되지 않습니다."}</p>
             ${GAMES.filter((g) => g.status !== "soon").map((g) => { const n = S.getRecords(g.id).length; return `<div class="game-row" style="grid-template-columns:1fr auto"><div><h3>${esc(g.title)}</h3><p>${n ? n + "건의 기록이 있습니다." : "아직 기록이 없습니다."}</p></div><button class="btn sm ${n ? "" : "ghost"}" type="button" data-action="export-records" data-id="${g.id}" ${n && !u.demo ? "" : "disabled"}>${u.demo ? "가입 후 이용" : "CSV 내려받기"}</button></div>`; }).join("")}
           </section>
 
@@ -463,7 +463,7 @@ OnOff.Views = (function () {
             <p style="font-size:var(--fs-sm);color:var(--ink-2)">로그아웃하면 이 기기에 남은 미니게임 기록을 지웁니다(서버에 저장된 기록은 다시 로그인하면 돌아옵니다).</p>
             <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" type="button" data-action="logout">로그아웃</button><button class="btn danger" type="button" id="leave-btn" aria-expanded="false" aria-controls="leave-info">계정 탈퇴</button></div>
             <div id="leave-info" hidden class="note">
-              <p><strong>탈퇴하면 되돌릴 수 없습니다.</strong> 계정과 함께 서버에 저장된 프로필, 게임 진행, 미니게임 기록, 동의 기록, 그리고 이 기기에 남은 게임 기록이 모두 삭제됩니다. 이미 분석·발표된 연구 결과에서는 제외하기 어려울 수 있습니다.</p>
+              <p><strong>탈퇴하면 되돌릴 수 없습니다.</strong> 계정과 함께 서버에 저장된 프로필, 게임 진행, 미니게임 기록, 게임 행동 기록, 동의 기록, 그리고 이 기기에 남은 게임 기록이 모두 삭제됩니다. 이미 분석·발표된 연구 결과에서는 제외하기 어려울 수 있습니다.</p>
               <label class="choice" style="margin-top:10px"><input type="checkbox" id="leave-ok"><span>위 내용을 확인했고, 계정과 기록을 모두 삭제합니다.</span></label>
               <div style="margin-top:10px"><button class="btn danger" type="button" id="leave-go" disabled>계정과 기록 영구 삭제</button></div>
             </div>
@@ -519,16 +519,19 @@ OnOff.Views = (function () {
       ["현실 미션 기록", "미션 이름·영역(긍정정서·몰입·관계·의미·성취), 완료·건너뜀 여부(직접 보고), 쉼 미션 사용, 받은 점수, 기록 시각"],
       ["마음 능력치·피로도", "현실 미션으로 쌓이는 5개 영역 점수와 변화, 피로도 상태"],
       ["스트레스·웰빙 설문(‘나의 마음 점검’)", "스트레스(PSS)와 웰빙(K-PERMA) 척도의 문항별 응답, 점수, 응답한 날짜와 시각. 하고 싶을 때만 합니다."],
-      ["한 줄 메모(선택)", "점검할 때 직접 적은 메모. 적지 않아도 되며, 적으면 위 설문 기록과 함께 연구 자료가 될 수 있습니다."]
+      ["한 줄 메모(선택)", "점검할 때 직접 적은 메모. 적지 않아도 되며, 적으면 위 설문 기록과 함께 연구 자료가 될 수 있습니다."],
+      ["플레이 사건 기록(서버 저장)", "레벨업·직업 변경 시점, 퀘스트 수락·완료, 대화에서 고른 선택, 쓰러짐, 지역 이동, 피로도 변화, 일상 미션 상태와 평점(숫자), 프롤로그 장면 진행. 메모·기분 글 같은 글 내용은 보내지 않습니다."]
     ],
     maul: [
       ["걱정 글(자유 서술)", "‘걱정 풍선’에 직접 적은 글 전문(최대 35자씩), 적은 시각. 이름·연락처 같은 개인정보는 적지 않도록 안내합니다. 적지 않아도 게임을 할 수 있습니다."],
-      ["행동 기록", "탭별(걱정 풍선·호흡·물결) 머문 시간, 첫 반응까지 걸린 시간, 풍선을 터뜨린 수와 반응 시간, 호흡 횟수·중단 여부, 물결을 만진 횟수, 화면 크기·입력 방식(터치/마우스), 소리 설정"]
+      ["행동 기록", "탭별(걱정 풍선·호흡·물결) 머문 시간, 첫 반응까지 걸린 시간, 풍선을 터뜨린 수와 반응 시간, 호흡 횟수·중단 여부, 물결을 만진 횟수, 화면 크기·입력 방식(터치/마우스), 소리 설정"],
+      ["호흡 회기 기록(서버 저장)", "호흡을 시작해서 멈출 때까지의 시간, 완료한 호흡 수, 고른 호흡법, 끝까지 했는지·도중에 멈췄는지, 배경음 사용"]
     ],
     maze: [
-      ["행동 기록", "단계별 걸린 시간, 시작 전 망설인 시간, 벽·장애물에 닿은 횟수와 원인, 이동 속도, 성공·실패 여부, 사용한 기회 수, 입력 방식(터치/마우스)·화면 크기"]
+      ["행동 기록(서버 저장)", "시도마다: 단계, 걸린 시간, 시작 전 망설인 시간, 벽·장애물에 닿은 원인, 이동 속도와 안전 속도를 넘긴 시간의 비율, 숨 원에 머문 시간과 그 안에서 움직인 시간, 실패 뒤 다시 도전하기까지 걸린 시간, 성공·실패 여부, 사용한 기회 수, 입력 방식(터치/마우스)·화면 크기"]
     ]
   };
+  // 모든 게임 공통: 게임을 연 시각(시간대·요일), 머문 시간(실제로 화면을 본 시간), 사용 기기 종류
   const researchPage = (g) => {
     const items = RESEARCH_ITEMS[g.id]; if (!items) return "";
     return `<div class="note"><strong>연구 자료로 수집되는 정보</strong> 아래 정보는 가입할 때 연구 활용에 동의하신 경우에 한해 심리학 연구 자료로 활용될 수 있습니다.</div>
@@ -537,7 +540,9 @@ OnOff.Views = (function () {
         <li>연구 활용은 <b>${RESEARCH_REQUIRED ? "필수" : "선택"}</b>입니다. ${RESEARCH_REQUIRED ? "" : "동의하지 않아도 게임을 그대로 이용할 수 있습니다."}</li>
         ${g.id === "autelia" ? "<li>‘나의 마음 점검’ 결과는 내가 변화를 보기 위한 기록이며, 진단이 아니고 게임 진행에 영향을 주지 않습니다.</li>" : "<li>이 기록은 점수나 진단이 아니며, 게임 진행에 영향을 주지 않습니다.</li>"}
         <li>언제든 동의를 철회할 수 있고, 철회한 뒤 수집되는 정보는 연구에 쓰지 않습니다.</li>
-        <li>[확정 필요] 서버 저장 여부·보관 기간·비식별 처리 방법은 연구윤리(IRB) 검토 뒤 이 화면으로 안내합니다. 현재 시제품에서 응답·메모·글·행동 기록은 이 기기(브라우저 화면)에만 임시로 저장되며, 마이페이지에서 CSV로 내려받을 수 있습니다.</li>
+        <li>모든 게임 공통으로 게임을 연 시각(시간대·요일), 머문 시간(실제로 화면을 본 시간), 사용 기기 종류(PC·터치)를 기록합니다.</li>
+        <li>'서버 저장'이라고 적힌 행동 기록은 연구 활용에 동의한 가입 계정에 한해 서버(서울)에 저장됩니다. 동의하지 않았거나 체험 계정이면 서버에 남기지 않습니다. 글 내용(걱정 글·메모)은 서버 행동 기록에 넣지 않습니다.</li>
+        <li>[확정 필요] 보관 기간·비식별 처리 방법은 연구윤리(IRB) 검토 뒤 이 화면으로 안내합니다. 그 밖의 응답·메모·글은 이 기기(브라우저 화면)에만 임시로 저장되며, 마이페이지에서 CSV로 내려받을 수 있습니다.</li>
       </ul>`;
   };
 
@@ -694,19 +699,19 @@ OnOff.Views = (function () {
   ]);
   const privacy = doc("개인정보처리방침", "이 문서는 시연을 위한 안내문이며, 법적 효력이 있는 정식 처리방침이 아닙니다. 연구 활용 동의의 구체적 범위와 절차는 정식 공개 전 법률·연구윤리 검토를 거쳐 확정합니다.", [
     ["1. 현재 시연에서 다루는 정보", ["가입 화면에서는 이메일, 이름, 성별, 이용 목표 등을 입력할 수 있습니다. 시연 중에는 어떤 정보도 가상의 값으로 입력하셔도 됩니다."]],
-    ["2. 저장과 전송", [...(CLOUD() ? ["시험 운영 중 가입하면 이메일과 비밀번호는 로그인 서비스(Google Firebase Authentication)가 관리하고, 이름·성별·이용 목표·동의 기록·게임 진행 정보는 데이터베이스(Google Cloud Firestore, 서울 리전)에 저장됩니다. 이메일은 데이터베이스 문서에 따로 복사하지 않습니다.", "로그인 상태는 이 브라우저에 유지될 수 있으며, 로그아웃하면 해제됩니다. 로그아웃하면 이 기기에 남은 미니게임 기록도 지웁니다(서버 기록은 다시 로그인하면 돌아옵니다).", "인내의 미로·마율의 기록(단계 기록, 호흡 수 등)은 계정별로 같은 데이터베이스에 저장됩니다. 걱정 풍선에 적은 글의 내용은 이 기록에 넣지 않습니다.", "운영자(지정된 관리자 계정)는 관리 화면에서 전체 가입자 수와 동의 현황을 보고, 연구 활용에 동의한 분의 게임 기록만 이름·이메일 없이 가명 번호로 볼 수 있습니다. 관리자도 기록을 고치거나 지울 수 없습니다."] : ["입력한 정보는 이 브라우저 화면 안에서만 임시로 쓰이며 서버로 전송되거나 저장되지 않습니다. 새로고침하거나 창을 닫으면 사라집니다."]), "게임 연결 화면으로 전달되는 정보에도 이름·이메일 같은 개인정보는 포함되지 않습니다."]],
+    ["2. 저장과 전송", [...(CLOUD() ? ["시험 운영 중 가입하면 이메일과 비밀번호는 로그인 서비스(Google Firebase Authentication)가 관리하고, 이름·성별·이용 목표·동의 기록·게임 진행 정보는 데이터베이스(Google Cloud Firestore, 서울 리전)에 저장됩니다. 이메일은 데이터베이스 문서에 따로 복사하지 않습니다.", "로그인 상태는 이 브라우저에 유지될 수 있으며, 로그아웃하면 해제됩니다. 로그아웃하면 이 기기에 남은 미니게임 기록도 지웁니다(서버 기록은 다시 로그인하면 돌아옵니다).", "인내의 미로·마율의 기록(단계 기록, 호흡 수 등)은 계정별로 같은 데이터베이스에 저장됩니다. 걱정 풍선에 적은 글의 내용은 이 기록에 넣지 않습니다.", "연구 활용에 동의한 가입 계정은 게임 행동 기록(게임을 연 시각과 머문 시간, 미로의 시도별 결과·속도, 마율의 호흡 회기, 아우텔리아의 레벨업·퀘스트·미션 상태 등 숫자 위주의 기록)도 같은 데이터베이스에 저장됩니다. 글 내용은 담지 않으며, 동의하지 않았거나 체험 계정이면 저장하지 않습니다. 아직 보내지 못한 기록은 이 기기에 잠시 보관했다가 보내고, 보낸 뒤 지웁니다.", "운영자(지정된 관리자 계정)는 관리 화면에서 전체 가입자 수와 동의 현황을 보고, 연구 활용에 동의한 분의 게임 기록만 이름·이메일 없이 가명 번호로 볼 수 있습니다. 관리자도 기록을 고치거나 지울 수 없습니다."] : ["입력한 정보는 이 브라우저 화면 안에서만 임시로 쓰이며 서버로 전송되거나 저장되지 않습니다. 새로고침하거나 창을 닫으면 사라집니다."]), "게임 연결 화면으로 전달되는 정보에도 이름·이메일 같은 개인정보는 포함되지 않습니다."]],
     ["3. 개인정보 수집·이용 (정식 서비스 기준 안)", [CONSENT.privacy.join(": "), CONSENT.purpose.join(": "), CONSENT.keep.join(": "), CONSENT.refuse.join(": ")]],
     ["4. 연구 목적 활용 (정식 서비스 기준 안)", ["온앤오프에서 수집되는 모든 정보는 " + (RESEARCH_REQUIRED ? "" : "이용자가 동의한 경우에 한해 ") + "심리학 연구 자료로 활용됩니다. 가입할 때 이 항목에 대한 동의를 " + (RESEARCH_REQUIRED ? "필수로" : "선택으로") + " 따로 받습니다." + (RESEARCH_REQUIRED ? "" : " 동의하지 않아도 가입과 서비스 이용에 제한이 없습니다."), "연구 범위(주제·방법·기간)는 아직 정해지지 않았습니다. 정해지면 이 화면과 서비스로 안내하며, 연구마다 연구기관의 윤리 심의(IRB) 절차를 거칩니다.", "연구 결과는 개인을 알아볼 수 없는 형태로 분석·발표하는 것을 원칙으로 합니다. 동의는 언제든 철회할 수 있고, 철회 후 수집분은 연구에 쓰지 않습니다. 이미 분석·발표된 결과에서는 제외하기 어려울 수 있습니다.", "[확정 필요] 비식별 처리 방법, 정보를 볼 수 있는 사람의 범위, 외부 제공 여부, 철회 방법과 문의 창구는 정식 공개 전에 구체적으로 안내합니다."]],
     ["5. 민감정보 처리 (별도 동의)", ["마음 상태와 관련될 수 있는 응답과 글은 개인정보 보호법 제23조의 민감정보에 해당할 수 있어, 다른 동의와 분리해 [선택]으로 동의를 받습니다.", "처리 항목: " + SENSITIVE.items, "처리 목적: " + SENSITIVE.purpose, "보유 기간: " + SENSITIVE.keep, "거부할 권리: " + SENSITIVE.refuse, "연구에 쓰는 경우는 민감정보 처리와 연구 활용 두 동의가 모두 있을 때뿐이며, 연구마다 연구윤리 심의(IRB)를 거칩니다. 마이페이지에서 언제든 철회할 수 있습니다."]],
     ["6. 개인정보의 국외 이전", [
       "온앤오프는 서비스 제공(계약 이행)을 위해 아래와 같이 해외 사업자의 서버를 이용하며, 이 과정에서 개인정보가 국외로 이전될 수 있습니다(개인정보 보호법 제28조의8 제1항 제3호).",
       "① 이전받는 자: Google LLC(Firebase Authentication) · 연락처: Google 개인정보 문의(policies.google.com/privacy) · 이전 국가: 미국 등 Google 데이터센터 소재국 · 이전 항목: 이메일, 비밀번호(암호화된 값), 로그인 기록 · 시기·방법: 가입·로그인할 때 암호화된 네트워크로 전송 · 목적: 로그인 인증과 계정 보안 · 보유 기간: 회원 탈퇴 시까지",
-      "② 이전받는 자: Google LLC(Google Cloud Firestore) · 보관 위치: 대한민국 서울 리전(asia-northeast3) · 항목: 이름, 성별, 이용 목표, 동의 기록, 게임 진행·미니게임 기록 · 목적: 서비스 제공 · 보유 기간: 회원 탈퇴 시까지 · 데이터는 서울에 보관되지만 운영사가 해외 사업자이므로 함께 안내합니다.",
+      "② 이전받는 자: Google LLC(Google Cloud Firestore) · 보관 위치: 대한민국 서울 리전(asia-northeast3) · 항목: 이름, 성별, 이용 목표, 동의 기록, 게임 진행·미니게임 기록, 게임 행동 기록(연구 동의 시) · 목적: 서비스 제공 · 보유 기간: 회원 탈퇴 시까지 · 데이터는 서울에 보관되지만 운영사가 해외 사업자이므로 함께 안내합니다.",
       "③ 이전받는 자: GitHub, Inc.(GitHub Pages, 사이트 호스팅) · 이전 국가: 미국 · 항목: 접속 IP 주소, 브라우저 정보 등 접속 기록 · 시기·방법: 사이트에 접속할 때 자동 전송 · 목적: 웹사이트 전송 · 보유 기간: GitHub 정책에 따름",
       "이전을 원하지 않으시면 가입하지 않거나 탈퇴하실 수 있습니다. 다만 ①~③ 없이는 서비스를 제공할 수 없습니다. 글꼴은 사이트에서 직접 제공해 해외 글꼴 서버로 접속 정보가 가지 않습니다."
     ]],
     ["7. 보관 기간과 파기", [
-      "회원 정보(이름, 성별, 이용 목표, 동의 기록)와 게임 기록은 회원 탈퇴 시까지 보관하고, 탈퇴하면 지체 없이 파기합니다. 마이페이지의 '계정 탈퇴'에서 바로 삭제되며, 서버의 프로필·진행·미니게임 기록·동의 기록과 로그인 계정, 이 기기에 남은 기록이 함께 지워집니다.",
+      "회원 정보(이름, 성별, 이용 목표, 동의 기록)와 게임 기록은 회원 탈퇴 시까지 보관하고, 탈퇴하면 지체 없이 파기합니다. 마이페이지의 '계정 탈퇴'에서 바로 삭제되며, 서버의 프로필·진행·미니게임 기록·게임 행동 기록·동의 기록과 로그인 계정, 이 기기에 남은 기록이 함께 지워집니다.",
       "온앤오프는 유료 결제를 운영하지 않아, 결제·계약 기록을 법령에 따라 따로 보관하는 대상이 없습니다. 접속 기록은 온앤오프가 직접 수집·보관하지 않으며, 위 국외 이전 사업자의 정책에 따릅니다.",
       "장기간 이용하지 않은 계정의 별도 파기 의무는 2023년 9월 개정 개인정보 보호법 시행으로 없어졌습니다. 온앤오프는 탈퇴하실 때까지 정보를 보관하며, 장기 미이용 계정 정책을 정하면 미리 안내합니다.",
       "연구 활용에 동의하신 분의 연구 자료는 가명처리(이름·이메일 등 직접 식별 정보 제거) 후, 해당 연구의 연구윤리 심의(IRB) 승인 계획서에 정한 기간 동안 보관하고 기간이 끝나면 파기합니다.",
@@ -757,7 +762,81 @@ OnOff.Views = (function () {
           <div class="adm-grid">${card("아우텔리아 참여", AU.length + "명", "평균 진행 " + auAvg + "%")}${card("인내의 미로 참여", MZ.length + "명", "시도 " + mzT.tries + " · 완주 " + mzT.clears + " · 실패 " + mzT.crashes)}${card("미로 누적 플레이", mins(mzT.ms), MZ.length ? "1인 평균 " + mins(mzT.ms / MZ.length) : "")}${card("마율 참여", ML.length + "명", "호흡 " + mlT.br + " · 풍선 " + mlT.rel + " · 방문 " + mlT.days + "일")}</div>
           <h3 style="margin-top:20px">인내의 미로: 단계별 완주한 사람 수</h3>${MZ.length ? bars(stageClear.map((v, i) => [(i + 1) + "단계", v, v + "명"]), Math.max(1, MZ.length)) : "<p>아직 기록이 없습니다.</p>"}</section>
         <section class="panel adm-sec"><div class="adm-head"><h2>참여자별 기록 <small>연구 동의자만 · 가명 번호</small></h2><button class="btn sm" type="button" id="adm-csv" ${R.length ? "" : "disabled"}>CSV 내려받기</button></div>
-          ${R.length ? `<div class="adm-table"><table><thead><tr><th>번호</th><th>가입일</th><th>성별</th><th>민감정보</th><th>아우텔리아</th><th>인내의 미로</th><th>마율</th></tr></thead><tbody>${table}</tbody></table></div>` : "<p>연구 활용에 동의한 참여자가 아직 없습니다.</p>"}</section>`;
+          ${R.length ? `<div class="adm-table"><table><thead><tr><th>번호</th><th>가입일</th><th>성별</th><th>민감정보</th><th>아우텔리아</th><th>인내의 미로</th><th>마율</th></tr></thead><tbody>${table}</tbody></table></div>` : "<p>연구 활용에 동의한 참여자가 아직 없습니다.</p>"}</section>
+        <div class="adm-head" style="margin:28px 0 12px"><h2 style="font-size:var(--fs-xl)">행동 기록 분석 <small>연구 동의자 · 최근 기록 1인 최대 3000건</small></h2><button class="btn sm" type="button" id="adm-ev-csv">행동 기록 원자료 CSV</button></div>
+        ${analytics(R)}`;
+    }
+    /* ---------- 행동 기록 분석(연구 동의자의 events) ---------- */
+    const DAY = 864e5, dayKey = (t) => { const d = new Date(t); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+    const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+    const median = (a) => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+    const r1 = (x) => Math.round(x * 10) / 10;
+    const GN = { autelia: "아우텔리아", maze: "인내의 미로", maul: "마율" };
+    const tbl = (head, rws) => `<div class="adm-table"><table style="min-width:0"><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rws.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    function analytics(R) {
+      const users = R.filter((r) => r.events && r.events.length), all = [];
+      users.forEach((r) => r.events.forEach((e) => all.push(Object.assign({ uid: r.uid }, e))));
+      if (!all.length) return `<section class="panel adm-sec"><p>아직 쌓인 행동 기록이 없어요. 연구 활용에 동의한 가입 계정이 게임을 하면 여기에 쌓여요.</p></section>`;
+      const now = Date.now(), ofType = (g, t) => all.filter((e) => e.game === g && e.type === t);
+      // 1) 회기
+      const ends = ofType("platform", "session_end"), starts = ofType("platform", "session_start");
+      const sesRows = ["autelia", "maze", "maul"].map((g) => { const s = ends.filter((e) => e.data.game === g), v = s.map((e) => (e.data.visible_ms || 0) / 60000);
+        return [GN[g], s.length + "회", new Set(s.map((e) => e.uid)).size + "명", r1(avg(v)) + "분", r1(median(v)) + "분", r1(v.reduce((a, b) => a + b, 0)) + "분"]; });
+      const hours = Array(8).fill(0); starts.forEach((e) => { if (typeof e.data.hour === "number") hours[Math.floor(e.data.hour / 3)]++; });
+      const wd = Array(7).fill(0); starts.forEach((e) => { if (typeof e.data.weekday === "number") wd[e.data.weekday]++; });
+      const WD = ["일", "월", "화", "수", "목", "금", "토"];
+      // 2) 재방문(활동한 날 기준)
+      const ret = users.map((r) => { const days = new Set(r.events.map((e) => dayKey(e.t))).size, first = Math.min(...r.events.map((e) => e.t));
+        return { days, d1: now - first >= DAY ? r.events.some((e) => e.t >= first + DAY) : null, d7: now - first >= 7 * DAY ? r.events.some((e) => e.t >= first + 7 * DAY) : null }; });
+      const rate = (k) => { const a = ret.filter((x) => x[k] !== null); return a.length ? Math.round((a.filter((x) => x[k]).length / a.length) * 100) + "%" : "-"; };
+      const rateN = (k) => { const a = ret.filter((x) => x[k] !== null); return a.length ? a.length + "명 중" : "아직 해당자 없음"; };
+      // 3) 인내의 미로: 학습 곡선·끈기·이탈 깔때기
+      const mz = ofType("maze", "stage_end"), fail = (e) => !!e.data.result && e.data.result !== "clear";
+      const byUser = {}; mz.forEach((e) => (byUser[e.uid] = byUser[e.uid] || []).push(e));
+      const B = [[1, 3], [4, 6], [7, 10], [11, 20], [21, 1e9]], curve = B.map(() => ({ over: [], fail: [], restless: [], ms: [] }));
+      Object.values(byUser).forEach((list) => list.sort((a, b) => a.t - b.t).forEach((e, i) => { const k = B.findIndex(([a, b]) => i + 1 >= a && i + 1 <= b), c = curve[k], d = e.data;
+        c.over.push(d.over_safe_ratio || 0); c.fail.push(fail(e) ? 1 : 0); if (d.zone_ms) c.restless.push((d.zone_restless_ms || 0) / d.zone_ms); if (d.result === "clear") c.ms.push((d.duration_ms || 0) / 1000); }));
+      const curveRows = B.map(([a, b], k) => { const c = curve[k]; return [b > 1e8 ? a + "번째~" : a + "~" + b + "번째", c.over.length + "회", Math.round(avg(c.over) * 100) + "%", Math.round(avg(c.fail) * 100) + "%", c.restless.length ? Math.round(avg(c.restless) * 100) + "%" : "-", c.ms.length ? r1(avg(c.ms)) + "초" : "-"]; }).filter((r) => r[1] !== "0회");
+      const funnel = Array.from({ length: 20 }, (_, s) => { const at = mz.filter((e) => e.data.stage === s + 1); return { users: new Set(at.map((e) => e.uid)).size, tries: at.length, fails: at.filter(fail).length }; });
+      const fMax = Math.max(1, ...funnel.map((f) => f.users)), lastStage = funnel.reduce((m, f, i) => (f.tries ? i : m), 0);
+      const fails = mz.filter(fail).length, retries = mz.filter((e) => e.data.prev_result && e.data.prev_result !== "clear" && e.data.same_stage_retry), gaps = retries.map((e) => (e.data.retry_gap_ms || 0) / 1000).filter((x) => x > 0);
+      // 4) 마율
+      const br = ofType("maul", "breath_session"), brDone = br.filter((e) => e.data.ended !== "stopped_mid_cycle" && (e.data.cycles || 0) >= 1);
+      const pat = {}; br.forEach((e) => { const k = e.data.pattern || "?"; pat[k] = (pat[k] || 0) + 1; });
+      const tabs = { bubble: 0, breath: 0, zen: 0 }; ofType("maul", "tab_visit").forEach((e) => { if (e.data.tab in tabs) tabs[e.data.tab] += e.data.dwell_ms || 0; });
+      const tabSum = Math.max(1, tabs.bubble + tabs.breath + tabs.zen), PN = { "478": "4-7-8", box: "박스", easy: "편안한" };
+      // 5) 아우텔리아
+      const au = all.filter((e) => e.game === "autelia"), auUsers = new Set(au.map((e) => e.uid));
+      const maxLv = {}; au.forEach((e) => { const l = e.type === "level_up" ? e.data.to : e.data.level; if (typeof l === "number") maxLv[e.uid] = Math.max(maxLv[e.uid] || 1, l); });
+      const lvRows = [[1, 1], [2, 4], [5, 9], [10, 14], [15, 99]].map(([a, b]) => [a === b ? "Lv." + a : b > 50 ? "Lv." + a + " 이상" : "Lv." + a + "~" + b, Object.values(maxLv).filter((l) => l >= a && l <= b).length]);
+      const proStart = new Set(au.filter((e) => e.type === "prologue_scene").map((e) => e.uid)), proDone = new Set(au.filter((e) => e.type === "prologue_done").map((e) => e.uid));
+      const ms = au.filter((e) => e.type === "mission"), msc = (s) => ms.filter((e) => e.data.state === s).length;
+      const eff = ms.map((e) => e.data.efficacy).filter((x) => typeof x === "number");
+      return `
+        <section class="panel adm-sec"><h2>회기 <small>게임을 한 번 연 것 · 화면을 실제로 본 시간 기준</small></h2>
+          ${tbl(["게임", "회기 수", "참여자", "평균 길이", "중앙값", "누적"], sesRows)}
+          <div class="adm-duo"><div><h3>시간대별 시작</h3>${bars(hours.map((v, i) => [i * 3 + "~" + (i * 3 + 3) + "시", v, v + "회"]), Math.max(1, ...hours))}</div>
+          <div><h3>요일별 시작</h3>${bars(wd.map((v, i) => [WD[i], v, v + "회"]), Math.max(1, ...wd))}</div></div></section>
+        <section class="panel adm-sec"><h2>재방문 <small>처음 기록된 날 기준</small></h2>
+          <div class="adm-grid">${card("다음 날 이후 다시 옴", rate("d1"), rateN("d1"))}${card("7일 뒤에도 옴", rate("d7"), rateN("d7"))}${card("1인 평균 활동일", r1(avg(ret.map((x) => x.days))) + "일")}${card("기록이 있는 참여자", users.length + "명")}</div></section>
+        <section class="panel adm-sec"><h2>인내의 미로 <small>시도 ${mz.length}회</small></h2>
+          <h3>학습 곡선: 시도가 쌓일수록 달라지는지</h3>
+          ${curveRows.length ? tbl(["몇 번째 시도", "시도 수", "과속 비율", "실패율", "숨 원에서 못 멈춘 비율", "완주 시간"], curveRows) : "<p>아직 없습니다.</p>"}
+          <p style="font-size:12px;color:var(--ink-2)">과속 비율은 안전 속도를 넘긴 시간의 비율(충동 조절 지표), 숨 원에서 못 멈춘 비율은 숨 원 안에서 움직인 시간의 비율이에요. 시도가 쌓일수록 줄어들면 조절이 나아진 것으로 볼 수 있어요.</p>
+          <div class="adm-grid">${card("실패 뒤 같은 단계 재도전", fails ? Math.min(100, Math.round((retries.length / fails) * 100)) + "%" : "-", "실패 " + fails + "회 중 " + retries.length + "회")}${card("재도전까지 걸린 시간", gaps.length ? r1(median(gaps)) + "초" : "-", "중앙값 · 짧을수록 바로 다시 도전")}</div>
+          <h3>단계별로 도달한 사람 수 (이탈 깔때기)</h3>${mz.length ? bars(funnel.slice(0, lastStage + 1).map((f, i) => [(i + 1) + "단계", f.users, f.users + "명" + (f.tries ? " · 실패 " + Math.round((f.fails / f.tries) * 100) + "%" : "")]), fMax) : "<p>아직 없습니다.</p>"}</section>
+        <section class="panel adm-sec"><h2>마율</h2>
+          <div class="adm-grid">${card("호흡 회기", br.length + "회", "끝까지 한 비율 " + (br.length ? Math.round((brDone.length / br.length) * 100) : 0) + "%")}${card("회기당 호흡 수", r1(avg(br.map((e) => e.data.cycles || 0))) + "회")}${card("호흡 회기 길이", r1(avg(br.map((e) => (e.data.duration_ms || 0) / 60000))) + "분", "평균")}${card("배경음 켠 비율", br.length ? Math.round((br.filter((e) => e.data.bgm_on).length / br.length) * 100) + "%" : "-")}</div>
+          <div class="adm-duo"><div><h3>호흡법</h3>${Object.keys(pat).length ? bars(Object.entries(pat).map(([k, v]) => [PN[k] || k, v, v + "회"]), Math.max(1, ...Object.values(pat))) : "<p>아직 없습니다.</p>"}</div>
+          <div><h3>기능별 머문 시간</h3>${bars([["걱정 풍선", tabs.bubble], ["호흡 정원", tabs.breath], ["젠 물결", tabs.zen]].map(([k, v]) => [k, v, Math.round((v / tabSum) * 100) + "%"]), tabSum)}</div></div></section>
+        <section class="panel adm-sec"><h2>아우텔리아 <small>참여자 ${auUsers.size}명</small></h2>
+          <div class="adm-grid">${card("프롤로그 완료", proStart.size ? Math.round((proDone.size / proStart.size) * 100) + "%" : "-", proDone.size + " / " + proStart.size + "명")}${card("퀘스트 완료", au.filter((e) => e.type === "quest_done").length + "회", "수락 " + au.filter((e) => e.type === "quest_start").length + "회")}${card("쓰러짐", au.filter((e) => e.type === "died").length + "회")}${card("일상 미션 완료", msc("done") + "회", "일부 " + msc("partial") + " · 건너뜀 " + msc("skip") + (eff.length ? " · 효능감 평균 " + r1(avg(eff)) : ""))}</div>
+          <h3>도달한 최고 레벨</h3>${bars(lvRows.map(([k, v]) => [k, v, v + "명"]), Math.max(1, ...lvRows.map((x) => x[1])))}</section>`;
+    }
+    function eventsCsv() {
+      const head = ["번호", "게임", "종류", "시각", "회기", "내용(JSON)"], lines = [];
+      rows.filter((r) => r.research && r.events).forEach((r) => r.events.forEach((e) => lines.push([pid[r.uid], e.game, e.type, new Date(e.t).toISOString(), e.sid, JSON.stringify(e.data)].map(csvq).join(","))));
+      return "﻿" + [head.join(",")].concat(lines).join("\r\n");
     }
     function csv() {
       const head = ["번호", "가입일", "성별", "민감정보동의", "아우텔리아_진행", "아우텔리아_퍼센트", "미로_열린단계", "미로_시도", "미로_완주", "미로_실패", "미로_플레이분", "미로_전체완주", "마율_호흡", "마율_풍선", "마율_명상탭", "마율_방문일수"];
@@ -785,8 +864,9 @@ OnOff.Views = (function () {
             for (const r of rows) pid[r.uid] = await hash(r.uid);
             rows.sort((a, b) => b.createdAt - a.createdAt);
             box.innerHTML = body();
-            const b = box.querySelector("#adm-csv");
-            if (b) b.addEventListener("click", () => { const url = URL.createObjectURL(new Blob([csv()], { type: "text/csv;charset=utf-8" })); const a = document.createElement("a"); a.href = url; a.download = "onoff-admin-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); });
+            const save = (text, name) => { const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" })); const a = document.createElement("a"); a.href = url; a.download = name + "-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
+            const b = box.querySelector("#adm-csv"); if (b) b.addEventListener("click", () => save(csv(), "onoff-admin"));
+            const be = box.querySelector("#adm-ev-csv"); if (be) be.addEventListener("click", () => save(eventsCsv(), "onoff-events"));
           } catch (e) {
             console.warn("관리자 데이터 불러오기 실패", e);
             box.innerHTML = '<div class="panel"><p>데이터를 불러오지 못했어요. 서버 보안 규칙이 게시되었는지 확인해 주세요.</p></div>';

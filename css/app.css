@@ -464,3 +464,4 @@ body.home-hero .site-header.stuck { position: fixed; top: env(safe-area-inset-to
 .adm-table table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
 .adm-table th, .adm-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .adm-table th { font-weight: 600; color: var(--ink-2); background: var(--bg-2); }
+.adm-duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }

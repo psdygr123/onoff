@@ -49,8 +49,22 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
     iframe.setAttribute("sandbox", "allow-scripts allow-same-origin");
     stage.appendChild(iframe);
 
+    /* 회기(게임을 한 번 연 것) 기록: 시작 시각·요일·기기, 끝날 때 전체 시간과 실제로 화면을 본 시간. 연구 동의 가입 계정만 서버에 남습니다. */
+    const S = OnOff.State, sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), mode = opts.entryOverride && /space=1/.test(opts.entryOverride) ? "space" : "play";
+    const T0 = Date.now(); let vis = 0, visSince = document.hidden ? null : Date.now(), hiddenN = 0, started = false, ended = false;
+    const onVis = () => { if (document.hidden) { if (visSince) vis += Date.now() - visSince; visSince = null; hiddenN++; } else visSince = Date.now(); };
+    const endSession = (how) => {
+      if (!started || ended) return; ended = true;
+      const visible = vis + (visSince ? Date.now() - visSince : 0);
+      S.addEvent("platform", "session_end", { game: game.id, mode, wall_ms: Date.now() - T0, visible_ms: visible, hidden_count: hiddenN, ended: how }, sid);
+      if (how !== "close") S.flushEvents();
+    };
+    const onHide = () => endSession("close");   // 창을 닫으면 기기에 남겨 두었다가 다음 접속 때 보냄
+    document.addEventListener("visibilitychange", onVis); window.addEventListener("pagehide", onHide);
+
+    const win = iframe.contentWindow;   // 화면을 떠날 때 게임이 마지막 기록을 보내도록 창 참조를 따로 둠
     handler = (ev) => {
-      if (!iframe || ev.source !== iframe.contentWindow) return;
+      if (!iframe || ev.source !== win) return;
       if (location.origin !== "null" && ev.origin !== location.origin) return; // 같은 출처 게임만 허용
       const m = ev.data;
       if (!m || m.source !== "onoff-game") return;
@@ -59,6 +73,7 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
         const save = OnOff.State.getSave(game.id);
         iframe.contentWindow.postMessage({ source: "onoff-platform", type: "init", version: 1, gameId: game.id, saveKey: OnOff.State.saveKey(game.id), locale: "ko", savedProgress: save, gameData: OnOff.State.getGameData(game.id), role: (() => { const u = OnOff.State.user; return u && u.demo ? "demo" : u && u.admin ? "admin" : "user"; })(), consents: { research: OnOff.State.researchConsent, sensitive: OnOff.State.sensitiveConsent } }, location.origin && location.origin !== "null" ? location.origin : "*");
         opts.onLog("게임이 준비되었습니다. 플랫폼이 시작 정보를 보냈습니다.");
+        if (!started) { started = true; const d = new Date(); S.addEvent("platform", "session_start", { game: game.id, mode, hour: d.getHours(), weekday: d.getDay(), device: matchMedia("(pointer:coarse)").matches ? "touch" : "pc", vw: innerWidth, vh: innerHeight }, sid); }
       } else if (m.type === "progress" && m.payload) {
         const p = m.payload;
         OnOff.State.setSave(game.id, { label: String(p.label || "진행 중").slice(0, 40), percent: Math.max(0, Math.min(100, Number(p.percent) || 0)), test: !!opts.entryOverride });
@@ -69,12 +84,22 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
         // 자유 서술 글(걱정 풍선 등)은 민감정보일 수 있어, 민감정보 처리와 연구 활용에 모두 동의한 경우에만 기록합니다.
         if (m.payload.event === "worry_text" && !(OnOff.State.researchConsent && OnOff.State.sensitiveConsent)) return;
         OnOff.State.addRecord(game.id, m.payload);
+        // 서버 행동 기록: 글 내용이 있는 기록(worry_text)은 보내지 않음. 나머지 수치 기록(단계 결과·탭 체류 등)만
+        if (m.payload.event !== "worry_text") S.addEvent(game.id, String(m.payload.event || "record"), m.payload, sid);
+      } else if (m.type === "event" && m.payload && typeof m.payload === "object") {
+        S.addEvent(game.id, String(m.payload.type || "event"), m.payload.data, sid);   // 게임 사건(레벨업·퀘스트·호흡 회기 등)
       } else if (m.type === "exit") {
         opts.onExit();
       }
     };
     window.addEventListener("message", handler);
-    return () => { window.removeEventListener("message", handler); };
+    return () => {
+      // 게임 화면이 사라지기 전에 '닫힘'을 알려 진행 중이던 기록(마율 탭 체류 등)을 마저 보내게 하고, 1.5초 뒤에 듣기를 멈춤
+      try { win.dispatchEvent(new Event("pagehide")); } catch (e) { /* 무시 */ }
+      endSession("leave");
+      setTimeout(() => window.removeEventListener("message", handler), 1500);
+      document.removeEventListener("visibilitychange", onVis); window.removeEventListener("pagehide", onHide);
+    };
   }
 
   return { mount, SPEC };
