@@ -7,14 +7,15 @@ OnOff.GAMES = [
     title: "아우텔리아 (Autelia)",
     genre: "2D 횡스크롤 스토리 RPG",
     status: "dev", // dev: 개발 중, soon: 출시 예정
-    pcOnly: true, // 키보드 조작 전용: 터치(휴대폰·태블릿) 기기에서는 시작하지 못하고 PC 안내를 보여 줍니다
+    pcOnly: true, // 키보드 조작 게임: 터치(휴대폰·태블릿) 기기에서는 원래 PC 안내를 보여 줍니다
+    mobilePrologue: true, // 다만 프롤로그는 휴대폰 터치 조작판으로 할 수 있음(제1장부터는 PC). 나만의 공간은 PC 전용 그대로
     statusLabel: "",
     summary: "햇살 가득한 항구 도시에서 시작되는 판타지 모험. 몬스터와 싸우고, 몰래 숨어 지나가고, 캐릭터를 키우는 사이 이야기의 갈림길에서 고른 선택이 오늘 하루의 작은 실천으로 이어집니다.",
     audienceNote: "추천: 스토리 RPG를 좋아하는 분 · 게임하면서 나도 조금씩 성장하고 싶은 분",
     cover: "img/card-autelia.webp", // 게임 카드 대표 이미지(GPT 전용 일러스트)
     coverAlt: "아우텔리아 대표 이미지: 노을 진 바다와 항구 도시를 바라보는 주인공",
     entry: "games/autelia/index.html", // 게임 파일 연결 위치
-    facts: ["PC(키보드) 전용", "진행 자동 저장"],
+    facts: ["PC(키보드) · 휴대폰은 프롤로그까지", "진행 자동 저장"],
     intro: {
       who: [
         "판타지 세계를 탐험하고 캐릭터를 키우는 스토리 RPG를 좋아하는 분",
@@ -131,6 +132,9 @@ OnOff.GENDERS = [
 /* 기기 구분: 터치가 주 입력인 기기(휴대폰·태블릿)인지. 창 크기가 아니라 입력 방식으로 판단하므로, 좁게 줄인 PC 창은 PC로 취급합니다. */
 OnOff.Device = {
   touch() { return !!(window.matchMedia && matchMedia("(pointer: coarse)").matches); },
-  canPlay(g) { return !(g && g.pcOnly && OnOff.Device.touch()); }
+  canPlay(g) { return !(g && g.pcOnly && !g.mobilePrologue && OnOff.Device.touch()); },
+  // 휴대폰에서는 일부(프롤로그)만 되는 게임인지: 카드·소개 화면 안내에 씀
+  partial(g) { return !!(g && g.pcOnly && g.mobilePrologue && OnOff.Device.touch()); }
 };
 OnOff.PC_ONLY_NOTE = "이 게임은 키보드로 조작하는 게임이라 PC에서만 이용할 수 있습니다. PC에서 접속해 주세요.";
+OnOff.MOBILE_PRO_NOTE = "휴대폰에서는 프롤로그까지 할 수 있어요(가로 화면). 제1장부터는 PC에서 같은 계정으로 이어집니다.";
