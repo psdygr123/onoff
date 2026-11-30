@@ -51,7 +51,18 @@ window.AU = window.AU || {};
     "#tc-rot .ph { width: 46px; height: 76px; border: 3px solid #E9D6AE; border-radius: 9px; animation: tcrot 2.4s ease-in-out infinite; }",
     "@keyframes tcrot { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }",
     "@media (orientation: portrait) { #tc-rot { display: flex; } }",
-    "html.touch, html.touch body { touch-action: manipulation; overscroll-behavior: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }"
+    "html.touch, html.touch body { touch-action: manipulation; overscroll-behavior: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }",
+    /* 휴대폰에서는 게임 화면 전체가 절반 정도로 줄어드니, 읽어야 하는 글자와 눌러야 하는 버튼만 키움(게임 좌표 기준 크기) */
+    "html.touch #stage .dlgbox { width: 1180px !important; }",
+    "html.touch #stage .dline, html.touch #stage.pro .dlgbox .dline { font-size: 31px !important; line-height: 1.5 !important; }",
+    "html.touch #stage .dlgbox .dname { font-size: 20px !important; }",
+    "html.touch #stage .dlgbox .btn, html.touch #stage .choices .btn { font-size: 24px !important; padding: 12px 26px !important; min-height: 60px; }",
+    "html.touch #stage .dtip { display: none !important; }",
+    "html.touch #stage .prohint { font-size: 28px !important; padding: 12px 30px !important; white-space: normal; max-width: 1100px; text-align: center; }",
+    "html.touch #stage .prohint.center { font-size: 32px !important; }",
+    "html.touch #stage .objective { font-size: 24px !important; max-width: 620px; }",
+    "html.touch #stage .prorecall { font-size: 30px !important; }",
+    "html.touch #stage .introsub p { font-size: 34px !important; }"
   ].join("\n");
   document.head.append(css);
 

@@ -99,7 +99,7 @@
       back.onclick = () => { if (phase === "line") this.openJobStep(root, Object.assign({}, opts, { _lineSel: null }), "group"); else opts.onBack(); };
       next.onclick = () => { if (phase === "group") this.openJobStep(root, Object.assign({}, opts, { _lineSel: opts._lineSel || (opts.initial && opts.initial.line) || "warrior" }), "line"); else this.openLookStep(root, Object.assign({}, opts, { _line: sel })); };
       box.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); back.onclick(); } });
-      foot.append(back, next); box.append(row, note, foot); root.append(box); root.classList.remove("hidden"); mark(); next.focus();
+      foot.append(back, next); box.append(row, note, foot); root.append(box); root.classList.remove("hidden"); mark(); next.focus({ preventScroll: true }); root.scrollTop = 0;   // 12-01: 창이 길어도 제목부터 보이게
     },
     openLookStep(root, opts) {
       const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -172,7 +172,8 @@
       box.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.isComposing) { e.preventDefault(); goBack(); } });
       const goBack = () => { if (AU.Tint) AU.Tint.setLook(init.look); if (!edit && opts._line) { const o = Object.assign({}, opts, { _lineSel: opts._line }); delete o._line; this.openJobStep(root, o); } else opts.onBack(); };   // 새 캐릭터: 2단계의 뒤로는 1단계(직업 계열)로 // 취소하면 원래 색으로 되돌림
       ok.onclick = done; back.onclick = goBack;
-      select(st.gender); refresh(false); inp.focus(); inp.select();
+      select(st.gender); refresh(false); root.scrollTop = 0;
+      if (!AU.TOUCH) { inp.focus({ preventScroll: true }); inp.select(); }   // 휴대폰: 들어오자마자 키보드가 화면을 덮지 않게(이름 칸을 누르면 그때 열림)
     }
   };
 })();
