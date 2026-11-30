@@ -7,6 +7,8 @@ OnOff.Views = (function () {
   const CLOUD = () => !!(OnOff.Cloud && OnOff.Cloud.enabled);
   const first = () => GAMES.find((g) => g.status !== "soon" && OnOff.Device.canPlay(g)) || GAMES.find((g) => g.status !== "soon");
   const go = (to) => { location.hash = to; };
+  // 개발용 표시(게임 연결 기록·연결 규격)는 내 컴퓨터(localhost)나 주소에 ?dev=1 을 붙였을 때만 보임
+  const DEV = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]dev=1\b/.test(location.search);
 
   /* ---------- 공통 조각 ---------- */
   // 추천 대상: 배열이면 목록으로, 예전처럼 문장이면 그대로
@@ -598,10 +600,10 @@ OnOff.Views = (function () {
       return `<div class="wrap page">
         <div class="play-bar"><h1>${esc(g.title)}</h1><button class="btn ghost sm" type="button" data-action="go" data-to="games" style="white-space:nowrap"><span class="hide-sm">플랫폼으로 </span>돌아가기</button></div>
         <div class="stage" id="stage" aria-live="polite"></div>
-        <p class="bridge-log" id="bridge-log" role="status"></p>
+        ${DEV ? `<p class="bridge-log" id="bridge-log" role="status"></p>
         <details class="dev"><summary>개발용: 게임 연결 규격</summary>
           <p style="font-size:var(--fs-sm);color:var(--ink-2);margin:8px 0">게임 파일을 <code>${esc(g.entry)}</code> 에 넣으면 이 영역에 iframe으로 열립니다. 플랫폼과 게임은 아래 메시지로만 대화하며, 이름·이메일 같은 개인정보는 게임에 전달하지 않습니다.</p>
-          <pre>${esc(OnOff.Bridge.SPEC)}</pre></details>
+          <pre>${esc(OnOff.Bridge.SPEC)}</pre></details>` : ""}
       </div>`;
     },
     mount(root, ctx) {
@@ -611,7 +613,7 @@ OnOff.Views = (function () {
       const stage = root.querySelector("#stage"), log = root.querySelector("#bridge-log");
       const open = (override) => {
         if (disposeBridge) { disposeBridge(); disposeBridge = null; }
-        OnOff.Bridge.mount(stage, g, { entryOverride: override, onLog: (m) => { log.textContent = m; }, onExit: () => { toast("플랫폼으로 돌아왔습니다."); go("games"); } })
+        OnOff.Bridge.mount(stage, g, { entryOverride: override, onLog: (m) => { if (log) log.textContent = m; }, onExit: () => { toast("플랫폼으로 돌아왔습니다."); go("games"); } })
           .then((d) => { disposeBridge = d; });
       };
       stage.addEventListener("click", (e) => { if (e.target.closest('[data-action="stub-open"]')) open("games/_stub/index.html"); });
@@ -657,7 +659,7 @@ OnOff.Views = (function () {
         ${restCards()}
         <section aria-labelledby="sp-title" style="margin-top:clamp(40px,6vw,64px)"><div class="section-head"><p class="eyebrow"><span class="no">02</span>아우텔리아 공간</p><h2 id="sp-title">모험일지와 갤러리</h2>
           <p>RPG를 플레이하지 않아도 오늘의 방문을 기록하거나 갤러리를 꾸밀 수 있어요. 게임 안에서 열어도 같은 캐릭터 기록이 유지됩니다.</p></div>
-        ${pc ? `<div class="stage" id="space-stage"></div><p class="bridge-log" id="space-log" role="status"></p>` : `<p class="note">아우텔리아 공간은 키보드로 조작하는 화면이라 PC에서 열 수 있어요. 위의 마음 쉼터 기록은 휴대폰에서도 볼 수 있습니다.</p>`}</section>
+        ${pc ? `<div class="stage" id="space-stage"></div>${DEV ? `<p class="bridge-log" id="space-log" role="status"></p>` : ""}` : `<p class="note">아우텔리아 공간은 키보드로 조작하는 화면이라 PC에서 열 수 있어요. 위의 마음 쉼터 기록은 휴대폰에서도 볼 수 있습니다.</p>`}</section>
       </div>`;
     },
     mount(root, ctx) {
@@ -666,7 +668,7 @@ OnOff.Views = (function () {
       const stage = root.querySelector("#space-stage"), log = root.querySelector("#space-log");
       OnOff.Bridge.mount(stage, g, {
         entryOverride: "games/autelia/index.html?space=1",
-        onLog: msg => { log.textContent = msg; },
+        onLog: msg => { if (log) log.textContent = msg; },
         onExit: () => { toast("나만의 공간을 종료했습니다."); go("mypage"); }
       }).then(dispose => { disposeSpaceBridge = dispose; });
     },
