@@ -20,8 +20,9 @@ window.AU = window.AU || {};
     umbra_boss:  { name: "움브라", lv: 15, hp: 3000, atk: 63, cd: 2.8, cdRage: 1.9, patterns: ["lunge", "slam", "wave"], ragePatterns: ["chain", "slam"], slamR: 210, speed: 80, chase: 520, w: 240, h: 150, exp: 1500, silver: [120, 160], silverRate: 1, drops: [["black_crystal", 1, 2, 3], ["potion", 1, 2, 3]], color: "#9B7FD1", boss: true, motion: "swing",
       sprite: "mon_umbra_base", sw: 300, refW: 345, poses: { idle: "mon_umbra_base", walkA: "mon_umbra_walkA", walkB: "mon_umbra_walkB", windup: "mon_umbra_windup", attack: "mon_umbra_attack", hurt: "mon_umbra_hurt", down: "mon_umbra_down" } },
     /* 11-30 외곽 중간 간부: 직접 싸우지 않고 거리를 두며 변형체(실험체 여우)를 불러내고, 약병을 바닥으로 굴려 던짐(점프로 피함). 쓰러뜨리면 기록장을 떨어뜨림 */
-    hide_researcher: { name: "연구원 비렌", lv: 12, hp: 1100, atk: 40, speed: 95, chase: 560, w: 60, h: 112, exp: 900, silver: [30, 45], silverRate: 1, drops: [["potion", 1, 2, 2]], color: "#5D4E6E", boss: true,
-      kite: 240, arena: [2260, 2470], summon: "hide_mutfox", summonMax: 2, patterns: ["summon", "wave"], cd: 2.6, cdRage: 1.9, motion: "", sprite: "mon_researcher", pWind: "mon_researcher_cast", walkRefW: 178, sw: 78 }
+    // 11-30 강화: 체력 1100→1600, 공격 40→48, 간격 2.6→2.2초(절반 이하 1.6초), 절반 이하에서 실험체 최대 3마리·약병 두 번 연속
+    hide_researcher: { name: "연구원 비렌", lv: 12, hp: 1600, atk: 48, speed: 100, chase: 900, w: 60, h: 112, exp: 1000, silver: [30, 45], silverRate: 1, drops: [["potion", 1, 2, 2]], color: "#5D4E6E", boss: true,
+      kite: 260, arena: [240, 1120], summon: "hide_mutfox", summonMax: 2, summonMaxRage: 3, patterns: ["summon", "wave"], cd: 2.2, cdRage: 1.6, motion: "", sprite: "mon_researcher", pWind: "mon_researcher_cast", walkRefW: 178, sw: 78 }
   });
   if (AU.MONSTERS.mutfox) AU.MONSTERS.hide_mutfox = Object.assign({}, AU.MONSTERS.mutfox, { name: "실험체 여우", lv: 11, hp: 200, exp: 120, silverRate: 0, drops: [] });   // 연구원이 불러내는 변형체(보상 없음·재등장 없음)
   Object.assign(AU.ASSETS, { mon_researcher: { path: "assets/monster/hide_researcher.webp", optional: true }, mon_researcher_cast: { path: "assets/monster/hide_researcher_cast.webp", optional: true }, pt_researcher: { path: "assets/portrait/researcher.webp", optional: true } });
@@ -50,9 +51,8 @@ window.AU = window.AU || {};
     stealthMission: { quest: "q_h1a", next: "q_h1b", flag: "hide_outer_clear", start: 120, notice: 0.35, sight: 170 }, hideSpots: [{ x: 540 }, { x: 900 }, { x: 1250 }, { x: 1760 }, { x: 1980 }, { x: 2210 }],
     platforms: [FLOOR], ropes: [],
     portals: [{ x: 40, to: "gorge", toX: 2740, label: "협곡 바위틈" },
-              { x: 2510, to: "hide_tunnel", toX: 90, label: "갱도 입구", reqQuest: "q_h1a", reqIn: ["done"], reqText: "갱도 입구를 지키는 연구원을 먼저 쓰러뜨려야 합니다." }],
+              { x: 2510, to: "hide_duel", toX: 160, label: "갱도 입구", reqQuest: "q_h1a", reqIn: ["active", "ready", "done"], reqText: "제페토의 부탁을 받아야 안으로 들어갈 수 있습니다." }],
     npcs: [],
-    boss: { type: "hide_researcher", x: 2400, quest: "q_h1a", afterFlag: "hide_outer_clear" },
     spots: [
       { id: "hide_cargo", img: "ob_spot_hide_cargo", w: 240, x: 1600, kind: "investigate", label: "빈 수송 우리", lines: [
         "검은 쇠창살로 짠 우리가 층층이 쌓여 있습니다. 모두 비어 있지만 바닥에는 긁힌 자국과 검게 굳은 결정 가루가 남아 있습니다.",
@@ -60,26 +60,28 @@ window.AU = window.AU || {};
         L(HERO, "(번호가 사백이 넘는다…? 이 짐승들이 전부 실험에 쓰였다는 건가. 도대체 얼마나 많은 실험을 한 거지.)")] }
     ],
     spawns: [{ type: "hide_guard", x: 540, min: 380, max: 700 }, { type: "hide_guard", x: 1250, min: 1100, max: 1400 }, { type: "hide_guard", x: 1980, min: 1880, max: 2080 }],
-    area: AREA(88, 6, "협곡 안쪽 깊은 곳에 숨은 검은 아지트의 바깥 구역입니다. 경비에게 들키면 입구에서 다시 시작합니다. 금빛 상자 앞에서 Space로 숨어 시선을 피하고, 갱도 입구를 지키는 연구원을 쓰러뜨리세요.")
+    area: AREA(88, 6, "협곡 안쪽 깊은 곳에 숨은 검은 아지트의 바깥 구역입니다. 경비에게 들키면 입구에서 다시 시작합니다. 금빛 상자 앞에서 Space로 숨어 시선을 피하며 갱도 입구로 가세요.")
   };
-  AU.MAPS.hide_tunnel = {
-    name: "검은 아지트 갱도", bg: "bg_hideout_tunnel", width: 1280, safe: false, stealth: true,
-    sneak: { quest: "q_h1b", flag: "hide_tunnel_clear" }, hideSpots: [{ x: 340 }, { x: 760 }, { x: 1080 }],
+  /* 11-30 결투 필드: 외곽 끝(갱도 입구 앞)에 닿으면 넘어오는 한 화면짜리 필드. 경비·상자 없이 연구원 비렌과 일대일 */
+  AU.MAPS.hide_duel = {
+    name: "갱도 입구 앞", bg: "bg_hideout_outer_2", width: 1280, safe: false,
     platforms: [{ x: 0, y: 590, w: 1280 }], ropes: [],
-    portals: [{ x: 40, to: "hide_outer", toX: 2450, label: "아지트 외곽" }, { x: 1240, to: "hide_lab", toX: 90, label: "실험 구역" }],
-    npcs: [],
-    spots: [
-      { id: "tun_cages", img: "ob_spot_tun_cages", w: 230, x: 430, kind: "investigate", label: "갱도 벽면의 빈 우리들", lines: [
-        "갱도 벽을 따라 우리가 줄지어 박혀 있습니다. 문은 모두 열려 있고 안은 비어 있습니다.",
-        "바닥에는 짐승 발톱이 낸 긁힌 자국과 함께, 붉은 줄이 비치는 검은 결정 조각이 점점이 떨어져 있습니다.",
-        L(HERO, "(우리에서 나온 짐승들이 이 갱도를 돌아다니고 있다. 이것들이 협곡으로 빠져나간 늑대의 정체인가.)")] },
-      { id: "tun_notes", img: "ob_spot_tun_notes", w: 150, x: 930, kind: "investigate", label: "갱도 기록판", lines: [
-        "광부용 작업판에 누군가 분필로 일지를 적어 두었습니다. '결정 투입량 3단계, 개체 7번 이상 반응, 개체 12번 탈주'.",
-        "마지막 줄은 지워지다 만 글씨입니다. '이대로는 안 된다. 책임자는 더 큰 그릇이 필요하다고 한다. 그릇이란 무엇인가.'",
-        L(HERO, "(그릇... 더 큰 그릇을 만들려는 건가.)")] }
-    ],
+    portals: [{ x: 40, to: "hide_outer", toX: 2150, label: "아지트 외곽" },
+              { x: 1200, to: "hide_tunnel", toX: 90, label: "갱도 입구", reqQuest: "q_h1a", reqIn: ["done"], reqText: "갱도 입구를 지키는 연구원을 먼저 쓰러뜨려야 합니다." }],
+    npcs: [], spots: [],
+    boss: { type: "hide_researcher", x: 860, quest: "q_h1a" },
+    spawns: [],
+    area: AREA(88, 17, "갱도 입구 앞의 빈터입니다. 파우스토스의 조수인 연구원이 지키고 있습니다.")
+  };
+  /* 11-30 갱도: 숨는 상자·조사 지점 없이 실험체 늑대만. 처음 들어가 늑대들을 본 주인공은 제페토에게 알리러 돌아감 */
+  AU.MAPS.hide_tunnel = {
+    name: "검은 아지트 갱도", bg: "bg_hideout_tunnel", width: 1280, safe: false,
+    platforms: [{ x: 0, y: 590, w: 1280 }], ropes: [],
+    portals: [{ x: 40, to: "hide_duel", toX: 1100, label: "갱도 입구 앞" },
+              { x: 1240, to: "hide_lab", toX: 90, label: "실험 구역", reqQuest: "q_h1c", reqIn: ["active", "ready", "done"], reqText: "먼저 제페토에게 갱도의 상황을 알려야 합니다." }],
+    npcs: [], spots: [],
     spawns: [{ type: "hide_beast", x: 360, min: 200, max: 560 }, { type: "hide_beast", x: 620, min: 450, max: 800 }, { type: "hide_beast", x: 900, min: 760, max: 1050 }, { type: "hide_beast", x: 1100, min: 980, max: 1200 }, { type: "hide_beast", x: 520, min: 300, max: 700 }],
-    area: AREA(88, 28, "아지트 아래로 파 내려간 갱도입니다. 실험에서 탈주한 짐승들이 돌아다닙니다.")
+    area: AREA(88, 28, "아지트 아래로 파 내려간 갱도입니다. 우리에서 풀려난 실험체 늑대들이 돌아다닙니다.")
   };
   AU.MAPS.hide_lab = {
     name: "검은 아지트 실험 구역", bg: "bg_hideout_lab_1", bgs: ["bg_hideout_lab_1", "bg_hideout_lab_2"], width: 2558, safe: false, stealth: true,
@@ -121,7 +123,7 @@ window.AU = window.AU || {};
     spawns: [],
     area: AREA(88, 72, "아지트의 가장 깊은 방입니다. 움브라가 기다립니다.")
   };
-  AU.AREA_LINKS.push(["gorge", "hide_outer"], ["hide_outer", "hide_tunnel"], ["hide_tunnel", "hide_lab"], ["hide_lab", "hide_boss"]);
+  AU.AREA_LINKS.push(["gorge", "hide_outer"], ["hide_outer", "hide_duel"], ["hide_duel", "hide_tunnel"], ["hide_tunnel", "hide_lab"], ["hide_lab", "hide_boss"]);
 
   /* ---------- 퀘스트 ---------- */
   /* ---------- 아지트 퀘스트: 6단계 연속 (1~5단계는 현장에서 자동 완료·다음 단계 자동 수락, 6단계만 제페토에게 보고) ---------- */
@@ -138,15 +140,22 @@ window.AU = window.AU || {};
     reminder: ["빈 수송 우리를 살피고, 갱도 입구의 연구원을 쓰러뜨리게. 경비의 시선은 금빛 상자 앞에서 Space로 숨어 피하게."],
     reward: { exp: 400, silver: 40, items: [] }
   });
+  /* 11-30 갱도: 안을 확인하면(들어가자마자 장면) 제페토에게 돌아가 알리고, 제페토에게서 다음 단계(실험 구역)를 받음 */
   AU.QUESTS.q_h1b = Object.assign({}, STEP, {
-    title: "탈주한 12번", pre: ["q_h1a"], area: "hide_tunnel", autoDone: true, next: "q_h1c",
-    desc: "갱도의 빈 우리와 기록판을 조사하고, 우리에서 풀려난 실험체 늑대 4마리를 물리칩니다. 늑대의 시선에 한 번도 걸리지 않고 갱도를 지나 실험 구역으로 가면 싸우지 않고도 완료됩니다.",
-    objectives: [{ kind: "investigate", targets: ["tun_cages", "tun_notes"] }, { kind: "kill", target: "hide_beast", count: 4 }],
-    reminder: ["갱도의 우리와 기록판을 살피고, 돌아다니는 실험체 늑대 네 마리를 물리치게."],
+    title: "갱도의 실험체들", pre: ["q_h1a"], area: "hide_tunnel",
+    desc: "연구원이 지키던 갱도 안을 살피고, 본 것을 협곡의 제페토에게 알립니다.",
+    objectives: [{ kind: "investigate", targets: ["tun_wolves"] }],
+    reminder: ["갱도 안이 어떤지 살피고 돌아와 알려 주게."],
+    done: [L(HERO, "갱도 입구를 지키던 연구원을 쓰러뜨리고 기록장을 얻었어요. 그런데 갱도 안이 실험체 늑대들로 가득했어요."),
+           L(J(), "어디 보세... 짐승 서른두 마리, 검은 원석 열두 상자. 서명은 파우스토스, 그리고 '움브라 완성 임박'이라."),
+           L(J(), "짐승을 재료 삼아 무언가를 만들고 있는 게 틀림없네. 늑대들이 저리 날뛰는 걸 보면 안쪽에서 실험이 한창이겠지."),
+           L(J(), "혼자 더 들어가지 않고 돌아온 건 잘한 판단일세. 숨을 고르고 다시 말을 걸게. 다음 일을 부탁하겠네.")],
     reward: { exp: 600, silver: 50, items: [] }
   });
   AU.QUESTS.q_h1c = Object.assign({}, STEP, {
     title: "기록 빼내기", pre: ["q_h1b"], area: "hide_lab", autoDone: true, next: "q_h1d",
+    offer: [L(J(), "이제 갱도를 지나 안쪽 실험 구역으로 가 주게. 늑대들은 쓰러뜨려도 좋고 피해 가도 좋네."),
+            L(J(), "실험 구역 어딘가에 그 계획을 적은 기록이 있을 걸세. 무엇을 만들려는지 확인해 주게. 감시병의 눈에 띄지 않으면 싸우지 않고도 지나갈 수 있을 걸세.")],
     desc: "실험 구역의 연구소 감시병 2명을 처치하고, 실험 기록대에서 '검은 그릇 계획' 기록을 확인합니다. 감시병과 실험체의 시선에 걸리지 않고 안쪽(기록대 너머)까지 가면 싸우지 않고도 완료됩니다.",
     objectives: [{ kind: "kill", target: "hide_keeper", count: 2 }, { kind: "investigate", targets: ["lab_records"] }],
     reminder: ["실험 구역의 감시병 둘을 쓰러뜨리고 실험 기록대를 살펴보게."],
@@ -191,7 +200,7 @@ window.AU = window.AU || {};
               L(HERO, "서쪽으로 가야 한다는 말씀이시군요."),
               L(J(), "그렇네. 하지만 지금은 숨을 고르게. 이 늙은이가 길을 알아보는 동안, 그대는 힘을 더 단련해 두게나.")];
     } });
-  AU.NPCS.jepeto.quests.push("q_h1a", "q_h1f");
+  AU.NPCS.jepeto.quests.push("q_h1a", "q_h1b", "q_h1c", "q_h1f");   // 11-30 갱도 보고(q_h1b)·실험 구역 의뢰(q_h1c)도 제페토가 맡음
   AU.NPCS.faustos = { name: "파우스토스", title: "어둠의 연구자", sprite: "faustos", portrait: "pt_faustos", quests: [], idle: ["...구경은 즐겁나, 용사?"] };
 
   /* 이전 저장의 q_h1(7개 목표)을 6단계 기록으로 옮김: 목표 순서 0 정문·수송우리, 1 갱도 조사, 2 늑대4, 3 감시병2, 4 기록대·파우스토스, 5 움브라, 6 철수 */
@@ -229,7 +238,7 @@ window.AU = window.AU || {};
         "기록장에는 매달 아지트로 들여온 수가 빼곡히 적혀 있습니다. '짐승 서른두 마리, 검은 원석 열두 상자.' 달마다 숫자가 늘어나고, 칸마다 같은 서명이 반복됩니다.",
         "서명은 '실험 책임 파우스토스'. 마지막 장에는 붉은 잉크로 '움브라 완성 임박'이라고 휘갈겨 있습니다.",
         L(HERO, "(이곳이 그 짐승들을 실험하는 곳인가 보다. 파우스토스? 이 사람은 누구지? 그리고 움브라? 이건 뭐지?)"),
-        L(HERO, "(갱도 입구가 열렸다. 안으로 들어가 보자.)")]), 700);
+        L(HERO, "(갱도 입구가 열렸다. 안이 어떤지 살펴보자.)")]), 700);
       return;
     }
     if (m.type !== "umbra_boss") return;
@@ -245,19 +254,29 @@ window.AU = window.AU || {};
     const W = AU.World; if (!W || W.mapId !== "hide_lab" || W.spotted || !AU.G || !AU.G.S || W.player.dead) return;
     if (W.player.x >= 1750 && AU.G.spotDone("lab_records")) H.sneakPass("q_h1c", "hide_lab_clear", "들키지 않고 실험 구역을 가로질렀습니다! 싸우지 않고 기록을 빼냈습니다.");
   }, 300);
-  /* 11-30 외곽: 들키지 않고 연구원 앞(x≥2270)까지 오면 잠입 구간 끝 → 연구원이 알아채고 전투 시작(안 들켰으면 보너스 한 번) */
+  /* 11-30 외곽: 들키지 않고 갱도 입구 앞(x≥2300)까지 오면 잠입 구간 끝 → 결투 필드(hide_duel)로 넘어감(안 들켰으면 보너스 한 번) */
   const clearOuter = () => {
     const S = AU.G.S; if (S.flags.hide_outer_clear) return; S.flags.hide_outer_clear = true;   // 이후 경비는 평소처럼 행동
     if (!(S.flags.stealth_tries_hide_outer > 0) && !S.flags.hide_sneak_bonus) { S.flags.hide_sneak_bonus = true; AU.G.gainSilver(100); AU.G.giveItem("potion", 3, true); AU.G.toast("한 번도 들키지 않고 외곽을 지났습니다! 보너스: 은화 100, 물약 3", "good"); }
   };
   setInterval(() => {
-    const W = AU.World; if (!W || W.mapId !== "hide_outer" || !AU.G || !AU.G.S || W.player.dead || W.trans || AU.G.S.flags.hide_outer_clear) return;
-    if (!W.stealthOn() || W.player.x < 2270) return;
-    clearOuter(); W.syncBoss();
-    AU.UI.say(RES, [L(RES, "누구냐! 경비는 뭘 하고... 그 손목, 낙인이잖아? 용사가 제 발로 기어들어 왔군."),
-      L(RES, "마침 잘됐어. 파우스토스 님께 바칠 좋은 실험 재료야. 내 아이들이 상대해 주지!")]);
+    const W = AU.World; if (!W || W.mapId !== "hide_outer" || !AU.G || !AU.G.S || W.player.dead || W.trans || W.player.x < 2300) return;
+    if (AU.G.questStatus("q_h1a") !== "active" || AU.G.S.flags.boss_hide_researcher) return;   // 연구원 결투 전일 때만 자동으로 넘어감
+    W.travel("hide_duel", 160);
   }, 300);
-  // 외곽에서 갱도로 들어갈 때(이전 저장 대비: 아직 잠입 구간이 안 끝났으면 여기서 정리)
+  /* 결투 필드 입장: 연구원 등장 대사 / 갱도 첫 입장: 늑대들을 보고 제페토에게 알리러 가기로 함 */
+  const onEv = (fn) => { if (AU.Ev && AU.Ev.on) fn(); else setTimeout(() => onEv(fn), 200); };   // 11-30 이벤트 장치가 만들어진 뒤에 연결(전에는 너무 일찍 시도해 연결이 안 되던 문제)
+  onEv(() => {
+    AU.Ev.on("mapchange", ({ id }) => {
+      const G = AU.G; if (!G || !G.S) return;
+      if (id === "hide_duel" && G.questStatus("q_h1a") === "active" && !G.S.flags.boss_hide_researcher) setTimeout(() => AU.UI.say(RES, [
+        L(RES, "누구냐! 경비는 뭘 하고... 그 손목, 낙인이잖아? 용사가 제 발로 기어들어 왔군."),
+        L(RES, "마침 잘됐어. 파우스토스 님께 바칠 좋은 실험 재료야. 내 아이들이 상대해 주지!")]), 700);
+      if (id === "hide_tunnel" && G.spotObjective && G.spotObjective("tun_wolves")) setTimeout(() => AU.UI.say(HERO, [
+        L(HERO, "(갱도 안에... 늑대들이 잔뜩 있다. 눈은 붉게 빛나고, 몸 곳곳에 검은 결정이 박혀 있어.)"),
+        L(HERO, "(우리에서 풀려난 실험체들인가 보다. 혼자 더 들어가는 건 위험해. 제페토 씨에게 먼저 알리자.)")], { end: () => G.completeSpot("tun_wolves") }), 900);
+    });
+  });
   H.onTravel = function (W, to) {
     if (to === "yard" && !AU.G.S.flags.yard_hint) { AU.G.S.flags.yard_hint = true; setTimeout(() => AU.UI.toast("금빛으로 빛나는 상자 앞에서 Space를 누르면 숨을 수 있습니다. 용병의 붉은 시야를 피해 가세요.", "info"), 1200); } // 첫 입장 안내
     if (W.mapId === "yard" && to === "valley") { // 하차장 잠입 성공: 두 곳을 모두 조사하고 입구로 나왔을 때
@@ -268,10 +287,8 @@ window.AU = window.AU || {};
       }
       return;
     }
-    if (W.mapId === "hide_tunnel" && to === "hide_lab" && !W.spotted && AU.G.spotDone("tun_cages") && AU.G.spotDone("tun_notes")) H.sneakPass("q_h1b", "hide_tunnel_clear", "들키지 않고 갱도를 지났습니다! 싸우지 않고 우리의 흔적을 확인했습니다.");
-    if ((to === "hide_tunnel" || to === "hide_lab") && AU.G.questStatus(to === "hide_tunnel" ? "q_h1b" : "q_h1c") === "active" && !AU.G.S.flags[to === "hide_tunnel" ? "hide_tunnel_clear" : "hide_lab_clear"]) setTimeout(() => AU.UI.toast("실험체의 시선(붉은 부채꼴)에 걸리지 않고 지나가면 싸우지 않고도 완료됩니다. 금빛 상자 앞에서 Space로 숨을 수 있어요.", "info"), 900);
-    if (W.mapId !== "hide_outer" || to !== "hide_tunnel") return;
-    clearOuter();
+    if (to === "hide_lab" && AU.G.questStatus("q_h1c") === "active" && !AU.G.S.flags.hide_lab_clear) setTimeout(() => AU.UI.toast("실험체의 시선(붉은 부채꼴)에 걸리지 않고 지나가면 싸우지 않고도 완료됩니다. 금빛 상자 앞에서 Space로 숨을 수 있어요.", "info"), 900);
+    if (W.mapId === "hide_outer" && to === "hide_duel") clearOuter();   // 외곽 잠입 구간 끝
   };
 
   /* 파우스토스 NPC: 안쪽 인기척을 확인한 뒤 선택을 마칠 때까지만 서 있음 */
@@ -283,9 +300,8 @@ window.AU = window.AU || {};
     [1300, 1550, 1800, 2050, 2250].forEach((x, i) => W.spawn("hide_beast", x, undefined, 900, 2400, "wave" + i));
     if (announce) AU.G.toast("우리에서 풀려난 늑대들이 몰려옵니다!", "warn");
   };
-  setTimeout(() => {   // 스크립트 로드 순서와 무관하게, 전부 로드된 뒤 이벤트 연결
-    if (!AU.Ev) return;
+  onEv(() => {   // 스크립트 로드 순서와 무관하게, 이벤트 장치가 생긴 뒤 연결
     AU.Ev.on("questStart", ({ id }) => { if (id === "q_h1e") wave(true); });
     AU.Ev.on("mapchange", ({ id }) => { if (id === "hide_lab") setTimeout(() => wave(false), 0); });
-  }, 0);
+  });
 })();

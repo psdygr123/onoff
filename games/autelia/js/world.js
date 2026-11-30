@@ -519,7 +519,7 @@ window.AU = window.AU || {};
       const d = m.d, rage = !!(d.boss && m.hp <= m.maxHp * 0.5); let pat = "lunge";
       if (d.patterns) { const pool = d.patterns.filter((k) => k !== m.lastPat || d.patterns.length === 1); if (rage && d.ragePatterns) pool.push(...d.ragePatterns, ...d.ragePatterns); pat = pool[Math.floor(Math.random() * pool.length)]; }
       const W = { lunge: 0.5, chain: 0.6, slam: 0.8, wave: 0.7, summon: 0.9 }; // 모든 패턴은 0.5초 이상 예고
-      if (pat === "summon" && this.monsters.filter((q) => q.alive && q.tag === "sum").length >= (d.summonMax || 3)) pat = "wave";   // 변형체가 이미 가득하면 약병 던지기로
+      if (pat === "summon" && this.monsters.filter((q) => q.alive && q.tag === "sum").length >= ((rage && d.summonMaxRage) || d.summonMax || 3)) pat = "wave";   // 변형체가 이미 가득하면 약병 던지기로
       m.lastPat = pat; m.pat = pat; m.rage = rage; m.chain = 0; m.did2 = false;
       m.wt = Math.max(0.5, (W[pat] || 0.5) * (rage ? 0.85 : 1), d.windT || 0);
       m.state = "windup"; m.st = 0;
@@ -532,7 +532,7 @@ window.AU = window.AU || {};
         this.fx.push({ kind: "ring", x: m.x, y: m.y - 4, t: 0, dur: 0.45, r: R, color: "#C9A7F5" }, { kind: "wave", x: m.x, y: m.y - 6, t: 0, dur: 0.4, r: R, color: "#EBD9FF" });
         if (Math.abs(p.x - m.x) < R + C.player.halfW && p.y >= m.y - 70) this.hurtPlayer(m, 1.2); // 높이 점프하면 피함
       } else if (m.pat === "summon") {   // 11-30 연구원: 양옆에 변형체를 불러냄(처치해도 다시 나오지 않음)
-        const n = Math.min(2, (m.d.summonMax || 3) - this.monsters.filter((q) => q.alive && q.tag === "sum").length), lo = m.d.arena ? m.d.arena[0] : 40, hi = m.d.arena ? m.d.arena[1] : this.map.width - 40;
+        const n = Math.min(2, ((m.rage && m.d.summonMaxRage) || m.d.summonMax || 3) - this.monsters.filter((q) => q.alive && q.tag === "sum").length), lo = m.d.arena ? m.d.arena[0] : 40, hi = m.d.arena ? m.d.arena[1] : this.map.width - 40;
         for (let i = 0; i < n; i++) {
           const x = Math.max(lo, Math.min(hi, m.x + (i === 0 ? -1 : 1) * (110 + Math.random() * 60))), s = this.spawn(m.d.summon, x, undefined, lo, hi, "sum");
           s.state = "chase"; s.dir = sign(p.x - x) || 1; s.cd = 0.8;
