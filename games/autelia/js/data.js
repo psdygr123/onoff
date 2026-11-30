@@ -228,6 +228,13 @@ AU.ITEMS = {
   neck_fang:    { name: "늑대 송곳니 목걸이", type: "equip", slot: "neck", reqLv: 5, buy: 120, stats: { atk: 3 }, look: { wear: "neck_fang" }, desc: "늑대 송곳니를 매단 목걸이입니다. 용기가 솟습니다." },
   neck_jade:    { name: "청옥 목걸이", type: "equip", slot: "neck", reqLv: 10, buy: 280, stats: { hp: 50, crit: 2 }, look: { wear: "neck_drop" }, desc: "금줄에 푸른 옥을 단 목걸이입니다." },
   neck_moon:    { name: "달빛 목걸이", type: "equip", slot: "neck", reqLv: 10, buy: 320, stats: { atk: 6, crit: 2 }, look: { wear: "neck_moon" }, desc: "은줄에 초승달 펜던트를 단 목걸이입니다. 은은하게 빛납니다." },
+  /* 12-01 Lv.15 '검은 결정 세공' 세트(무기점): 최대 레벨에서 오늘의 의뢰로 모은 은화를 쓰는 곳. 결정의 힘을 은으로 눌러 다듬은 장비 */
+  sword_obsidian: { name: "검은 결정 장검", type: "equip", slot: "weapon", reqLv: 15, buy: 900, stats: { atk: 9, crit: 2 }, desc: "보랏빛 결정을 갈아 칼날로 세운 장검입니다. 은으로 감싼 손잡이가 결정의 기운을 눌러 줍니다." },
+  hat_obsidian:   { name: "흑요 투구", type: "equip", slot: "hat", reqLv: 15, buy: 520, stats: { hp: 80, def: 12 }, look: { wear: "wear_helmet" }, desc: "흑요석 판을 덧댄 투구입니다. 이마의 작은 결정이 은은하게 빛납니다." },
+  top_obsidian:   { name: "흑요 흉갑", type: "equip", slot: "top", reqLv: 15, buy: 620, stats: { hp: 120, def: 15 }, look: { h: 270, s: 0.25, v: 0.5 }, desc: "흑요석 비늘을 은실로 엮은 흉갑입니다." },
+  pants_obsidian: { name: "흑요 각반", type: "equip", slot: "bottom", reqLv: 15, buy: 520, stats: { hp: 90, def: 12 }, look: { h: 270, s: 0.22, v: 0.45 }, desc: "무릎과 정강이를 흑요석 판으로 감싼 다리 갑옷입니다." },
+  boots_obsidian: { name: "흑요 장화", type: "equip", slot: "shoes", reqLv: 15, buy: 480, stats: { hp: 50, dodge: 2, def: 9 }, look: { h: 270, s: 0.2, v: 0.4 }, desc: "발등에 흑요석을 댄 장화입니다. 단단하지만 생각보다 가볍습니다." },
+  neck_obsidian:  { name: "봉인된 결정 목걸이", type: "equip", slot: "neck", reqLv: 15, buy: 600, stats: { atk: 8, crit: 3, hp: 40 }, look: { wear: "neck_drop" }, desc: "작은 검은 결정을 은 틀에 봉인한 목걸이입니다. 결정의 힘만 조용히 빌려 씁니다." },
   town_scroll: { name: "마을 귀환 주문서", type: "use", recall: true, buy: 60, desc: "가까운 마을로 즉시 귀환합니다. 마을 안에서는 쓸 수 없습니다." },
   potion:  { name: "작은 회복약", type: "use", heal: 50, buy: 15, desc: "HP를 50 회복합니다." },
   fatigue_tonic: { name: "피로회복제", type: "use", relieve: 10, buy: 30, desc: "피로도를 10 회복합니다. 잡화상점에서 은화로 살 수 있습니다." },   // 11-24: 피로도는 쉼 활동 또는 이 아이템으로 줄임(은화 휴식 대체). 회복량 10은 고정값, 가격은 임시
@@ -251,7 +258,7 @@ AU.ITEMS = {
   black_crystal: { name: "검은 결정", type: "quest", desc: "변형된 몬스터의 몸에서 나온 각진 검은 돌입니다. 안쪽에 붉은 줄이 희미하게 비칩니다." }
 };
 // 상점: 잡화상인은 재료를 사고 소비 아이템을 팔며, 무기상인은 기본 장비를 팔고, 장비 제작은 2막부터 마을마다 있는 대장간의 대장장이가 함
-AU.SHOP = { general: { buy: ["potion", "fatigue_tonic", "town_scroll"] }, weapon: { buy: ["sword_a", "hat_leather", "hat_hood", "top_quilt", "top_leather", "pants_cotton", "pants_leather", "shoes_leather", "boots_travel", "neck_pebble", "neck_fang", "hat_iron", "hat_feather", "top_chain", "top_ranger", "pants_plate", "pants_wind", "boots_iron", "boots_feather", "neck_jade", "neck_moon"] } };   // 11-30 착용 제한 장비로 교체(Lv.5 → Lv.10 순)
+AU.SHOP = { general: { buy: ["potion", "fatigue_tonic", "town_scroll"] }, weapon: { buy: ["sword_a", "hat_leather", "hat_hood", "top_quilt", "top_leather", "pants_cotton", "pants_leather", "shoes_leather", "boots_travel", "neck_pebble", "neck_fang", "hat_iron", "hat_feather", "top_chain", "top_ranger", "pants_plate", "pants_wind", "boots_iron", "boots_feather", "neck_jade", "neck_moon", "sword_obsidian", "hat_obsidian", "top_obsidian", "pants_obsidian", "boots_obsidian", "neck_obsidian"] } };   // 12-01 Lv.15 검은 결정 세공 세트 추가   // 11-30 착용 제한 장비로 교체(Lv.5 → Lv.10 순)
 AU.RARITY = { common: { label: "흔함", color: "#D9C79A" }, uncommon: { label: "드묾", color: "#7FC8A9" }, rare: { label: "희귀", color: "#F2C14E" } };
 // 제작: 안전한 곳(마을)에서 재료와 은화로 희귀 장비를 직접 만듦(드롭보다 확실하지만 재료가 많이 듦). 제작법은 처음부터 알지 못하고, 의뢰 보상으로 받는 '제작서' 아이템을 사용해야 배움(필요 재료·수량이 그때부터 보임). 제작은 무기상인에게서 재료와 은화를 내고 함
 AU.RECIPES = []; // 제작 기능은 당분간 사용하지 않음(제작서·제작법 탭 제거)
