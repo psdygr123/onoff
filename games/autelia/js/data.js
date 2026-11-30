@@ -145,7 +145,7 @@ AU.MAPS = {
     portals: [{ x: 100, to: "porto", toX: 2080, label: "나가기" }],
     npcs: [],
     spots: [
-      { id: "trace_stain", img: "ob_trace_stain", x: 560, kind: "investigate", label: "바위틈의 검은 얼룩", lines: ["바위틈에 말라붙은 검은 얼룩이 있습니다. 바닷물에도 씻기지 않은 듯 끈적하게 굳어 있습니다.", "짐승이 지나간 자리마다 이 얼룩이 남아 있습니다. 어둠의 기운이 짐승의 몸을 거쳐 흘러나온 흔적처럼 보입니다."] },
+      { id: "trace_stain", img: "ob_trace_stain", x: 560, w: 270, kind: "investigate",   // 바위가 하단 상태 막대에 가려 보이지 않던 문제: 크게 그림 label: "바위틈의 검은 얼룩", lines: ["바위틈에 말라붙은 검은 얼룩이 있습니다. 바닷물에도 씻기지 않은 듯 끈적하게 굳어 있습니다.", "짐승이 지나간 자리마다 이 얼룩이 남아 있습니다. 어둠의 기운이 짐승의 몸을 거쳐 흘러나온 흔적처럼 보입니다."] },
       { id: "trace_crate", img: "ob_trace_crystal_crate", x: 1140, kind: "investigate", label: "검은 결정이 든 상자", lines: ["상자의 옆면에 불도장이 찍혀 있습니다. 파도 같은 물결무늬입니다. 어디선가 본 듯한 모양입니다.", "열린 상자 안에 검은 결정이 가득합니다. 결정에 닿은 나무 판자가 검게 부식되어 있습니다."] }
     ],
     spawns: [], start: 220,
