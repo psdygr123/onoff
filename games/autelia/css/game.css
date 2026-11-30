@@ -1005,3 +1005,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1F1A15; fon
 
 /* 11-30 조사 지점은 그 물건 그림을 대화창 동그라미에 통째로 보여 줌(잘리지 않게) */
 .dlgbox .pt img[src*="/object/"] { object-fit: contain; padding: 9px; }
+/* 11-30 나만의 공간 창이 화면을 거의 다 덮어 답답함 → 크기를 줄이고 넘치는 내용은 창 안에서 스크롤 */
+.window.win-gallery { width: min(1000px, calc(100% - 120px)); height: min(600px, calc(100% - 90px)); max-height: min(600px, calc(100% - 90px)); }
+.window.win-gallery .wbody { overflow-y: auto; }
