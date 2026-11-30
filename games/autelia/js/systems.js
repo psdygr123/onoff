@@ -389,7 +389,7 @@ window.AU = window.AU || {};
       note = note || {};
       const text = String(note.note || "").replace(/\s+/g, " ").trim().slice(0, C.fatigue.restNoteMax);
       const first = this.restRecoverLeft(), rec = first ? Math.ceil(S.fatigue * C.fatigue.restRecoverRatio) : 0;   // 11-25: 하루 처음 5개까지 현재 피로도의 절반씩 회복, 이후는 회복 없음
-      S.rest.done[id] = AU.dateStr(); S.rest.log.push({ t: AU.dateStr(), id, recover: rec, feeling: note.feeling || null, review: this.validMissionFeedback(note) ? { challenge: note.challenge, meaning: note.meaning, satisfaction: note.satisfaction } : null, note: text, proof: "self_report" }); if (S.rest.log.length > 200) S.rest.log.shift();
+      S.rest.done[id] = AU.dateStr(); S.rest.log.push({ t: AU.dateStr(), id, recover: rec, feeling: note.feeling || null, review: this.validMissionFeedback(note) ? { challenge: note.challenge, meaning: note.meaning, satisfaction: note.satisfaction } : null, note: text, did: String(note.did || "").replace(/\s+/g, " ").trim().slice(0, 200), proof: "self_report" });   // 11-30 did: 구체적으로 무엇을 하며 쉬었는지 if (S.rest.log.length > 200) S.rest.log.shift();
       const before = S.fatigue; if (first && rec > 0) this.relieve("mission", rec, m.title);
       this.log("쉼 미션 완료: " + m.title); this.toast(first ? "쉼 미션 완료! 피로도 −" + Math.round((before - S.fatigue) * 10) / 10 + " (현재 " + S.fatigue + " / " + S.fatigueMax + ")" : "쉼 활동을 기록했어요. 피로도 회복은 하루 " + C.fatigue.restRecoverCount + "번까지예요.", "good");
       this.save("rest"); return true;
