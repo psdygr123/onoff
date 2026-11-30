@@ -1001,6 +1001,28 @@ window.AU = window.AU || {};
     return "이렇게 해요 · ① 일상에서 직접 해 봅니다. ② 모험일지 ▸ 일상 활동 ▸ 내 활동에서 '완료했어요'를 누릅니다. " + how;
   };
   /* 접속 안내: 기한이 지난 일상미션이 있으면 한 번 알려 줌 */
+  /* 잠입 구역에 처음 들어오면 규칙을 한 번 알려 줌(구역마다 1번). 숨는 법과 실패 조건 */
+  UI.stealthGuide = function (force) {
+    const W = AU.World, id = W && W.mapId, F = AU.G.S.flags, key = "stealthGuide_" + id;
+    if (!id || !W.stealthOn || !W.stealthOn() || (!force && F[key]) || UI.modal || (AU.Prologue && AU.Prologue.on)) return false;
+    F[key] = true; AU.G.save && AU.G.save("stealth-guide");
+    const wrap = UI.modalEl; UI.modal = true; wrap.classList.remove("hidden"); wrap.innerHTML = "";
+    const close = () => { UI.modal = false; wrap.classList.add("hidden"); wrap.innerHTML = ""; };
+    const sp = AU.keyLabel ? AU.keyLabel(AU.Input.bindings.interact) : "Space";
+    const rows = [
+      ["몰래 지나가기", "경비에게 들키지 않고 구역 끝까지 가면 성공이에요. 싸우지 않아도 돼요."],
+      ["경비의 시야", "경비 앞에 보이는 붉은 부채꼴이 시야예요. 경비는 바라보는 쪽만 보니, 등 뒤로는 지나갈 수 있어요."],
+      ["상자에 숨기", "'숨는 곳' 상자 앞에서 [" + sp + "]를 누르면 숨어요. 숨어 있으면 경비가 바로 앞을 지나가도 못 봐요. 움직이면 다시 나와요."],
+      ["이러면 실패해요", "시야 안에 들어가거나, 경비가 나를 쫓아오기 시작하면(경비를 공격해도 쫓아와요) 들킨 거예요."],
+      ["실패해도 괜찮아요", "들키면 구역 입구에서 다시 시작해요. 불이익은 없고, 여러 번 들키면 경비 시야가 조금씩 좁아져요."]
+    ];
+    wrap.append(h("div", { class: "panel modal restnote review-step stealthguide" }, h("h3", { text: "잠입 임무 안내" }),
+      h("ul", { class: "sg-list" }, rows.map(([t, d]) => h("li", null, h("b", { text: t }), h("span", { text: d })))),
+      h("div", { class: "choices" }, btn("알겠어요", "primary", close))));
+    return true;
+  };
+  AU.Ev.on("mapchange", () => setTimeout(() => { try { UI.stealthGuide(); } catch (e) { /* 안내 실패는 게임에 영향 없음 */ } }, 900));
+
   UI.missionNotice = function () {
     const n = AU.G.overdueMissions().length; if (UI.modal) return false;
     if (!n) {   // 11-24: 7일형 활동은 4일차 이후 처음 접속했을 때 중간 점검을 한 번 물어봄
