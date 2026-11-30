@@ -7,6 +7,7 @@ window.AU = window.AU || {};
   Object.assign(AU.ASSETS, {
     alley:  { path: "assets/bg/alley.webp", optional: true },
     valley: { path: "assets/bg/valley.webp", optional: true },
+    bg_relay_camp: { path: "assets/bg/relay_camp.webp", optional: true },   // 중계소 천막 앞(11-30: 천막 옆 바위 사이에 숨어 엿듣는 장면)
     bg_barsha_shop: { path: "assets/bg/barsha_shop.webp", optional: true },   // 정보상 공방 실내(11-30 전용 그림: 코르크 판 지도·두루마리 선반·비둘기 새장·작업대)
     gorge:  { path: "assets/bg/gorge.webp", optional: true },
     ridge:  { path: "assets/bg/ridge.webp", optional: true },   // 중심 천막 위 바위 능선(엿듣기 맵)
@@ -114,7 +115,7 @@ window.AU = window.AU || {};
     ropes: [{ x: 2020, top: 385, bottom: 590, exitDir: 1 }],
     portals: [{ x: 50, to: "jandari", toX: 1380, label: "잔다리 골목" },
               { x: 560, to: "yard", toX: 90, label: "용병 하차장(잠입)", reqQuest: "q_a3_recon", reqIn: ["active", "ready", "done"], reqText: "정보상에게 먼저 이야기를 들어야 합니다." },
-              { x: 1700, to: "ridge", toX: 90, label: "속삭임 능선", reqQuest: "q_a3_scout", reqIn: ["active", "ready", "done"], reqText: "정보상에게 골짜기 안쪽 이야기를 먼저 들어야 합니다." },
+              { x: 1700, to: "ridge", toX: 90, label: "중계소 천막", reqQuest: "q_a3_scout", reqIn: ["active", "ready", "done"], reqText: "정보상에게 골짜기 안쪽 이야기를 먼저 들어야 합니다." },
               { x: 3150, to: "gorge", toX: 90, label: "협곡 바위틈", reqQuest: "q_a3_scout", reqIn: ["ready", "done"], reqText: "골짜기 안쪽 천막을 먼저 살펴봐야 합니다." }],
     npcs: [],
     spots: [
@@ -122,17 +123,26 @@ window.AU = window.AU || {};
     spawns: [{ type: "mutfox", x: 700 }, { type: "mutfox", x: 1150 }, { type: "mutfox", x: 1140, y: 450, min: 1030, max: 1250 }, { type: "mutfox", x: 2130, y: 400, min: 2010, max: 2250 }, { type: "mutfox", x: 2400 }, { type: "mutfox", x: 3000, y: 450, min: 2890, max: 3110 }],
     area: { x: 78, y: 28, desc: "포르투 노바 북쪽 경계 너머의 기암괴석 지대입니다. 블랙 웨이브 비밀 중계소가 있습니다." }
   };
-  /* 중심 천막 위 바위틈: 검은 골짜기 중심 천막의 포탈로 들어오는 짧은 엿듣기 맵.
-     오른쪽 끝 바위 모서리까지 걸어가 Space로 아래의 대화를 엿들으면 들킴 → 추격 → 제페토 구출 컷신이 이어지고, 끝나면 협곡의 제페토 거처로 이동합니다. */
+  /* 중계소 천막 앞(11-30 개편): 검은 골짜기 안쪽 포탈로 들어오는 짧은 맵. 예전엔 능선 위에서 아래 천막을 내려다보며 게이지를 채웠지만,
+     이제 천막 바로 옆 바위 사이에 숨어(Space 한 번) 천막 안 두 사람의 대화를 보통 대화창으로 엿듣습니다.
+     엿듣다 자갈이 굴러떨어져 들킴 → 추격 → 제페토 구출 컷신이 이어지고, 끝나면 협곡의 제페토 거처로 이동합니다. (맵 id는 저장 호환을 위해 ridge 그대로) */
+  const CHIEF = { name: "용병 대장", portrait: "" };
   AU.MAPS.ridge = {
-    name: "속삭임 능선", bg: "ridge", hint: "발소리를 죽이고 오른쪽 끝 바위 모서리로 가서, Space를 길게 눌러 귀를 기울이세요", width: 1500, safe: true,
-    platforms: [{ x: 0, y: 590, w: 1500 }], ropes: [],
+    name: "중계소 천막", bg: "bg_relay_camp", hint: "오른쪽 천막 옆 바위 사이로 가서 Space를 눌러 숨어 엿들으세요", width: 1280, safe: true,
+    platforms: [{ x: 0, y: 590, w: 1280 }], ropes: [],
     portals: [{ x: 40, to: "valley", toX: 1640, label: "검은 골짜기" }],
     npcs: [],
     spots: [
-      { id: "relay_tent", portrait: "pt_scene_tent", w: 520, x: 1300, kind: "investigate", label: "아래에서 들려오는 대화", cuts: [{ at: 0, src: "assets/cut/relay_peek.webp" }, { at: 3, src: "assets/cut/relay_found.webp" }, { at: 5, src: "assets/cut/relay_chase.webp", hero: true }, { at: 8, src: "assets/cut/relay_trapped.webp", hero: true }, { at: 10, src: "assets/cut/relay_rope.webp", hero: true }, { at: 13, src: "assets/cut/relay_hide.webp", hero: true }], listen: { dur: 8, fragments: ["…변형이 덜 되었어. 투입량을 늘려라…", "…결정을 더 먹이면 죽어 나가는 놈이 늘어요…", "…죽는 놈은 버려라. 물량만 맞추면 된다…", "…위에서 서두르고 계신다…", "…잡은 짐승들은 곧바로 아지트로 올려 보낸다…"] }, lines: [
+      { id: "relay_tent", portrait: "pt_scene_tent", x: 470, kind: "investigate", crouch: true, label: "바위 사이에 숨어 엿듣기", cuts: [{ at: 0, src: "assets/cut/relay_peek.webp" }, { at: 10, src: "assets/cut/relay_found.webp" }, { at: 12, src: "assets/cut/relay_chase.webp", hero: true }, { at: 15, src: "assets/cut/relay_trapped.webp", hero: true }, { at: 17, src: "assets/cut/relay_rope.webp", hero: true }, { at: 20, src: "assets/cut/relay_hide.webp", hero: true }], lines: [
+        L(HERO, "(바위 사이에 몸을 숨겼다. 천막 안에서 두 사람이 이야기하고 있다.)"),
+        L(CHIEF, "이번에 잡아 온 짐승들은 변형이 덜 됐습니다. 결정을 먹여도 반응이 느립니다."),
+        L(BALTEIN, "그럼 투입량을 늘려라."),
+        L(CHIEF, "더 먹이면 죽어 나가는 놈이 늘어납니다."),
+        L(BALTEIN, "죽는 놈은 버려라. 물량만 맞추면 된다. 위에서 서두르고 계신다."),
+        L(CHIEF, "...알겠습니다. 버틴 놈들은 곧바로 아지트로 올려 보내겠습니다."),
         L(HERO, "(몬스터를 일부러 변형시키는 실험... 이 중계소는 그 재료를 아지트로 보내는 길목이다. 아지트가 어딘가에 있다.)"),
-        L(HERO, "(앗... 발밑에서 자갈 하나가 굴러떨어졌다!)"),   // 11-30: 3인칭 해설 → 주인공 속마음으로(말하는 사람이 분명하게)
+        L(HERO, "(아지트가 어디인지 조금만 더 들으면...)"),
+        L(HERO, "(앗... 자세를 고치다 발밑에서 자갈 하나가 굴러떨어졌다!)"),   // 11-30: 3인칭 해설 → 주인공 속마음으로(말하는 사람이 분명하게)
         L(BALTEIN, "거기 누구냐!"),
         L(HERO, "(들켰다! 도망가자!)"),
         L(HERO, "(사방에서 발소리가 몰려온다. 횃불을 든 용병들이 이쪽으로 달려온다!)"),
@@ -148,7 +158,7 @@ window.AU = window.AU || {};
       onDone: (W) => { if (AU.G.questStatus("q_a3_scout") === "ready") W.trans = { t: 0, dur: 1.0, to: "gorge", x: 640, swapped: false }; } },
     ],
     spawns: [],
-    area: { x: 78, y: 26, desc: "검은 골짜기 중심 천막을 내려다보는 절벽 위 바위 능선입니다. 아래에서 블랙 웨이브 사람들의 말소리가 올라옵니다." }
+    area: { x: 78, y: 26, desc: "검은 골짜기 안쪽, 블랙 웨이브 중계소의 지휘 천막 앞입니다. 천막 옆 바위 사이에 숨으면 안의 말소리가 들립니다." }
   };
   /* 용병 하차장: 잠입 맵. 용병(시야 부채꼴)에게 들키면 입구에서 다시 시작하며, 안 들킬 때까지 몇 번이고 반복합니다.
      상자 앞에서 Space로 숨습니다. 두 곳을 조사한 뒤 입구(왼쪽 끝)로 나가면 성공입니다. */
@@ -226,11 +236,11 @@ window.AU = window.AU || {};
       reward: { exp: 500, silver: 50, items: [] }
     },
     q_a3_scout: {
-      title: "속삭임 능선", type: "main", giver: "barsha", turnIn: "jepeto", turnInLabel: "대화하러 가기: ", minLevel: 8, pre: ["q_a3_crystal"],
-      area: "ridge", desc: "골짜기 안쪽 길 끝의 포탈로 올라가 능선 바위틈에서 아래에서 오가는 이야기를 엿듣습니다. 들키면 도망치다 누군가의 도움으로 협곡 바위틈에 숨어들고, 그곳의 노인(제페토)에게 보고합니다.",
+      title: "천막의 밀담", type: "main", giver: "barsha", turnIn: "jepeto", turnInLabel: "대화하러 가기: ", minLevel: 8, pre: ["q_a3_crystal"],
+      area: "ridge", desc: "골짜기 안쪽 길 끝의 중계소 천막으로 가서, 천막 옆 바위 사이에 숨어 안에서 오가는 이야기를 엿듣습니다. 들키면 도망치다 누군가의 도움으로 협곡 바위틈에 숨어들고, 그곳의 노인(제페토)에게 보고합니다.",
       objectives: [{ kind: "investigate", targets: ["relay_tent"] }],
-      offer: ["골짜기 안쪽 길 끝으로 가 보게. 그쪽 어디쯤 가면 사람들의 대화 소리가 들릴 걸세. 바위 틈 위에서 몰래 귀를 기울여 보게.", "그 말소리에서 결정을 먹이는 자가 누구인지 정보를 얻어 오게. 들키면 무조건 도망치게. 절벽 쪽은 막혀 있지만... 협곡 바위틈에는 나와 뜻이 같은 도편수 제페토가 있네.", "그를 만나 보게. 살아서 돌아오게."],
-      reminder: ["골짜기 안쪽 길 끝 바위틈에서 사람들의 대화 소리를 엿들어 정보를 얻어 오게. 들키면 도망쳐 협곡 바위틈의 제페토를 만나게."],
+      offer: ["골짜기 안쪽 길 끝으로 가 보게. 거기 블랙 웨이브 중계소의 천막이 있네. 천막 옆 바위 사이에 몸을 숨기면 안에서 하는 말이 들릴 걸세.", "그 말소리에서 결정을 먹이는 자가 누구인지 정보를 얻어 오게. 들키면 무조건 도망치게. 절벽 쪽은 막혀 있지만... 협곡 바위틈에는 나와 뜻이 같은 도편수 제페토가 있네.", "그를 만나 보게. 살아서 돌아오게."],
+      reminder: ["골짜기 안쪽 길 끝 중계소 천막 옆 바위 사이에 숨어 대화를 엿들어 정보를 얻어 오게. 들키면 도망쳐 협곡 바위틈의 제페토를 만나게."],
       done: [L(J(), "무사히 빠져나왔군. 이런 척박한 골짜기까지 들어온 사람이 있을 줄은 몰랐네. 나는 제페토라 하네. 겉으로는 동부에서 궁궐을 짓던 도편수였고, 바르샤와 같은 일도 하고 있지."),
              L(J(), "...잠깐. 손목을 좀 보여 주겠나. 그 검은 고리... 역시 그렇군."),
              L(J(), "용사란 태초의 신이 나눠 준 힘 가운데 유독 큰 힘을 지닌 이들이라네. 손목의 낙인이 그 힘을 눌러 두고 있는데, 그대가 성장하면 힘이 조금씩 깨어난다네."),

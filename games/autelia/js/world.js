@@ -187,7 +187,7 @@ window.AU = window.AU || {};
       for (const pt of map.portals || []) if (Math.abs(p.x - pt.x) < 70 && p.onGround) this.nearPortal = pt;
       if (this.stealthOn() || this.sneakOn()) for (const hs of map.hideSpots || []) if (Math.abs(p.x - hs.x) < 60 && p.onGround) this.nearHide = hs;
       for (const sp of map.spots || []) if (Math.abs(p.x - sp.x) < 70 && p.onGround && (sp.ambient || AU.G.spotObjective(sp.id)) && (!sp.needFlag || AU.G.S.flags[sp.needFlag])) this.nearSpot = sp;   // 진행 중인 조사·수리 목표가 있는 지점만
-      this.prompt = this.listen ? (this.listen.ph === "look" ? "경비가 올려다본다! 손을 떼고 숨으세요" : "귀 기울이는 중… (Space를 계속 누르세요 · 눈이 빨개지면 손 떼기)") : this.work ? "수리 중… (움직이면 멈춥니다)" : this.nearDrop ? "Space 줍기: " + AU.ITEMS[this.nearDrop.id].name.replace(" (임시)", "") + (this.nearDrop.n > 1 ? " ×" + this.nearDrop.n : "") : this.nearSpot ? "Space " + (this.nearSpot.kind === "repair" ? "수리" : this.nearSpot.listen ? "길게 눌러 귀 기울이기" : "조사") + ": " + this.nearSpot.label : this.nearNpc ? "Space 대화: " + AU.NPCS[this.nearNpc.id].name : this.nearPortal ? "↑ 이동: " + this.nearPortal.label : "";
+      this.prompt = this.listen ? (this.listen.ph === "look" ? "경비가 올려다본다! 손을 떼고 숨으세요" : "귀 기울이는 중… (Space를 계속 누르세요 · 눈이 빨개지면 손 떼기)") : this.work ? "수리 중… (움직이면 멈춥니다)" : this.nearDrop ? "Space 줍기: " + AU.ITEMS[this.nearDrop.id].name.replace(" (임시)", "") + (this.nearDrop.n > 1 ? " ×" + this.nearDrop.n : "") : this.nearSpot ? "Space " + (this.nearSpot.kind === "repair" ? "수리" : this.nearSpot.listen ? "길게 눌러 귀 기울이기" : this.nearSpot.crouch ? "숨기" : "조사") + ": " + this.nearSpot.label : this.nearNpc ? "Space 대화: " + AU.NPCS[this.nearNpc.id].name : this.nearPortal ? "↑ 이동: " + this.nearPortal.label : "";
       if (this.nearHide && !this.work && !p.dead) this.prompt = p.hidden ? "숨는 중… (움직이거나 Space로 나오기)" : "Space 숨기"; else if (p.hidden) this.prompt = "숨는 중… (움직이거나 Space로 나오기)";
       if (AU.Prologue && AU.Prologue.on) AU.Prologue.scan(this);
     },
@@ -280,7 +280,8 @@ window.AU = window.AU || {};
         const F = AU.G.S.flags; if (!F["listenTip_" + sp.id]) { F["listenTip_" + sp.id] = true; AU.G.toast("Space를 누르고 있으면 엿들어요. 아래 경비가 올려다볼 때(눈 표시가 빨개지면)는 손을 떼고 숨으세요.", "info"); }
         return;
       }
-      if (sp.kind === "investigate") { AU.UI.say({ name: sp.label, portrait: sp.portrait || "" }, sp.lines || ["살펴보았습니다."], { cuts: sp.cuts, narr: sp.narr, end: () => { AU.G.completeSpot(sp.id); if (sp.onDone) sp.onDone(this); } }); return; }
+      if (sp.kind === "investigate") { if (sp.crouch) this.crouchSpot = true;   // 숨어서 엿듣는 지점: 대화가 끝날 때까지 무릎 꿇고 숨은 자세
+        AU.UI.say({ name: sp.label, portrait: sp.portrait || "" }, sp.lines || ["살펴보았습니다."], { cuts: sp.cuts, narr: sp.narr, end: () => { this.crouchSpot = false; AU.G.completeSpot(sp.id); if (sp.onDone) sp.onDone(this); } }); return; }
       this.work = { sp, t: 0, dur: sp.dur || 1.5, x0: this.player.x };   // 목공 수리: 제자리에서 잠깐 작업. 움직이거나 맞으면 멈춤
       if (AU.Sfx && AU.Sfx.play) { try { AU.Sfx.play("hit"); } catch (e) { /* 소리 없음 */ } }
     },
@@ -845,6 +846,7 @@ window.AU = window.AU || {};
         if (cf) return PA.spr(ctx, cb, cf, p.x, p.y, p.dir);
       }
       let key = act, fr = "idle";
+      if (this.crouchSpot && p.onGround) return PA.spr(ctx, act, "kneel", p.x, p.y, p.dir);
       if (this.listen && p.onGround && !moving) {   // 엿듣기 자세: 손 떼면 무릎 꿇고 숙임(kneel), 누르고 있으면 절벽 쪽으로 몸을 기울여 귀 기울임(숨 쉬듯 살짝 흔들림)
         if (p.crouch) return PA.spr(ctx, act, "kneel", p.x, p.y, p.dir);
         const sw = Math.sin(this.time * 2.2) * 0.012, a = p.dir * (0.11 + sw);
