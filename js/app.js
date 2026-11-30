@@ -41,7 +41,7 @@ OnOff.App = (function () {
     const u = S.user;
     if (current && current.unmount) current.unmount();
 
-    if ((route.name === "mypage" || route.name === "intro" || route.name === "play" || route.name === "space") && !u) { S.pending = route.raw; return go("login"); }
+    if ((route.name === "mypage" || route.name === "intro" || route.name === "play" || route.name === "space" || route.name === "admin") && !u) { S.pending = route.raw; return go("login"); }
     if ((route.name === "login" || route.name === "signup") && u) return go("games");
 
     const view = Vw[route.name] && route.name !== "GATED" ? Vw[route.name] : Vw.notfound;

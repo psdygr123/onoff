@@ -112,7 +112,7 @@ window.AU = window.AU || {};
       if (p.state === "COMPLETED" && AU.MAPS[S.map] && AU.MAPS[S.map].prologue) { S.map = "porto"; S.x = AU.MAPS.porto.start; } // 완료 뒤 프롤로그 맵에 남아 있으면 본편으로
     },
     inProgress() { const s = AU.G.S.prologue; return !!s && s.state !== "COMPLETED"; },
-    titleLabel() { const s = AU.G.S.prologue; return s.state === "NOT_STARTED" ? "모험 시작" : "프롤로그 이어하기 (장면 " + this.sceneNo(s.state) + " / " + ORDER.length + ")"; },
+    titleLabel() { const s = AU.G.S.prologue; return s.state === "NOT_STARTED" ? "모험 시작" : "프롤로그 이어하기"; },
     onGameStart() { // 제목 화면에서 시작/이어하기를 누른 순간
       Au.ensure(); this.normalize(); const s = AU.G.S.prologue;
       if (s.state === "COMPLETED") return false;
