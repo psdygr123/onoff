@@ -218,11 +218,11 @@
   }
   function houseMenu() {
     const h = F.house, nx = HOUSE[h + 1], L = level(); sel = { x: 3, y: 3 }; draw();
-    // 집에 들어가기: 아우텔리아에서 해 온 활동 기록(나만의 공간 갤러리)을 봄
-    const enter = btn("집에 들어가기", "아우텔리아 활동 갤러리", () => { if (embedded) post("nav", { to: "space-autelia" }); else toast("온앤오프에서 열면 아우텔리아 활동 기록을 볼 수 있어요."); }, { main: !nx });
-    if (!nx) return openPanel("내 집 · " + HOUSE[h].name, "가장 멋진 집을 완성했어요! 집 안에서 지금까지의 활동 기록을 돌아볼 수 있어요.", [enter]);
+    // 집에 들어가기: 나만의 공간(농부의 집 안)에서 마음기록 책을 봄
+    const enter = btn("집에 들어가기", "마음기록 책 · 나만의 공간", () => { if (embedded) post("nav", { to: "space-autelia" }); else toast("온앤오프에서 열면 집 안의 마음기록 책을 볼 수 있어요."); }, { main: !nx });
+    if (!nx) return openPanel("내 집 · " + HOUSE[h].name, "가장 멋진 집을 완성했어요! 집 안 탁자의 마음기록 책에서 지금까지의 기록을 돌아볼 수 있어요.", [enter]);
     const lock = L < nx.lv;
-    openPanel("내 집 · " + HOUSE[h].name, "집 안에서는 아우텔리아에서 해 온 활동 기록을 돌아볼 수 있어요. 토큰을 모아 집을 키워 보세요(천막 → 오두막 → 나무집 → 2층집).", [enter, btn(nx.name + "(으)로 짓기", lock ? "농장 Lv." + nx.lv + "부터" : "토큰 " + nx.cost, async () => { if (await pay(nx.cost, nx.name + " 짓기")) { F.house = h + 1; save(); closePanel(); toast(nx.name + "을(를) 지었어요! 🎉"); post("event", { type: "farm_house", data: { stage: F.house } }); } }, { main: true, off: lock || !can(nx.cost) })]);
+    openPanel("내 집 · " + HOUSE[h].name, "집 안 탁자에는 마음기록 책이 있어요. 게임과 일상에서 해 온 기록을 펼쳐 볼 수 있어요. 토큰을 모아 집을 키워 보세요(천막 → 오두막 → 나무집 → 2층집).", [enter, btn(nx.name + "(으)로 짓기", lock ? "농장 Lv." + nx.lv + "부터" : "토큰 " + nx.cost, async () => { if (await pay(nx.cost, nx.name + " 짓기")) { F.house = h + 1; save(); closePanel(); toast(nx.name + "을(를) 지었어요! 🎉"); post("event", { type: "farm_house", data: { stage: F.house } }); } }, { main: true, off: lock || !can(nx.cost) })]);
   }
   $("homeBtn").onclick = houseMenu;
   $("introOk").onclick = () => { $("intro").classList.remove("on"); F.seenIntro = true; save(); };

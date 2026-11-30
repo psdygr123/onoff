@@ -420,6 +420,80 @@ body.home-hero .site-header.stuck { position: fixed; top: env(safe-area-inset-to
 .space-page .stage { border-style: solid; border-color: var(--bronze); }
 @media (max-width: 780px) { .space-page .stage { height: max(560px,calc(100dvh - 170px)); } }
 
+/* ---------- 나만의 공간 = 농부의 집(배경 그림 위 탁자의 책 → 마음기록 책) ---------- */
+.house-page { max-width: min(1380px, calc(100vw - 32px)); }
+.house-scene { position: relative; border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--bronze); background: #2e2116; width: min(100%, calc((100dvh - 110px) * 16 / 9)); margin: 0 auto; }
+.house-art { position: relative; aspect-ratio: 16 / 9; --bx: 36%; --by: 52%; --bw: 31%; --bh: 19%; }   /* 그림과 책 단추를 한 상자에: 책 위치(%)가 그림 기준으로 항상 맞음 */
+.house-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.house-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; background: linear-gradient(rgba(30, 20, 10, .62), rgba(30, 20, 10, 0)); }
+.house-top h1 { margin: 0; color: #fff8ea; font-size: clamp(18px, 2.2vw, 26px); text-shadow: 0 2px 6px rgba(0, 0, 0, .45); }
+.house-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.house-acts .btn.ghost { color: #fff8ea; border-color: rgba(255, 248, 234, .6); background: rgba(30, 20, 10, .25); }
+/* 책 자리(배경 그림의 탁자 위 책에 맞춘 위치: --bx/--by/--bw/--bh) */
+.house-book { position: absolute; left: var(--bx, 41%); top: var(--by, 58%); width: var(--bw, 18%); height: var(--bh, 14%); border: 0; padding: 0; background: radial-gradient(ellipse at center, rgba(255, 226, 150, .35), rgba(255, 226, 150, 0) 70%); border-radius: 50%; cursor: pointer; animation: bookglow 2.6s ease-in-out infinite; }
+.house-book span { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -6px); white-space: nowrap; padding: 4px 10px; border-radius: 999px; background: rgba(40, 28, 16, .78); color: #fff3d6; font-size: 13px; font-weight: 600; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
+.house-book:hover, .house-book:focus-visible { background: radial-gradient(ellipse at center, rgba(255, 226, 150, .6), rgba(255, 226, 150, 0) 72%); outline: none; }
+.house-book:focus-visible span { outline: 3px solid var(--focus); outline-offset: 2px; }
+@keyframes bookglow { 50% { box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); filter: brightness(1.15); } }
+@media (prefers-reduced-motion: reduce) { .house-book { animation: none; } }
+.house-hint { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); margin: 0; padding: 6px 12px; border-radius: 999px; background: rgba(40, 28, 16, .7); color: #fff3d6; font-size: 13px; white-space: nowrap; }
+.house-gallery { margin-top: 18px; }
+.house-gallery summary { cursor: pointer; font-weight: 600; padding: 10px 2px; color: var(--accent-ink); }
+.house-gallery .stage { margin-top: 8px; }
+/* 좁은 화면: 그림은 비율 그대로(책 위치가 어긋나지 않게), 제목·버튼과 안내는 그림 위·아래로 */
+@media (max-width: 760px) {
+  .house-scene { width: 100%; display: flex; flex-direction: column; }
+  .house-art { order: 2; }
+  .house-top { position: static; order: 1; background: #2e2116; padding: 10px 12px; flex-wrap: wrap; }
+  .house-top h1 { white-space: nowrap; font-size: 18px; }
+  .house-hint { position: static; transform: none; order: 3; white-space: normal; border-radius: 0; text-align: center; padding: 10px 12px; background: #2e2116; }
+  .house-book span { font-size: 12px; }
+}
+@media (orientation: landscape) and (max-height: 520px) { .house-scene { width: min(100%, calc((100dvh - 20px) * 16 / 9)); } }
+/* 마음기록 책 */
+body.book-open { overflow: hidden; }
+.book-modal { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.book-modal[hidden] { display: none; }
+.bk-dim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(20, 14, 8, .62); }
+.bk-book { position: relative; width: min(1100px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; background: #6b4426; border-radius: 14px; padding: 10px; box-shadow: 0 20px 60px rgba(0, 0, 0, .55), inset 0 0 0 2px #8a5a33; }
+.bk-bar { display: flex; align-items: center; gap: 8px; padding: 0 2px 8px; }
+.bk-tabs { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+.bk-tabs button { border: 1px solid rgba(255, 236, 200, .45); background: rgba(255, 236, 200, .12); color: #fbecd0; border-radius: 999px; padding: 4px 12px; font: 600 13px var(--font-sans, sans-serif); cursor: pointer; }
+.bk-tabs button.on { background: #f6e7c8; color: #4a3020; }
+.bk-close { border: 0; background: rgba(255, 236, 200, .16); color: #fbecd0; width: 34px; height: 34px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+.bk-pages { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 0; touch-action: pan-y; }
+.bk-page { position: relative; overflow: auto; min-height: min(62dvh, 560px); max-height: calc(100dvh - 150px); padding: 26px 30px 34px; background: linear-gradient(90deg, #f3e4c3 0%, #fbf3e0 6%, #fbf3e0 94%, #f1e0bc 100%); color: #3d2a1c; }
+.bk-page.left { border-radius: 8px 2px 2px 8px; box-shadow: inset -14px 0 18px -12px rgba(90, 60, 30, .45); }
+.bk-page.right { border-radius: 2px 8px 8px 2px; box-shadow: inset 14px 0 18px -12px rgba(90, 60, 30, .45); }
+.bk-page:not(.left):not(.right) { border-radius: 8px; }
+.bk-pno { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 12px; color: #9a8063; }
+.bk-h { font-family: var(--font-display, serif); font-weight: 600; font-size: 1.35rem; margin: 0 0 6px; color: #4a3020; }
+.bk-h4 { font-size: .95rem; margin: 18px 0 8px; color: #5a3c26; }
+.bk-sub { margin: 0 0 14px; font-size: .9rem; color: #6d5541; line-height: 1.6; }
+.bk-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bk-sum div { border: 1px solid rgba(110, 80, 50, .25); border-radius: 10px; padding: 10px 6px; text-align: center; background: rgba(255, 255, 255, .45); }
+.bk-sum b { display: block; font-size: 1.5rem; color: #4a3020; } .bk-sum span { font-size: .8rem; color: #7a6048; }
+.bk-perma div { display: grid; grid-template-columns: 70px minmax(0, 1fr) 28px; align-items: center; gap: 8px; margin: 6px 0; font-size: .85rem; }
+.bk-perma i { display: block; height: 10px; border-radius: 6px; background: linear-gradient(90deg, #9cbf6a, #5f8f3a); min-width: 2px; }
+.bk-perma b { text-align: right; }
+.bk-item { border-bottom: 1px dashed rgba(110, 80, 50, .3); padding: 10px 0; display: grid; gap: 4px; }
+.bk-item:last-child { border-bottom: 0; }
+.bk-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.bk-date { font-size: .78rem; color: #8a7058; }
+.bk-chip { font-size: .72rem; padding: 1px 8px; border-radius: 999px; background: #e3eccd; color: #3f5a22; }
+.bk-chip.soft { background: #f0e2c6; color: #6b4d2c; }
+.bk-title { font-size: .98rem; color: #3d2a1c; }
+.bk-rate { font-size: .8rem; color: #7a6048; letter-spacing: .5px; }
+.bk-note { margin: 2px 0 0; font-size: .88rem; line-height: 1.6; color: #55402e; }
+.bk-item .btn { justify-self: start; margin-top: 4px; }
+.bk-empty { font-size: .9rem; color: #7a6048; line-height: 1.7; background: rgba(255, 255, 255, .4); border-radius: 10px; padding: 12px; }
+.bk-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.bk-table th, .bk-table td { text-align: left; padding: 6px 4px; border-bottom: 1px solid rgba(110, 80, 50, .2); }
+.bk-nav { display: flex; align-items: center; justify-content: center; gap: 14px; padding-top: 8px; color: #fbecd0; font-size: 13px; }
+.bk-nav button { border: 1px solid rgba(255, 236, 200, .45); background: rgba(255, 236, 200, .14); color: #fbecd0; width: 40px; height: 34px; border-radius: 10px; cursor: pointer; }
+.bk-nav button:disabled { opacity: .35; cursor: default; }
+@media (max-width: 899px) { .bk-page { padding: 20px 18px 30px; min-height: 0; } .book-modal { padding: 8px; } }
+
 /* ---------- 나만의 공간: 마음 쉼터 기록 카드 ---------- */
 .rest-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 28px); }
 .rest-card { display: grid; grid-template-columns: 38% minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
