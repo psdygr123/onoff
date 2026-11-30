@@ -57,8 +57,16 @@
   AU.NPCS.npc_cabinboy = { name: "루카", title: "견습 선원", sprite: "npc_cabinboy", portrait: "pt_npc_cabinboy", idle: ["밧줄 매듭을 백 번 묶어야 갑판에 오른대요!", "저도 언젠가 먼 바다로 나가는 배를 탈 거예요."] };
 
   /* 주민 걷기 그림: assets/char/walk/<그림 이름>.webp (한 줄 4칸, 칸마다 크기 같고 발끝이 바닥에 맞춰짐). 목록에 있는 것만 읽음 */
-  const WALK = ["nikos", "baker", "npc_housewife", "npc_resident_f", "npc_townsman", "npc_peddler", "npc_fishwife", "npc_spicer", "npc_fisher", "npc_cabinboy", "npc_sailor", "npc_porter", "npc_netmender", "npc_porter_b", "npc_boatswain"];
-  WALK.forEach((s) => { AU.ASSETS[s + "_walk"] = { path: "assets/char/walk/" + s + ".webp?v=3", frames: 4, optional: true }; });
+  /* 11-30 주민 15명 새 디자인: 서 있는 그림·걷기 4칸·대화 초상화를 한 번에 같은 그림에서 만들어 그림체·해상도가 같음.
+     알렉시오스(안내인)는 프롤로그의 제빵사(소피아)와 그림을 나눠 쓰지 않도록 따로(npc_alexios) 둠 */
+  const WALK = ["nikos", "npc_alexios", "npc_housewife", "npc_resident_f", "npc_townsman", "npc_peddler", "npc_fishwife", "npc_spicer", "npc_fisher", "npc_cabinboy", "npc_sailor", "npc_porter", "npc_netmender", "npc_porter_b", "npc_boatswain"];
+  const NV = "?v=4";
+  AU.ASSETS.npc_alexios = { path: "assets/char/npc_alexios.webp" }; AU.ASSETS.pt_npc_alexios = { path: "assets/portrait/npc_alexios.webp" };
+  WALK.forEach((s) => {
+    AU.ASSETS[s + "_walk"] = { path: "assets/char/walk/" + s + ".webp" + NV, frames: 4, optional: true };
+    if (AU.ASSETS[s]) AU.ASSETS[s].path = AU.ASSETS[s].path.split("?")[0] + NV;            // 서 있는 그림
+    const pk = s === "nikos" ? "pt_nikos" : "pt_" + s; if (AU.ASSETS[pk]) AU.ASSETS[pk].path = AU.ASSETS[pk].path.split("?")[0] + NV;   // 초상화
+  });
 
   const add = (id, x, extra) => P.npcs.push(Object.assign({ id, x }, extra || {}));
   /* 11-24 재배치: 주민이 앞쪽(왼쪽)에만 몰려 있던 것을 맵 전체(주택가→어시장→선착장→중앙 부두→조선소)에 고르게 나눔. 니코스·알렉시오스·피포·브루노 자리는 그대로. */

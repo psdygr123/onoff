@@ -437,7 +437,7 @@ AU.NPCS = {
   // 대장장이: 2막부터 마을마다 대장간에 있다(아직 맵에는 배치하지 않음). 제작서로 배운 제작법의 장비를 재료·은화를 받고 만들어 준다.
   forge_smith: { name: "대장장이", sprite: "porto_smith", portrait: "pt_porto_smith", shop: "smith",
     idle: ["쓸 만한 재료가 생기면 가져와 보시오.", "희귀한 재료는 늘 환영이오."] },
-  guide_npc: { name: "알렉시오스", sprite: "baker", portrait: "pt_baker", special: "missionGuide",
+  guide_npc: { name: "알렉시오스", sprite: "npc_alexios", portrait: "pt_npc_alexios", special: "missionGuide",
     idle: ["모험은 잘 되어 가나요?"] }
 };
 
