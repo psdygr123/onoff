@@ -156,6 +156,7 @@
             <div class="stat-item"><span class="lbl">기회</span><b id="lives-val" class="hearts">♥♥♥</b></div>
             <div class="stat-item"><span class="lbl">이 단계 실패</span><b id="attempts-val">0</b></div>
             <button id="menu-btn" class="icon-btn" type="button" aria-label="단계 고르기와 기록" title="단계 고르기 · 기록">≡</button>
+            <button id="bgm-btn" class="icon-btn" type="button" aria-label="배경음 켜고 끄기" aria-pressed="true" title="배경음 끄기">♪</button>
             <button id="help-btn" class="icon-btn" type="button" aria-label="게임 방법" title="게임 방법">?</button>
         </div>
     </header>
@@ -197,6 +198,7 @@
             if (!this.ctx) {
                 this.ctx = new (window.AudioContext || window.webkitAudioContext)();
             }
+            bgmStart();
         }
         playRoll(speedRatio) {
             if (!this.ctx) return;
@@ -272,6 +274,16 @@
     }
 
     const sound = new SoundEngine();
+
+    // --- 배경음: 처음 버튼을 누를 때 시작(브라우저 자동재생 제한), ♪ 버튼으로 끄고 켜기, 설정은 이 기기에 기억 ---
+    const BGM_KEY = 'onoff.mindfulmaze.bgm';
+    const bgm = new Audio('audio/bgm.mp3'); bgm.loop = true; bgm.volume = 0.35; bgm.preload = 'none';
+    let bgmOn = true, bgmStarted = false;
+    try { bgmOn = localStorage.getItem(BGM_KEY) !== 'off'; } catch (e) { /* 무시 */ }
+    function bgmStart() { if (!bgmOn || document.hidden) return; bgmStarted = true; if (bgm.paused) bgm.play().catch(() => {}); }
+    function bgmButton() { const b = document.getElementById('bgm-btn'); if (!b) return; b.setAttribute('aria-pressed', bgmOn ? 'true' : 'false'); b.title = bgmOn ? '배경음 끄기' : '배경음 켜기'; b.style.opacity = bgmOn ? '1' : '.4'; b.style.textDecoration = bgmOn ? 'none' : 'line-through'; }
+    function bgmToggle() { bgmOn = !bgmOn; try { localStorage.setItem(BGM_KEY, bgmOn ? 'on' : 'off'); } catch (e) { /* 무시 */ } if (bgmOn) bgmStart(); else bgm.pause(); bgmButton(); }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) bgm.pause(); else if (bgmStarted) bgmStart(); });
 
     // --- Game Logic ---
     const canvas = document.getElementById('gameCanvas');
@@ -1019,6 +1031,7 @@
         }
     }
 
+    document.getElementById('bgm-btn').addEventListener('click', () => { if (bgmOn) bgmToggle(); else { bgmToggle(); sound.init(); } }); bgmButton();
     document.getElementById('help-btn').addEventListener('click', () => {
         if (gameState === 'PLAYING') { gameState = 'PAUSED'; showHowTo(0, () => { hideModal(); gameState = 'PLAYING'; }); }
         else showHowTo(0, showHome);
