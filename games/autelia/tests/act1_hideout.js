@@ -17,7 +17,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // A. 데이터
   const bad = await ev(() => { const out = []; const need = ['hide_outer','hide_duel','hide_tunnel','hide_lab','hide_boss'];
-    for (const id of need) { const m = AU.MAPS[id]; if (!m) { out.push('맵 없음 ' + id); continue; } for (const pt of m.portals) if (!AU.MAPS[pt.to]) out.push(id + ' 포털 ' + pt.to); for (const s of m.spawns) if (!AU.MONSTERS[s.type]) out.push('몬스터 ' + s.type); for (const k of (m.bgs || [m.bg])) if (!AU.ASSETS[k]) out.push('배경 미등록 ' + k); }
+    for (const id of need) { const m = AU.MAPS[id]; if (!m) { out.push('맵 없음 ' + id); continue; } for (const pt of m.portals) if (!AU.MAPS[pt.to]) out.push(id + ' 포털 ' + pt.to); for (const s of (m.spawns || [])) if (!AU.MONSTERS[s.type]) out.push('몬스터 ' + s.type); for (const k of (m.bgs || [m.bg])) if (!AU.ASSETS[k]) out.push('배경 미등록 ' + k); }
     for (const q of ['q_h1a','q_h1b','q_h1c','q_h1d','q_h1e','q_h1f'].map((k) => AU.QUESTS[k])) for (const o of q.objectives) { if (o.kind === 'kill' && !AU.MONSTERS[o.target]) out.push('kill ' + o.target); for (const t of o.targets || []) if (t !== 'tun_wolves' && !Object.values(AU.MAPS).some((m) => (m.spots || []).some((s) => s.id === t))) out.push('지점 ' + t); }
     if (!AU.NPCS.jepeto.quests.includes('q_h1a') || !AU.NPCS.jepeto.quests.includes('q_h1f')) out.push('제페토 quests'); if (AU.MONSTERS.umbra_boss.lv !== 15) out.push('움브라 레벨');
     for (const [id, m] of Object.entries(AU.MAPS)) for (const pt of m.portals || []) if (!pt.lock && !AU.MAPS[pt.to]) out.push(id + ' 포털대상 ' + pt.to);
@@ -61,40 +61,25 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await ev(() => AU.World.enterMap('gorge', 740, true)); await sleep(200); await talk('jepeto');
   const c1 = (await st('q_h1b')) === 'done' && (await st('q_h1c')) === 'available';
   await accept('jepeto');
-  await ev(() => { for (let i = 0; i < 2; i++) AU.G.onKill('hide_keeper'); });
-  note('B7', '제페토 보고 → 2단계 완료, 제페토에게서 3단계 수락, 감시병 2 집계', c1 && (await st('q_h1c')) === 'active' && (await ev(() => AU.G.S.quests.q_h1c.prog[0])) === 2, await st('q_h1b') + '/' + await st('q_h1c'));
-  // 실험 구역: 기록 + 파우스토스 대화(초상화 3표정)
-  const ok2 = await spot('lab_records', 'hide_lab');
-  const portrait = await ev(() => { const ks = AU.MAPS.hide_lab.spots.find((s) => s.id === 'lab_faustos').lines.filter((l) => typeof l === 'object' && /faustos/.test(l.npc.portrait)).map((l) => l.npc.portrait); return [...new Set(ks)].sort().join(); });
-  const closed = await ev(() => { AU.World.enterMap('hide_lab', 2480, true); AU.World.scan(); const pt = AU.World.nearPortal; return pt && !AU.World.portalOpen(pt); });
-  note('B8', '파우스토스 만나기 전에는 보스 포털 잠김, 표정 3종 사용', ok2 && closed && portrait === 'pt_faustos,pt_faustos_mad,pt_faustos_shock', portrait + ' closed=' + closed);
-  const c2 = (await st('q_h1c')) === 'done' && (await st('q_h1d')) === 'active';
-  const npc0 = await ev(() => AU.MAPS.hide_lab.npcs.length);
-  await spot('lab_faustos', 'hide_lab');
-  const npc1 = await ev(() => AU.MAPS.hide_lab.npcs.length);
-  const pend = await ev(() => !!AU.G.pendingChoice('faustos'));
-  await ev(() => { const q = AU.QUESTS.q_h1d; AU.G.applyChoice('q_h1d', 1, q.choice.options[0]); });
-  const npc2 = await ev(() => AU.MAPS.hide_lab.npcs.length);
-  const d1 = (await st('q_h1d')) === 'done' && (await st('q_h1e')) === 'active';
-  note('B8b', '기록 완료 → 4단계 시작, 파우스토스는 대면 뒤 선택 때까지만 서 있음, 선택 후 5단계 자동 시작', c2 && npc0 === 0 && npc1 === 1 && pend && npc2 === 0 && d1, [c2, npc0, npc1, pend, npc2, d1].join());
-  const closed2 = await ev(() => { AU.World.enterMap('hide_lab', 2480, true); AU.World.scan(); const pt = AU.World.nearPortal; return pt && !AU.World.portalOpen(pt); });
-  await ev(() => { for (let i = 0; i < 6; i++) AU.G.onKill('hide_beast'); });
-  const open = await ev(() => { AU.World.enterMap('hide_lab', 2480, true); AU.World.scan(); const pt = AU.World.nearPortal; return pt && AU.World.portalOpen(pt); });
-  note('B9', '5단계(변형체 6) 전에는 보스 포털 잠김, 완료 후 열림·6단계 시작', closed2 && !!open && (await st('q_h1f')) === 'active', 'closed=' + closed2 + ' open=' + open + ' ' + await st('q_h1f'));
-  // 보스
-  await ev(() => AU.World.enterMap('hide_boss', 90, true)); await sleep(300);
-  const bs = await ev(() => { AU.World.syncBoss(); const b = AU.World.monsters.find((m) => m.type === 'umbra_boss'); return b && { lv: b.d.lv, hp: b.hp }; });
-  note('B10', '보스 방에 움브라(Lv15) 등장', bs && bs.lv === 15, JSON.stringify(bs));
-  const fl0 = await ev(() => { AU.World.scan(); return AU.World.nearSpot && AU.World.nearSpot.id; });
-  await ev(() => { const W = AU.World, b = W.monsters.find((m) => m.type === 'umbra_boss'); b.hp = 1; W.hurtMonster(b, 1, 1, 0); }); await sleep(300);
-  const after = await ev(() => ({ flag: AU.G.S.flags.boss_umbra_boss, fx: AU.World.fx.some((f) => f.kind === 'runner' && f.img === 'faustos'), respawn: AU.World.monsters.filter((m) => m.type === 'umbra_boss' && m.alive).length }));
-  await sleep(1300); const respawn = await ev(() => AU.World.monsters.filter((m) => m.type === 'umbra_boss' && m.alive).length);
-  note('B11', '보스 처치: 플래그·서 있는 파우스토스·재등장 없음', after.flag && after.fx && respawn === 0, JSON.stringify(after) + ' respawn=' + respawn);
-  // 도주 연출
-  const okf = await spot('faustos_flee', 'hide_boss');
-  const run = await ev(() => AU.World.fx.some((f) => f.kind === 'runner' && f.img === 'faustos_run'));
-  note('B12', '철수 대사 후 파우스토스 달리기 연출', okf && run && fl0 === null, 'near=' + okf + ' run=' + run + ' before=' + fl0);
-  note('B13', '6단계 목표 완료 → 보고 가능', (await st('q_h1f')) === 'ready', await st('q_h1f') + ' ' + await ev(() => AU.G.S.quests.q_h1f.prog.join()));
+  await ev(() => { for (let i = 0; i < 2; i++) AU.G.onKill('lab_thrower'); });
+  note('B7', '제페토 보고 → 2단계 완료, 제페토에게서 3단계 수락, 약병 조수 2 집계', c1 && (await st('q_h1c')) === 'active' && (await ev(() => AU.G.S.quests.q_h1c.prog[0])) === 2, await st('q_h1b') + '/' + await st('q_h1c'));
+  // 11-30 실험 구역: 잠입·늑대 없이 연구원 3종, 다 물리치기 전엔 기록대 잠김 → 전멸 후 기록대·선택 → 4단계(심부) 시작
+  const lab = await ev(() => { const W = AU.World; W.enterMap('hide_lab', 90, true); return { st: !!W.map.stealth, types: [...new Set(W.monsters.map((m) => m.type))].sort().join(), wolves: W.monsters.filter((m) => m.type === 'hide_beast').length }; });
+  const lock0 = await ev(() => { const W = AU.World; W.player.x = 1300; W.scan(); return !W.nearSpot; });
+  await ev(() => { const W = AU.World; for (const m of W.monsters.filter((m) => /^lab_/.test(m.type))) { m.hp = 1; W.hurtMonster(m, 1, 1, 0); } }); await sleep(900); for (let i = 0; i < 6 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(100); }
+  const ok2 = await spot('lab_records', 'hide_lab'); await sleep(500);
+  const ch = await ev(() => { const d = AU.UI.dialog; if (!d || !d.opt.choices) return null; d.opt.choices[0].fn(); return d.opt.choices.length; }); for (let i = 0; i < 6 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(100); }
+  note('B8', '실험 구역: 연구원 3종만·전멸 전 기록대 잠김 → 기록대·기록 선택 → 4단계 시작', !lab.st && lab.types === 'lab_injector,lab_summoner,lab_thrower' && lab.wolves === 0 && lock0 && ok2 && ch === 2 && (await ev(() => AU.G.S.flags.choice_faustos_records)) === 'take' && (await st('q_h1c')) === 'done' && (await st('q_h1d')) === 'active', JSON.stringify(lab) + ' lock0=' + lock0 + ' ch=' + ch + ' ' + await st('q_h1d'));
+  // 심부: 파우스토스·비렌 2차전 → 절반에서 변형 → 변형 비렌 처치 → 움브라 소환·파우스토스 도주
+  await ev(() => AU.World.enterMap('hide_boss', 90)); await sleep(1200); for (let i = 0; i < 8 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(100); }
+  const b0s = await ev(() => ({ v: AU.World.monsters.filter((m) => m.alive).map((m) => m.type).join(), fa: AU.World.fx.some((f) => f.tag === 'faustos') }));
+  await ev(() => { const v = AU.World.monsters.find((m) => m.type === 'hide_viren2'); v.hp = Math.floor(v.maxHp * 0.5) - 1; }); await sleep(700); for (let i = 0; i < 8 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(100); }
+  const mut = await ev(() => AU.World.monsters.filter((m) => m.alive).map((m) => m.type).join());
+  await ev(() => { const W = AU.World, m = W.monsters.find((m) => m.alive && m.type === 'hide_viren_mut'); m.hp = 1; W.hurtMonster(m, 1, 1, 0); }); await sleep(1100); for (let i = 0; i < 8 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(100); } await sleep(300);
+  const um = await ev(() => ({ u: AU.World.monsters.some((m) => m.alive && m.type === 'umbra_boss'), run: AU.World.fx.some((f) => f.tag === 'faustos' && f.vx > 0) }));
+  note('B9', '심부: 비렌 2차전 → 검은 주사로 변형 → 처치 시 움브라 등장·파우스토스 도주', b0s.v === 'hide_viren2' && b0s.fa && mut === 'hide_viren_mut' && um.u && um.run && (await st('q_h1d')) === 'done' && (await st('q_h1f')) === 'active', JSON.stringify(b0s) + ' ' + mut + ' ' + JSON.stringify(um));
+  await ev(() => { const W = AU.World, b = W.monsters.find((m) => m.alive && m.type === 'umbra_boss'); b.hp = 1; W.hurtMonster(b, 1, 1, 0); }); await sleep(300);
+  note('B10', '움브라 처치 → 6단계 보고 가능', (await st('q_h1f')) === 'ready', await st('q_h1f'));
   await ev(() => AU.World.enterMap('gorge', 740, true)); await sleep(200);
   await talk('jepeto');
   note('B14', '제페토 보고 → 완료·Lv15·1막 종료 플래그', (await st('q_h1f')) === 'done' && (await ev(() => AU.G.S.level)) === 15 && (await ev(() => AU.G.S.flags.a1_hideout_done)), (await st('q_h1f')) + ' Lv' + await ev(() => AU.G.S.level));

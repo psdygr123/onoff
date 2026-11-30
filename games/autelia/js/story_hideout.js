@@ -25,6 +25,26 @@ window.AU = window.AU || {};
       kite: 260, arena: [240, 1120], summon: "hide_mutfox", summonMax: 2, summonMaxRage: 3, patterns: ["summon", "wave"], cd: 2.2, cdRage: 1.6, motion: "", sprite: "mon_researcher", pWind: "mon_researcher_cast", walkRefW: 178, sw: 78 }
   });
   if (AU.MONSTERS.mutfox) AU.MONSTERS.hide_mutfox = Object.assign({}, AU.MONSTERS.mutfox, { name: "실험체 여우", lv: 11, hp: 200, exp: 120, silverRate: 0, drops: [] });   // 연구원이 불러내는 변형체(보상 없음·재등장 없음)
+  /* 11-30 실험 구역 연구원 3종(다시 나오지 않음): 약병 조수(거리를 두며 약병을 굴려 던짐), 주사기 연구원(주사기로 돌진), 소환 연구원(실험체 여우를 불러냄) */
+  Object.assign(AU.MONSTERS, {
+    lab_thrower:  { name: "약병 조수", lv: 12, hp: 420, atk: 44, speed: 90, chase: 420, w: 64, h: 108, exp: 360, silver: [10, 18], silverRate: 0.3, drops: [["potion", 0.15]], color: "#6B5A45", noRespawn: true, warn: true,
+      kite: 220, patterns: ["wave"], cd: 2.4, motion: "", sprite: "mon_lab_thrower", pWind: "mon_lab_thrower_a", walkRefW: 254, sw: 108 },
+    lab_injector: { name: "주사기 연구원", lv: 13, hp: 480, atk: 54, speed: 120, chase: 320, w: 60, h: 112, exp: 400, silver: [10, 18], silverRate: 0.3, drops: [["black_crystal", 0.3], ["potion", 0.1]], color: "#3B3540", noRespawn: true,
+      chargeSpd: 3.4, chargeT: 0.3, motion: "", sprite: "mon_lab_injector", pWind: "mon_lab_injector_a", pLunge: "mon_lab_injector_a", walkRefW: 178, sw: 76 },
+    lab_summoner: { name: "소환 연구원", lv: 13, hp: 520, atk: 40, speed: 80, chase: 460, w: 64, h: 112, exp: 440, silver: [12, 20], silverRate: 0.3, drops: [["black_crystal", 0.4], ["potion", 0.1]], color: "#2E3550", noRespawn: true, warn: true,
+      kite: 260, summon: "hide_mutfox", summonMax: 2, patterns: ["summon"], cd: 4.5, motion: "", sprite: "mon_lab_summoner", pWind: "mon_lab_summoner_a", walkRefW: 290, sw: 123 }
+  });
+  /* 11-30 아지트 심부의 비렌: 2차전(파우스토스 곁) → 체력 절반에서 파우스토스의 검은 주사로 변형(더 크고 강함, 근접 돌진·내려치기·실험체 소환) */
+  AU.MONSTERS.hide_viren2 = Object.assign({}, AU.MONSTERS.hide_researcher, { noDie: true, hp: 1400, exp: 0, silverRate: 0, drops: [], arena: [200, 1000] });
+  AU.MONSTERS.hide_viren_mut = { name: "변형된 비렌", lv: 14, hp: 2400, atk: 58, speed: 110, chase: 900, w: 130, h: 220, exp: 1300, silver: [40, 60], silverRate: 1, drops: [["black_crystal", 1, 1, 2], ["potion", 1, 2, 2]], color: "#4A2F5E", boss: true,
+    summon: "hide_mutfox", summonMax: 2, summonMaxRage: 3, patterns: ["lunge", "slam", "summon"], ragePatterns: ["chain", "slam"], slamR: 180, cd: 2.2, cdRage: 1.6, chargeSpd: 3.2, motion: "",
+    sprite: "mon_viren_mut", pWind: "mon_viren_mut_a", pLunge: "mon_viren_mut_a", walkRefW: 368, sw: 216 };
+  const LAB_SPAWNS = [{ type: "lab_thrower", x: 560, min: 420, max: 760 }, { type: "lab_injector", x: 940, min: 820, max: 1120 }, { type: "lab_summoner", x: 1560, min: 1440, max: 1760 },
+                      { type: "lab_thrower", x: 1900, min: 1800, max: 2050 }, { type: "lab_injector", x: 2240, min: 2120, max: 2380 }];
+  Object.assign(AU.ASSETS, { mon_lab_thrower: { path: "assets/monster/lab_thrower.webp", optional: true }, mon_lab_thrower_a: { path: "assets/monster/lab_thrower_a.webp", optional: true },
+    mon_lab_injector: { path: "assets/monster/lab_injector.webp", optional: true }, mon_lab_injector_a: { path: "assets/monster/lab_injector_a.webp", optional: true },
+    mon_lab_summoner: { path: "assets/monster/lab_summoner.webp", optional: true }, mon_lab_summoner_a: { path: "assets/monster/lab_summoner_a.webp", optional: true },
+    mon_viren_mut: { path: "assets/monster/viren_mut.webp", optional: true }, mon_viren_mut_a: { path: "assets/monster/viren_mut_a.webp", optional: true } });
   Object.assign(AU.ASSETS, { mon_researcher: { path: "assets/monster/hide_researcher.webp", optional: true }, mon_researcher_cast: { path: "assets/monster/hide_researcher_cast.webp", optional: true }, pt_researcher: { path: "assets/portrait/researcher.webp", optional: true } });
   AU.ITEMS.hide_ledger = { name: "연구원의 기록장", type: "quest", img: "assets/object/spot_hide_gate.webp", desc: "연구원 비렌이 떨어뜨린 두꺼운 기록장입니다. 매달 들여온 짐승과 검은 원석의 수, 파우스토스의 서명이 적혀 있습니다." };
 
@@ -83,45 +103,35 @@ window.AU = window.AU || {};
     spawns: [{ type: "hide_beast", x: 360, min: 200, max: 560 }, { type: "hide_beast", x: 620, min: 450, max: 800 }, { type: "hide_beast", x: 900, min: 760, max: 1050 }, { type: "hide_beast", x: 1100, min: 980, max: 1200 }, { type: "hide_beast", x: 520, min: 300, max: 700 }],
     area: AREA(88, 28, "아지트 아래로 파 내려간 갱도입니다. 우리에서 풀려난 실험체 늑대들이 돌아다닙니다.")
   };
+  /* 11-30 실험 구역: 잠입·숨는 상자·늑대 없음. 여러 연구원(약병 조수·주사기 연구원·소환 연구원)이 실험하다 덤빔 → 모두 물리치면 실험 기록대가 열림 */
   AU.MAPS.hide_lab = {
-    name: "검은 아지트 실험 구역", bg: "bg_hideout_lab_1", bgs: ["bg_hideout_lab_1", "bg_hideout_lab_2"], width: 2558, safe: false, stealth: true,
-    sneak: { quest: "q_h1c", flag: "hide_lab_clear" }, hideSpots: [{ x: 620 }, { x: 1180 }, { x: 1700 }, { x: 2080 }],
+    name: "검은 아지트 실험 구역", bg: "bg_hideout_lab_1", bgs: ["bg_hideout_lab_1", "bg_hideout_lab_2"], width: 2558, safe: false,
     platforms: [FLOOR], ropes: [],
     portals: [{ x: 40, to: "hide_tunnel", toX: 1190, label: "갱도" },
-              { x: 2510, to: "hide_boss", toX: 90, label: "보스의 방", reqQuest: "q_h1e", reqIn: ["done"], reqText: "파우스토스가 풀어 놓은 변형체들을 먼저 쓰러뜨려야 합니다." }],
+              { x: 2510, to: "hide_boss", toX: 90, label: "아지트 심부", reqQuest: "q_h1c", reqIn: ["done"], reqText: "연구원들을 물리치고 실험 기록대를 먼저 살펴봐야 합니다." }],
     npcs: [],
     spots: [
-      { id: "lab_records", img: "ob_spot_lab_records", w: 210, x: 760, kind: "investigate", label: "실험 기록대", lines: [
+      { id: "lab_records", img: "ob_spot_lab_records", w: 210, x: 1300, kind: "investigate", label: "실험 기록대", needFlag: "lab_cleared", lines: [
         "유리 용기 사이 기록대에 두꺼운 실험 기록이 쌓여 있습니다. 표지에는 '검은 그릇 계획'이라고 쓰여 있습니다.",
-        "'여러 짐승에 결정을 먹여 어둠을 쌓는다. 가장 잘 버틴 개체에게 모든 어둠을 모은다. 그 그릇이 용사의 힘과 부딪칠 때 낙인은 풀린다.'",
-        L(HERO, "(몬스터들은 재료였다. 하나의 그릇을 완성하려고... 그리고 그 목적은 용사의 힘.)")] },
-      { id: "lab_faustos", img: "ob_spot_lab_faustos", w: 200, x: 1850, kind: "investigate", label: "실험실 안쪽의 인기척", lines: [
-        "깨진 유리 용기 사이로 앞치마 차림의 백발 사내가 보입니다. 한쪽 눈에 겹 렌즈를 끼고, 검은 결정이 박힌 팔로 기록을 넘기며 혼잣말을 합니다.",
-        L(FA, "오오, 문이 열려 있었군. 쥐가 한 마리 들어온 줄 알았는데... 그 손목, 낙인이 아닌가. 용사가 제 발로 찾아오다니!"),
-        L(FA_MAD, "내 소개를 하지. 파우스토스, 어둠의 세력에서 실험을 맡고 있네. 짐승에 어둠을 쌓는 일, 그게 내 연구야. 이 팔도 시험해 본 결과물이지. 훌륭하지 않나?"),
-        L(HERO, "그 짐승들에게 무슨 짓을 한 겁니까. 무엇을 만들려는 거죠."),
-        L(FA_MAD, "그릇이야! 어둠을 담아 용사의 힘을 정면으로 받아낼 그릇. 오래 걸렸지만 드디어 완성했다. 이름은 움브라. 짐승 사백 마리의 어둠이 한 몸에 들어 있어."),
-        L(FA_SHOCK, "낙인을 가진 용사가 제 발로 왔으니 시험하기에 더없이 좋은 기회로군. 이쪽 문 너머에서 움브라가 기다리고 있네."),
-        "파우스토스는 기록대에 기대어 팔짱을 낀 채 이쪽을 바라봅니다. 말을 걸어 볼 수 있습니다."] }
+        "'여러 짐승에 검은 결정을 먹여 몸속에 어둠을 쌓는다. 가장 잘 버틴 개체에게 모든 어둠을 모은다. 어둠을 가득 담은 몸은 그 무엇보다 강해진다.'",
+        "마지막 장에는 급히 쓴 글씨가 있습니다. '짐승으로 증명되면 다음은 사람이다. 어둠을 받아들인 자는 누구도 당해 낼 수 없다. ― 실험 책임 파우스토스'",
+        L(HERO, "(몬스터들은 재료였다. 어둠을 한 몸에 모아 강해지려고... 그리고 다음은 사람이라니.)")],
+        onDone: () => setTimeout(() => AU.UI.say(HERO, [L(HERO, "(이 기록을 어떻게 할까?)")], { noCancel: true, choices: [
+          { label: "기록을 챙긴다", key: null, fn: () => { AU.G.S.flags.choice_faustos_records = "take"; AU.UI.say(HERO, [L(HERO, "(제페토 씨라면 읽어 낼 수 있을지도 몰라. 가져가자.)")]); AU.G.save("choice"); } },
+          { label: "기록을 불태운다", key: null, fn: () => { AU.G.S.flags.choice_faustos_records = "burn"; AU.UI.say(HERO, ["기록이 불길 속에서 검게 말려 들어갑니다.", L(HERO, "(이런 건 남겨 둘 수 없어.)")]); AU.G.save("choice"); } }] }), 300) }
     ],
-    spawns: [{ type: "hide_keeper", x: 520, min: 380, max: 700 }, { type: "hide_beast", x: 1000, min: 880, max: 1180 }, { type: "hide_keeper", x: 1320, min: 1160, max: 1520 }, { type: "hide_beast", x: 1560, min: 1420, max: 1700 }, { type: "hide_keeper", x: 2160, min: 2000, max: 2380 }],
-    area: AREA(88, 50, "어둠의 세력이 짐승으로 실험을 하는 구역입니다. 책임자가 이곳에 있습니다.")
+    get spawns() { return AU.G && AU.G.S && AU.G.S.flags.lab_cleared ? [] : LAB_SPAWNS; },   // 다 물리친 뒤에는 다시 나오지 않음
+    area: AREA(88, 50, "어둠의 세력 연구원들이 짐승으로 실험을 하는 구역입니다. 연구원들을 모두 물리치면 실험 기록대를 살펴볼 수 있습니다.")
   };
+  /* 11-30 아지트 심부: 파우스토스와 조우 → 비렌 2차전(절반이 되면 파우스토스가 검은 주사로 변형) → 변형 비렌을 쓰러뜨리면 파우스토스가 움브라를 불러내고 달아남 → 움브라 */
   AU.MAPS.hide_boss = {
     name: "검은 아지트 심부", bg: "bg_hideout_boss", width: 1280, safe: false,
     platforms: [{ x: 0, y: 590, w: 1280 }], ropes: [],
     portals: [{ x: 40, to: "hide_lab", toX: 2450, label: "실험 구역" }],
-    npcs: [], spots: [
-      { id: "faustos_flee", img: "ob_spot_faustos_flee", w: 170, x: 1020, kind: "investigate", label: "철수하는 파우스토스", needFlag: "boss_umbra_boss", lines: [
-        L(FA_SHOCK, "...움브라가 쓰러지다니. 사백 마리의 어둠이, 내 걸작이..."),
-        L(FA, "실패했군. 철수하자. 기록만 챙기면 다시 시작할 수 있다."),
-        L(FA_MAD, "기억해 두게, 용사. 아직 끝난 게 아니야. 그릇은 하나가 아니니까!"),
-        "파우스토스는 가죽 가방을 끌어안고 비틀거리며 출구 쪽 어둠 속으로 달아납니다. 겹 렌즈 하나가 바닥에 굴러떨어집니다."],
-        onDone: (W) => { W.fx = W.fx.filter((f) => f.tag !== "faustos"); W.fx.push({ kind: "runner", tag: "faustos", img: "faustos_run", x: 1020, y: 590, h: 190, vx: 480, t: 0, dur: 3.2 }); } }
-    ],
+    npcs: [], spots: [],
     boss: { type: "umbra_boss", x: 700, quest: "q_h1f" },
     spawns: [],
-    area: AREA(88, 72, "아지트의 가장 깊은 방입니다. 움브라가 기다립니다.")
+    area: AREA(88, 72, "아지트의 가장 깊은 방입니다. 파우스토스가 기다립니다.")
   };
   AU.AREA_LINKS.push(["gorge", "hide_outer"], ["hide_outer", "hide_duel"], ["hide_duel", "hide_tunnel"], ["hide_tunnel", "hide_lab"], ["hide_lab", "hide_boss"]);
 
@@ -152,50 +162,47 @@ window.AU = window.AU || {};
            L(J(), "혼자 더 들어가지 않고 돌아온 건 잘한 판단일세. 숨을 고르고 다시 말을 걸게. 다음 일을 부탁하겠네.")],
     reward: { exp: 600, silver: 50, items: [] }
   });
+  /* 11-30 실험 구역: 연구원 3종을 모두 물리치고(약병 조수 2·주사기 연구원 2·소환 연구원 1) 실험 기록대를 확인 → 기록을 챙길지 태울지 고름 */
   AU.QUESTS.q_h1c = Object.assign({}, STEP, {
-    title: "기록 빼내기", pre: ["q_h1b"], area: "hide_lab", autoDone: true, next: "q_h1d",
+    title: "실험 구역의 연구원들", pre: ["q_h1b"], area: "hide_lab", autoDone: true, next: "q_h1d",
     offer: [L(J(), "이제 갱도를 지나 안쪽 실험 구역으로 가 주게. 늑대들은 쓰러뜨려도 좋고 피해 가도 좋네."),
-            L(J(), "실험 구역 어딘가에 그 계획을 적은 기록이 있을 걸세. 무엇을 만들려는지 확인해 주게. 감시병의 눈에 띄지 않으면 싸우지 않고도 지나갈 수 있을 걸세.")],
-    desc: "실험 구역의 연구소 감시병 2명을 처치하고, 실험 기록대에서 '검은 그릇 계획' 기록을 확인합니다. 감시병과 실험체의 시선에 걸리지 않고 안쪽(기록대 너머)까지 가면 싸우지 않고도 완료됩니다.",
-    objectives: [{ kind: "kill", target: "hide_keeper", count: 2 }, { kind: "investigate", targets: ["lab_records"] }],
-    reminder: ["실험 구역의 감시병 둘을 쓰러뜨리고 실험 기록대를 살펴보게."],
-    reward: { exp: 700, silver: 50, items: [] }
+            L(J(), "실험 구역에는 그자들의 연구원들이 실험을 하고 있을 걸세. 약병을 던지는 자, 주사기를 든 자, 짐승을 부르는 자... 조심하게."),
+            L(J(), "연구원들을 물리치고 그 계획을 적은 기록을 확인해 주게. 무엇을 만들려는지 알아야 하네.")],
+    desc: "실험 구역의 연구원들(약병 조수·주사기 연구원·소환 연구원)을 모두 물리치고, 실험 기록대에서 '검은 그릇 계획' 기록을 확인합니다.",
+    objectives: [{ kind: "kill", target: "lab_thrower", count: 2 }, { kind: "kill", target: "lab_injector", count: 2 }, { kind: "kill", target: "lab_summoner", count: 1 }, { kind: "investigate", targets: ["lab_records"] }],
+    reminder: ["실험 구역의 연구원들을 모두 물리치고 실험 기록대를 살펴보게."],
+    reward: { exp: 900, silver: 60, items: [] }
   });
+  /* 11-30 아지트 심부: 비렌 2차전 → 검은 주사로 변형된 비렌 처치 */
   AU.QUESTS.q_h1d = Object.assign({}, STEP, {
-    title: "파우스토스의 그릇", pre: ["q_h1c"], area: "hide_lab", autoDone: true, next: "q_h1e",
-    desc: "실험 구역 안쪽의 인기척을 확인하고, 책임자 파우스토스와 마주합니다. 기록의 처분은 당신이 정합니다.",
-    objectives: [{ kind: "investigate", targets: ["lab_faustos"] }, { kind: "choice", id: "faustos_records", target: "faustos" }],
-    reminder: ["실험 구역 안쪽의 인기척을 확인하고, 파우스토스에게 말을 걸어 보게."],
-    choice: {
-      prompt: ["(파우스토스가 기록대 위의 두꺼운 기록을 손끝으로 두드린다.)", "그 기록이 마음에 걸리나, 용사? 가져가도 좋고 태워도 좋네. 어차피 내 머릿속에 전부 들어 있으니."],
-      options: [
-        { label: "기록을 챙긴다", flag: "take", reply: ["호오, 챙기는 쪽인가. 읽는 법이나 알아낼 수 있으면 좋겠군.", "자, 구경은 여기까지일세. 움브라를 만나기 전에 우리 아이들부터 풀어 주지. 즐기게!", "(파우스토스가 안쪽 문 뒤로 사라지자, 갱도 쪽 우리의 문이 줄줄이 열리는 소리가 울린다.)"] },
-        { label: "기록을 불태운다", flag: "burn", reply: ["하하, 태우는 쪽인가! 소용없네. 종이는 타도 내 머릿속은 타지 않아.", "자, 구경은 여기까지일세. 움브라를 만나기 전에 우리 아이들부터 풀어 주지. 즐기게!", "(파우스토스가 안쪽 문 뒤로 사라지자, 갱도 쪽 우리의 문이 줄줄이 열리는 소리가 울린다.)"] }
-      ]
-    },
-    reward: { exp: 500, silver: 40, items: [] }
-  });
-  AU.QUESTS.q_h1e = Object.assign({}, STEP, {
-    title: "풀려난 변형체들", pre: ["q_h1d"], area: "hide_lab", autoDone: true, next: "q_h1f",
-    desc: "파우스토스가 풀어 놓은 변형체 늑대 6마리를 물리쳐 보스의 방으로 가는 길을 엽니다.",
-    objectives: [{ kind: "kill", target: "hide_beast", count: 6 }],
-    reminder: ["풀려난 변형체 늑대 여섯 마리를 물리치면 안쪽 문이 열리네."],
+    title: "파우스토스의 실험", pre: ["q_h1c"], area: "hide_boss", autoDone: true, next: "q_h1f",
+    desc: "아지트 심부에서 실험 책임자 파우스토스와 마주합니다. 그의 곁을 지키는 연구원 비렌을 쓰러뜨리세요.",
+    objectives: [{ kind: "kill", target: "hide_viren_mut", count: 1 }],
+    reminder: ["아지트 심부로 가서 파우스토스와 비렌을 상대하게."],
     reward: { exp: 700, silver: 50, items: [] }
+  });
+  AU.QUESTS.q_h1e = Object.assign({}, STEP, {   // 11-30 쓰지 않는 단계(예전 저장 호환용으로만 남김. 누구도 주지 않음)
+    title: "풀려난 변형체들", pre: ["q_h1d"], area: "hide_lab", autoDone: true,
+    desc: "(지난 버전의 단계입니다.)",
+    objectives: [{ kind: "kill", target: "hide_beast", count: 6 }],
+    reward: { exp: 0, silver: 0, items: [] }
   });
   AU.QUESTS.q_h1f = Object.assign({}, STEP, {
-    title: "그릇의 끝", pre: ["q_h1e"], area: "hide_boss",
-    desc: "보스의 방에서 움브라를 쓰러뜨리고, 철수하는 파우스토스를 확인한 뒤 제페토에게 보고합니다.",
-    objectives: [{ kind: "kill", target: "umbra_boss", count: 1 }, { kind: "investigate", targets: ["faustos_flee"] }],
-    reminder: ["아지트 심부의 움브라를 쓰러뜨리고, 파우스토스의 행방을 확인한 뒤 돌아오게."],
+    title: "어둠의 그릇", pre: ["q_h1d"], area: "hide_boss",
+    desc: "파우스토스가 불러낸 움브라를 쓰러뜨리고, 협곡의 제페토에게 보고합니다.",
+    objectives: [{ kind: "kill", target: "umbra_boss", count: 1 }],
+    reminder: ["파우스토스가 남긴 움브라를 쓰러뜨리고 돌아오게."],
     reward: { exp: 600, silver: 70, items: [["potion", 5]], levelTo: 15 },
     setFlags: { a1_hideout_done: true },
     after: ["1막이 끝났습니다. 서쪽 땅으로 가는 길은 다음 이야기에서 열립니다."]
   });
   Object.defineProperty(AU.QUESTS.q_h1f, "done", { enumerable: true, configurable: true, get() {
       return [L(J(), "...돌아왔군. 다친 데는 없나."),
-              L(HERO, "파우스토스라는 자가 짐승 사백 마리의 어둠으로 '그릇'을 만들고 있었어요. 이름은 움브라였고, 쓰러뜨렸지만 파우스토스는 달아났습니다."),
-              L(J(), rec("choice_faustos_records") === "take" ? "그 기록을 챙겨 왔나. 잘했네. 이 늙은이가 천천히 읽어 보겠네." : "기록은 태웠다고... 아깝지만 그자의 손에 남지 않았다니 다행이군."),
-              L(J(), "용사의 낙인이 풀리는 순간을 노리는 자들이라... 그자의 말대로 그릇이 하나뿐이 아니라면, 이 일은 이 협곡에서 끝나지 않네."),
+              L(HERO, "파우스토스라는 자가 짐승 사백 마리의 어둠을 한 몸에 모아 움브라라는 괴물을 만들었어요. 조수였던 연구원 비렌에게도 검은 주사를 놓아 괴물로 바꿔 버렸고요."),
+              L(HERO, "움브라는 쓰러뜨렸지만, 파우스토스는 달아났습니다."),
+              L(J(), rec("choice_faustos_records") === "take" ? "그 기록을 챙겨 왔나. 잘했네. 이 늙은이가 천천히 읽어 보겠네." : rec("choice_faustos_records") === "burn" ? "기록은 태웠다고... 아깝지만 그자의 손에 남지 않았다니 다행이군." : "기록은 가져오지 못했나. 괜찮네. 그대가 무사한 게 먼저일세."),
+              L(J(), "어둠을 몸에 받아들여 힘을 얻는다... 짐승으로 시험하고, 이제는 사람에게까지. 그자들은 어둠으로 강해지는 길을 찾고 있는 게로군."),
+              L(J(), "파우스토스가 달아났다면 이 일은 이 협곡에서 끝나지 않네."),
               L(J(), "서쪽 땅 이야기를 해 주겠네. 옛 기록에는 다른 용사들의 흔적이 서부에 끊겨 있었네. 그곳에도 어둠이 손을 뻗었을 걸세."),
               L(HERO, "서쪽으로 가야 한다는 말씀이시군요."),
               L(J(), "그렇네. 하지만 지금은 숨을 고르게. 이 늙은이가 길을 알아보는 동안, 그대는 힘을 더 단련해 두게나.")];
@@ -241,8 +248,11 @@ window.AU = window.AU || {};
         L(HERO, "(갱도 입구가 열렸다. 안이 어떤지 살펴보자.)")]), 700);
       return;
     }
-    if (m.type !== "umbra_boss") return;
-    W.fx.push({ kind: "runner", tag: "faustos", img: "faustos", x: 1020, y: 590, h: 190, vx: 0, t: 0, dur: 9999 });
+    if (m.type === "hide_viren_mut") { H.virenDown(W); return; }
+    if (/^lab_/.test(m.type) && W.mapId === "hide_lab" && !AU.G.S.flags.lab_cleared && !W.monsters.some((q) => q.alive && /^lab_/.test(q.type))) {   // 11-30 연구원 전멸 → 실험 기록대 열림
+      AU.G.S.flags.lab_cleared = true; W.monsters.forEach((q) => { if (q.alive && q.tag === "sum") { q.alive = false; q.respawnT = -1; } });
+      setTimeout(() => AU.UI.say(HERO, [L(HERO, "(연구원들을 모두 물리쳤다. 이제 실험 기록대를 살펴볼 수 있겠어.)")]), 600); AU.G.save("lab");
+    }
   };
 
   /* 싸우지 않고 깨기(11-25 사용자 지시): 갱도·실험 구역은 시선에 한 번도 걸리지 않으면 처치 목표를 건너뜀. 들켜도 불이익은 없고(전투로 이어짐), 지역을 나갔다 다시 들어오면 새로 도전 */
@@ -250,10 +260,6 @@ window.AU = window.AU || {};
     const S = AU.G.S; if (S.flags[flag] || AU.G.questStatus(qid) !== "active") return false;
     S.flags[flag] = true; AU.G.sneakFill(qid); AU.G.toast(msg, "good"); return true;
   };
-  setInterval(() => {   // 실험 구역: 기록대를 확인하고 안쪽(x≥1750)까지 들키지 않고 도착
-    const W = AU.World; if (!W || W.mapId !== "hide_lab" || W.spotted || !AU.G || !AU.G.S || W.player.dead) return;
-    if (W.player.x >= 1750 && AU.G.spotDone("lab_records")) H.sneakPass("q_h1c", "hide_lab_clear", "들키지 않고 실험 구역을 가로질렀습니다! 싸우지 않고 기록을 빼냈습니다.");
-  }, 300);
   /* 11-30 외곽: 들키지 않고 갱도 입구 앞(x≥2300)까지 오면 잠입 구간 끝 → 결투 필드(hide_duel)로 넘어감(안 들켰으면 보너스 한 번) */
   const clearOuter = () => {
     const S = AU.G.S; if (S.flags.hide_outer_clear) return; S.flags.hide_outer_clear = true;   // 이후 경비는 평소처럼 행동
@@ -287,21 +293,49 @@ window.AU = window.AU || {};
       }
       return;
     }
-    if (to === "hide_lab" && AU.G.questStatus("q_h1c") === "active" && !AU.G.S.flags.hide_lab_clear) setTimeout(() => AU.UI.toast("실험체의 시선(붉은 부채꼴)에 걸리지 않고 지나가면 싸우지 않고도 완료됩니다. 금빛 상자 앞에서 Space로 숨을 수 있어요.", "info"), 900);
+    if (to === "hide_lab" && AU.G.questStatus("q_h1c") === "active" && !AU.G.S.flags.lab_cleared) setTimeout(() => AU.UI.toast("연구원들이 실험을 하고 있습니다. 모두 물리치면 실험 기록대를 살펴볼 수 있어요.", "info"), 900);
     if (W.mapId === "hide_outer" && to === "hide_duel") clearOuter();   // 외곽 잠입 구간 끝
   };
 
-  /* 파우스토스 NPC: 안쪽 인기척을 확인한 뒤 선택을 마칠 때까지만 서 있음 */
-  const FA_NPC = { id: "faustos", x: 2030 };
-  Object.defineProperty(AU.MAPS.hide_lab, "npcs", { configurable: true, get() { return AU.G && AU.G.S && AU.G.spotDone("lab_faustos") && !AU.G.S.flags.choice_faustos_records ? [FA_NPC] : []; } });
-  /* 5단계 시작: 풀려난 늑대들이 실험 구역으로 몰려옴 */
-  const wave = (announce) => {
-    const W = AU.World; if (!W || W.mapId !== "hide_lab" || AU.G.questStatus("q_h1e") !== "active") return;
-    [1300, 1550, 1800, 2050, 2250].forEach((x, i) => W.spawn("hide_beast", x, undefined, 900, 2400, "wave" + i));
-    if (announce) AU.G.toast("우리에서 풀려난 늑대들이 몰려옵니다!", "warn");
+  /* 11-30 아지트 심부: 파우스토스(서 있는 그림)·비렌 2차전 → 절반에서 검은 주사로 변형 → 변형 비렌 처치 시 움브라 소환·파우스토스 도주 */
+  const NAR = { name: "아지트 심부", portrait: "" }, RESM = { name: "변형된 비렌", portrait: "pt_researcher" };
+  const faStand = () => ({ kind: "runner", tag: "faustos", img: "faustos", x: 1140, y: 590, h: 190, vx: 0, t: 0, dur: 9999 });
+  const killSum = (W) => W.monsters.forEach((q) => { if (q.alive && q.tag === "sum") { q.alive = false; q.respawnT = -1; W.fx.push({ kind: "ring", x: q.x, y: q.y - 4, t: 0, dur: 0.5, r: 60, color: "#B07AE8" }); } });
+  H.bossRoom = function (intro) {
+    const W = AU.World, G = AU.G; if (!W || W.mapId !== "hide_boss" || !G || !G.S || G.questStatus("q_h1d") !== "active") return;
+    if (!W.fx.some((f) => f.tag === "faustos")) W.fx.push(faStand());
+    const mut = !!G.S.flags.viren_mutated;
+    if (!W.monsters.some((m) => m.alive && (m.type === "hide_viren2" || m.type === "hide_viren_mut"))) { const v = W.spawn(mut ? "hide_viren_mut" : "hide_viren2", 820, undefined, 200, 1000, "boss"); v.dir = -1; }
+    if (intro && !mut) setTimeout(() => AU.UI.say(FA, [
+      L(NAR, "아지트의 가장 깊은 방. 검은 결정이 박힌 팔을 한 백발 사내가 실험대 앞에 서 있고, 그 곁에 낯익은 연구원이 있습니다."),
+      L(RES, "파우스토스 님, 저 녀석입니다! 외곽에서 제 아이들을... 이번엔 놓치지 않겠습니다!"),
+      L(FA, "호오, 낙인을 단 손님이로군. 내 연구원들을 그렇게 혼내 준 게 자네였나."),
+      L(FA_MAD, "내 소개를 하지. 파우스토스, 어둠의 세력에서 실험을 맡고 있네. 짐승에 어둠을 쌓고, 그 어둠으로 강해지는 법을 찾는 것. 그게 내 연구야."),
+      L(FA, "비렌, 어디 한번 해 보게. 네 실력을 보여 줘.")]), 700);
   };
-  onEv(() => {   // 스크립트 로드 순서와 무관하게, 이벤트 장치가 생긴 뒤 연결
-    AU.Ev.on("questStart", ({ id }) => { if (id === "q_h1e") wave(true); });
-    AU.Ev.on("mapchange", ({ id }) => { if (id === "hide_lab") setTimeout(() => wave(false), 0); });
-  });
+  setInterval(() => {   // 비렌 체력 절반 → 파우스토스가 검은 주사를 놓아 변형
+    const W = AU.World, G = AU.G; if (!W || W.mapId !== "hide_boss" || !G || !G.S || G.S.flags.viren_mutated || AU.UI.dialog || W.trans) return;
+    const v = W.monsters.find((m) => m.alive && m.type === "hide_viren2"); if (!v || v.hp > v.maxHp * 0.5) return;
+    G.S.flags.viren_mutated = true; killSum(W); v.alive = false; v.respawnT = -1;
+    AU.UI.say(FA, [
+      L(RES, "크윽... 이럴 리가... 파우스토스 님, 도와주십시오!"),
+      L(FA_MAD, "도와주지. 마침 사람에게 시험해 보고 싶던 게 있었거든."),
+      L(NAR, "파우스토스가 검은 액체가 든 주사기를 비렌의 목에 꽂습니다. 비렌의 몸에서 검은 결정이 솟구치고, 몸집이 부풀어 오릅니다."),
+      L(RESM, "으아아아...! 힘이... 어둠이 넘쳐흐른다...!"),
+      L(FA_MAD, "훌륭해! 어둠을 받아들인 몸은 이렇게 강해지지. 자, 용사. 이 아이를 상대해 보게!")], { end: () => {
+        const m = W.spawn("hide_viren_mut", v.x, undefined, 200, 1000, "boss"); m.dir = -1; m.state = "chase";
+        W.fx.push({ kind: "ring", x: v.x, y: 586, t: 0, dur: 0.6, r: 140, color: "#8E5BD0" }, { kind: "wave", x: v.x, y: 584, t: 0, dur: 0.5, r: 140, color: "#D9B8FF" }); G.save("viren"); } });
+  }, 300);
+  H.virenDown = function (W) {   // 변형 비렌 처치 → 파우스토스가 움브라를 불러내고 달아남(q_h1d 완료 → q_h1f 자동 시작 → 움브라 등장)
+    killSum(W);
+    setTimeout(() => AU.UI.say(FA, [
+      L(NAR, "변형된 비렌이 무릎을 꿇고, 몸에서 검은 결정이 부서져 내립니다."),
+      L(FA_SHOCK, "...어둠을 한 번에 너무 많이 넣었나. 아직 사람 몸으로는 버티지 못하는군."),
+      L(FA, "뭐, 상관없네. 진짜 작품은 이미 실험으로 완성해 두었으니까."),
+      L(FA_MAD, "짐승 사백 마리의 어둠을 한 몸에 담은 그릇... 나와라, 움브라! 어둠이 얼마나 강한지 보여 줘라!"),
+      L(FA, "나는 먼저 실례하지. 살아남는다면 또 보세, 용사.")], { end: () => {
+        W.fx = W.fx.filter((f) => f.tag !== "faustos"); W.fx.push({ kind: "runner", tag: "faustos", img: "faustos_run", x: 1140, y: 590, h: 190, vx: 480, t: 0, dur: 3.2 });
+        W.fx.push({ kind: "ring", x: 700, y: 586, t: 0, dur: 0.7, r: 200, color: "#9B7FD1" }); W.syncBoss(); } }), 700);
+  };
+  onEv(() => { AU.Ev.on("mapchange", ({ id }) => { if (id === "hide_boss") setTimeout(() => H.bossRoom(true), 0); }); });
 })();

@@ -791,7 +791,13 @@ window.AU = window.AU || {};
         if (bad.length) console.warn("[autelia] 알 수 없는 아이템 정리:", bad.join(", ")); }
       if (merged.quests.q_h1) AU.migrateHideout(merged);
       { const a = merged.quests.q_h1a; if (a && a.state === "active" && (a.prog || []).length < 2) a.prog = [a.spots && a.spots.hide_cargo ? 1 : 0, 0];
-        const b = merged.quests.q_h1b; if (b && b.state !== "done" && (b.prog || []).length !== 1) merged.quests.q_h1b = { state: "active", prog: [0], spots: {} }; }   // 11-30 갱도 단계 변경(조사·늑대 처치 → 갱도 확인 후 제페토 보고)   // 11-30 외곽 1단계 목표 변경(장부 조사 → 연구원 처치): 진행 중이던 저장 정리   // 아지트 퀘스트 6단계 분할: 이전 저장의 q_h1을 단계별 기록으로 옮김   // 전직 시험 폐지: 이전 저장의 기록 제거
+        const b = merged.quests.q_h1b; if (b && b.state !== "done" && (b.prog || []).length !== 1) merged.quests.q_h1b = { state: "active", prog: [0], spots: {} };
+        // 11-30 실험 구역·심부 개편: 예전 3단계(감시병2·기록대), 4단계(파우스토스 대면·선택), 5단계(늑대 습격), 6단계(움브라·철수 확인) 저장 정리
+        const Q = merged.quests, c = Q.q_h1c, d = Q.q_h1d, e = Q.q_h1e, f = Q.q_h1f;
+        if (c && c.state !== "done" && (c.prog || []).length !== 4) Q.q_h1c = { state: "active", prog: [0, 0, 0, 0], spots: {} };
+        if (d && d.state !== "done" && (d.prog || []).length !== 1) Q.q_h1d = { state: "active", prog: [0], spots: {} };
+        if (e && e.state !== "done") { e.state = "done"; e.prog = [6]; if (!f) Q.q_h1f = { state: "active", prog: [0], spots: {} }; }   // 늑대 습격 중이던 저장 → 바로 움브라 단계로
+        if (f && f.state !== "done" && (f.prog || []).length !== 1) Q.q_h1f = { state: f.prog && f.prog[0] >= 1 ? "ready" : "active", prog: [f.prog && f.prog[0] >= 1 ? 1 : 0], spots: {} }; }   // 11-30 갱도 단계 변경(조사·늑대 처치 → 갱도 확인 후 제페토 보고)   // 11-30 외곽 1단계 목표 변경(장부 조사 → 연구원 처치): 진행 중이던 저장 정리   // 아지트 퀘스트 6단계 분할: 이전 저장의 q_h1을 단계별 기록으로 옮김   // 전직 시험 폐지: 이전 저장의 기록 제거
       // 프롤로그 추가 전(v1) 저장: 이미 시작한 본편 진행을 그대로 유지하고 프롤로그는 '완료'로 간주(필요하면 제목 화면에서 다시 볼 수 있음)
       merged.prologue = raw.prologue && typeof raw.prologue === "object" ? raw.prologue : { state: "COMPLETED", flags: {}, seen: {}, legacy: true };
       return merged;
