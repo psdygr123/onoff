@@ -281,7 +281,7 @@ window.AU = window.AU || {};
         return;
       }
       if (sp.kind === "investigate") { if (sp.crouch) this.crouchSpot = true;   // 숨어서 엿듣는 지점: 대화가 끝날 때까지 무릎 꿇고 숨은 자세
-        AU.UI.say({ name: sp.label, portrait: sp.portrait || "" }, sp.lines || ["살펴보았습니다."], { cuts: sp.cuts, narr: sp.narr, end: () => { this.crouchSpot = false; AU.G.completeSpot(sp.id); if (sp.onDone) sp.onDone(this); } }); return; }
+        AU.UI.say({ name: sp.label, portrait: sp.portrait || sp.img || "" }, sp.lines || ["살펴보았습니다."], { cuts: sp.cuts, narr: sp.narr, end: () => { this.crouchSpot = false; AU.G.completeSpot(sp.id); if (sp.onDone) sp.onDone(this); } }); return; }
       this.work = { sp, t: 0, dur: sp.dur || 1.5, x0: this.player.x };   // 목공 수리: 제자리에서 잠깐 작업. 움직이거나 맞으면 멈춤
       if (AU.Sfx && AU.Sfx.play) { try { AU.Sfx.play("hit"); } catch (e) { /* 소리 없음 */ } }
     },
@@ -307,7 +307,7 @@ window.AU = window.AU || {};
       if (L.t >= L.dur) {
         p.crouch = false;
         const sp = L.sp; this.listen = null;
-        AU.UI.say({ name: sp.label, portrait: sp.portrait || "" }, sp.lines || ["엿들었습니다."], { cuts: sp.cuts, narr: sp.narr, end: () => { AU.G.completeSpot(sp.id); if (sp.onDone) sp.onDone(this); } });
+        AU.UI.say({ name: sp.label, portrait: sp.portrait || sp.img || "" }, sp.lines || ["엿들었습니다."], { cuts: sp.cuts, narr: sp.narr, end: () => { AU.G.completeSpot(sp.id); if (sp.onDone) sp.onDone(this); } });
       }
     },
     updateWork(dt, blocked) {
