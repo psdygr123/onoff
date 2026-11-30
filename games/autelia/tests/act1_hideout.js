@@ -16,9 +16,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const accept = async (npc) => { await ev((n) => AU.UI.talkNpc(n), npc); await sleep(200); for (let i = 0; i < 14 && (await ev(() => !!AU.UI.dialog)); i++) { const has = await ev(() => !!(AU.UI.dialog && AU.UI.dialog.opt.choices) && AU.UI.dialog.i >= AU.UI.dialog.lines.length - 1); await key((await ev(() => !!(AU.UI.dialog && AU.UI.dialog.opt.accept && AU.UI.dialog.i >= AU.UI.dialog.lines.length - 1))) ? 'Enter' : 'Space'); await sleep(120); if (has) break; } await sleep(150); };
 
   // A. 데이터
-  const bad = await ev(() => { const out = []; const need = ['hide_outer','hide_tunnel','hide_lab','hide_boss'];
+  const bad = await ev(() => { const out = []; const need = ['hide_outer','hide_duel','hide_tunnel','hide_lab','hide_boss'];
     for (const id of need) { const m = AU.MAPS[id]; if (!m) { out.push('맵 없음 ' + id); continue; } for (const pt of m.portals) if (!AU.MAPS[pt.to]) out.push(id + ' 포털 ' + pt.to); for (const s of m.spawns) if (!AU.MONSTERS[s.type]) out.push('몬스터 ' + s.type); for (const k of (m.bgs || [m.bg])) if (!AU.ASSETS[k]) out.push('배경 미등록 ' + k); }
-    for (const q of ['q_h1a','q_h1b','q_h1c','q_h1d','q_h1e','q_h1f'].map((k) => AU.QUESTS[k])) for (const o of q.objectives) { if (o.kind === 'kill' && !AU.MONSTERS[o.target]) out.push('kill ' + o.target); for (const t of o.targets || []) if (!Object.values(AU.MAPS).some((m) => (m.spots || []).some((s) => s.id === t))) out.push('지점 ' + t); }
+    for (const q of ['q_h1a','q_h1b','q_h1c','q_h1d','q_h1e','q_h1f'].map((k) => AU.QUESTS[k])) for (const o of q.objectives) { if (o.kind === 'kill' && !AU.MONSTERS[o.target]) out.push('kill ' + o.target); for (const t of o.targets || []) if (t !== 'tun_wolves' && !Object.values(AU.MAPS).some((m) => (m.spots || []).some((s) => s.id === t))) out.push('지점 ' + t); }
     if (!AU.NPCS.jepeto.quests.includes('q_h1a') || !AU.NPCS.jepeto.quests.includes('q_h1f')) out.push('제페토 quests'); if (AU.MONSTERS.umbra_boss.lv !== 15) out.push('움브라 레벨');
     for (const [id, m] of Object.entries(AU.MAPS)) for (const pt of m.portals || []) if (!pt.lock && !AU.MAPS[pt.to]) out.push(id + ' 포털대상 ' + pt.to);
     return out; });
@@ -39,28 +39,30 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     m.state = 'patrol'; m.dir = 1; m.x = 700; m.min = 700; m.max = 700; m.pause = 99; m.notice = 0; W.spotted = false; const p = W.player; p.x = 600; p.vx = 0; W.updateMonsters(0.05); const behind = W.spotted || m.state === 'chase';
     m.state = 'patrol'; m.dir = -1; p.x = 600; W.spotted = false; for (let i = 0; i < 10; i++) W.updateMonsters(0.05); const front = W.spotted && !!(W.trans && W.trans.caught); W.trans = null; AU.G.S.flags.stealth_tries_hide_outer = 0; return { behind, front }; });
   note('B4', '경비는 등 뒤에서는 못 보고, 바라보는 쪽에서 들키면 실패(입구 복귀 연출)', sight.behind === false && sight.front === true, JSON.stringify(sight));
-  // 11-30: 안 들키고 연구원 앞(x≥2240)까지 오면 보너스 + 연구원 등장, 갱도 입구는 연구원 처치 전 잠김
-  await ev(() => { AU.World.enterMap('hide_outer', 2300, true); AU.World.spotted = false; AU.World.monsters.forEach((x) => { x.alive = false; x.respawnT = -1; }); AU.World.trans = null; }); await sleep(100);
-  const b0 = await ev(() => AU.G.S.silver); await sleep(800); for (let i = 0; i < 6 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(120); }
-  const b1 = await ev(() => AU.G.S.silver), rs = await ev(() => { AU.World.syncBoss(); return AU.World.monsters.some((m) => m.type === 'hide_researcher' && m.alive); });
-  const lock = await ev(() => { AU.World.player.x = 2510; AU.World.scan(); const pt = AU.World.nearPortal; return !!pt && !AU.World.portalOpen(pt); });
-  note('B5', '안 들키고 연구원 앞 도착 → 보너스 +100·연구원 등장·갱도 잠김', b1 - b0 >= 100 && rs && lock, (b1 - b0) + ' rs=' + rs + ' lock=' + lock);
-  // 연구원 소환: 변형체를 불러내고, 처치 시 기록장 획득·변형체 정리
+  // 11-30 B안: 안 들키고 갱도 입구 앞(x≥2300)까지 오면 보너스 + 결투 필드(hide_duel)로 넘어가 연구원과 일대일, 갱도 입구는 처치 전 잠김
+  const spot = async (id, mapId) => { const sx = await ev(([id, mapId]) => { if (AU.World.mapId !== mapId) AU.World.enterMap(mapId, 100, true); const s = AU.World.map.spots.find((s) => s.id === id); AU.World.player.x = s.x; AU.World.player.vx = 0; AU.World.scan(); return !!AU.World.nearSpot; }, [id, mapId]); await sleep(80); await key('Space'); await sleep(200); for (let i = 0; i < 10 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(100); } return sx; };
+  const ok1a = await spot('hide_cargo', 'hide_outer');
+  await ev(() => { AU.World.enterMap('hide_outer', 2320, true); AU.World.spotted = false; AU.World.monsters.forEach((x) => { x.alive = false; x.respawnT = -1; }); AU.World.trans = null; }); await sleep(100);
+  const b0 = await ev(() => AU.G.S.silver); await sleep(1600); for (let i = 0; i < 6 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(120); }
+  const b1 = await ev(() => AU.G.S.silver), duel = await ev(() => { const W = AU.World; W.syncBoss(); return { map: W.mapId, res: W.monsters.some((m) => m.type === 'hide_researcher' && m.alive), others: W.monsters.filter((m) => m.type !== 'hide_researcher').length }; });
+  const lock = await ev(() => { AU.World.player.x = 1200; AU.World.scan(); const pt = AU.World.nearPortal; return !!pt && !AU.World.portalOpen(pt); });
+  note('B5', '안 들키고 갱도 입구 앞 도착 → 보너스 +100·결투 필드에 연구원만·갱도 잠김', b1 - b0 >= 100 && duel.map === 'hide_duel' && duel.res && duel.others === 0 && lock, (b1 - b0) + ' ' + JSON.stringify(duel) + ' lock=' + lock);
+  // 연구원 소환: 변형체를 불러내고(절반 이하에선 최대 3), 처치 시 기록장 획득·변형체 정리·1단계 완료
   const sm = await ev(() => { const W = AU.World, r = W.monsters.find((m) => m.type === 'hide_researcher'); r.pat = 'summon'; W.bossStrike(r); return W.monsters.filter((m) => m.alive && m.tag === 'sum').length; });
   await ev(() => { const W = AU.World, r = W.monsters.find((m) => m.type === 'hide_researcher'); r.hp = 1; W.hurtMonster(r, 1, 1, 0); }); await sleep(1000);
   const rk = await ev(() => ({ sum: AU.World.monsters.filter((m) => m.alive && m.tag === 'sum').length, led: AU.G.count('hide_ledger'), dlg: !!AU.UI.dialog }));
   for (let i = 0; i < 10 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(100); }
-  note('B5b', '연구원: 변형체 소환, 처치하면 변형체 사라지고 기록장·대화', sm === 2 && rk.sum === 0 && rk.led === 1 && rk.dlg, 'sum=' + sm + ' ' + JSON.stringify(rk));
-  // 조사 지점·처치 목표
-  const spot = async (id, mapId) => { const sx = await ev(([id, mapId]) => { if (AU.World.mapId !== mapId) AU.World.enterMap(mapId, 100, true); const s = AU.World.map.spots.find((s) => s.id === id); AU.World.player.x = s.x; AU.World.player.vx = 0; AU.World.scan(); return !!AU.World.nearSpot; }, [id, mapId]); await sleep(80); await key('Space'); await sleep(200); for (let i = 0; i < 10 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(100); } return sx; };
-  const ok1a = await spot('hide_cargo', 'hide_outer');
   const chain1 = (await st('q_h1a')) === 'done' && (await st('q_h1b')) === 'active';
-  const ok1 = ok1a && await spot('tun_cages', 'hide_tunnel') && await spot('tun_notes', 'hide_tunnel');
-  note('B6', '외곽 조사 완료 → 1단계 현장 완료·2단계 자동 수락, 갱도 조사 2곳', ok1 && chain1 && (await ev(() => AU.G.S.quests.q_h1b.prog[0])) === 2, await st('q_h1a') + '/' + await st('q_h1b'));
-  await ev(() => { for (let i = 0; i < 4; i++) AU.G.onKill('hide_beast'); });
-  const c1 = (await st('q_h1b')) === 'done' && (await st('q_h1c')) === 'active';
+  note('B5b', '연구원: 변형체 소환, 처치하면 변형체 사라지고 기록장·대화, 1단계 완료', ok1a && sm === 2 && rk.sum === 0 && rk.led === 1 && rk.dlg && chain1, 'sum=' + sm + ' ' + JSON.stringify(rk) + ' ' + await st('q_h1a'));
+  // 갱도: 숨는 상자·조사 지점 없이 늑대만, 들어가면 장면 → 제페토 보고 → 제페토에게서 실험 구역 의뢰
+  await ev(() => AU.World.enterMap('hide_tunnel', 90)); await sleep(1300); for (let i = 0; i < 6 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(120); }
+  const tun = await ev(() => ({ hs: (AU.World.map.hideSpots || []).length, sp: AU.World.map.spots.length, beasts: AU.World.monsters.filter((m) => m.type === 'hide_beast').length, lab: (() => { AU.World.player.x = 1240; AU.World.scan(); const pt = AU.World.nearPortal; return !!pt && AU.World.portalOpen(pt); })() }));
+  note('B6', '갱도: 늑대만 있고 확인 장면 뒤 2단계 보고 대기, 실험 구역은 잠김', tun.hs === 0 && tun.sp === 0 && tun.beasts === 5 && !tun.lab && (await st('q_h1b')) === 'ready', JSON.stringify(tun) + ' ' + await st('q_h1b'));
+  await ev(() => AU.World.enterMap('gorge', 740, true)); await sleep(200); await talk('jepeto');
+  const c1 = (await st('q_h1b')) === 'done' && (await st('q_h1c')) === 'available';
+  await accept('jepeto');
   await ev(() => { for (let i = 0; i < 2; i++) AU.G.onKill('hide_keeper'); });
-  note('B7', '늑대 4 처치 → 2단계 완료·3단계 시작, 감시병 2 집계', c1 && (await ev(() => AU.G.S.quests.q_h1c.prog[0])) === 2, await st('q_h1b') + '/' + await st('q_h1c'));
+  note('B7', '제페토 보고 → 2단계 완료, 제페토에게서 3단계 수락, 감시병 2 집계', c1 && (await st('q_h1c')) === 'active' && (await ev(() => AU.G.S.quests.q_h1c.prog[0])) === 2, await st('q_h1b') + '/' + await st('q_h1c'));
   // 실험 구역: 기록 + 파우스토스 대화(초상화 3표정)
   const ok2 = await spot('lab_records', 'hide_lab');
   const portrait = await ev(() => { const ks = AU.MAPS.hide_lab.spots.find((s) => s.id === 'lab_faustos').lines.filter((l) => typeof l === 'object' && /faustos/.test(l.npc.portrait)).map((l) => l.npc.portrait); return [...new Set(ks)].sort().join(); });
