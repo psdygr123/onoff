@@ -67,15 +67,25 @@ service cloud.firestore {
         allow delete: if isOwner(uid);   // 탈퇴 시 본인 기록 삭제
       }
 
-      // 미니게임 상세 기록(인내의 미로·마율·농장)과 공용 토큰 지갑(wallet): 게임별 1문서, JSON 문자열 하나(최대 2만 자)
+      // 게임별 상세 기록: 인내의 미로·마율·농장·공용 토큰 지갑(wallet)은 JSON 문자열 하나(최대 2만 자), 아우텔리아는 캐릭터·진행 전체(최대 90만 자)
       match /gameData/{gameId} {
         allow read: if isOwner(uid) || isAdmin();
         allow create, update: if isOwner(uid)
-          && gameId in ['maze', 'maul', 'farm', 'wallet']
+          && gameId in ['maze', 'maul', 'farm', 'wallet', 'autelia']
           && request.resource.data.keys().hasOnly(['json', 'updatedAt'])
-          && request.resource.data.json is string && request.resource.data.json.size() <= 20000
+          && request.resource.data.json is string && request.resource.data.json.size() <= (gameId == 'autelia' ? 900000 : 20000)
           && request.resource.data.updatedAt == request.time;
         allow delete: if isOwner(uid);   // 탈퇴 시 본인 기록 삭제
+      }
+
+      // 11-30 로그인 기기 기록(동시 로그인 막기): 계정마다 문서 하나(current), 기기 표시와 시각만
+      match /session/{docId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && docId == 'current'
+          && request.resource.data.keys().hasOnly(['device', 'at'])
+          && request.resource.data.device is string && request.resource.data.device.size() <= 40
+          && request.resource.data.at == request.time;
+        allow delete: if isOwner(uid);   // 탈퇴 시 삭제
       }
 
       // 동의 기록: 추가만 가능(수정·삭제 불가)

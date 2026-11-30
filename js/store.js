@@ -176,7 +176,7 @@ OnOff.State = (function () {
     setGameData(gameId, data) {
       if (!s.user || !data || typeof data !== "object" || Array.isArray(data)) return;
       let json; try { json = JSON.stringify(data); } catch (e) { return; }
-      if (json.length > 20000) return;
+      if (json.length > (gameId === "autelia" ? 900000 : 20000)) return;   // 아우텔리아는 캐릭터·진행 전체라 크게 허용
       (s.gameData[s.user.id] = s.gameData[s.user.id] || {})[gameId] = JSON.parse(json);
       const c = cloud(); if (!c || s.user.demo) return;
       const uid = s.user.id, key = uid + ":" + gameId;
@@ -219,3 +219,10 @@ OnOff.State = (function () {
 })();
 /* 서버 연결 시 로그인 상태 변화를 이 저장소로 받습니다. */
 if (OnOff.Cloud && OnOff.Cloud.enabled) OnOff.Cloud.bind((u, sv, gd) => OnOff.State._fromCloud(u, sv, gd));
+/* 11-30 동시 로그인 막기: 같은 계정이 다른 기기에서 로그인하면 이 기기는 로그아웃하고 알림 */
+if (OnOff.Cloud && OnOff.Cloud.enabled) OnOff.Cloud.onKick = () => {
+  if (!OnOff.State.user) return;
+  OnOff.State.logout();
+  try { location.hash = "#login"; } catch (e) { /* 무시 */ }
+  setTimeout(() => { try { window.alert("다른 기기에서 같은 계정으로 로그인해, 이 기기에서는 로그아웃되었습니다.\n계속하려면 다시 로그인해 주세요."); } catch (e) { /* 무시 */ } }, 100);
+};

@@ -39,6 +39,7 @@ window.AU = window.AU || {};
       const s = JSON.stringify(val);
       try { localStorage.setItem(this.k(key), s); this.persistent = true; }
       catch (e) { this.persistent = false; this.memory[this.k(key)] = s; }
+      if (this.onSet && key !== "autelia.syncAt") { try { this.onSet(key); } catch (e) { /* 계정 동기화 실패는 게임에 영향 없음 */ } }   // 11-30 계정(서버) 저장용 알림
     },
     remove(key) { try { localStorage.removeItem(this.k(key)); } catch (e) { /* 무시 */ } delete this.memory[this.k(key)]; }
   };

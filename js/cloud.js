@@ -22,7 +22,7 @@ OnOff.Cloud = (function () {
   const POLICY_VERSION = "demo-draft-2026-11-10"; // 안내문 초안 버전(정식 문서 확정 시 갱신)
   let registering = false, onUser = null, held = null;
   const deliver = (u, sv, gd) => { if (onUser) onUser(u, sv, gd); else held = [u, sv, gd]; }; // 화면 쪽이 아직 연결 전이면 잠시 보관
-  const GAME_DATA_IDS = ["maze", "maul", "farm", "wallet"], GAME_DATA_MAX = 20000;   // farm: 농장 게임 저장, wallet: 공용 토큰 지갑
+  const GAME_DATA_IDS = ["maze", "maul", "farm", "wallet", "autelia"], GAME_DATA_MAX = 20000, GAME_DATA_MAX_BIG = 900000;   // farm: 농장 게임 저장, wallet: 공용 토큰 지갑, autelia: 캐릭터·진행 전체(큰 묶음)
 
   async function loadUser(fb) {
     const ref = db.collection("users").doc(fb.uid);
@@ -46,13 +46,30 @@ OnOff.Cloud = (function () {
     return { user, saves, gameData };
   }
 
+  /* ---------- 11-30 동시 로그인 막기: 계정마다 '마지막으로 로그인한 기기' 하나만 유지 ----------
+     로그인할 때 이 기기 표시(device)를 users/{uid}/session/current 에 적고, 다른 기기가 나중에 로그인해 값이 바뀌면 이 기기는 로그아웃합니다. */
+  const DEVICE = (() => { try { let d = localStorage.getItem("onoff-device"); if (!d) { d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem("onoff-device", d); } return d; } catch (e) { return "tmp" + Math.random().toString(36).slice(2, 12); } })();
+  let sessUnsub = null, claiming = false;
+  const sessRef = (uid) => db.collection("users").doc(uid).collection("session").doc("current");
+  const claimSession = (uid) => sessRef(uid).set({ device: DEVICE, at: FV.serverTimestamp() });
+  function watchSession(uid) {
+    if (sessUnsub) sessUnsub();
+    sessUnsub = sessRef(uid).onSnapshot((snap) => {
+      if (claiming) return;
+      if (!snap.exists) { claimSession(uid).catch((e) => console.warn("로그인 기기 기록 실패", e)); return; }   // 예전 계정: 처음 한 번 이 기기로 기록
+      const d = snap.data() || {};
+      if (d.device && d.device !== DEVICE && out.onKick) out.onKick();   // 다른 기기에서 로그인함 → 이 기기는 로그아웃
+    }, (e) => console.warn("로그인 기기 확인 실패(규칙 게시 전일 수 있음)", e));
+  }
+  const stopSession = () => { if (sessUnsub) { sessUnsub(); sessUnsub = null; } };
+
   out.ready = new Promise((resolve) => {
     let first = true;
     auth.onAuthStateChanged(async (fb) => {
       if (registering) return;
       try {
-        if (fb) { const r = await loadUser(fb); deliver(r.user, r.saves, r.gameData); }
-        else deliver(null, {}, {});
+        if (fb) { const r = await loadUser(fb); deliver(r.user, r.saves, r.gameData); if (!claiming) watchSession(fb.uid); }
+        else { stopSession(); deliver(null, {}, {}); }
       } catch (e) {
         console.warn("계정 정보를 불러오지 못했습니다.", e);
         deliver(null, {}, {});
@@ -83,7 +100,9 @@ OnOff.Cloud = (function () {
         batch.set(ref.collection("consentLog").doc(), { item: k, granted: !!c[k], version: POLICY_VERSION, at: FV.serverTimestamp() });
       });
       await batch.commit();
+      try { await claimSession(uid); } catch (e) { console.warn("로그인 기기 기록 실패", e); }
       const r = await loadUser(cred.user);
+      watchSession(uid);
       return r;
     } catch (e) {
       if (cred && cred.user) { try { await cred.user.delete(); } catch (_) { try { await auth.signOut(); } catch (__) {} } } // 일부만 저장된 계정이 남지 않게 되돌립니다.
@@ -92,10 +111,16 @@ OnOff.Cloud = (function () {
   };
 
   out.login = async function (email, password) {
-    const cred = await auth.signInWithEmailAndPassword(email, password);
-    return loadUser(cred.user);
+    claiming = true;   // 로그인 직후 예전 기기 기록을 보고 스스로 쫓겨나지 않도록, 이 기기로 기록할 때까지 확인을 미룸
+    try {
+      const cred = await auth.signInWithEmailAndPassword(email, password);
+      try { await claimSession(cred.user.uid); } catch (e) { console.warn("로그인 기기 기록 실패", e); }
+      const r = await loadUser(cred.user);
+      claiming = false; watchSession(cred.user.uid);
+      return r;
+    } finally { claiming = false; }
   };
-  out.logout = () => auth.signOut();
+  out.logout = () => { stopSession(); return auth.signOut(); };
   out.sendReset = (email) => auth.sendPasswordResetEmail(email);
 
   out.updateProfile = function (uid, patch) {
@@ -124,7 +149,8 @@ OnOff.Cloud = (function () {
   out.deleteAccount = async function (uid) {
     const fb = auth.currentUser; if (!fb || fb.uid !== uid) throw new Error("not-signed-in");
     const ref = db.collection("users").doc(uid);
-    for (const sub of ["saves", "gameData", "consentLog", "events"]) {
+    stopSession();
+    for (const sub of ["saves", "gameData", "consentLog", "events", "session"]) {
       const snap = await ref.collection(sub).get();
       for (let i = 0; i < snap.docs.length; i += 400) {   // 한 번에 500개까지만 지울 수 있어 나눠서
         const batch = db.batch(); snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref)); await batch.commit();
@@ -137,7 +163,7 @@ OnOff.Cloud = (function () {
   out.setGameData = function (uid, gameId, data) {
     if (!GAME_DATA_IDS.includes(gameId)) return Promise.resolve();
     const json = JSON.stringify(data);
-    if (!json || json.length > GAME_DATA_MAX) return Promise.reject(new Error("game data too large"));
+    if (!json || json.length > (gameId === "autelia" ? GAME_DATA_MAX_BIG : GAME_DATA_MAX)) return Promise.reject(new Error("game data too large"));
     return db.collection("users").doc(uid).collection("gameData").doc(gameId).set({ json, updatedAt: FV.serverTimestamp() });
   };
 
