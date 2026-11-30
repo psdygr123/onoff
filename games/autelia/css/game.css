@@ -1017,6 +1017,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1F1A15; fon
 .hudpanel .bar.rs { height: 18px; } .bar.rs::before { top: 50% !important; left: 4px !important; transform: translateY(-50%); font-size: 11px !important; line-height: 1; }
 .hudpanel .bar.rs b { font-size: 10.5px; padding-left: 12px; }
 /* 11-30 스킬 아이콘: 그림을 칸에 꽉 채우고 이름은 아래쪽에 작게 */
+/* 11-30 이동기 칸: 충전 점(●○)은 이름 띠 바로 위 가운데로(왼쪽 위 키 글자와 겹치지 않게) */
+.slots .slot.dashicon .scost { top: auto !important; bottom: 17px !important; left: 0; right: 0 !important; text-align: center; font-size: 10px; letter-spacing: 1px; }
+/* 11-30 아이템 칸 그림: 가운데에 작게(이름은 아래 띠, 개수는 오른쪽 위) */
+.slots .slot.itemicon { background-size: 62% !important; background-repeat: no-repeat !important; background-position: center 38% !important; }
+.slots .slot.itemicon .sk { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 5px 2px 2px; font-size: 9.5px; line-height: 1.1; color: #fff; background: linear-gradient(transparent, rgba(20, 14, 8, .85)); text-shadow: 0 1px 2px #000; white-space: nowrap; overflow: hidden; }
+.slots .slot.itemicon .scost { top: 4px; bottom: auto; right: 4px; font-size: 10px; text-shadow: 0 1px 2px #000; }
+.slots .slot.itemicon.empty { filter: grayscale(.85); opacity: .7; }
 .slots .slot.hasicon { background-size: cover !important; background-position: center !important; border-color: rgba(255, 217, 120, .6) !important; }
 .slots .slot.hasicon .sk { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 7px 2px 2px; font-size: 9.5px; line-height: 1.1; color: #fff; background: linear-gradient(transparent, rgba(20, 14, 8, .85)); text-shadow: 0 1px 2px #000; white-space: nowrap; overflow: hidden; }
 .slots .slot.hasicon .scost { top: 4px; bottom: auto; right: 4px; font-size: 10px; text-shadow: 0 1px 2px #000; }
