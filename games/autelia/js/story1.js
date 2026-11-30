@@ -130,20 +130,20 @@ window.AU = window.AU || {};
     portals: [{ x: 40, to: "valley", toX: 1640, label: "검은 골짜기" }],
     npcs: [],
     spots: [
-      { id: "relay_tent", portrait: "pt_scene_tent", narr: true, w: 520, x: 1300, kind: "investigate", label: "아래에서 들려오는 대화", cuts: [{ at: 0, src: "assets/cut/relay_peek.webp" }, { at: 3, src: "assets/cut/relay_found.webp" }, { at: 5, src: "assets/cut/relay_chase.webp", hero: true }, { at: 8, src: "assets/cut/relay_trapped.webp", hero: true }, { at: 10, src: "assets/cut/relay_rope.webp", hero: true }, { at: 13, src: "assets/cut/relay_hide.webp", hero: true }], listen: { dur: 8, fragments: ["…변형이 덜 되었어. 투입량을 늘려라…", "…결정을 더 먹이면 죽어 나가는 놈이 늘어요…", "…죽는 놈은 버려라. 물량만 맞추면 된다…", "…위에서 서두르고 계신다…", "…잡은 짐승들은 곧바로 아지트로 올려 보낸다…"] }, lines: [
+      { id: "relay_tent", portrait: "pt_scene_tent", w: 520, x: 1300, kind: "investigate", label: "아래에서 들려오는 대화", cuts: [{ at: 0, src: "assets/cut/relay_peek.webp" }, { at: 3, src: "assets/cut/relay_found.webp" }, { at: 5, src: "assets/cut/relay_chase.webp", hero: true }, { at: 8, src: "assets/cut/relay_trapped.webp", hero: true }, { at: 10, src: "assets/cut/relay_rope.webp", hero: true }, { at: 13, src: "assets/cut/relay_hide.webp", hero: true }], listen: { dur: 8, fragments: ["…변형이 덜 되었어. 투입량을 늘려라…", "…결정을 더 먹이면 죽어 나가는 놈이 늘어요…", "…죽는 놈은 버려라. 물량만 맞추면 된다…", "…위에서 서두르고 계신다…", "…잡은 짐승들은 곧바로 아지트로 올려 보낸다…"] }, lines: [
         L(HERO, "(몬스터를 일부러 변형시키는 실험... 이 중계소는 그 재료를 아지트로 보내는 길목이다. 아지트가 어딘가에 있다.)"),
-        "(그때 발밑에서 자갈 하나가 굴러떨어졌다.)",
+        L(HERO, "(앗... 발밑에서 자갈 하나가 굴러떨어졌다!)"),   // 11-30: 3인칭 해설 → 주인공 속마음으로(말하는 사람이 분명하게)
         L(BALTEIN, "거기 누구냐!"),
         L(HERO, "(들켰다! 도망가자!)"),
-        "(사방에서 발소리가 몰려온다. 횃불을 든 용병들이 바위 쪽으로 달려온다.)",
+        L(HERO, "(사방에서 발소리가 몰려온다. 횃불을 든 용병들이 이쪽으로 달려온다!)"),
         L(BALTEIN, "잡아라! 산 채로 끌고 와!"),
         L(HERO, "(달려야 한다... 하지만 이 길은 절벽 끝으로 이어진다!)"),
-        "(절벽 끝 리프트 앞에서 길이 끊겼다. 뒤에서는 용병들이, 옆에서는 변형 여우들이 몰려온다.)",
+        L(HERO, "(길이 끊겼다... 앞은 절벽 끝 리프트뿐이다. 뒤에는 용병들, 옆에는 변형 여우들까지!)"),
         L(HERO, "(더 갈 곳이 없다...!)"),
-        "(그때 머리 위에서 쇠 부딪히는 소리가 울렸다. 누군가 리프트의 고정 밧줄을 끊었다.)",
-        "(거대한 도르래와 궤짝이 추격대 위로 무너져 내린다. 그 순간 억센 손이 팔을 낚아챘다.)",
+        L(HERO, "(머리 위에서 쇠 부딪히는 소리...? 누군가 리프트를 붙든 밧줄을 끊었다!)"),
+        L(HERO, "(도르래와 궤짝이 추격대 위로 무너져 내린다! 그 순간 누군가 내 팔을 낚아챘다.)"),
         L(J(), "쉿! 따라오게. 입을 다물고!"),
-        "(좁은 바위틈 안쪽. 용병들의 발소리가 바위 밖으로 지나간다. 숨을 죽이자 노인이 낮게 속삭였다.)",
+        L(HERO, "(좁은 바위틈 안이다. 용병들 발소리가 바위 밖으로 지나간다... 숨을 죽였다.)"),
         L(J(), "...지나갔군. 이제 안심해도 되네. 이쪽으로 오게. 한숨 돌리며 이야기하세.")],
       onDone: (W) => { if (AU.G.questStatus("q_a3_scout") === "ready") W.trans = { t: 0, dur: 1.0, to: "gorge", x: 640, swapped: false }; } },
     ],
