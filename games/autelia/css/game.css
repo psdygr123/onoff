@@ -991,3 +991,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1F1A15; fon
 .dlgbox.narr .dline { font-size: 30px; line-height: 1.5; font-weight: 700; letter-spacing: .02em; }
 .dlgbox.narr .dnext { justify-content: flex-end; }
 .stealthguide { width: 560px; } .stealthguide .sg-list { list-style: none; margin: 8px 0 14px; padding: 0; display: grid; gap: 9px; } .stealthguide .sg-list li { display: grid; grid-template-columns: 118px 1fr; gap: 10px; font-size: 14px; line-height: 1.55; } .stealthguide .sg-list b { color: #7A4A1E; }
+
+/* 11-30 하단 상태창(레벨·HP·경험치) 축소: 화면을 덜 가리게 (폭 560→400, 높이 약 2/3) */
+.hudpanel { width: 400px; bottom: 12px; padding: 7px 12px 8px; }
+.hudmain { gap: 10px; } .hudhead { width: 66px; } .hudbars { gap: 6px; }
+.lvbadge { font-size: 18px; } .jobname { font-size: 11px; } .hudsilver { font-size: 10.5px; margin-top: 1px; }
+.hudpanel .bar { height: 16px; } .hudpanel .bar b { font-size: 10.5px; }
+.hudpanel .bar.ex { height: 10px; margin-top: 5px; } .hudpanel .bar.ex b { font-size: 9px; }

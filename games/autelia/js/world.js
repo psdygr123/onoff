@@ -360,8 +360,10 @@ window.AU = window.AU || {};
       AU.G.giveItem(d.id, d.n); this.floater(d.x, d.y - 40, "+" + AU.ITEMS[d.id].name.replace(" (임시)", "") + (d.n > 1 ? " ×" + d.n : ""), (AU.RARITY[AU.ITEMS[d.id].rarity] || {}).color || "#fff");
       return true;
     },
+    stealthNoAttack() { if (!this.stealthOn()) return false; const t = performance.now(); if (!(this._noAtkT > t)) { this._noAtkT = t + 2500; AU.G.toast("잠입 중에는 공격할 수 없어요. 상자에 숨어 경비를 피해 가세요.", "warn"); } return true; },   // 11-30: 잠입 임무 중에는 공격·기술 사용 금지
     basicAttack() {
       const p = this.player;
+      if (this.stealthNoAttack()) return;
       if (!AU.G.S.equip.weapon) { if (AU.EquipTour) AU.EquipTour.blocked(); return; }   // 무기를 장착하지 않으면 공격 불가
       p.atkCD = C.combat.attackCooldown; p.atkT = 0.22;
       const x0 = p.dir > 0 ? p.x + 8 : p.x - 8 - C.combat.attackRange, x1 = x0 + C.combat.attackRange;
@@ -374,6 +376,7 @@ window.AU = window.AU || {};
     useSkillSlot(i) {
       const S = AU.G.S, p = this.player, id = S.skills.slots[i];
       if (p.dead) return;
+      if (S.skills.slots[i] && this.stealthNoAttack()) return;
       if (id && !S.equip.weapon) { if (AU.EquipTour) AU.EquipTour.blocked(); return; }   // 무기 없이는 스킬도 불가
       if (!id) { AU.G.toast(AU.G.awakened() ? "빈 슬롯입니다. K 키에서 스킬을 배치하세요." : "아직 스킬이 열리지 않았습니다. 10레벨에 힘이 깨어나면 사용할 수 있습니다.", "warn"); return; }
       const sk = AU.SKILLS[id];
