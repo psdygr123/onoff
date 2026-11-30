@@ -63,7 +63,7 @@
   const NV = "?v=4";
   AU.ASSETS.npc_alexios = { path: "assets/char/npc_alexios.webp" }; AU.ASSETS.pt_npc_alexios = { path: "assets/portrait/npc_alexios.webp" };
   WALK.forEach((s) => {
-    AU.ASSETS[s + "_walk"] = { path: "assets/char/walk/" + s + ".webp" + NV, frames: 4, optional: true };
+    AU.ASSETS[s + "_walk"] = { path: "assets/char/walk/" + s + ".webp?v=5", frames: 4, optional: true };
     if (AU.ASSETS[s]) AU.ASSETS[s].path = AU.ASSETS[s].path.split("?")[0] + NV;            // 서 있는 그림
     const pk = s === "nikos" ? "pt_nikos" : "pt_" + s; if (AU.ASSETS[pk]) AU.ASSETS[pk].path = AU.ASSETS[pk].path.split("?")[0] + NV;   // 초상화
   });
