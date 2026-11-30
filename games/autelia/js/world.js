@@ -446,7 +446,10 @@ window.AU = window.AU || {};
         if (m.d.sight && m.state === "chase" && this.stealthOn()) { this.caught(m); return; } // 잠입 임무 중에는 경비가 쫓아오는 일 자체가 실패
         if (m.d.sight && m.state === "patrol") { // 경비: 바라보는 쪽 시야 안에 들어왔을 때만 발견(등 뒤·시야 밖·숨은 상태·시야를 막는 구조물 뒤는 못 봄)
           near = !p.dead && !p.hidden && dist < m.d.sight * this.sightMul() && sign(dx) === m.dir && Math.abs(p.y - m.y) < 160 && !this.sightBlocked(m.x, p.x);
-          if (near) { this.spotted = true; if (this.stealthOn()) { this.caught(m); return; } this.floater(m.x, m.y - m.d.h - 30, "!", "#FF5A4D"); }
+          const nt = this.stealthOn() ? (this.map.stealthMission.notice || 0) : 0;   // 잠입 맵별 "알아채는 시간": 이 시간만큼 시야에 머물러야 들킴(그 전엔 ? 표시, 벗어나면 서서히 잊음)
+          if (near && nt > 0) { if (!(m.notice > 0)) this.floater(m.x, m.y - m.d.h - 30, "?", "#FFC24D"); m.notice = (m.notice || 0) + dt; if (m.notice < nt) near = false; }
+          else if (!near && m.notice > 0) m.notice = Math.max(0, m.notice - dt * 0.8);
+          if (near) { m.notice = 0; this.spotted = true; if (this.stealthOn()) { this.caught(m); return; } this.floater(m.x, m.y - m.d.h - 30, "!", "#FF5A4D"); }
         } else if (m.d.sight && m.state === "chase") { this.spotted = true; near = !p.dead && dist < m.d.chase * 1.3 && Math.abs(p.y - m.y) < 160; }
         if (m.state === "patrol" || m.state === "chase") {
           if (near) { m.state = "chase"; m.dir = sign(dx) || m.dir; }
@@ -551,7 +554,7 @@ window.AU = window.AU || {};
       for (const n of map.npcs || []) this.drawNpcOverlay(ctx, n);
       this.drawSpots(ctx); this.drawStealthProps(ctx);
       for (const m of this.monsters) if (m.alive && m.d.sight && m.state === "patrol") { // 경비 시야(붉은 부채꼴)
-        const L = m.d.sight, g = ctx.createLinearGradient(m.x, 0, m.x + m.dir * L, 0); g.addColorStop(0, "rgba(255,70,60,.32)"); g.addColorStop(1, "rgba(255,70,60,0)");
+        const L = m.d.sight * this.sightMul(), g = ctx.createLinearGradient(m.x, 0, m.x + m.dir * L, 0); g.addColorStop(0, m.notice > 0 ? "rgba(255,196,70,.45)" : "rgba(255,70,60,.32)"); g.addColorStop(1, "rgba(255,70,60,0)");
         ctx.save(); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(m.x, m.y - 70); ctx.lineTo(m.x + m.dir * L, m.y - 4); ctx.lineTo(m.x + m.dir * L, m.y + 6); ctx.lineTo(m.x, m.y - 40); ctx.closePath(); ctx.fill(); ctx.restore();
       }
       for (const m of this.monsters) if (m.alive) this.drawBossWarn(ctx, m);
