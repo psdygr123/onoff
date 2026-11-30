@@ -490,10 +490,11 @@ window.AU = window.AU || {};
       this.save("mission-verify"); this.changed(); return true;
     },
     /* ---------- 기간형 진행: 며칠째인지·마감·중간 확인·기한이 지난 활동 처리 ---------- */
+    // 11-30: 기한을 연장한 활동은 이미 원래 기간을 지났으므로 언제든 완료·일부만 했어요를 기록할 수 있음(전에는 새 마감일까지 그만하기만 떠서 기록을 못 했음)
     missionProgress(id) {
       const m = this.mission(id), r = this.ms(id); if (!m || !r.startDate) return null;
       const today = AU.dateStr(), span = m.span || 1, day = Math.min(span, Math.max(1, AU.daysBetween(r.startDate, today) + 1));
-      return { span, day, left: Math.max(0, AU.daysBetween(today, r.dueDate)), start: r.startDate, due: r.dueDate, overdue: today > r.dueDate, finishable: today >= r.dueDate, needMid: span >= 7 && day >= 4 && day <= 6 && !r.mid };
+      return { span, day, left: Math.max(0, AU.daysBetween(today, r.dueDate)), start: r.startDate, due: r.dueDate, overdue: today > r.dueDate, finishable: today >= r.dueDate || !!r.extended, needMid: span >= 7 && day >= 4 && day <= 6 && !r.mid };
     },
     /* 진행 중인 일상미션: 마감 빠른 순(기한 지난 것이 맨 앞) */
     activeMissionsByDue() { return AU.MISSIONS.filter((m) => { const r = this.ms(m.id); return ["accepted", "attempted", "partial"].includes(r.state) && r.startDate; }).sort((a, b) => this.ms(a.id).dueDate.localeCompare(this.ms(b.id).dueDate)); },
