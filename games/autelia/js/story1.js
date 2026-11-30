@@ -154,7 +154,7 @@ window.AU = window.AU || {};
      상자 앞에서 Space로 숨습니다. 두 곳을 조사한 뒤 입구(왼쪽 끝)로 나가면 성공입니다. */
   AU.MAPS.yard = {
     name: "용병 하차장", bg: "bg_yard", width: 3720, safe: false, stealth: true,
-    stealthMission: { quest: "q_a3_recon", flag: "yard_clear", start: 120, notice: 0.7 }, hideCrate: "ob_hide_crate_brand", hideSpots: [{ x: 260 }, { x: 720 }, { x: 1120 }, { x: 1560 }, { x: 1840 }, { x: 2240 }, { x: 2640 }, { x: 3040 }, { x: 3360 }, { x: 3680 }], blockers: [],   // 11-25: 시야 막는 기둥 삭제, 상자는 검은 물결 불도장, 맵 가로 3720으로 확장 / 11-30: 조사 지점과 겹치지 않게 끝 쪽 상자 위치 조정(겹치면 Space가 조사로 먼저 처리되어 숨지 못함)
+    stealthMission: { quest: "q_a3_recon", flag: "yard_clear", start: 120, notice: 0.35 }, hideCrate: "ob_hide_crate_brand", hideSpots: [{ x: 260 }, { x: 720 }, { x: 1120 }, { x: 1560 }, { x: 1840 }, { x: 2240 }, { x: 2640 }, { x: 3040 }, { x: 3360 }, { x: 3680 }], blockers: [],   // 11-25: 시야 막는 기둥 삭제, 상자는 검은 물결 불도장, 맵 가로 3720으로 확장 / 11-30: 조사 지점과 겹치지 않게 끝 쪽 상자 위치 조정(겹치면 Space가 조사로 먼저 처리되어 숨지 못함)
     platforms: [{ x: 0, y: 590, w: 3798 }], ropes: [],
     portals: [{ x: 40, to: "valley", toX: 620, label: "검은 골짜기" }],
     npcs: [],
@@ -168,7 +168,7 @@ window.AU = window.AU || {};
         "마지막 줄에는 다른 필체로 '투입량을 올린다. 변형이 덜 된 개체는 중심 천막으로.'라고 적혀 있습니다.",
         L(HERO, "(중심 천막... 이 골짜기 안쪽에서 누가 짐승을 만지고 있다는 뜻이다. 들키기 전에 빠져나가자.)")] }
     ],
-    spawns: [   // 11-30 난이도 완화: 경비 8→6명(사이사이 쉬어 갈 구간), 시야 200→150, 시야에 0.7초 머물러야 들킴(notice)
+    spawns: [   // 11-30 난이도 완화: 경비 8→6명(사이사이 쉬어 갈 구간), 시야 200→150, 시야에 0.35초 머물러야 들킴(notice, 0.7은 너무 쉬워 11-30 조정)
       { type: "merc_sentry", x: 560, min: 380, max: 860 }, { type: "merc_sentry", x: 1420, min: 1180, max: 1700 }, { type: "merc_sentry", x: 1860, min: 1620, max: 2120 }, { type: "merc_sentry", x: 2300, min: 2060, max: 2560 }, { type: "merc_sentry", x: 3120, min: 2900, max: 3360 }, { type: "merc_sentry", x: 3500, min: 3300, max: 3680 }],
     area: { x: 80, y: 32, desc: "검은 골짜기 안쪽의 용병 하차장입니다. 용병에게 들키면 입구에서 다시 시작합니다. 금빛으로 빛나는 상자 앞에서 Space로 숨으세요." }
   };
