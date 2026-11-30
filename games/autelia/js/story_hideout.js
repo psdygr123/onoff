@@ -362,7 +362,7 @@ window.AU = window.AU || {};
     }
   };
   /* 움브라 처치 → 카시안·제페토·바르샤가 찾아와 이후 이야기(1막 마무리) */
-  const ALLY_NPCS = [{ id: "porto_foreman", x: 330 }, { id: "jepeto", x: 470 }, { id: "barsha", x: 610 }];
+  const ALLY_NPCS = [{ id: "porto_foreman", x: 500 }, { id: "jepeto", x: 640 }, { id: "barsha", x: 780 }];   // 11-30 화면 가운데에 서도록
   Object.defineProperty(AU.MAPS.hide_boss, "npcs", { configurable: true, get() { return AU.G && AU.G.S && AU.G.S.flags.boss_umbra_boss ? ALLY_NPCS : []; } });
   H.umbraDown = function () {
     setTimeout(() => AU.UI.say(J(), [
