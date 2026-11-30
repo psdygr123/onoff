@@ -135,6 +135,7 @@ window.AU = window.AU || {};
     equip(id) {
       const it = AU.ITEMS[id], S = this.S; if (!it || it.type !== "equip" || this.count(id) < 1) return false;
       const prev = S.equip[it.slot]; if (prev === id) return false;
+      if (it.reqLv && S.level < it.reqLv) { this.toast(it.name + "은(는) Lv." + it.reqLv + "부터 착용할 수 있어요. (지금 Lv." + S.level + ")", "warn"); return false; }   // 11-30 착용 제한
       this.takeItem(id, 1); if (prev) this.giveItem(prev, 1, true);
       S.equip[it.slot] = id; S.hp = Math.min(S.hp, this.d().maxHp);
       this.toast(it.name + " 장착", "item"); this.save("equip"); this.changed(); return true;
@@ -785,6 +786,11 @@ window.AU = window.AU || {};
       merged.profile = AU.Profile ? AU.Profile.clean(raw.profile) : { name: "", gender: "" };
       merged.v = C.save.version; merged.inv = raw.inv || {}; merged.quests = raw.quests || {}; merged.visited = raw.visited || { arche: true };
       delete merged.quests.q_job;
+      // 11-30 장비 칸 변경: 예전 칸(armor·accessory 등)에 끼던 장비를 그 장비의 새 칸으로 옮김(이미 차 있으면 가방으로)
+      { const e = merged.equip, keep = Object.keys(AU.SLOT_LABEL);   // base.equip 은 위 Object.assign 으로 저장본에 덮여 있어 쓰면 안 됨
+        for (const sl of Object.keys(e)) { const id = e[sl], it = id && AU.ITEMS[id]; if (keep.includes(sl) && (!it || it.slot === sl)) continue;
+          delete e[sl]; if (!it) continue; if (keep.includes(it.slot) && !e[it.slot]) e[it.slot] = id; else merged.inv[id] = (merged.inv[id] || 0) + 1; }
+        for (const sl of keep) if (!(sl in e)) e[sl] = null; }
       // 현재 게임에 없는 아이템(삭제·이름 변경된 항목)이 가방·장비에 남아 있으면 인벤토리/장비창 그리기가 예외로 멈춰 창이 안 열림 → 불러올 때 정리
       { const bad = []; for (const id of Object.keys(merged.inv)) { if (!AU.ITEMS[id] || !(merged.inv[id] > 0)) { bad.push(id); delete merged.inv[id]; } }
         for (const sl of Object.keys(merged.equip)) { const id = merged.equip[sl]; if (id && !AU.ITEMS[id]) { bad.push(id); merged.equip[sl] = null; } }

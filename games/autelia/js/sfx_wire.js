@@ -29,7 +29,7 @@ window.AU = window.AU || {};
   });
 
   /* ---- 전투 ---- */
-  wrap(W, "basicAttack", null, () => play("swing"));
+  wrap(W, "basicAttack", null, function () { if (!(this.stealthOn && this.stealthOn())) play("swing"); });   // 11-30: 잠입 중(공격 불가)에는 휘두르는 소리 없음
   wrap(W, "rollDamage", null, (c, r) => { lastCrit = !!(r && r.crit); });
   wrap(W, "hurtMonster", function (m) { return m && m.alive ? m : null; }, function (m) {
     if (!m) return; play(lastCrit ? "crit" : "hit"); play("hit_impact");   // 11-30: 파지직(hit_spark) 대신 묵직한 퍽 소리 if (m.type) setTimeout(() => play("mon_" + m.type), 60);

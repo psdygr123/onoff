@@ -15,9 +15,9 @@ window.AU = window.AU || {};
   /* ---------- 적 ---------- */
   Object.assign(AU.MONSTERS, {
     hide_guard:  { name: "아지트 경비병", lv: 11, hp: 320, atk: 43, speed: 85, chase: 230, sight: 330, w: 60, h: 112, exp: 280, silver: [9, 18], silverRate: 0.17, drops: [["iron_scrap", 0.15, 1, 2], ["potion", 0.05]], color: "#3A3340", motion: "swing", sprite: "mon_hide_guard", walk: ["mon_hide_guard_w1", "mon_hide_guard_w2", "mon_hide_guard_w3", "mon_hide_guard_w4"], walkIdle: "mon_hide_guard", pWind: "mon_hide_guard_a1", pLunge: "mon_hide_guard_a2", walkRefW: 163, frameLen: 22, sw: 72 },
-    hide_beast:  { name: "실험체 늑대", lv: 12, hp: 380, atk: 47, speed: 118, chase: 250, sight: 280, w: 88, h: 54, exp: 330, silver: [10, 19], silverRate: 0.18, drops: [["wolf_pelt", 0.15, 1, 2], ["black_crystal", 0.3], ["potion", 0.05]], color: "#4A3A52", ear: true, motion: "leap", sprite: "mon_hide_beast", walk: ["mon_hide_beast_w1", "mon_hide_beast_w2", "mon_hide_beast_w3", "mon_hide_beast_w4"], walkIdle: "mon_hide_beast", pWind: "mon_hide_beast_a1", pLunge: "mon_hide_beast_a2", walkRefW: 480, frameLen: 26, sw: 140 },
-    hide_keeper: { name: "연구소 감시병", lv: 13, hp: 440, atk: 50, speed: 92, chase: 240, sight: 340, w: 60, h: 112, exp: 390, silver: [12, 20], silverRate: 0.19, drops: [["iron_scrap", 0.15, 1, 3], ["black_crystal", 0.25], ["potion", 0.05]], color: "#35303E", motion: "swing", sprite: "mon_hide_keeper", walk: ["mon_hide_keeper_w1", "mon_hide_keeper_w2", "mon_hide_keeper_w3", "mon_hide_keeper_w4"], walkIdle: "mon_hide_keeper", pWind: "mon_hide_keeper_a1", pLunge: "mon_hide_keeper_a2", walkRefW: 116, frameLen: 22, sw: 52 },
-    umbra_boss:  { name: "움브라", lv: 15, hp: 3000, atk: 63, cd: 2.8, cdRage: 1.9, patterns: ["lunge", "slam", "wave"], ragePatterns: ["chain", "slam"], slamR: 210, speed: 80, chase: 520, w: 240, h: 150, exp: 1500, silver: [120, 160], silverRate: 1, drops: [["black_crystal", 1, 2, 3], ["potion", 1, 2, 3]], color: "#9B7FD1", boss: true, motion: "swing",
+    hide_beast:  { name: "실험체 늑대", lv: 12, hp: 380, atk: 47, speed: 118, chase: 250, sight: 280, w: 88, h: 54, exp: 330, silver: [10, 19], silverRate: 0.18, drops: [["wolf_pelt", 0.15, 1, 2], ["potion", 0.05]], color: "#4A3A52", ear: true, motion: "leap", sprite: "mon_hide_beast", walk: ["mon_hide_beast_w1", "mon_hide_beast_w2", "mon_hide_beast_w3", "mon_hide_beast_w4"], walkIdle: "mon_hide_beast", pWind: "mon_hide_beast_a1", pLunge: "mon_hide_beast_a2", walkRefW: 480, frameLen: 26, sw: 140 },
+    hide_keeper: { name: "연구소 감시병", lv: 13, hp: 440, atk: 50, speed: 92, chase: 240, sight: 340, w: 60, h: 112, exp: 390, silver: [12, 20], silverRate: 0.19, drops: [["iron_scrap", 0.15, 1, 3], ["potion", 0.05]], color: "#35303E", motion: "swing", sprite: "mon_hide_keeper", walk: ["mon_hide_keeper_w1", "mon_hide_keeper_w2", "mon_hide_keeper_w3", "mon_hide_keeper_w4"], walkIdle: "mon_hide_keeper", pWind: "mon_hide_keeper_a1", pLunge: "mon_hide_keeper_a2", walkRefW: 116, frameLen: 22, sw: 52 },
+    umbra_boss:  { name: "움브라", lv: 15, hp: 4500, atk: 95, cd: 2.4, cdRage: 1.5, patterns: ["lunge", "slam", "wave"], ragePatterns: ["chain", "slam"], slamR: 210, speed: 80, chase: 520, w: 240, h: 150, exp: 1500, silver: [120, 160], silverRate: 1, drops: [["potion", 1, 2, 3]], color: "#9B7FD1", boss: true, motion: "swing",
       sprite: "mon_umbra_base", sw: 300, refW: 345, poses: { idle: "mon_umbra_base", walkA: "mon_umbra_walkA", walkB: "mon_umbra_walkB", windup: "mon_umbra_windup", attack: "mon_umbra_attack", hurt: "mon_umbra_hurt", down: "mon_umbra_down" } },
     /* 11-30 외곽 중간 간부: 직접 싸우지 않고 거리를 두며 변형체(실험체 여우)를 불러내고, 약병을 바닥으로 굴려 던짐(점프로 피함). 쓰러뜨리면 기록장을 떨어뜨림 */
     // 11-30 강화: 체력 1100→1600, 공격 40→48, 간격 2.6→2.2초(절반 이하 1.6초), 절반 이하에서 실험체 최대 3마리·약병 두 번 연속
@@ -29,14 +29,14 @@ window.AU = window.AU || {};
   Object.assign(AU.MONSTERS, {
     lab_thrower:  { name: "약병 조수", lv: 12, hp: 420, atk: 44, speed: 90, chase: 420, w: 64, h: 108, exp: 360, silver: [10, 18], silverRate: 0.3, drops: [["potion", 0.15]], color: "#6B5A45", noRespawn: true, warn: true,
       kite: 220, patterns: ["wave"], cd: 2.4, motion: "", sprite: "mon_lab_thrower", pWind: "mon_lab_thrower_a", walkRefW: 254, sw: 108 },
-    lab_injector: { name: "주사기 연구원", lv: 13, hp: 480, atk: 54, speed: 120, chase: 320, w: 60, h: 112, exp: 400, silver: [10, 18], silverRate: 0.3, drops: [["black_crystal", 0.3], ["potion", 0.1]], color: "#3B3540", noRespawn: true,
+    lab_injector: { name: "주사기 연구원", lv: 13, hp: 480, atk: 54, speed: 120, chase: 320, w: 60, h: 112, exp: 400, silver: [10, 18], silverRate: 0.3, drops: [["potion", 0.1]], color: "#3B3540", noRespawn: true,
       chargeSpd: 3.4, chargeT: 0.3, motion: "", sprite: "mon_lab_injector", pWind: "mon_lab_injector_a", pLunge: "mon_lab_injector_a", walkRefW: 178, sw: 76 },
-    lab_summoner: { name: "소환 연구원", lv: 13, hp: 520, atk: 40, speed: 80, chase: 460, w: 64, h: 112, exp: 440, silver: [12, 20], silverRate: 0.3, drops: [["black_crystal", 0.4], ["potion", 0.1]], color: "#2E3550", noRespawn: true, warn: true,
+    lab_summoner: { name: "소환 연구원", lv: 13, hp: 520, atk: 40, speed: 80, chase: 460, w: 64, h: 112, exp: 440, silver: [12, 20], silverRate: 0.3, drops: [["potion", 0.1]], color: "#2E3550", noRespawn: true, warn: true,
       kite: 260, summon: "hide_mutfox", summonMax: 2, patterns: ["summon"], cd: 4.5, motion: "", sprite: "mon_lab_summoner", pWind: "mon_lab_summoner_a", walkRefW: 290, sw: 123 }
   });
   /* 11-30 아지트 심부의 비렌: 2차전(파우스토스 곁) → 체력 절반에서 파우스토스의 검은 주사로 변형(더 크고 강함, 근접 돌진·내려치기·실험체 소환) */
   AU.MONSTERS.hide_viren2 = Object.assign({}, AU.MONSTERS.hide_researcher, { noDie: true, hp: 1400, exp: 0, silverRate: 0, drops: [], arena: [200, 1000] });
-  AU.MONSTERS.hide_viren_mut = { name: "변형된 비렌", lv: 14, hp: 2400, atk: 58, speed: 110, chase: 900, w: 130, h: 220, exp: 1300, silver: [40, 60], silverRate: 1, drops: [["black_crystal", 1, 1, 2], ["potion", 1, 2, 2]], color: "#4A2F5E", boss: true,
+  AU.MONSTERS.hide_viren_mut = { name: "변형된 비렌", lv: 14, hp: 2800, atk: 88, speed: 110, chase: 900, w: 130, h: 220, exp: 1300, silver: [40, 60], silverRate: 1, drops: [["potion", 1, 2, 2]], color: "#4A2F5E", boss: true,
     summon: "hide_mutfox", summonMax: 2, summonMaxRage: 3, patterns: ["lunge", "slam", "summon"], ragePatterns: ["chain", "slam"], slamR: 180, cd: 2.2, cdRage: 1.6, chargeSpd: 3.2, motion: "",
     sprite: "mon_viren_mut", pWind: "mon_viren_mut_a", pLunge: "mon_viren_mut_a", walkRefW: 368, sw: 216 };
   const LAB_SPAWNS = [{ type: "lab_thrower", x: 560, min: 420, max: 760 }, { type: "lab_injector", x: 940, min: 820, max: 1120 }, { type: "lab_summoner", x: 1560, min: 1440, max: 1760 },
@@ -365,6 +365,8 @@ window.AU = window.AU || {};
   const ALLY_NPCS = [{ id: "porto_foreman", x: 500 }, { id: "jepeto", x: 640 }, { id: "barsha", x: 780 }];   // 11-30 화면 가운데에 서도록
   Object.defineProperty(AU.MAPS.hide_boss, "npcs", { configurable: true, get() { return AU.G && AU.G.S && AU.G.S.flags.boss_umbra_boss ? ALLY_NPCS : []; } });
   H.umbraDown = function () {
+    // 11-30 처치 직후에는 왼쪽 입구에서 차례로 걸어 들어옴(바르샤 → 제페토 → 카시안). 다시 들를 때는 처음부터 서 있음
+    [-60, -220, -360].forEach((wx, i) => { const n = ALLY_NPCS[2 - i]; n.walkIn = wx; n._home = null; n.walkSpeed = 130; });
     setTimeout(() => AU.UI.say(J(), [
       L(HERO, "(움브라가 쓰러졌다... 끝난 건가.)"),
       L(HERO, "(입구 쪽에서 여러 사람의 발소리가 들린다. 누구지?)"),
@@ -380,7 +382,7 @@ window.AU = window.AU || {};
       L(HERO, "그럼 서쪽으로 가야겠네요."),
       L(KAS, "서두르진 말게. 길드에서 길을 알아보고 채비를 도와주겠네. 그동안 몸을 추스르게."),
       L(BAR, "나는 서부 쪽 소식을 더 모아 두지. 이번 정보료는... 특별히 한 번만 공짜야."),
-      L(J(), "그래, 오늘은 여기까지일세. 다 같이 돌아가세. 잘 해냈네, 젊은이.")]), 1200);
+      L(J(), "그래, 오늘은 여기까지일세. 다 같이 돌아가세. 잘 해냈네, 젊은이.")]), 4200);   // 세 사람이 걸어 들어와 선 뒤 대화
   };
   onEv(() => { AU.Ev.on("mapchange", ({ id }) => { if (id === "hide_study") setTimeout(() => H.studyRoom(true), 0); if (id === "hide_boss") setTimeout(() => H.bossRoom(), 0); }); });
 })();

@@ -23,9 +23,9 @@ window.AU = window.AU || {};
   /* 창 안내: 창을 처음 열 때 창 위쪽에 나오는 설명 */
   const WIN = {
     inventory: () => ["가진 물건 목록입니다. 물건을 누르면 오른쪽에 설명이 나옵니다.", "회복약은 [사용], 장비는 [장착]을 누르면 바로 씁니다.", "재료는 마을 상인에게 팔 수 있습니다. 물건은 몬스터가 떨어뜨리면 바닥에서 [" + K("interact") + "] 키로 직접 줍습니다."],
-    equipment: () => ["무기·방어구·장신구를 끼는 곳입니다.", "새 장비를 고르면 지금 장비와 능력치가 어떻게 달라지는지 비교해서 보여 줍니다.", "장착하면 공격력(ATK)이나 체력(HP) 같은 전투 능력치가 바로 달라집니다."],
+    equipment: () => ["무기·모자·상의·하의·신발·목걸이를 끼는 곳입니다. 가운데에 입은 모습이 보여요.", "장비마다 착용 레벨(Lv.5·Lv.10)이 있고, 레벨이 모자라면 🔒 표시가 붙어요.", "방어력이 높을수록 받는 피해가 줄어요. 나보다 레벨이 높은 몬스터는 단단하고 아프게 때리니 레벨을 올려 도전하세요."],
     stats: () => {
-      const P = AU.CONFIG.stats.perPoint, f = (k) => P[k] ? Object.entries(P[k]).map(([a, v]) => ({ atk: "공격력", hp: "최대 체력", dodge: "회피", crit: "치명타", eff: "스킬 효율" }[a] || a) + " +" + v).join(", ") : "", L = AU.CONFIG.levels;
+      const P = AU.CONFIG.stats.perPoint, f = (k) => P[k] ? Object.entries(P[k]).map(([a, v]) => ({ atk: "공격력", hp: "최대 체력", dodge: "회피", crit: "치명타", eff: "스킬 효율", def: "방어력" }[a] || a) + " +" + v).join(", ") : "", L = AU.CONFIG.levels;
       return ["1단계 — 능력치가 하는 일: STR(힘)은 공격력(1점당 " + f("STR") + "), VIT(체력)은 최대 체력(1점당 " + f("VIT") + "), AGI(민첩)는 회피(1점당 " + f("AGI") + "), DEX(기교)는 치명타(1점당 " + f("DEX") + "), WIL(의지)은 스킬 피로도 감소(1점당 " + f("WIL") + ")입니다.",
         "2단계 — 포인트는 언제 생기나: 1~" + L.autoGrowthUntil + "레벨은 능력치가 자동으로 오릅니다. 포인트는 Lv." + L.autoGrowthUntil + " 제페토에게 '힘의 각성'을 받을 때 처음 " + L.freePointsOnJobChange + "점이 생기고, 그 뒤 레벨이 오를 때마다 " + L.freePointsPerLevel + "점씩 더해집니다.",
         "3단계 — 나누는 법: 원하는 능력치 옆 [＋] 버튼으로 포인트를 올려 보고, 마음에 들면 아래 [적용]을 눌러 확정합니다. 확정 전에는 [초기화]로 되돌릴 수 있습니다.",
@@ -74,16 +74,33 @@ window.AU = window.AU || {};
   };
   AU.Ev.on("levelup", () => G.trigger("levelup"));
   AU.Ev.on("jobchange", () => G.trigger("skill"));
-  AU.Ev.on("levelup", (e) => {
-    if (!e || e.level !== AU.CONFIG.dash.level) return;
-    AU.G.toast("이동기를 배웠습니다! [" + K("dash") + "] 키 — 최대 3번 충전, 10초마다 1번 충전", "good");
-    if (off() || flags().gd_dash || !AU.RealBridge || !AU.RealBridge.prompt) return;
+  // 11-30: 한 번에 여러 레벨이 올라 5를 건너뛰어도, 또는 이미 Lv.5 이상인데 설명을 못 본 경우에도(지역 이동 때) 한 번 보여 줌
+  const dashGuide = (e, late) => {
+    if (!e || e.level < AU.CONFIG.dash.level || flags().gd_dash) return;
+    if (!late) AU.G.toast("이동기를 배웠습니다! [" + K("dash") + "] 키 — 최대 3번 충전, 10초마다 1번 충전", "good");
+    if (off() || !AU.RealBridge || !AU.RealBridge.prompt) return;
     flags().gd_dash = true; AU.G.save("guide");
     const D = AU.CONFIG.dash;   // Lv.5 이동기 설명(한 번만): 레벨업 연출이 끝난 뒤 안내창을 띄움
     setTimeout(() => AU.RealBridge.prompt("새 기술: 이동기를 배웠어요",
       "바라보는 방향으로 짧게 빠르게 달려 나가는 기술입니다.\n\n[" + K("dash") + "] 키를 누르면 쓸 수 있고, 달리는 동안은 잠깐 공격을 받지 않습니다.\n\n최대 **" + D.max + "번**까지 모아 둘 수 있고, **" + D.recharge + "초마다 1번**씩 다시 채워집니다. 화면 아래 이동기 칸의 ●○로 남은 횟수를 볼 수 있어요.\n\n몬스터의 공격을 피하거나 먼 거리를 빠르게 지나갈 때 써 보세요.",
-      [{ text: "알겠어요", value: "ok", primary: true }]), 2800);
-  });
+      [{ text: "알겠어요", value: "ok", primary: true }]), late ? 1200 : 2800);
+  };
+  AU.Ev.on("levelup", (e) => dashGuide(e, false));
+  /* 11-30 Lv.11 스탯 분배 설명(한 번만): 레벨업마다 포인트가 생기기 시작하는 때. 이미 지났는데 못 봤으면 다음 지역 이동 때 */
+  const statLv = AU.CONFIG.levels.autoGrowthUntil + 1;
+  const statGuide = (lv, late) => {
+    if (lv < statLv || flags().gd_stat || off() || !AU.RealBridge || !AU.RealBridge.prompt) return;
+    flags().gd_stat = true; AU.G.save("guide");
+    const P = AU.CONFIG.stats.perPoint, L = AU.CONFIG.levels;
+    setTimeout(() => AU.RealBridge.prompt("스탯 포인트를 나눠 보세요",
+      "이제부터 레벨이 오를 때마다 **스탯 포인트 " + L.freePointsPerLevel + "점**이 생겨요. 지금 남은 포인트는 **" + AU.G.S.freePoints + "점**이에요.\n\n" +
+      "· **STR(힘)** 공격력 +" + P.STR.atk + " — 몬스터를 빨리 잡고 싶을 때\n· **VIT(체력)** 최대 HP +" + P.VIT.hp + ", 방어력 +" + P.VIT.def + " — 오래 버티고 싶을 때\n· **AGI(민첩)** 회피 +" + P.AGI.dodge + "% — 공격을 피하고 싶을 때\n· **DEX(기교)** 치명타 +" + P.DEX.crit + "% — 한 방을 크게\n· **WIL(의지)** 스킬 피로도 감소 — 스킬을 자주 쓸 때\n\n" +
+      "나보다 레벨이 높은 몬스터는 단단하고 아프게 때려요. 포인트를 꼭 나눠 두세요. 스탯창은 [" + K("stats") + "] 키로 열어요.",
+      [{ text: "스탯창 열기", value: "go", primary: true }, { text: "나중에", value: "later" }]).then((v) => { if (v === "go" && AU.UI) AU.UI.open("stats"); }), late ? 1200 : 2800);
+  };
+  AU.Ev.on("levelup", (e) => { if (e) statGuide(e.level, false); });
+  AU.Ev.on("mapchange", () => { try { const S = AU.G && AU.G.S; if (S && !S.flags.gd_stat && S.level >= statLv && S.flags.gd_dash) statGuide(S.level, true); /* 이동기 설명과 겹치지 않게(이동기 먼저, 다음 이동 때 스탯) */ } catch (e) { /* 무시 */ } });
+  AU.Ev.on("mapchange", () => { try { const S = AU.G && AU.G.S; if (S && !S.flags.gd_dash && S.level >= AU.CONFIG.dash.level) dashGuide({ level: S.level }, true); } catch (e) { /* 무시 */ } });
   AU.Ev.on("awaken", () => G.trigger("skill"));
   AU.Ev.on("mapchange", () => { if (AU.G && AU.G.S && AU.G.S.map && AU.MAPS[AU.G.S.map] && !AU.MAPS[AU.G.S.map].safe) G.trigger("map"); });
 })();
