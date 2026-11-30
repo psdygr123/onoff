@@ -40,7 +40,7 @@ window.AU = window.AU || {};
       const m = this.map; if (!m.boss) return;
       const has = this.monsters.some((q) => q.type === m.boss.type && q.alive);
       // 보스 등장 조건: 기본은 전직 시험 중. quest(+afterSpot)가 있으면 그 퀘스트가 진행 중이고 지정 지점을 마쳤을 때
-      const on = m.boss.quest ? (AU.G.questStatus(m.boss.quest) === "active" && (!m.boss.afterSpot || AU.G.spotDone(m.boss.afterSpot)) && !(AU.G.S.flags["boss_" + m.boss.type])) : false;
+      const on = m.boss.quest ? (AU.G.questStatus(m.boss.quest) === "active" && (!m.boss.afterSpot || AU.G.spotDone(m.boss.afterSpot)) && (!m.boss.afterFlag || AU.G.S.flags[m.boss.afterFlag]) && !(AU.G.S.flags["boss_" + m.boss.type])) : false;
       if (on && !has) this.spawn(m.boss.type, m.boss.x, undefined, undefined, undefined, "boss");
     },
     spawn(type, x, y, min, max, tag) {
@@ -197,6 +197,7 @@ window.AU = window.AU || {};
     sneakOn() { const sn = this.map && this.map.sneak; return !!(sn && !AU.G.S.flags[sn.flag] && AU.G.questStatus(sn.quest) === "active"); },   // 싸워도 되지만 안 들키면 건너뛸 수 있는 구역
     stealthTries() { const sm = this.map && this.map.stealthMission; return sm ? (AU.G.S.flags["stealth_tries_" + this.mapId] || 0) : 0; },
     sightMul() { if (!this.stealthOn()) return 1; const t = this.stealthTries(); return t >= 4 ? 0.6 : t >= 2 ? 0.8 : 1; }, // 들킬수록 경비 시야가 약해짐(2번 ×0.8, 4번 ×0.6)
+    sightOf(m) { const sm = this.map && this.map.stealthMission; return sm && sm.sight && this.stealthOn() ? Math.min(m.d.sight, sm.sight) : m.d.sight; },   // 11-30 잠입 중에는 맵별 시야 상한(외곽 경비 330 → 170)
     sightBlocked(gx, px) { const lo = Math.min(gx, px), hi = Math.max(gx, px); return (this.map.blockers || []).some((b) => b.x > lo && b.x < hi); },
     caught(m) {
       if (this.trans || this.player.dead) return;
@@ -334,7 +335,7 @@ window.AU = window.AU || {};
       if (m.hp <= 0) this.killMonster(m);
     },
     killMonster(m) {
-      m.alive = false; m.respawnT = m.d.boss ? -1 : 8; m.hp = 0;
+      m.alive = false; m.respawnT = m.d.boss || m.tag === "sum" ? -1 : 8; m.hp = 0;   // 소환된 변형체(sum)는 다시 나오지 않음
       if (m.d.sprite && AU.Img.has(m.d.sprite)) this.fx.push({ kind: "ghost", img: (m.d.poses && m.d.poses.down) || m.d.sprite, sw: m.d.sw, refW: m.d.refW, still: !!m.d.poses, x: m.x, y: m.y, dir: m.dir, t: 0, dur: 0.55 });
       const S = AU.G.S, mult = C.exp.killMultiplier;
       const gap = S.level - (m.d.lv || S.level), gm = m.d.boss ? 1 : gap <= 0 ? Math.min(1.3, 1 - gap * 0.1) : gap <= 2 ? 1 : gap === 3 ? 0.7 : gap === 4 ? 0.45 : gap === 5 ? 0.25 : 0.1; // 몬스터 레벨 기준: 높은 상대는 보너스, 한참 낮은 상대는 경험치 급감
@@ -466,7 +467,7 @@ window.AU = window.AU || {};
         let near = !p.dead && dist < m.d.chase && Math.abs(p.y - m.y) < 160 && !(nz && p.x < nz[1] + 80);
         if (m.d.sight && m.state === "chase" && this.stealthOn()) { this.caught(m); return; } // 잠입 임무 중에는 경비가 쫓아오는 일 자체가 실패
         if (m.d.sight && m.state === "patrol") { // 경비: 바라보는 쪽 시야 안에 들어왔을 때만 발견(등 뒤·시야 밖·숨은 상태·시야를 막는 구조물 뒤는 못 봄)
-          near = !p.dead && !p.hidden && dist < m.d.sight * this.sightMul() && sign(dx) === m.dir && Math.abs(p.y - m.y) < 160 && !this.sightBlocked(m.x, p.x);
+          near = !p.dead && !p.hidden && dist < this.sightOf(m) * this.sightMul() && sign(dx) === m.dir && Math.abs(p.y - m.y) < 160 && !this.sightBlocked(m.x, p.x);
           const nt = this.stealthOn() ? (this.map.stealthMission.notice || 0) : 0;   // 잠입 맵별 "알아채는 시간": 이 시간만큼 시야에 머물러야 들킴(그 전엔 ? 표시, 벗어나면 서서히 잊음)
           if (near && nt > 0) { if (!(m.notice > 0)) this.floater(m.x, m.y - m.d.h - 30, "?", "#FFC24D"); m.notice = (m.notice || 0) + dt; if (m.notice < nt) near = false; }
           else if (!near && m.notice > 0) m.notice = Math.max(0, m.notice - dt * 0.8);
@@ -475,7 +476,11 @@ window.AU = window.AU || {};
         if (m.state === "patrol" || m.state === "chase") {
           if (near) { m.state = "chase"; m.dir = sign(dx) || m.dir; }
           else { m.state = "patrol"; }
-          if (m.state === "chase") {
+          if (m.state === "chase" && m.d.kite) {   // 11-30 연구원: 가까이 오면 뒤로 물러나며 거리를 두고, 멀리서 변형체를 불러내거나 약병을 던짐
+            if (dist < m.d.kite) m.x -= sign(dx) * m.d.speed * dt;
+            if (m.d.arena) m.x = Math.max(m.d.arena[0], Math.min(m.d.arena[1], m.x));
+            if (m.cd <= 0) this.startAttack(m);
+          } else if (m.state === "chase") {
             if (dist > m.d.w / 2 + 40) m.x += m.dir * m.d.speed * dt;
             else if (m.cd <= 0) this.startAttack(m);
           } else if (m.pause > 0) m.pause -= dt;
@@ -486,7 +491,7 @@ window.AU = window.AU || {};
           }
         } else if (m.state === "windup") {
           m.st += dt; if (m.pat !== "wave" && m.pat !== "slam") m.dir = sign(dx) || m.dir; else if (m.st < 0.2) m.dir = sign(dx) || m.dir; // 내려치기·충격파는 시작 직후에만 방향을 잡음
-          if (m.st >= (m.wt || 0.5)) { if (m.pat === "slam" || m.pat === "wave") { m.state = "strike"; m.st = 0; m.did = false; } else { m.state = "lunge"; m.st = 0; } }
+          if (m.st >= (m.wt || 0.5)) { if (m.pat === "slam" || m.pat === "wave" || m.pat === "summon") { m.state = "strike"; m.st = 0; m.did = false; } else { m.state = "lunge"; m.st = 0; } }
         } else if (m.state === "strike") {
           m.st += dt;
           if (!m.did) { m.did = true; this.bossStrike(m); }
@@ -513,7 +518,8 @@ window.AU = window.AU || {};
     startAttack(m) {
       const d = m.d, rage = !!(d.boss && m.hp <= m.maxHp * 0.5); let pat = "lunge";
       if (d.patterns) { const pool = d.patterns.filter((k) => k !== m.lastPat || d.patterns.length === 1); if (rage && d.ragePatterns) pool.push(...d.ragePatterns, ...d.ragePatterns); pat = pool[Math.floor(Math.random() * pool.length)]; }
-      const W = { lunge: 0.5, chain: 0.6, slam: 0.8, wave: 0.7 }; // 모든 패턴은 0.5초 이상 예고
+      const W = { lunge: 0.5, chain: 0.6, slam: 0.8, wave: 0.7, summon: 0.9 }; // 모든 패턴은 0.5초 이상 예고
+      if (pat === "summon" && this.monsters.filter((q) => q.alive && q.tag === "sum").length >= (d.summonMax || 3)) pat = "wave";   // 변형체가 이미 가득하면 약병 던지기로
       m.lastPat = pat; m.pat = pat; m.rage = rage; m.chain = 0; m.did2 = false;
       m.wt = Math.max(0.5, (W[pat] || 0.5) * (rage ? 0.85 : 1), d.windT || 0);
       m.state = "windup"; m.st = 0;
@@ -525,6 +531,14 @@ window.AU = window.AU || {};
         const R = this.slamRadius(m);
         this.fx.push({ kind: "ring", x: m.x, y: m.y - 4, t: 0, dur: 0.45, r: R, color: "#C9A7F5" }, { kind: "wave", x: m.x, y: m.y - 6, t: 0, dur: 0.4, r: R, color: "#EBD9FF" });
         if (Math.abs(p.x - m.x) < R + C.player.halfW && p.y >= m.y - 70) this.hurtPlayer(m, 1.2); // 높이 점프하면 피함
+      } else if (m.pat === "summon") {   // 11-30 연구원: 양옆에 변형체를 불러냄(처치해도 다시 나오지 않음)
+        const n = Math.min(2, (m.d.summonMax || 3) - this.monsters.filter((q) => q.alive && q.tag === "sum").length), lo = m.d.arena ? m.d.arena[0] : 40, hi = m.d.arena ? m.d.arena[1] : this.map.width - 40;
+        for (let i = 0; i < n; i++) {
+          const x = Math.max(lo, Math.min(hi, m.x + (i === 0 ? -1 : 1) * (110 + Math.random() * 60))), s = this.spawn(m.d.summon, x, undefined, lo, hi, "sum");
+          s.state = "chase"; s.dir = sign(p.x - x) || 1; s.cd = 0.8;
+          this.fx.push({ kind: "ring", x, y: GROUND - 4, t: 0, dur: 0.5, r: 70, color: "#B07AE8" });
+        }
+        if (n > 0) this.floater(m.x, m.y - m.d.h - 30, "나와라, 내 아이들아!", "#D9B8FF");
       } else if (m.pat === "wave") {
         this.projs.push({ x: m.x + m.dir * (m.d.w / 2), y: m.y, dir: m.dir, vx: m.dir * 330, t: 0, life: 2.0, owner: m, mult: 0.75 });
       }
@@ -543,6 +557,7 @@ window.AU = window.AU || {};
       const k = Math.min(1, m.st / (m.wt || 0.5)), pulse = 0.5 + 0.5 * Math.sin(m.st * 28);
       ctx.save();
       if (m.pat === "slam") { const R = this.slamRadius(m); ctx.fillStyle = "rgba(255,70,60," + (0.14 + 0.2 * k * pulse) + ")"; ctx.strokeStyle = "rgba(255,120,100,.85)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(m.x, m.y - 4, R, 26, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+      else if (m.pat === "summon") { ctx.fillStyle = "rgba(176,122,232," + (0.18 + 0.25 * k * pulse) + ")"; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(m.x + s * 140, m.y - 4, 60 * k + 10, 14, 0, 0, 7); ctx.fill(); } }   // 소환 예고: 양옆 바닥에 보랏빛 웅덩이
       else if (m.pat === "wave") { const L = 420; ctx.fillStyle = "rgba(255,70,60," + (0.12 + 0.18 * pulse) + ")"; ctx.fillRect(m.dir > 0 ? m.x : m.x - L, m.y - 26, L, 30); }
       else { const L = 230; ctx.fillStyle = "rgba(255,70,60," + (0.12 + 0.18 * pulse) + ")"; ctx.fillRect(m.dir > 0 ? m.x : m.x - L, m.y - 14, L, 16); }
       ctx.restore();
@@ -575,7 +590,7 @@ window.AU = window.AU || {};
       for (const n of map.npcs || []) this.drawNpcOverlay(ctx, n);
       this.drawSpots(ctx); this.drawStealthProps(ctx);
       for (const m of this.monsters) if (m.alive && m.d.sight && m.state === "patrol") { // 경비 시야(붉은 부채꼴)
-        const L = m.d.sight * this.sightMul(), g = ctx.createLinearGradient(m.x, 0, m.x + m.dir * L, 0); g.addColorStop(0, m.notice > 0 ? "rgba(255,196,70,.45)" : "rgba(255,70,60,.32)"); g.addColorStop(1, "rgba(255,70,60,0)");
+        const L = this.sightOf(m) * this.sightMul(), g = ctx.createLinearGradient(m.x, 0, m.x + m.dir * L, 0); g.addColorStop(0, m.notice > 0 ? "rgba(255,196,70,.45)" : "rgba(255,70,60,.32)"); g.addColorStop(1, "rgba(255,70,60,0)");
         ctx.save(); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(m.x, m.y - 70); ctx.lineTo(m.x + m.dir * L, m.y - 4); ctx.lineTo(m.x + m.dir * L, m.y + 6); ctx.lineTo(m.x, m.y - 40); ctx.closePath(); ctx.fill(); ctx.restore();
       }
       for (const m of this.monsters) if (m.alive) this.drawBossWarn(ctx, m);
