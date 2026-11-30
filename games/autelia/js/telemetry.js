@@ -27,6 +27,7 @@ window.AU = window.AU || {};
 
     const wrap = (obj, name, after) => { const f = obj && obj[name]; if (typeof f !== "function") return; obj[name] = function () { const r = f.apply(this, arguments); try { after.call(this, r, arguments); } catch (e) { /* 기록 실패는 게임에 영향 없음 */ } return r; }; };
     wrap(G, "turnIn", (ok, a) => { if (ok) send("quest_done", { quest: a[0], kind: AU.questKind ? AU.questKind(a[0]) : "" }); });
+    wrap(G, "doRestMission", (ok) => { if (ok) send("rest", {}); });   // 11-30 쉼 기록(농장 토큰 연동용, 글 내용은 보내지 않음)
     wrap(G, "applyChoice", (ok, a) => { if (ok) send("dialogue_choice", { quest: a[0], choice: a[2] && String(a[2].flag || "") }); });
     // 일상(현실) 미션: 상태만(수락·시도·일부·완료·건너뜀·재도전)과 평점 숫자. 메모·기분 글은 보내지 않음
     wrap(G, "setMissionState", (ok, a) => {

@@ -63,6 +63,9 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
     document.addEventListener("visibilitychange", onVis); window.addEventListener("pagehide", onHide);
 
     const win = iframe.contentWindow;   // 화면을 떠날 때 게임이 마지막 기록을 보내도록 창 참조를 따로 둠
+    const reply = (msg) => { try { win.postMessage(Object.assign({ source: "onoff-platform" }, msg), location.origin && location.origin !== "null" ? location.origin : "*"); } catch (e) { /* 무시 */ } };
+    if (OnOff.Wallet && !OnOff.Wallet._hooked) { OnOff.Wallet._hooked = true; OnOff.Wallet.onChange(() => { if (OnOff.Bridge._reply) OnOff.Bridge._reply({ type: "wallet", ok: true, wallet: OnOff.Wallet.summary() }); }); }
+    OnOff.Bridge._reply = reply;   // 지갑이 바뀌면 지금 열린 게임에 잔액을 알려 줌
     handler = (ev) => {
       if (!iframe || ev.source !== win) return;
       if (location.origin !== "null" && ev.origin !== location.origin) return; // 같은 출처 게임만 허용
@@ -71,7 +74,7 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
       if (m.type === "ready") {
         OnOff.State.setAck(game.id);   // 게임이 실제로 열렸다면 안내 확인을 거친 것이므로 다시 묻지 않습니다
         const save = OnOff.State.getSave(game.id);
-        iframe.contentWindow.postMessage({ source: "onoff-platform", type: "init", version: 1, gameId: game.id, saveKey: OnOff.State.saveKey(game.id), locale: "ko", savedProgress: save, gameData: OnOff.State.getGameData(game.id), role: (() => { const u = OnOff.State.user; return u && u.demo ? "demo" : u && u.admin ? "admin" : "user"; })(), consents: { research: OnOff.State.researchConsent, sensitive: OnOff.State.sensitiveConsent } }, location.origin && location.origin !== "null" ? location.origin : "*");
+        iframe.contentWindow.postMessage({ source: "onoff-platform", type: "init", version: 1, gameId: game.id, saveKey: OnOff.State.saveKey(game.id), locale: "ko", savedProgress: save, gameData: OnOff.State.getGameData(game.id), wallet: OnOff.Wallet ? OnOff.Wallet.summary() : null, player: game.id === "farm" && OnOff.State.user ? { name: String(OnOff.State.user.name || "").slice(0, 20) } : null, role: (() => { const u = OnOff.State.user; return u && u.demo ? "demo" : u && u.admin ? "admin" : "user"; })(), consents: { research: OnOff.State.researchConsent, sensitive: OnOff.State.sensitiveConsent } }, location.origin && location.origin !== "null" ? location.origin : "*");
         opts.onLog("게임이 준비되었습니다. 플랫폼이 시작 정보를 보냈습니다.");
         if (!started) { started = true; const d = new Date(); S.addEvent("platform", "session_start", { game: game.id, mode, hour: d.getHours(), weekday: d.getDay(), device: matchMedia("(pointer:coarse)").matches ? "touch" : "pc", vw: innerWidth, vh: innerHeight }, sid); }
       } else if (m.type === "progress" && m.payload) {
@@ -80,13 +83,22 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
         opts.onLog("진행 상태를 받았습니다: " + String(p.label || "진행 중"));
       } else if (m.type === "data" && m.payload && typeof m.payload === "object") {
         OnOff.State.setGameData(game.id, m.payload);   // 미니게임 상세 기록(계정별 서버 저장)
+      } else if (m.type === "spend" && m.payload && OnOff.Wallet) {   // 농장: 토큰 쓰기 요청 → 결과와 잔액을 돌려줌
+        const ok = OnOff.Wallet.spend(m.payload.amount, m.payload.why);
+        reply({ type: "wallet", req: m.payload.req || null, ok, wallet: OnOff.Wallet.summary() });
+      } else if (m.type === "nav" && m.payload && ["space-autelia"].includes(m.payload.to)) {   // 농장 집 안 → 아우텔리아 활동 갤러리(나만의 공간)
+        location.hash = "#" + m.payload.to;
+      } else if (m.type === "wallet" && OnOff.Wallet) {
+        reply({ type: "wallet", req: (m.payload && m.payload.req) || null, ok: true, wallet: OnOff.Wallet.summary() });
       } else if (m.type === "record" && m.payload) {
+        if (OnOff.Wallet) OnOff.Wallet.fromGame(game.id, String(m.payload.event || ""), m.payload);   // 게임 기록으로 농장 토큰 얻기(게임별 하루 한도)
         // 자유 서술 글(걱정 풍선 등)은 민감정보일 수 있어, 민감정보 처리와 연구 활용에 모두 동의한 경우에만 기록합니다.
         if (m.payload.event === "worry_text" && !(OnOff.State.researchConsent && OnOff.State.sensitiveConsent)) return;
         OnOff.State.addRecord(game.id, m.payload);
         // 서버 행동 기록: 글 내용이 있는 기록(worry_text)은 보내지 않음. 나머지 수치 기록(단계 결과·탭 체류 등)만
         if (m.payload.event !== "worry_text") S.addEvent(game.id, String(m.payload.event || "record"), m.payload, sid);
       } else if (m.type === "event" && m.payload && typeof m.payload === "object") {
+        if (OnOff.Wallet) OnOff.Wallet.fromGame(game.id, String(m.payload.type || ""), m.payload.data);
         S.addEvent(game.id, String(m.payload.type || "event"), m.payload.data, sid);   // 게임 사건(레벨업·퀘스트·호흡 회기 등)
       } else if (m.type === "exit") {
         opts.onExit();
@@ -98,6 +110,7 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
       try { win.dispatchEvent(new Event("pagehide")); } catch (e) { /* 무시 */ }
       endSession("leave");
       setTimeout(() => window.removeEventListener("message", handler), 1500);
+      if (OnOff.Bridge._reply === reply) OnOff.Bridge._reply = null;
       document.removeEventListener("visibilitychange", onVis); window.removeEventListener("pagehide", onHide);
     };
   }
