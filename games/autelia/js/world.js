@@ -187,7 +187,7 @@ window.AU = window.AU || {};
       for (const pt of map.portals || []) if (Math.abs(p.x - pt.x) < 70 && p.onGround) this.nearPortal = pt;
       if (this.stealthOn() || this.sneakOn()) for (const hs of map.hideSpots || []) if (Math.abs(p.x - hs.x) < 60 && p.onGround) this.nearHide = hs;
       for (const sp of map.spots || []) if (Math.abs(p.x - sp.x) < 70 && p.onGround && (sp.ambient || AU.G.spotObjective(sp.id)) && (!sp.needFlag || AU.G.S.flags[sp.needFlag])) this.nearSpot = sp;   // 진행 중인 조사·수리 목표가 있는 지점만
-      this.prompt = this.listen ? "귀 기울이는 중… (Space를 계속 누르세요 · 움직이면 취소)" : this.work ? "수리 중… (움직이면 멈춥니다)" : this.nearDrop ? "Space 줍기: " + AU.ITEMS[this.nearDrop.id].name.replace(" (임시)", "") + (this.nearDrop.n > 1 ? " ×" + this.nearDrop.n : "") : this.nearSpot ? "Space " + (this.nearSpot.kind === "repair" ? "수리" : this.nearSpot.listen ? "길게 눌러 귀 기울이기" : "조사") + ": " + this.nearSpot.label : this.nearNpc ? "Space 대화: " + AU.NPCS[this.nearNpc.id].name : this.nearPortal ? "↑ 이동: " + this.nearPortal.label : "";
+      this.prompt = this.listen ? (this.listen.ph === "look" ? "경비가 올려다본다! 손을 떼고 숨으세요" : "귀 기울이는 중… (Space를 계속 누르세요 · 눈이 빨개지면 손 떼기)") : this.work ? "수리 중… (움직이면 멈춥니다)" : this.nearDrop ? "Space 줍기: " + AU.ITEMS[this.nearDrop.id].name.replace(" (임시)", "") + (this.nearDrop.n > 1 ? " ×" + this.nearDrop.n : "") : this.nearSpot ? "Space " + (this.nearSpot.kind === "repair" ? "수리" : this.nearSpot.listen ? "길게 눌러 귀 기울이기" : "조사") + ": " + this.nearSpot.label : this.nearNpc ? "Space 대화: " + AU.NPCS[this.nearNpc.id].name : this.nearPortal ? "↑ 이동: " + this.nearPortal.label : "";
       if (this.nearHide && !this.work && !p.dead) this.prompt = p.hidden ? "숨는 중… (움직이거나 Space로 나오기)" : "Space 숨기"; else if (p.hidden) this.prompt = "숨는 중… (움직이거나 Space로 나오기)";
       if (AU.Prologue && AU.Prologue.on) AU.Prologue.scan(this);
     },
@@ -274,20 +274,37 @@ window.AU = window.AU || {};
     useSpot(sp) {
       if (this.work) return;
       if (sp.ambient) { AU.UI.say({ name: sp.label, portrait: "" }, sp.lines || ["살펴보았습니다."], {}); return; }   // 분위기용 조사 지점: 목표와 무관, 언제나 같은 글만 보여 줌
-      if (sp.kind === "investigate" && sp.listen) { this.listen = { sp, t: 0, dur: sp.listen.dur || 7, x0: this.player.x, n: 0 }; this.listenBubbles = this.listenBubbles || []; return; }   // 엿듣기: Space를 길게 눌러 게이지를 채움
+      if (sp.kind === "investigate" && sp.listen) {   // 엿듣기: Space를 길게 눌러 게이지를 채움(경비가 올려다보면 손을 떼고 숨기)
+        if (this.listen && this.listen.sp === sp) return;   // 이미 엿듣는 중이면 다시 누른 Space로 처음부터 시작하지 않음
+        this.listen = { sp, t: 0, dur: sp.listen.dur || 7, x0: this.player.x, n: 0, ph: "calm", pt: 2.6, sub: { text: "(바위 뒤에 몸을 붙이고 아래쪽 말소리에 귀를 기울였다.)", hero: true } };
+        const F = AU.G.S.flags; if (!F["listenTip_" + sp.id]) { F["listenTip_" + sp.id] = true; AU.G.toast("Space를 누르고 있으면 엿들어요. 아래 경비가 올려다볼 때(눈 표시가 빨개지면)는 손을 떼고 숨으세요.", "info"); }
+        return;
+      }
       if (sp.kind === "investigate") { AU.UI.say({ name: sp.label, portrait: sp.portrait || "" }, sp.lines || ["살펴보았습니다."], { cuts: sp.cuts, narr: sp.narr, end: () => { AU.G.completeSpot(sp.id); if (sp.onDone) sp.onDone(this); } }); return; }
       this.work = { sp, t: 0, dur: sp.dur || 1.5, x0: this.player.x };   // 목공 수리: 제자리에서 잠깐 작업. 움직이거나 맞으면 멈춤
       if (AU.Sfx && AU.Sfx.play) { try { AU.Sfx.play("hit"); } catch (e) { /* 소리 없음 */ } }
     },
-    /* 엿듣기: Space를 누르고 있는 동안 게이지가 차오르고, 대화 조각이 말풍선으로 떠오릅니다. 떼면 멈추고, 움직이거나 맞으면 취소됩니다. */
+    /* 엿듣기(11-30 숨으며 엿듣기): Space를 누르고 있으면 게이지가 차오르며 대화 조각이 화면 위 자막 줄에 나옵니다.
+       아래 경비가 가끔 위를 올려다봅니다(눈 표시: 평소 → 노랑 '?' 경고 → 빨강 '!' 올려다봄). 올려다보는 동안에도 계속 누르고 있으면
+       들킬 뻔해서 지금 듣던 조각의 처음으로 되돌아갑니다. 손을 떼면 몸을 숙여 숨습니다. 움직이거나 맞으면 취소. */
     updateListen(dt, blocked, moving) {
       const L = this.listen, p = this.player; if (!L) return;
-      if (blocked || p.dead || moving || !p.onGround || AU.UI.anyOpen()) { this.listen = null; return; }
-      if (!AU.Input.isHeld("interact")) return;   // 떼면 게이지 멈춤
+      if (blocked || p.dead || moving || !p.onGround || AU.UI.anyOpen()) { this.listen = null; p.crouch = false; return; }
+      const held = AU.Input.isHeld("interact"), fr = L.sp.listen.fragments || [], seg = L.dur / Math.max(1, fr.length);
+      L.pt -= dt; if (L.flash > 0) L.flash -= dt;
+      if (L.pt <= 0) { if (L.ph === "calm") { L.ph = "warn"; L.pt = 0.9; } else if (L.ph === "warn") { L.ph = "look"; L.pt = 1.4; } else { L.ph = "calm"; L.pt = 1.6 + Math.random() * 1.6; } }
+      if (L.ph === "look" && held) {   // 올려다보는데 고개를 내밀고 있음 → 들킬 뻔
+        L.n = Math.max(0, L.n - 1); L.t = L.n * seg; L.ph = "calm"; L.pt = 2.2; L.flash = 1.2; L.miss = (L.miss || 0) + 1;   // 마지막으로 들은 조각을 놓침 → 그 조각 직전으로 되돌아가 다시 들음
+        L.sub = { text: "(경비가 올려다봤다! 얼른 숙였다. 놓친 말을 다시 듣자.)", hero: true };
+        if (L.miss === 1) AU.G.toast("들킬 뻔했어요! 눈 표시가 빨개지면 Space에서 손을 떼고 숨으세요.", "warn"); return;
+      }
+      p.crouch = !held;   // 손을 떼면 몸을 숙인 모습
+      if (!held) return;   // 떼면 게이지 멈춤
       p.vx = 0; L.t += dt;
-      const fr = L.sp.listen.fragments || [], k = Math.min(fr.length, Math.floor(L.t / L.dur * (fr.length + 0.001)));
-      while (L.n < k) { this.listenBubbles.push({ text: fr[L.n], t: 0, side: L.n % 2 }); L.n++; }
+      const k = Math.min(fr.length, Math.floor(L.t / L.dur * (fr.length + 0.001)));
+      while (L.n < k) { L.sub = { text: fr[L.n], i: L.n }; L.n++; }
       if (L.t >= L.dur) {
+        p.crouch = false;
         const sp = L.sp; this.listen = null;
         AU.UI.say({ name: sp.label, portrait: sp.portrait || "" }, sp.lines || ["엿들었습니다."], { cuts: sp.cuts, narr: sp.narr, end: () => { AU.G.completeSpot(sp.id); if (sp.onDone) sp.onDone(this); } });
       }
@@ -690,14 +707,26 @@ window.AU = window.AU || {};
         ctx.fillStyle = "rgba(255,255,255,.18)"; this.rr(ctx, cx - bw / 2 + 4, by + 5, bw, 10, 5); ctx.fill();
         ctx.fillStyle = held ? "#F2C46B" : "#9A8A6A"; this.rr(ctx, cx - bw / 2 + 4, by + 5, Math.max(8, bw * k), 10, 5); ctx.fill();
         for (let i = 0; i < 3; i++) { ctx.strokeStyle = "rgba(242,196,107," + (held ? (0.7 - i * 0.2) * (0.5 + 0.5 * Math.sin(L.t * 8 - i)) : 0.12) + ")"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx + bw / 2 + 14, by + 10, 6 + i * 5, -0.9, 0.9); ctx.stroke(); }
+        // 아래 경비의 눈: 평소(감은 눈) → 경고(노랑 ?) → 올려다봄(빨강 !)
+        const ex = cx, ey = by - 34, ph = L.ph, blink = 0.6 + 0.4 * Math.sin(this.time * 14);
+        ctx.fillStyle = ph === "look" ? "rgba(190,40,30,.92)" : ph === "warn" ? "rgba(200,150,30," + (0.75 + 0.2 * blink) + ")" : "rgba(30,22,15,.7)";
+        ctx.beginPath(); ctx.arc(ex, ey, 20, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#FFF4DC"; ctx.fillStyle = "#FFF4DC"; ctx.lineWidth = 2.5; ctx.beginPath();
+        if (ph === "calm") { ctx.arc(ex, ey - 4, 10, 0.25 * Math.PI, 0.75 * Math.PI); ctx.stroke(); }   // 감은 눈(아래를 보는 중)
+        else { ctx.ellipse(ex, ey, 12, ph === "look" ? 8 : 5, 0, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(ex, ey, ph === "look" ? 4 : 2.5, 0, Math.PI * 2); ctx.fill(); }
+        if (ph !== "calm") { ctx.font = "800 20px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = ph === "look" ? "#FF6A5A" : "#FFD36B"; ctx.fillText(ph === "look" ? "!" : "?", ex + 28, ey - 10); }
+        if (L.flash > 0) { ctx.fillStyle = "rgba(255,80,60," + Math.min(0.35, L.flash * 0.3) + ")"; ctx.fillRect(this.camX, 0, W, H); }
         ctx.textBaseline = "alphabetic";
-      }
-      const bl = this.listenBubbles || []; for (let i = bl.length - 1; i >= 0; i--) { // 떠오르는 대화 조각
-        const b = bl[i]; b.t += 1 / 60; if (b.t > 5.5) { bl.splice(i, 1); continue; }
-        const a = Math.min(1, b.t / 0.4, (5.5 - b.t) / 1.2), x = (this.player ? this.player.x : 0) + (b.side ? 120 : -120), y = this.player ? this.player.y - 230 - b.t * 16 : 200;
-        ctx.save(); ctx.globalAlpha = a; ctx.font = "700 26px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        const tw = ctx.measureText(b.text).width + 36; ctx.fillStyle = "rgba(30,22,15,.78)"; this.rr(ctx, x - tw / 2, y - 22, tw, 44, 14); ctx.fill();
-        ctx.fillStyle = b.side ? "#FFD9A0" : "#F3F0FF"; ctx.fillText(b.text, x, y + 1); ctx.restore();
+        const s = L.sub; if (s) { // 화면 위 고정 자막 줄(대화창과 같은 글꼴·색). 누가 말하는지 이름표로 표시
+          const sx = this.camX + W / 2, sy = 196, who = s.hero ? (AU.Profile.name() || "나") : "아래쪽 목소리";
+          ctx.save(); ctx.font = "500 21px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          const tw = Math.min(W - 160, Math.max(420, ctx.measureText(s.text).width + 70));
+          ctx.fillStyle = "rgba(248,238,214,.95)"; this.rr(ctx, sx - tw / 2, sy - 30, tw, 60, 10); ctx.fill(); ctx.strokeStyle = "#8d6425"; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = s.hero ? "#5b4a33" : "#3a2d1d"; ctx.fillText(s.text, sx, sy + 2, tw - 40);
+          ctx.font = "700 13px 'Noto Sans KR', sans-serif"; const nw = ctx.measureText(who).width + 34;
+          ctx.fillStyle = s.hero ? "#7a6a52" : "#9a6f2e"; this.rr(ctx, sx - tw / 2 + 22, sy - 42, nw, 22, 4); ctx.fill(); ctx.fillStyle = "#FFF8E6"; ctx.fillText(who, sx - tw / 2 + 22 + nw / 2, sy - 31);
+          ctx.restore();
+        }
       }
       const w = this.work; if (w) { // 작업 진행 막대
         const p = this.player, bw = 90, k = Math.min(1, w.t / w.dur);
@@ -829,9 +858,11 @@ window.AU = window.AU || {};
       let skm = null; if (p.sk && !pro && !AU.Img.has("pc_player_" + AU.Profile.gender() + "_combat")) { const q = p.sk.t / p.sk.dur, e = Math.sin(Math.min(1, q) * Math.PI); skm = p.sk.id === "strike" ? { dx: p.dir * 16 * e, rot: p.dir * (q < 0.35 ? -0.1 * (q / 0.35) : 0.2 * e), sx: 1 + 0.06 * e, sy: 1 - 0.04 * e } : p.sk.id === "spin" ? { dx: 0, rot: 0, sx: Math.cos(q * Math.PI * 4), sy: 1 + 0.03 * e } : { dx: 0, rot: 0, sx: 1 + 0.03 * e, sy: 1 - 0.07 * e }; if (Math.abs(skm.sx) < 0.12) skm.sx = skm.sx < 0 ? -0.12 : 0.12; }
       if (skm) { ctx.save(); ctx.translate(p.x + skm.dx, p.y); ctx.rotate(skm.rot); ctx.scale(skm.sx, skm.sy); ctx.translate(-p.x, -p.y); }
       if (pose) { ctx.save(); ctx.translate(p.x + (pose.dx || 0), p.y + (pose.dy || 0)); ctx.rotate(pose.rot || 0); ctx.scale(pose.sx || 1, pose.sy || 1); ctx.translate(-p.x, -p.y); }
+      const cr = p.crouch && this.listen && !pro; if (cr) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(-p.dir * 0.06); ctx.scale(1.04, 0.8); ctx.translate(-p.x, -p.y); }   // 엿듣다 몸을 숙인 모습
       if (pro && PR.drawHero(ctx, p, pose, moving)) { /* 프롤로그 정식 그림 */ }
       else if (!pro && this.drawHeroArt(ctx, p, lean, moving)) { /* 프롤로그와 같은 주인공 그림 */ }
       else if (!this.sprite(ctx, key, p.x + lean, p.y, C.player.spriteHeight, p.dir, frame)) { ctx.fillStyle = "#FFB3C7"; this.rr(ctx, p.x - 22, p.y - 118, 44, 118, 16); ctx.fill(); }
+      if (cr) ctx.restore();
       if (pose) ctx.restore();
       if (!pro && AU.Profile.name()) { ctx.globalAlpha = 1; this.nameTag(ctx, AU.Profile.name(), p.x, p.y + 17, "rgba(70,52,20,.7)"); }
       if (skm) ctx.restore();
