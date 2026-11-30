@@ -420,7 +420,7 @@ OnOff.Views = (function () {
         <div class="stack">
           <h1 style="font-family:var(--font-display);font-size:var(--fs-2xl)">마이페이지</h1>
           ${u.demo ? '<div class="note"><strong>체험 계정</strong> 화면 구성을 보여 주기 위한 예시 데이터입니다. 실제 이용 기록이 아닙니다. 게임은 일부만 체험할 수 있어요(인내의 미로 1~3단계, 마율 호흡 정원, 아우텔리아 프롤로그). 가입하면 모두 이용할 수 있어요.</div>' : ""}
-          ${u.admin ? '<div class="note"><strong>관리자 계정</strong> 전체 데이터는 <a href="#admin">관리자 데이터 화면</a>에서 볼 수 있어요. 게임 안에서는 F2(개발 창)를 쓸 수 있어요.</div>' : ""}
+          ${u.admin ? '<div class="note"><strong>관리자 계정</strong> 전체 데이터는 상단 메뉴의 <a href="#admin">관리자 대시보드</a>에서 볼 수 있어요. 게임 안에서는 F2(개발 창)를 쓸 수 있어요.</div>' : ""}
 
           <section class="panel" id="sec-account" aria-labelledby="h-account"><h2 id="h-account">계정 정보</h2>
             <dl class="kv"><dt>이메일</dt><dd>${esc(u.email)}</dd><dt>이름</dt><dd>${esc(u.name)}</dd><dt>성별</dt><dd>${esc(gname)}</dd><dt>가입일</dt><dd>${esc(u.joined)}</dd></dl>
@@ -846,7 +846,7 @@ OnOff.Views = (function () {
     }
     return {
       render() {
-        return `<div class="wrap page adm"><div class="play-bar"><h1>관리자 데이터</h1><button class="btn ghost sm" type="button" id="adm-reload">새로 불러오기</button></div>
+        return `<div class="wrap page adm"><div class="play-bar"><h1>관리자 대시보드</h1><button class="btn ghost sm" type="button" id="adm-reload">새로 불러오기</button></div>
           <p class="note">이 화면은 지정된 관리자 계정만 볼 수 있어요. 이름·이메일은 보이지 않고, 개인별 기록은 연구 활용에 동의한 분만 가명 번호로 보여 줍니다. 내려받은 파일은 연구 목적 외로 쓰거나 외부에 공유하지 마세요.</p>
           <div id="adm-body"><p>불러오는 중…</p></div></div>`;
       },
