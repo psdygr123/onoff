@@ -120,16 +120,19 @@
         @keyframes flash { 50% { opacity: .55; } }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
         /* ===== 온앤오프 연결용: 터치 조작(가상 조이스틱) ===== */
-        #joy { display: none; margin-top: 14px; width: 150px; height: 150px; border-radius: 50%; background: rgba(136, 192, 208, .08); border: 2px solid rgba(136, 192, 208, .3); position: relative; touch-action: none; }
-        #joy-knob { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 10%, var(--calm) 34%, #4f7f94); box-shadow: 0 4px 12px rgba(0, 0, 0, .5); pointer-events: none; }
+        /* 미로 아래 넓은 칸 어디든 엄지를 대면 그 자리가 조이스틱 중심이 됨 */
+        #joy { display: none; position: relative; width: 100%; margin-top: 10px; border-radius: 16px; background: rgba(136, 192, 208, .05); border: 1px dashed rgba(136, 192, 208, .28); overflow: visible; touch-action: none; -webkit-touch-callout: none; }
+        #joy-hint { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0 16px; text-align: center; font-size: .82rem; line-height: 1.5; color: var(--ink-3); pointer-events: none; transition: opacity .2s; }
+        #joy-hint b { color: var(--ink-2); font-weight: 700; }
+        #joy-base { position: absolute; left: 50%; top: 50%; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; background: rgba(136, 192, 208, .08); border: 2px solid rgba(136, 192, 208, .35); opacity: 0; pointer-events: none; transition: opacity .12s; }
+        #joy-knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 10%, var(--calm) 34%, #4f7f94); box-shadow: 0 4px 12px rgba(0, 0, 0, .5); opacity: 0; pointer-events: none; transition: opacity .12s; }
+        #joy.on #joy-base, #joy.on #joy-knob { opacity: 1; } #joy.on #joy-hint { opacity: 0; }
         .keys-only { display: inline; } .touch-only { display: none; }
-        @media (pointer: coarse) { #joy { display: block; } .keys-only { display: none; } .touch-only { display: inline; } }
         @media (max-width: 640px) {
             /* 휴대폰: 안내·결과 창은 작은 미로 위가 아니라 화면 전체에 띄움 */
             #ui-overlay { position: fixed; border-radius: 0; z-index: 50; }
             .stat-item .lbl { display: none; }
             .stats-bar { width: 100%; justify-content: space-between; }
-            #joy { margin-top: 10px; width: 140px; height: 140px; }
             body { min-height: 100dvh; overflow-y: auto; justify-content: flex-start; padding: 8px 0; }
             #game-container { padding: 12px; width: 100%; max-width: 100%; border-radius: 14px; }
             header { flex-wrap: wrap; gap: 8px; }
@@ -143,6 +146,46 @@
             .btn { padding: 10px 20px; }
             footer { flex-direction: column; align-items: stretch; gap: 8px; }
             .speed-meter-container { width: 140px; }
+        }
+        /* 터치 기기: 스크롤 없이 한 화면 — 미로는 화면 폭에 맞추고, 남는 아래 공간은 모두 조작 칸 */
+        @media (pointer: coarse) {
+            #joy { display: block; flex: 1 1 auto; min-height: 140px; }
+            .keys-only { display: none; } .touch-only { display: inline; }
+            body { height: 100dvh; min-height: 0; overflow: hidden; justify-content: flex-start; padding: 6px; }
+            #game-container { width: 100%; max-width: 680px; height: 100%; padding: 10px 12px; }
+            #stage-wrap { width: min(100%, calc((100dvh - 300px) * 1.2)); margin: 0 auto; flex: none; }
+            canvas { width: 100%; }
+            .objective { margin-top: 8px; font-size: .8rem; line-height: 1.45; }
+            footer { margin-top: 8px; flex-direction: row; justify-content: center; }
+            footer .guide-text { display: none; }
+        }
+        @media (pointer: coarse) and (max-width: 640px) {
+            header .title { display: none; }   /* 휴대폰: 제목은 플랫폼 머리말에 있으므로 줄여 미로를 크게 */
+            header { margin-bottom: 8px; }
+        }
+        /* 터치 기기 공통: 두 번 눌러 확대·길게 눌러 메뉴 같은 브라우저 동작이 끼어들지 않게 */
+        @media (pointer: coarse) {
+            html, body { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+            canvas { touch-action: none; }
+            #joy .rot-hint { display: block; margin-top: 6px; font-size: .74rem; color: var(--calm); }
+        }
+        .rot-hint { display: none; }
+        /* 휴대폰 가로 모드: 미로는 왼쪽에 높이에 맞춰 크게, 오른쪽은 위에 상태·목표, 아래는 넓은 조작 칸(오른손 엄지) */
+        @media (pointer: coarse) and (orientation: landscape) {
+            #joy .rot-hint { display: none; }
+            body { padding: 4px; }
+            #game-container { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto;
+                grid-template-areas: "maze head" "maze obj" "maze joy" "maze foot"; column-gap: 12px; align-items: stretch; max-width: none; padding: 8px 10px; border-radius: 12px; }
+            #stage-wrap { grid-area: maze; align-self: center; width: min(62vw, calc((100dvh - 26px) * 1.2)); margin: 0; }
+            header { grid-area: head; margin-bottom: 6px; } header .title { display: none; }
+            .stats-bar { width: 100%; justify-content: space-between; gap: 4px; } .stat-item .lbl { display: none; } .stat-item { font-size: .76rem; padding: 3px 8px; }
+            .icon-btn { width: 30px; height: 30px; }
+            .objective { grid-area: obj; margin-top: 0; font-size: .74rem; line-height: 1.4; text-align: left; }
+            #joy { grid-area: joy; margin-top: 6px; min-height: 0; }
+            footer { grid-area: foot; margin-top: 6px; } .speed-meter-container { width: 110px; }
+            #ui-overlay { position: fixed; border-radius: 0; z-index: 50; }
+            .modal-card { max-height: calc(100dvh - 24px); padding: 14px 16px; } .modal-card h2 { font-size: 1.2rem; margin-bottom: 6px; }
+            #modal-desc { font-size: .82rem; margin-bottom: 12px; line-height: 1.5; }
         }
     </style>
 </head>
@@ -173,10 +216,10 @@
     </div>
     </div>
     <div id="objective" class="objective"></div>
-    <div id="joy" aria-label="이동 조이스틱"><div id="joy-knob"></div></div>
+    <div id="joy" aria-label="이동 조작 칸: 아무 데나 엄지를 대고 밀기"><div id="joy-hint"><b>이 칸 아무 데나 엄지를 대고 밀어 보세요</b><span>살살 밀면 천천히, 멀리 밀면 빠르게</span><span class="rot-hint">휴대폰을 가로로 돌리면 더 넓게 할 수 있어요</span></div><div id="joy-base"></div><div id="joy-knob"></div></div>
 
     <footer>
-        <div class="guide-text"><span class="keys-only">조작: 방향키 또는 WASD · Enter로 창 넘기기</span><span class="touch-only">조작: 아래 동그라미를 손가락으로 밀어 이동 (살살 밀면 천천히)</span></div>
+        <div class="guide-text"><span class="keys-only">조작: 방향키 또는 WASD · Enter로 창 넘기기</span><span class="touch-only">조작: 미로 아래 칸 아무 데나 엄지를 대고 밀어 이동 (살살 밀면 천천히)</span></div>
         <div class="gauge">
             <span>충동 게이지</span>
             <div class="speed-meter-container" title="가득 차면 벽·막대에 닿는 순간 공이 부서져요"><div id="speed-bar" class="speed-meter-bar"></div></div>
@@ -916,7 +959,7 @@
 
     const HOWTO = [
         { pic: '<div class="demo-ball"></div>', title: '천천히 굴려요',
-          text: '방향키나 WASD로 공을 굴립니다(휴대폰은 아래 동그라미). 빨라질수록 <b>충동 게이지</b>가 차오르고 공이 노랗게, 붉게 달아올라요. ' +
+          text: '방향키나 WASD로 공을 굴립니다(휴대폰은 미로 아래 칸 아무 데나 엄지를 대고 밀기). 빨라질수록 <b>충동 게이지</b>가 차오르고 공이 노랗게, 붉게 달아올라요. ' +
                 '<b>게이지가 가득 찬(공이 붉은) 채로</b> 벽이나 회전 막대에 닿으면 부서집니다. 빨간 줄무늬 <b>함정</b>은 천천히 가도 닿으면 부서져요.' },
         { pic: '<div class="demo-zone"><span style="position:relative">숨</span></div>', title: '멈춰서 숨을 채워요',
           text: '<b>숨</b>이라고 적힌 원 안에서 거의 멈춰 있으면 원이 차오릅니다. 모든 숨 원을 채우면 잠겨 있던 <b>도착 지점</b>이 열려요. 단계가 오를수록 더 오래 머물러야 합니다.' },
@@ -1047,25 +1090,34 @@
 
     // --- 터치 조이스틱 (온앤오프 연결용 추가) ---
     (function () {
-        const pad = document.getElementById('joy'), knob = document.getElementById('joy-knob');
-        let pid = null;
+        // 칸 안 아무 데나 누르면 그 자리가 중심. 손가락이 원 밖으로 멀리 나가면 중심이 따라와서 다시 겨눌 필요가 없음
+        const pad = document.getElementById('joy'), knob = document.getElementById('joy-knob'), base = document.getElementById('joy-base');
+        const MAX = 50;          // 끝까지 밀었을 때의 거리(px)
+        let pid = null, ox = 0, oy = 0;
+        function place(el, x, y) { el.style.left = x + 'px'; el.style.top = y + 'px'; }
         function move(e) {
             const r = pad.getBoundingClientRect();
-            const R = r.width / 2;
-            let dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
+            const px = e.clientX - r.left, py = e.clientY - r.top;
+            let dx = px - ox, dy = py - oy;
             const d = Math.hypot(dx, dy);
-            const max = R - 10;
-            if (d > max) { dx = dx / d * max; dy = dy / d * max; }
-            knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-            let jx = dx / max, jy = dy / max;
+            if (d > MAX * 1.6) { const k = (d - MAX * 1.6) / d; ox += dx * k; oy += dy * k; dx = px - ox; dy = py - oy; place(base, ox, oy); }
+            const dd = Math.hypot(dx, dy);
+            if (dd > MAX) { dx = dx / dd * MAX; dy = dy / dd * MAX; }
+            place(knob, ox + dx, oy + dy);
+            let jx = dx / MAX, jy = dy / MAX;
             if (Math.hypot(jx, jy) < 0.15) { jx = 0; jy = 0; } // 손떨림 무시
             joy.x = jx; joy.y = jy;
         }
+        function start(e) {
+            const r = pad.getBoundingClientRect();
+            ox = e.clientX - r.left; oy = e.clientY - r.top;   // 누른 자리 그대로가 중심(가장자리여도 공이 저절로 움직이지 않게)
+            place(base, ox, oy); place(knob, ox, oy); pad.classList.add('on'); move(e);
+        }
         function end(e) {
             if (pid !== null && e.pointerId !== pid) return;
-            pid = null; joy.x = 0; joy.y = 0; knob.style.transform = '';
+            pid = null; joy.x = 0; joy.y = 0; pad.classList.remove('on');
         }
-        pad.addEventListener('pointerdown', e => { e.preventDefault(); pid = e.pointerId; try { pad.setPointerCapture(pid); } catch (_) {} move(e); });
+        pad.addEventListener('pointerdown', e => { if (pid !== null) return; e.preventDefault(); pid = e.pointerId; try { pad.setPointerCapture(pid); } catch (_) {} start(e); });
         pad.addEventListener('pointermove', e => { if (e.pointerId === pid) { e.preventDefault(); move(e); } });
         pad.addEventListener('pointerup', end);
         pad.addEventListener('pointercancel', end);
