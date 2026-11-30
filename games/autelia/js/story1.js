@@ -7,7 +7,7 @@ window.AU = window.AU || {};
   Object.assign(AU.ASSETS, {
     alley:  { path: "assets/bg/alley.webp", optional: true },
     valley: { path: "assets/bg/valley.webp", optional: true },
-    bg_barsha_shop: { path: "assets/bg/weapon_store.webp", optional: true },   // 정보상 공방 실내(임시: 무기점 그림 재사용. 정식 그림이 오면 이 경로만 바꿈)
+    bg_barsha_shop: { path: "assets/bg/barsha_shop.webp", optional: true },   // 정보상 공방 실내(11-30 전용 그림: 코르크 판 지도·두루마리 선반·비둘기 새장·작업대)
     gorge:  { path: "assets/bg/gorge.webp", optional: true },
     ridge:  { path: "assets/bg/ridge.webp", optional: true },   // 중심 천막 위 바위 능선(엿듣기 맵)
     barsha:  { path: "assets/char/barsha.webp", optional: true },
@@ -87,11 +87,11 @@ window.AU = window.AU || {};
   };
   /* 정보상의 공방 내부: 골목 막다른 쪽 아치문 안쪽. 탁자(작업대) 위의 물건을 조사하는 장면은 여기서 일어납니다 */
   AU.MAPS.jandari_shop = {
-    name: "정보상의 공방", bg: "bg_barsha_shop", width: 1500, safe: true, interior: true, parent: "jandari",
-    platforms: [{ x: 0, y: 590, w: 1500 }], ropes: [],
+    name: "정보상의 공방", bg: "bg_barsha_shop", width: 1280, safe: true, interior: true, parent: "jandari",
+    platforms: [{ x: 0, y: 590, w: 1280 }], ropes: [],
     portals: [{ x: 70, to: "jandari", toX: 960, label: "나가기(문)", door: true }],
-    npcs: [{ id: "barsha", x: 940, npcY: 462 }],
-    fgSlice: [625, 425, 640, 175],   // 작업대: 정보상보다 앞에 다시 그려 탁자 뒤에 서 있게 함
+    npcs: [{ id: "barsha", x: 940, npcY: 478 }],
+    fgSlice: [480, 402, 790, 200],   // 작업대: 정보상보다 앞에 다시 그려 탁자 뒤에 서 있게 함
     spots: [
       { id: "barsha_lens", img: "ob_spot_barsha_lens", w: 120, x: 730, kind: "investigate", label: "작업대 위의 검은 결정 조각", lines: [
         L(B(), "길드가 보낸 것과 같은 결이다. 자연에서 이만큼 순하게 굳은 결정은 나오지 않아."),
