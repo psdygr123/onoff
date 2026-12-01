@@ -52,7 +52,9 @@
   .letter p { margin: 0; font-size: 14px; line-height: 26px; color: #4a3424; white-space: normal; }
   .letter .sig { margin-top: 2px; text-align: right; font-size: 12px; color: #8a6a44; }
   .letter { background-position: 0 14px; }
-  .letter.sm { padding: 8px 10px; background: #fffdf6; } .letter.sm img { width: 40px; height: 40px; } .letter.sm p { font-size: 13px; line-height: 22px; }
+  .letter.sm { padding: 8px 10px; background: #fffdf6; }
+  .letter.special { border: 2px solid #d9a441; box-shadow: inset 0 0 0 4px #fffdf6, 0 0 0 3px rgba(229,179,76,.25), 0 2px 6px rgba(60,40,20,.15); }
+  .letter.special .sig { color: #b6503f; font-weight: 700; } .letter.sm img { width: 40px; height: 40px; } .letter.sm p { font-size: 13px; line-height: 22px; }
   .allbtn { position: fixed; left: 10px; bottom: 56px; z-index: 5; display: none; align-items: center; gap: 6px; min-height: 44px; padding: 6px 12px; border-radius: 12px; border: 2px solid var(--gold-d); background: linear-gradient(#f7d983, #e5b34c); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px rgba(60,40,20,.25); }
   .allbtn.on { display: flex; } .panel.on ~ .allbtn { display: none; }
   .allbtn img { width: 26px; height: 26px; object-fit: contain; }
@@ -303,7 +305,7 @@
   ];
   function ensureHome() {
     if (!F.store) { F.store = {}; for (const k of Object.keys(F.harvest || {})) F.store[k] = F.harvest[k]; }   // 예전 수확 기록을 창고 첫 재고로
-    F.decoOwned = F.decoOwned || []; F.deco = F.deco || {}; F.gifts = F.gifts || {}; F.letters = F.letters || [];
+    F.decoOwned = F.decoOwned || []; F.deco = F.deco || {}; F.gifts = F.gifts || {}; F.letters = F.letters || []; F.friend = F.friend || {}; F.known = F.known || {};
   }
   const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const has = (need) => Object.keys(need).every((k) => (F.store[k] || 0) >= need[k]);
@@ -356,23 +358,48 @@
   }
   function letterHtml(l, sm) {
     const nb = NEIGHBORS.find((n) => n.id === l.id || n.name === l.from);
-    return '<div class="letter' + (sm ? " sm" : "") + '">' + (nb ? '<img src="' + FACE(nb.id) + '" alt="">' : "") + "<div><p>“" + escH(l.text) + "”</p><p class=\"sig\">" + escH(l.t.slice(5).replace("-", "/")) + " · " + escH(l.from) + " · 받은 선물: " + escH(l.gift) + (l.liked ? " ♥" : "") + "</p></div></div>";
+    return '<div class="letter' + (sm ? " sm" : "") + (l.special ? " special" : "") + '">' + (nb ? '<img src="' + FACE(nb.id) + '" alt="">' : "") + "<div><p>“" + escH(l.text) + "”</p><p class=\"sig\">" + escH(l.t.slice(5).replace("-", "/")) + " · " + escH(l.from) + " · " + (l.special ? "♥" + l.special + " 특별한 편지" : "받은 선물: " + escH(l.gift) + (l.liked ? " ♥" : "")) + "</p></div></div>";
   }
+  /* 12-01 이웃 친밀도: 선물하면 친밀도가 쌓여 하트(최대 5)가 됨. 좋아하는 것 +3, 그 밖 +1(하루 한 번).
+     ♥1·♥3·♥5에 특별한 편지, ♥2에 좋아하는 것을 모두 알려 줌, ♥3에 그 이웃이 만든 장식을 선물로 줌.
+     좋아하는 것(♥ 표시)은 처음엔 숨겨져 있고, 한 번 주어 보거나 ♥2가 되면 보임 */
+  const HEART_AT = [0, 3, 8, 15, 25, 40];
+  const hearts = (id) => { const p = (F.friend && F.friend[id]) || 0; let h = 0; for (let i = 1; i < HEART_AT.length; i++) if (p >= HEART_AT[i]) h = i; return h; };
+  const heartTxt = (id) => { const h = hearts(id); return "♥".repeat(h) + "♡".repeat(5 - h); };
+  const known = (nb) => (hearts(nb.id) >= 2 ? nb.likes : nb.likes.filter((k) => (F.known[nb.id] || []).includes(k)));
+  const FRIEND = {
+    marta: { deco: "ceil_flowers", 1: "얘야, 요즘 네 생각을 자주 한단다. 밭일 하다 힘들면 언제든 쉬러 오렴. 문은 늘 열어 둘게.", 3: "젊을 때 말려 두던 꽃을 엮어 걸이를 만들었단다. 네 집 천장에 걸어 두렴. 보기만 해도 마음이 놓일 거야.", 5: "너를 알게 된 게 올해 가장 고마운 일이야. 혼자라고 느낄 때마다 네가 다녀간 날을 떠올린단다. 우리, 오래오래 이웃하자." },
+    nico: { deco: "tl_vase", 1: "있잖아요, 나 오늘 학교에서 꿈이 농부라고 발표했어요! 우리 옆집 농장 얘기를 했거든요.", 3: "언덕에서 제일 예쁜 들꽃만 골라서 꽃병에 꽂았어요. 탁자에 놓아 주세요! 시들면 또 꺾어 올게요.", 5: "내 제일 친한 어른 친구는 바로 옆집 농부예요! 속상한 날에도 여기 오면 웃게 돼요. 커서도 꼭 놀러 올 거예요." },
+    elena: { deco: "tr_candle", 1: "아이들이 요즘 '오늘 잘한 일 하나'를 말하는 시간을 좋아해요. 오늘 당신의 잘한 일은 무엇이었나요?", 3: "밤에 편지를 쓸 때 켜 두던 촛대예요. 하루를 마무리하며 불을 켜고, 오늘의 나를 한 번 다독여 주세요.", 5: "당신은 작은 일을 꾸준히 해내는 사람이에요. 그게 얼마나 큰 힘인지 아이들에게도 이야기해 주고 싶어요. 늘 고마워요." },
+    jonas: { deco: "fl_wheat", 1: "자네 밀을 빻아 보니 알이 참 고르더군. 서두르지 않고 키운 티가 나. 그게 농사의 전부지.", 3: "방앗간 앞에 두던 밀단 바구니일세. 자네 벽난로 앞에 두게. 수확의 냄새가 집 안에 은은하게 날 걸세.", 5: "이 마을에 자네 같은 이웃이 와서 참 다행이야. 힘든 해도 있겠지만, 같이 버티면 된다네. 언제든 방앗간에 들르게." }
+  };
   function giftMenu(nb) {
     ensureHome(); const d0 = today();
     if (!nb) {
-      return openPanel("이웃에게 선물하기", "이웃마다 하루에 한 번 선물할 수 있어요. 좋아하는 것을 받으면 더 기뻐해요.", NEIGHBORS.map((n) => { const done = F.gifts[n.id] === d0;
-        return btn(n.name, done ? "오늘 선물했어요 ✔" : n.who, () => giftMenu(n), { off: done, icon: FACE(n.id), face: true }); }), { tab: "gift", icons: true });
+      return openPanel("이웃에게 선물하기", "이웃마다 하루에 한 번 선물할 수 있어요. 선물할수록 친밀도(♥)가 쌓이고, 하트가 늘면 특별한 편지와 선물이 와요.", NEIGHBORS.map((n) => { const done = F.gifts[n.id] === d0;
+        return btn(n.name, heartTxt(n.id) + (done ? " · 오늘 선물 ✔" : ""), () => giftMenu(n), { off: done, icon: FACE(n.id), face: true }); }), { tab: "gift", icons: true });
     }
-    const ks = Object.keys(GOODS).filter((k) => F.store[k] > 0), head = '<div class="letter sm"><img src="' + FACE(nb.id) + '" alt=""><div><p><b>' + escH(nb.name) + "</b> · " + escH(nb.who) + "</p><p>무엇을 선물할까요? ♥는 좋아하는 것이에요.</p></div></div>";
-    const back = btn("← 이웃 목록", "", () => giftMenu());
+    const h = hearts(nb.id), pts = F.friend[nb.id] || 0, nextAt = HEART_AT[h + 1], kn = known(nb);
+    const head = '<div class="letter sm"><img src="' + FACE(nb.id) + '" alt=""><div><p><b>' + escH(nb.name) + "</b> " + heartTxt(nb.id) + "</p><p>" + escH(nb.who) + (nextAt ? " · 다음 하트까지 " + (nextAt - pts) : " · 가장 친한 이웃") + "</p><p>좋아하는 것: " + (kn.length ? kn.map((k) => escH(GOODS[k])).join(", ") : "아직 몰라요") + "</p></div></div>";
+    const ks = Object.keys(GOODS).filter((k) => F.store[k] > 0), back = btn("← 이웃 목록", "", () => giftMenu());
     if (!ks.length) return openPanel(nb.name + "에게 선물", "창고가 비어 있어요. 작물을 수확하거나 부엌에서 요리해 보세요.", [back], { tab: "gift", html: head });
-    openPanel(nb.name + "에게 선물", "", ks.map((k) => btn(GOODS[k] + (nb.likes.includes(k) ? " ♥" : ""), "창고 " + F.store[k] + "개", () => {
-      F.store[k] -= 1; F.gifts[nb.id] = d0; const liked = nb.likes.includes(k), xp = liked ? 5 : 2;
+    openPanel(nb.name + "에게 선물", "", ks.map((k) => btn(GOODS[k] + (kn.includes(k) ? " ♥" : ""), "창고 " + F.store[k] + "개", () => {
+      F.store[k] -= 1; F.gifts[nb.id] = d0; const liked = nb.likes.includes(k), xp = liked ? 5 : 2, h0 = hearts(nb.id);
+      if (liked) { F.known[nb.id] = F.known[nb.id] || []; if (!F.known[nb.id].includes(k)) F.known[nb.id].push(k); }
+      F.friend[nb.id] = (F.friend[nb.id] || 0) + (liked ? 3 : 1);
       const text = liked ? nb.like : nb.thanks[Math.floor(Math.random() * nb.thanks.length)];
-      const l = { t: d0, id: nb.id, from: nb.name, gift: GOODS[k], text, liked }; F.letters.push(l); if (F.letters.length > 60) F.letters.shift();
-      gain(xp, nb.name + "에게 " + GOODS[k] + " 선물"); post("event", { type: "farm_gift", data: { to: nb.id, item: k, liked } }); save(); renderHud();
-      openPanel(nb.name + "의 답장", "", [btn("받은 편지 모두 보기", "", lettersMenu), btn("다른 이웃에게", "", () => giftMenu(), { main: todo().gifts > 0 && hasAny() })], { tab: "gift", html: letterHtml(l) });
+      const l = { t: d0, id: nb.id, from: nb.name, gift: GOODS[k], text, liked }; F.letters.push(l);
+      const h1 = hearts(nb.id), fr = FRIEND[nb.id]; let extra = "", special = null;
+      for (let lv = h0 + 1; lv <= h1; lv++) {
+        if (fr[lv]) { special = { t: d0, id: nb.id, from: nb.name, gift: "♥" + lv + " 특별한 편지", text: fr[lv], liked: true, special: lv }; F.letters.push(special); }
+        if (lv === 3 && !F.decoOwned.includes(fr.deco)) { F.decoOwned.push(fr.deco); extra = jo(DECO[fr.deco].name, "을", "를") + " 선물로 받았어요! '꾸미기'에서 놓을 수 있어요."; }
+        if (lv === 2) extra = extra || jo(nb.name, "이", "가") + " 좋아하는 것을 모두 알게 됐어요.";
+      }
+      while (F.letters.length > 60) F.letters.shift();
+      gain(xp, nb.name + "에게 " + GOODS[k] + " 선물"); post("event", { type: "farm_gift", data: { to: nb.id, item: k, liked, hearts: h1 } }); save(); renderHud();
+      if (h1 > h0) setTimeout(() => toast(jo(nb.name, "과", "와") + " 더 가까워졌어요 " + heartTxt(nb.id)), 1500);
+      const html = letterHtml(l) + (special ? letterHtml(special) : "") + (extra ? '<div class="todo">🎁 ' + escH(extra) + "</div>" : "");
+      openPanel(nb.name + "의 답장" + (h1 > h0 ? " · " + heartTxt(nb.id) : ""), "", [btn("받은 편지 모두 보기", "", lettersMenu), btn("다른 이웃에게", "", () => giftMenu(), { main: todo().gifts > 0 && hasAny() })], { tab: "gift", html });
     }, { icon: ICON(k) })).concat([back]), { tab: "gift", html: head, icons: true });
   }
   function lettersMenu() {
