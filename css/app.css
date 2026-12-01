@@ -430,6 +430,7 @@ body.home-hero .site-header.stuck { position: fixed; top: env(safe-area-inset-to
 .house-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .house-acts .btn.ghost { color: #fff8ea; border-color: rgba(255, 248, 234, .6); background: rgba(30, 20, 10, .25); }
 /* 책 자리(배경 그림의 탁자 위 책에 맞춘 위치: --bx/--by/--bw/--bh) */
+.house-deco { position: absolute; width: auto; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(60, 35, 15, .35)); }
 .house-book { position: absolute; left: var(--bx, 41%); top: var(--by, 58%); width: var(--bw, 18%); height: var(--bh, 14%); border: 0; padding: 0; background: radial-gradient(ellipse at center, rgba(255, 226, 150, .35), rgba(255, 226, 150, 0) 70%); border-radius: 50%; cursor: pointer; animation: bookglow 2.6s ease-in-out infinite; }
 .house-book span { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -6px); white-space: nowrap; padding: 4px 10px; border-radius: 999px; background: rgba(40, 28, 16, .78); color: #fff3d6; font-size: 13px; font-weight: 600; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
 .house-book:hover, .house-book:focus-visible { background: radial-gradient(ellipse at center, rgba(255, 226, 150, .6), rgba(255, 226, 150, 0) 72%); outline: none; }

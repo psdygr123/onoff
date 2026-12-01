@@ -23,6 +23,8 @@
   .today .pill { font-weight: 500; font-size: 13px; }
   .panel { position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%); width: min(560px, calc(100% - 20px)); background: linear-gradient(#fff8e6, #f3e3bf); border: 2px solid var(--gold); border-radius: 16px; padding: 10px 12px 12px; box-shadow: 0 6px 20px rgba(60,40,20,.35); display: none; }
   .panel.on { display: block; }
+  .panel { max-height: calc(100% - 120px); overflow-y: auto; overscroll-behavior: contain; }
+  .panel p { white-space: pre-line; }
   .panel h3 { margin: 0 0 4px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
   .panel p { margin: 2px 0 8px; font-size: 13px; color: #6a4c30; }
   .acts { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -229,23 +231,101 @@
     }
     if (t.s === "crop") {
       const c = CROPS[t.crop.k], st = cropStage(t.crop), left = t.crop.t0 + c.min * 60000 - Date.now();
-      if (st === 3) return openPanel(c.name + " · 다 자랐어요!", "수확하면 농장 경험치를 얻어요.", [btn("수확하기", "경험치 +" + c.xp, () => { F.harvest[t.crop.k] = (F.harvest[t.crop.k] || 0) + 1; gain(c.xp, c.name + " 수확"); t.s = "plot"; delete t.crop; post("event", { type: "farm_harvest", data: { crop: c.name } }); save(); closePanel(); renderHud(); }, { main: true })]);
+      if (st === 3) return openPanel(c.name + " · 다 자랐어요!", "수확하면 농장 경험치를 얻어요.", [btn("수확하기", "경험치 +" + c.xp, () => { F.harvest[t.crop.k] = (F.harvest[t.crop.k] || 0) + 1; storePut(t.crop.k, 1); gain(c.xp, c.name + " 수확"); t.s = "plot"; delete t.crop; post("event", { type: "farm_harvest", data: { crop: c.name } }); save(); closePanel(); renderHud(); }, { main: true })]);
       return openPanel(c.name + " · 자라는 중", "다 자라기까지 " + leftText(left) + " 남았어요. 시들지 않으니 편할 때 들러요.", [btn("뽑아 버리기", "되돌릴 수 없어요", () => { t.s = "plot"; delete t.crop; save(); closePanel(); })]);
     }
     if (t.s === "bld") {
       const b = BUILD[t.b], acts = [];
-      if (t.b === "coop") { const ready = Date.now() - (t.egg || 0) >= EGG_MIN * 60000; acts.push(btn(ready ? "달걀 줍기" : "달걀 기다리는 중", ready ? "경험치 +3" : leftText((t.egg || 0) + EGG_MIN * 60000 - Date.now()) + " 남음", () => { t.egg = Date.now(); F.harvest.egg = (F.harvest.egg || 0) + 1; gain(3, "달걀 줍기"); save(); closePanel(); renderHud(); }, { main: ready, off: !ready })); }
+      if (t.b === "coop") { const ready = Date.now() - (t.egg || 0) >= EGG_MIN * 60000; acts.push(btn(ready ? "달걀 줍기" : "달걀 기다리는 중", ready ? "경험치 +3" : leftText((t.egg || 0) + EGG_MIN * 60000 - Date.now()) + " 남음", () => { t.egg = Date.now(); F.harvest.egg = (F.harvest.egg || 0) + 1; storePut("egg", 1); gain(3, "달걀 줍기"); save(); closePanel(); renderHud(); }, { main: ready, off: !ready })); }
       acts.push(btn("치우기", "토큰은 돌려받지 않아요", () => { t.s = "grass"; delete t.b; delete t.egg; save(); closePanel(); }));
       return openPanel(b.name, b.desc || "농장을 꾸미는 장식이에요.", acts);
     }
   }
+  /* ================= 12-01 집 꾸미기(C) · 창고·부엌·이웃 선물·편지(A) =================
+     수확물은 창고(F.store)에 쌓이고, ① 집 안 장식(나만의 공간 그림에 보임) ② 요리 ③ 이웃 선물에 씀.
+     이웃은 하루에 한 번씩 선물을 받을 수 있고, 답장(편지)은 '받은 편지'와 마음기록 책에 남음. */
+  const jo = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); };   // 받침에 맞는 조사
+  const SLOTS = { ceil: "천장", tl: "탁자 왼쪽", tr: "탁자 오른쪽", fr: "창가 바닥", fl: "벽난로 앞" };
+  const DECO = {
+    ceil_lantern: { slot: "ceil", name: "유리 랜턴", cost: 3, lv: 1 }, ceil_flowers: { slot: "ceil", name: "말린 꽃 걸이", cost: 2, lv: 1 },
+    tl_vase: { slot: "tl", name: "들꽃 꽃병", cost: 2, lv: 1 }, tl_carrot: { slot: "tl", name: "당근 바구니", cost: 1, lv: 1, crops: { carrot: 5 } },
+    tr_candle: { slot: "tr", name: "촛대", cost: 2, lv: 1 }, tr_jam: { slot: "tr", name: "토마토 잼", cost: 1, lv: 3, crops: { tomato: 3 } },
+    fr_olive: { slot: "fr", name: "올리브 화분", cost: 5, lv: 2 }, fr_pumpkin: { slot: "fr", name: "호박 더미", cost: 1, lv: 4, crops: { pumpkin: 3 } },
+    fl_cat: { slot: "fl", name: "고양이 방석", cost: 6, lv: 3 }, fl_wheat: { slot: "fl", name: "밀단 바구니", cost: 1, lv: 2, crops: { wheat: 5 } }
+  };
+  const GOODS = { carrot: "당근", wheat: "밀", tomato: "토마토", pumpkin: "호박", egg: "달걀", soup: "당근 수프", bread: "갓 구운 빵", stew: "토마토 스튜", omelet: "달걀말이", pie: "호박 파이" };
+  const DISH = {
+    soup: { need: { carrot: 3 }, xp: 3 }, bread: { need: { wheat: 3 }, xp: 4 }, omelet: { need: { egg: 2 }, xp: 4 },
+    stew: { need: { tomato: 2, carrot: 1 }, xp: 6 }, pie: { need: { pumpkin: 1, wheat: 2, egg: 1 }, xp: 10 }
+  };
+  const NEIGHBORS = [
+    { id: "marta", name: "마르타 할머니", who: "언덕 아래 혼자 사는 할머니", likes: ["soup", "pie", "pumpkin"],
+      thanks: ["따뜻한 마음이 잘 도착했단다. 덕분에 오늘 저녁은 외롭지 않았어.", "네가 키운 걸 받으니 젊을 때 우리 밭이 생각나는구나. 고맙다, 얘야."], like: "이건 내가 제일 좋아하는 거란다! 어떻게 알았니? 다음에 오면 따뜻한 차 한 잔 대접하마." },
+    { id: "nico", name: "꼬마 니코", who: "옆집에 사는 개구쟁이", likes: ["carrot", "bread", "omelet"],
+      thanks: ["우와, 고마워요! 엄마가 이걸로 맛있는 거 해 준대요.", "선물 받는 거 진짜 좋아요! 나도 다음에 그림 그려서 줄게요."], like: "이거 내가 진짜진짜 좋아하는 거예요!! 최고예요. 친구들한테 자랑할래요!" },
+    { id: "elena", name: "엘레나 선생님", who: "마을 학교 선생님", likes: ["tomato", "stew"],
+      thanks: ["정성이 느껴지는 선물이에요. 바쁜 하루에 큰 위로가 됐어요.", "아이들과 나눠 먹었어요. 모두 농장 이야기를 궁금해하더라고요."], like: "제가 좋아하는 걸 기억해 주다니 감동이에요. 오늘 하루가 환해졌어요." },
+    { id: "jonas", name: "요나스 아저씨", who: "방앗간 주인", likes: ["wheat", "bread", "pie"],
+      thanks: ["고맙네. 농사짓는 사람끼리 이렇게 나누는 게 사는 맛이지.", "잘 받았네. 자네 밭이 해마다 좋아지는 게 보이는군."], like: "허허, 이건 내 전문이지! 아주 잘 키웠네. 다음엔 내 빵도 맛보러 오게." }
+  ];
+  function ensureHome() {
+    if (!F.store) { F.store = {}; for (const k of Object.keys(F.harvest || {})) F.store[k] = F.harvest[k]; }   // 예전 수확 기록을 창고 첫 재고로
+    F.decoOwned = F.decoOwned || []; F.deco = F.deco || {}; F.gifts = F.gifts || {}; F.letters = F.letters || [];
+  }
+  const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const has = (need) => Object.keys(need).every((k) => (F.store[k] || 0) >= need[k]);
+  const take = (need) => { for (const k of Object.keys(need)) F.store[k] -= need[k]; };
+  const needTxt = (need) => Object.keys(need).map((k) => GOODS[k] + " " + need[k]).join(" · ");
+  const storeTxt = () => { const ks = Object.keys(GOODS).filter((k) => F.store[k] > 0); return ks.length ? ks.map((k) => GOODS[k] + " " + F.store[k]).join(" · ") : "아직 비어 있어요. 작물을 수확하면 쌓여요."; };
+  function storePut(k, n) { ensureHome(); F.store[k] = (F.store[k] || 0) + n; }
+
+  function decoMenu() {
+    ensureHome(); const L = level();
+    const list = Object.keys(DECO).map((id) => {
+      const d = DECO[id], own = F.decoOwned.includes(id), placed = F.deco[d.slot] === id, lock = L < d.lv;
+      if (own) return btn((placed ? "✔ " : "") + d.name, SLOTS[d.slot] + (placed ? " · 놓여 있음(누르면 치우기)" : " · 누르면 놓기"), () => { if (placed) delete F.deco[d.slot]; else F.deco[d.slot] = id; save(); toast(placed ? jo(d.name, "을", "를") + " 치웠어요." : jo(d.name, "을", "를") + " " + SLOTS[d.slot] + "에 놓았어요."); decoMenu(); }, { main: placed });
+      const sub = lock ? "농장 Lv." + d.lv + "부터" : "토큰 " + d.cost + (d.crops ? " + " + needTxt(d.crops) : "");
+      return btn(d.name, SLOTS[d.slot] + " · " + sub, async () => {
+        if (d.crops && !has(d.crops)) { toast("창고에 " + needTxt(d.crops) + "개가 있어야 해요."); return; }
+        if (await pay(d.cost, d.name + " 장식")) { if (d.crops) take(d.crops); F.decoOwned.push(id); F.deco[d.slot] = id; save(); toast(jo(d.name, "을", "를") + " 집에 놓았어요! 집 안에 들어가 보세요."); post("event", { type: "farm_deco", data: { item: id } }); decoMenu(); }
+      }, { off: lock || !can(d.cost) || (d.crops && !has(d.crops)) });
+    });
+    openPanel("집 꾸미기", "꾸민 집은 '집에 들어가기'(나만의 공간)에서 보여요. 한 자리에 하나씩 놓을 수 있어요. 창고: " + storeTxt(), list.concat([btn("← 내 집", "", houseMenu)]));
+  }
+  function kitchenMenu() {
+    ensureHome();
+    const list = Object.keys(DISH).map((k) => { const d = DISH[k], ok = has(d.need);
+      return btn(GOODS[k], needTxt(d.need) + " → 경험치 +" + d.xp, () => { if (!has(d.need)) return; take(d.need); storePut(k, 1); gain(d.xp, GOODS[k] + " 완성"); post("event", { type: "farm_cook", data: { dish: k } }); save(); renderHud(); kitchenMenu(); }, { off: !ok }); });
+    openPanel("부엌 · 요리하기", "수확물로 음식을 만들어 이웃에게 선물할 수 있어요. 창고: " + storeTxt(), list.concat([btn("← 내 집", "", houseMenu)]));
+  }
+  function giftMenu(nb) {
+    ensureHome(); const d0 = today();
+    if (!nb) {
+      return openPanel("이웃에게 선물하기", "이웃마다 하루에 한 번 선물할 수 있어요. 좋아하는 것을 받으면 더 기뻐해요.", NEIGHBORS.map((n) => { const done = F.gifts[n.id] === d0;
+        return btn(n.name, done ? "오늘은 이미 선물했어요" : n.who, () => giftMenu(n), { off: done }); }).concat([btn("← 내 집", "", houseMenu)]));
+    }
+    const ks = Object.keys(GOODS).filter((k) => F.store[k] > 0);
+    if (!ks.length) return openPanel(nb.name + "에게 선물", "창고가 비어 있어요. 작물을 수확하거나 요리해 보세요.", [btn("← 이웃 목록", "", () => giftMenu())]);
+    openPanel(nb.name + "에게 선물", nb.who + " · 무엇을 줄까요?", ks.map((k) => btn(GOODS[k] + (nb.likes.includes(k) ? " ♥" : ""), "창고 " + F.store[k] + "개", () => {
+      F.store[k] -= 1; F.gifts[nb.id] = d0; const liked = nb.likes.includes(k), xp = liked ? 5 : 2;
+      const text = liked ? nb.like : nb.thanks[Math.floor(Math.random() * nb.thanks.length)];
+      F.letters.push({ t: d0, from: nb.name, gift: GOODS[k], text, liked }); if (F.letters.length > 60) F.letters.shift();
+      gain(xp, nb.name + "에게 " + GOODS[k] + " 선물"); post("event", { type: "farm_gift", data: { to: nb.id, item: k, liked } }); save(); renderHud();
+      openPanel(nb.name + "의 답장", "“" + text + "”", [btn("받은 편지 모두 보기", "", lettersMenu), btn("← 이웃 목록", "", () => giftMenu())]);
+    })).concat([btn("← 이웃 목록", "", () => giftMenu())]));
+  }
+  function lettersMenu() {
+    ensureHome(); const L5 = F.letters.slice(-5).reverse();
+    openPanel("받은 편지", L5.length ? L5.map((l) => l.t.slice(5).replace("-", "/") + " " + l.from + " (" + l.gift + "): “" + l.text + "”").join("\n") : "아직 받은 편지가 없어요. 이웃에게 선물해 보세요. 받은 편지는 마음기록 책에도 남아요.", [btn("← 내 집", "", houseMenu)]);
+  }
   function houseMenu() {
-    const h = F.house, nx = HOUSE[h + 1], L = level(); sel = { x: 3, y: 3 }; draw();
-    // 집에 들어가기: 나만의 공간(농부의 집 안)에서 마음기록 책을 봄
-    const enter = btn("집에 들어가기", "마음기록 책 · 나만의 공간", () => { if (embedded) post("nav", { to: "space-autelia" }); else toast("온앤오프에서 열면 집 안의 마음기록 책을 볼 수 있어요."); }, { main: !nx });
-    if (!nx) return openPanel("내 집 · " + HOUSE[h].name, "가장 멋진 집을 완성했어요! 집 안 탁자의 마음기록 책에서 지금까지의 기록을 돌아볼 수 있어요.", [enter]);
+    ensureHome(); const h = F.house, nx = HOUSE[h + 1], L = level(); sel = { x: 3, y: 3 }; draw();
+    // 집에 들어가기: 나만의 공간(농부의 집 안)에서 꾸민 집과 마음기록 책을 봄
+    const enter = btn("집에 들어가기", "꾸민 집 · 마음기록 책", () => { if (embedded) post("nav", { to: "space-autelia" }); else toast("온앤오프에서 열면 꾸민 집 안과 마음기록 책을 볼 수 있어요."); }, { main: true });
+    const more = [btn("집 꾸미기", "장식 " + F.decoOwned.length + "/" + Object.keys(DECO).length, decoMenu), btn("부엌", "수확물로 요리", kitchenMenu), btn("이웃에게 선물", "하루에 한 번씩", () => giftMenu()), btn("받은 편지", F.letters.length + "통", lettersMenu)];
+    if (!nx) return openPanel("내 집 · " + HOUSE[h].name, "가장 멋진 집을 완성했어요! 창고: " + storeTxt(), [enter].concat(more));
     const lock = L < nx.lv;
-    openPanel("내 집 · " + HOUSE[h].name, "집 안 탁자에는 마음기록 책이 있어요. 게임과 일상에서 해 온 기록을 펼쳐 볼 수 있어요. 토큰을 모아 집을 키워 보세요(천막 → 오두막 → 나무집 → 2층집).", [enter, btn(nx.name + "(으)로 짓기", lock ? "농장 Lv." + nx.lv + "부터" : "토큰 " + nx.cost, async () => { if (await pay(nx.cost, nx.name + " 짓기")) { F.house = h + 1; save(); closePanel(); toast(nx.name + "을(를) 지었어요! 🎉"); post("event", { type: "farm_house", data: { stage: F.house } }); } }, { main: true, off: lock || !can(nx.cost) })]);
+    openPanel("내 집 · " + HOUSE[h].name, "토큰을 모아 집을 키워 보세요(천막 → 오두막 → 나무집 → 2층집). 창고: " + storeTxt(), [enter].concat(more, [btn(nx.name + "(으)로 짓기", lock ? "농장 Lv." + nx.lv + "부터" : "토큰 " + nx.cost, async () => { if (await pay(nx.cost, nx.name + " 짓기")) { F.house = h + 1; save(); closePanel(); toast(nx.name + "을(를) 지었어요! 🎉"); post("event", { type: "farm_house", data: { stage: F.house } }); } }, { off: lock || !can(nx.cost) })]));
   }
   $("homeBtn").onclick = houseMenu;
   $("introOk").onclick = () => { $("intro").classList.remove("on"); F.seenIntro = true; save(); };
