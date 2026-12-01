@@ -770,7 +770,17 @@ OnOff.Views = (function () {
     pages.push({ key: "rest-games", tab: "마음 쉼터", html: `<h3 class="bk-h">마음 쉼터에서 보낸 시간</h3>
       <div class="bk-item"><b class="bk-title">인내의 미로</b>${mz && mz.totals && mz.totals.tries ? `<p class="bk-note">열린 단계 ${Math.min(19, mz.unlocked || 0) + 1}/20 · 완주한 단계 ${mzCleared} · 누적 ${esc(minutes(mz.totals.playMs))} · 마지막으로 걸은 날 ${esc(lastDay(mz.lastPlayed))}</p>` : `<p class="bk-note">아직 걸어 본 기록이 없어요. 한 판은 1~3분이면 충분해요.</p>`}<button class="btn sm ghost" type="button" data-action="go" data-to="intro-maze">미로 걸으러 가기</button></div>
       <div class="bk-item"><b class="bk-title">마율</b>${ml && (ml.breaths || ml.released || ml.zenTaps) ? `<p class="bk-note">놓아준 걱정 ${ml.released || 0} · 정원에 쌓인 호흡 ${ml.breaths || 0} · 쉬어 간 날 ${(ml.days || []).length}</p>` : `<p class="bk-note">아직 정원에 쌓인 호흡이 없어요. 5분이면 첫 꽃이 피어요.</p>`}<button class="btn sm ghost" type="button" data-action="go" data-to="intro-maul">정원 가꾸러 가기</button></div>` });
+    // 6. 이웃의 편지(농장에서 선물하고 받은 답장)
+    const farm = readGameStore("onoff.farm.v1", "farm"), letters = farm && Array.isArray(farm.letters) ? farm.letters.slice(-12).reverse() : [];
+    chunk(letters, 4).forEach((grp, i) => pages.push({ key: "letters", tab: i ? null : "이웃의 편지", html: `<h3 class="bk-h">이웃에게 받은 편지</h3>${grp.length ? grp.map((l) => `<article class="bk-item"><div class="bk-top"><span class="bk-date">${esc(dstr(l.t))}</span><span class="bk-chip${l.liked ? "" : " soft"}">${esc(l.gift || "선물")}</span></div><b class="bk-title">${esc(l.from || "이웃")}</b><p class="bk-note">“${esc(l.text || "")}”</p></article>`).join("") : `<p class="bk-empty">아직 받은 편지가 없어요. 농장의 집에서 이웃에게 수확물이나 음식을 선물하면 답장이 와요.</p>`}` }));
     return pages;
+  }
+  // 농장 '집 꾸미기'에서 놓은 장식을 집 그림 위에 그림(위치는 그림 기준 %, b = 물건 바닥 높이)
+  const DECO_SPOT = { ceil: { x: 46, t: 0, h: 30 }, tl: { x: 33.5, b: 68, h: 13 }, tr: { x: 69, b: 68, h: 13 }, fr: { x: 80, b: 88, h: 20 }, fl: { x: 26, b: 87, h: 14 } };
+  function decoHtml() {
+    const farm = readGameStore("onoff.farm.v1", "farm"), deco = farm && farm.deco && typeof farm.deco === "object" ? farm.deco : {};
+    return Object.keys(DECO_SPOT).filter((s) => typeof deco[s] === "string" && /^[a-z]+_[a-z]+$/.test(deco[s])).map((s) => { const p = DECO_SPOT[s];
+      return `<img class="house-deco" src="img/deco/${deco[s]}.webp" alt="" style="left:${p.x}%;${p.t != null ? "top:" + p.t + "%;transform:translateX(-50%)" : "top:" + p.b + "%;transform:translate(-50%,-100%)"};height:${p.h}%">`; }).join("");
   }
   function openBook(root) {
     const modal = root.querySelector("#book-modal"), body = modal.querySelector(".bk-pages"), tabs = modal.querySelector(".bk-tabs"), num = modal.querySelector(".bk-num");
@@ -808,7 +818,7 @@ OnOff.Views = (function () {
       const au = readAutelia(), who = (au && au.profile && au.profile.name) || (S.user && S.user.name) || "";
       return `<div class="wrap page space-page house-page">
         <div class="house-scene">
-          <div class="house-art"><img class="house-bg" src="img/farmhouse.webp" alt="햇살이 드는 농부의 집 안. 벽난로와 흔들의자, 창밖의 밭, 탁자 위에 펼쳐진 책" width="1600" height="900">
+          <div class="house-art"><img class="house-bg" src="img/farmhouse.webp" alt="햇살이 드는 농부의 집 안. 벽난로와 흔들의자, 창밖의 밭, 탁자 위에 펼쳐진 책" width="1600" height="900">${decoHtml()}
           <button class="house-book" id="house-book" type="button" aria-label="마음기록 책 열기"><span>마음기록 책</span></button></div>
           <div class="house-top"><h1>${esc(who ? who + "의 집" : "나만의 공간")}</h1><div class="house-acts"><button class="btn sm" type="button" data-action="go" data-to="intro-farm">농장으로 나가기</button><button class="btn ghost sm" type="button" data-action="go" data-to="mypage">마이페이지</button></div></div>
           <p class="house-hint">탁자 위의 책을 눌러 지금까지의 마음기록을 펼쳐 보세요.</p>
