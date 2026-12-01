@@ -532,6 +532,16 @@ body.fs-fake .play-shell { position: fixed; top: 0; right: 0; bottom: 0; left: 0
 .fs-start { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; background: rgba(15, 12, 10, .82); color: #fff; text-align: center; }
 .fs-start p { margin: 0; font-size: 1.05rem; }
 .fs-start .btn.ghost { color: #fff; border-color: rgba(255, 255, 255, .55); background: transparent; }
+/* 아이폰 '홈 화면에 추가' 안내(가로 화면의 낮은 높이에서도 들어가게 촘촘히, 넘치면 스크롤) */
+.fs-start.fs-guide { overflow-y: auto; align-items: center; justify-content: safe center; padding: 10px 14px; background: rgba(18, 14, 10, .97); }
+.fs-gbox { max-width: 560px; width: 100%; text-align: left; display: grid; gap: 6px; }
+.fs-gt { font-size: 1.05rem; line-height: 1.4; color: #fff4dc; }
+.fs-gs { margin: 0; font-size: .85rem; line-height: 1.5; color: rgba(255, 255, 255, .82); }
+.fs-gl { margin: 2px 0; padding-left: 20px; display: grid; gap: 3px; font-size: .9rem; line-height: 1.45; }
+.fs-gl b { color: #fff4dc; }
+.fs-gb { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.fs-never { font-size: .78rem; color: rgba(255, 255, 255, .7); display: flex; align-items: center; gap: 6px; }
+@media (orientation: landscape) and (max-height: 430px) { .fs-gt { font-size: .95rem; } .fs-gs, .fs-gl { font-size: .8rem; } .fs-gbox { gap: 4px; } }
 @media (max-width: 760px) { .play-acts .btn { padding-left: 10px; padding-right: 10px; } }
 
 /* 터치 기기에서 게임 중: 바깥 페이지가 끌려 올라가거나 확대되지 않게 */
