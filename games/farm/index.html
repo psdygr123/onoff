@@ -36,6 +36,10 @@
   .homebtn { pointer-events: auto; cursor: pointer; font: inherit; font-weight: 700; color: var(--ink); }
   .intro { position: fixed; inset: 0; background: rgba(40,28,16,.55); display: none; align-items: center; justify-content: center; padding: 16px; }
   .intro.on { display: flex; }
+  .zoom { position: fixed; right: 10px; bottom: 56px; display: flex; flex-direction: column; gap: 6px; z-index: 5; }
+  .zoom button { width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--gold); background: linear-gradient(#fff8e6, #f3e3bf); color: var(--ink); font: 700 20px/1 inherit; cursor: pointer; box-shadow: 0 3px 10px rgba(60,40,20,.25); }
+  .zoom button.fit { font-size: 12px; }
+  .panel.on ~ .zoom, body.panel-open .zoom { display: none; }
   .intro .box { background: linear-gradient(#fff8e6, #f3e3bf); border: 2px solid var(--gold); border-radius: 18px; padding: 18px 20px; max-width: 460px; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
   .intro h2 { margin: 0 0 8px; font-size: 20px; } .intro li { margin: 4px 0; font-size: 14px; } .intro button { margin-top: 10px; width: 100%; min-height: 44px; border-radius: 12px; border: 2px solid var(--gold-d); background: linear-gradient(#f7d983, #e5b34c); font: inherit; font-weight: 700; cursor: pointer; }
 </style>
@@ -137,10 +141,29 @@
 
   /* ---------- 그리기 ---------- */
   const cv = document.getElementById("cv"), ctx = cv.getContext("2d"); let S = 1, OX = 0, OY = 0, sel = null, dpr = 1;
+  /* 12-01 확대·이동: Z = 기본 배율에 곱하는 확대 정도, PX·PY = 끌어서 옮긴 거리(화면 px). 휴대폰 세로는 처음부터 집 주변을 크게 */
+  const touchDev = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);
+  let Z = 1, PX = 0, PY = 0, baseS = 1, firstLayout = true;
+  const ZMIN = 0.7, ZMAX = 2.6;
   function layout() {
     dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
-    const gw = N * TW, gh = N * TH + 140; S = Math.min(innerWidth / (gw + 40), (innerHeight - 150) / gh); S = Math.max(0.35, Math.min(1.25, S));
-    OX = innerWidth / 2; OY = 70 + 120 * S; draw();
+    const gw = N * TW, gh = N * TH + 140; baseS = Math.min(innerWidth / (gw + 40), (innerHeight - 150) / gh); baseS = Math.max(0.22, Math.min(1.25, baseS));
+    if (firstLayout) { firstLayout = false; if (touchDev && innerHeight > innerWidth) Z = 1.7; else if (touchDev && baseS < 0.45) Z = 1.4; }   // 휴대폰: 칸이 손가락보다 작지 않게 처음부터 조금 크게(끌어서 둘러봄)
+    applyView();
+  }
+  function applyView() {
+    S = baseS * Z; const gh = N * TH * S;
+    // 격자 가운데(4.5,4.5 칸)가 화면 가운데(위 표시줄 아래)에 오도록 + 끌어서 옮긴 만큼
+    OX = innerWidth / 2 + PX; OY = 64 + (innerHeight - 64 - 60) / 2 - gh / 2 + PY;
+    // 너무 멀리 끌어 밭이 화면 밖으로 다 나가지 않게
+    const lim = (v, m) => Math.max(-m, Math.min(m, v)), mx = Math.max(60, N * TW * S / 2), my = Math.max(60, gh / 2);
+    if (Math.abs(PX) > mx || Math.abs(PY) > my) { PX = lim(PX, mx); PY = lim(PY, my); OX = innerWidth / 2 + PX; OY = 64 + (innerHeight - 64 - 60) / 2 - gh / 2 + PY; }
+    draw();
+  }
+  function zoomAt(f, cx, cy) {   // (cx,cy) 지점을 기준으로 확대·축소
+    const z0 = Z; Z = Math.max(ZMIN, Math.min(ZMAX, Z * f)); if (Z === z0) return;
+    const k = Z / z0, nOX = cx - (cx - OX) * k, nOY = cy - (cy - OY) * k, gh = N * TH * baseS * Z;
+    PX = nOX - innerWidth / 2; PY = nOY - (64 + (innerHeight - 64 - 60) / 2 - gh / 2); applyView();
   }
   const iso = (x, y) => ({ x: OX + (x - y) * TW / 2 * S, y: OY + (x + y) * TH / 2 * S });   // 칸의 위쪽 꼭짓점
   function diamond(x, y) { const p = iso(x, y); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + TW / 2 * S, p.y + TH / 2 * S); ctx.lineTo(p.x, p.y + TH * S); ctx.lineTo(p.x - TW / 2 * S, p.y + TH / 2 * S); ctx.closePath(); return p; }
@@ -226,7 +249,26 @@
   }
   $("homeBtn").onclick = houseMenu;
   $("introOk").onclick = () => { $("intro").classList.remove("on"); F.seenIntro = true; save(); };
-  cv.addEventListener("click", (e) => { const t = pick(e.clientX, e.clientY); if (!t) { closePanel(); return; } act(t.x, t.y); });
+  /* 12-01 누르기·끌기·두 손가락 확대: 살짝 누르면 칸 선택, 끌면 밭을 옮김, 두 손가락을 벌리거나 모으면 확대·축소. PC는 마우스 휠로 확대 */
+  const ptrs = new Map(); let drag = null, pinch = null;
+  const tap = (x, y) => { const t = pick(x, y); if (!t) { closePanel(); return; } act(t.x, t.y); };
+  cv.addEventListener("pointerdown", (e) => { try { cv.setPointerCapture(e.pointerId); } catch (_) {} ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, px: PX, py: PY, moved: false };
+    else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; if (drag) drag.moved = true; } });
+  cv.addEventListener("pointermove", (e) => { if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && ptrs.size >= 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1; zoomAt(d / pinch.d, (a.x + b.x) / 2, (a.y + b.y) / 2); pinch.d = d; return; }
+    if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.moved && Math.hypot(dx, dy) > 8) drag.moved = true; if (drag.moved) { PX = drag.px + dx; PY = drag.py + dy; applyView(); } } });
+  const up = (e) => { if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
+    if (ptrs.size < 2) pinch = null;
+    if (ptrs.size === 0) { if (drag && !drag.moved && e.type === "pointerup") tap(e.clientX, e.clientY); drag = null; }
+    else if (ptrs.size === 1) { const [p] = [...ptrs.values()]; drag = { x: p.x, y: p.y, px: PX, py: PY, moved: true }; } };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  cv.addEventListener("wheel", (e) => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY); }, { passive: false });
+  { const z = document.createElement("div"); z.className = "zoom";
+    z.innerHTML = '<button type="button" aria-label="확대">＋</button><button type="button" aria-label="축소">－</button><button type="button" aria-label="밭 전체 보기" class="fit">맞춤</button>';
+    const [bi, bo, bf] = z.querySelectorAll("button");
+    bi.onclick = () => zoomAt(1.25, innerWidth / 2, innerHeight / 2); bo.onclick = () => zoomAt(1 / 1.25, innerWidth / 2, innerHeight / 2); bf.onclick = () => { Z = 1; PX = 0; PY = 0; applyView(); };
+    document.body.appendChild(z); }
 
   window.addEventListener("resize", layout);
   setInterval(draw, 1000);   // 작물 자라는 모습·수확 표시 갱신
