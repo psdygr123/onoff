@@ -32,6 +32,31 @@
   .acts button small { font-weight: 500; font-size: 12px; color: #7a5a3a; }
   .acts button:disabled { opacity: .45; cursor: default; }
   .acts button.main { background: linear-gradient(#f7d983, #e5b34c); border-color: var(--gold-d); }
+  /* 12-01 다듬기: 그림 단추·집 메뉴 탭·창고 칩·편지지·한 번에 거두기·할 일 표시 */
+  .acts button img { width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(60,40,20,.25)); }
+  .acts.icons button { flex: 1 1 100px; }
+  .acts button.face img { width: 52px; height: 52px; border-radius: 50%; background: #f6e7c4; object-fit: cover; object-position: top; }
+  .tabs { display: flex; gap: 4px; margin: 0 0 8px; overflow-x: auto; scrollbar-width: none; }
+  .tabs button { flex: 1 0 auto; min-height: 36px; padding: 4px 10px; border: 2px solid var(--gold); border-radius: 10px; background: #fffaf0; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; position: relative; }
+  .tabs button.on { background: linear-gradient(#f7d983, #e5b34c); border-color: var(--gold-d); }
+  .tabs button i, .homebtn i { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--red); color: #fff; font: 700 11px/18px inherit; font-style: normal; text-align: center; }
+  .homebtn { position: relative; }
+  .store { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+  .store span { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px 2px 3px; border-radius: 999px; background: #fffaf0; border: 1px solid #dcc290; font-size: 12px; font-weight: 700; }
+  .store img { width: 22px; height: 22px; object-fit: contain; }
+  .store em { font-style: normal; font-size: 12px; color: #7a5a3a; }
+  .todo { margin: 0 0 8px; padding: 6px 10px; border-radius: 10px; background: #fffaf0; border: 1px dashed #c9a86a; font-size: 13px; }
+  .todo b { color: var(--gold-d); }
+  .letter { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 8px; padding: 14px 14px 12px; border-radius: 6px; background: repeating-linear-gradient(#fffdf6 0 25px, #e9dcc0 25px 26px); border: 1px solid #d8c39a; box-shadow: inset 0 0 0 4px #fffdf6, 0 2px 6px rgba(60,40,20,.15); }
+  .letter img { width: 64px; height: 64px; flex: none; border-radius: 50%; background: #f6e7c4; object-fit: cover; object-position: top; border: 2px solid #e0c48c; }
+  .letter p { margin: 0; font-size: 14px; line-height: 26px; color: #4a3424; white-space: normal; }
+  .letter .sig { margin-top: 2px; text-align: right; font-size: 12px; color: #8a6a44; }
+  .letter { background-position: 0 14px; }
+  .letter.sm { padding: 8px 10px; background: #fffdf6; } .letter.sm img { width: 40px; height: 40px; } .letter.sm p { font-size: 13px; line-height: 22px; }
+  .allbtn { position: fixed; left: 10px; bottom: 56px; z-index: 5; display: none; align-items: center; gap: 6px; min-height: 44px; padding: 6px 12px; border-radius: 12px; border: 2px solid var(--gold-d); background: linear-gradient(#f7d983, #e5b34c); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px rgba(60,40,20,.25); }
+  .allbtn.on { display: flex; } .panel.on ~ .allbtn { display: none; }
+  .allbtn img { width: 26px; height: 26px; object-fit: contain; }
+  @media (max-height: 520px) { .acts button img { width: 30px; height: 30px; } .acts button.face img { width: 36px; height: 36px; } .letter img { width: 48px; height: 48px; } .acts button { min-height: 40px; } }
   .x { border: 0; background: none; font-size: 20px; cursor: pointer; color: #7a5a3a; }
   .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: rgba(60,40,20,.88); color: #fff; padding: 8px 14px; border-radius: 12px; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: calc(100% - 30px); text-align: center; }
   .toast.on { opacity: 1; }
@@ -54,7 +79,8 @@
   <button class="pill homebtn" id="homeBtn" type="button">🏠 집</button>
 </div>
 <div class="today"><div class="pill" id="today">오늘 들어온 토큰: 아직 없어요</div></div>
-<div class="panel" id="panel"><h3><span id="pTitle"></span><button class="x" id="pClose" type="button" aria-label="닫기">×</button></h3><p id="pDesc"></p><div class="acts" id="pActs"></div></div>
+<div class="panel" id="panel"><h3><span id="pTitle"></span><button class="x" id="pClose" type="button" aria-label="닫기">×</button></h3><div class="tabs" id="pTabs" role="tablist"></div><p id="pDesc"></p><div id="pExtra"></div><div class="acts" id="pActs"></div></div>
+<button class="allbtn" id="allBtn" type="button"></button>
 <div class="toast" id="toast"></div>
 <div class="intro" id="intro"><div class="box"><h2>나의 작은 농장에 오신 걸 환영해요</h2><ul>
   <li>🪙 <b>농장 토큰</b>은 다른 게임에서 모여요. 아우텔리아의 일상 활동·쉼, 마율의 호흡 쉼, 인내의 미로 단계 통과가 토큰이 돼요.</li>
@@ -208,8 +234,15 @@
     $("today").textContent = embedded ? "오늘 들어온 토큰: " + (parts.length ? parts.join(" · ") : "아직 없어요 (다른 게임에서 모을 수 있어요)") : "단독 실행: 연습용 토큰 사용 중";
   }
   let toastT = null; function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2600); }
-  function btn(label, sub, fn, opt) { const b = document.createElement("button"); b.type = "button"; b.innerHTML = label + (sub ? "<small>" + sub + "</small>" : ""); if (opt && opt.main) b.className = "main"; if (opt && opt.off) b.disabled = true; b.onclick = fn; return b; }
-  function openPanel(title, desc, buttons) { $("pTitle").textContent = title; $("pDesc").textContent = desc; const a = $("pActs"); a.innerHTML = ""; buttons.forEach((b) => a.appendChild(b)); $("panel").classList.add("on"); }
+  function btn(label, sub, fn, opt) { const b = document.createElement("button"); b.type = "button"; b.innerHTML = (opt && opt.icon ? '<img src="' + opt.icon + '" alt="">' : "") + label + (sub ? "<small>" + sub + "</small>" : ""); if (opt && opt.main) b.classList.add("main"); if (opt && opt.face) b.classList.add("face"); if (opt && opt.off) b.disabled = true; b.onclick = fn; return b; }
+  // opt.tab: 집 메뉴 탭(home·deco·kitchen·gift·letters) 표시, opt.html: 설명 아래 그림·편지·창고, opt.icons: 그림 단추를 더 촘촘히
+  function openPanel(title, desc, buttons, opt) {
+    opt = opt || {}; $("pTitle").textContent = title; $("pDesc").textContent = desc || ""; $("pDesc").hidden = !desc;
+    $("pTabs").innerHTML = ""; if (opt.tab) houseTabs(opt.tab);
+    $("pExtra").innerHTML = opt.html || "";
+    const a = $("pActs"); a.innerHTML = ""; a.classList.toggle("icons", !!opt.icons); buttons.forEach((b) => a.appendChild(b));
+    $("panel").classList.add("on"); $("panel").scrollTop = 0;
+  }
   function closePanel() { $("panel").classList.remove("on"); sel = null; draw(); }
   $("pClose").onclick = closePanel;
   const can = (n) => (wallet.balance | 0) >= n;
@@ -276,58 +309,105 @@
   const has = (need) => Object.keys(need).every((k) => (F.store[k] || 0) >= need[k]);
   const take = (need) => { for (const k of Object.keys(need)) F.store[k] -= need[k]; };
   const needTxt = (need) => Object.keys(need).map((k) => GOODS[k] + " " + need[k]).join(" · ");
-  const storeTxt = () => { const ks = Object.keys(GOODS).filter((k) => F.store[k] > 0); return ks.length ? ks.map((k) => GOODS[k] + " " + F.store[k]).join(" · ") : "아직 비어 있어요. 작물을 수확하면 쌓여요."; };
   function storePut(k, n) { ensureHome(); F.store[k] = (F.store[k] || 0) + n; }
+
+  // 그림: 작물은 다 자란 모습, 음식·달걀은 food_, 장식은 플랫폼 img/deco, 이웃은 nb_
+  const ICON = (k) => (CROPS[k] ? "assets/" + k + "3.webp" : "assets/food_" + k + ".webp");
+  const DECO_ICON = (id) => "../../img/deco/" + id + ".webp", FACE = (id) => "assets/nb_" + id + ".webp";
+  const escH = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  function storeHtml() {
+    const ks = Object.keys(GOODS).filter((k) => F.store[k] > 0);
+    return '<div class="store" aria-label="창고">' + (ks.length ? ks.map((k) => '<span><img src="' + ICON(k) + '" alt="">' + GOODS[k] + " " + F.store[k] + "</span>").join("") : "<em>창고가 비어 있어요. 작물을 수확하면 쌓여요.</em>") + "</div>";
+  }
+  const needIcons = (need) => Object.keys(need).map((k) => GOODS[k] + need[k]).join(" ");
+  // 오늘 할 일: 다 자란 밭·주울 달걀·아직 선물 안 한 이웃
+  function todo() {
+    ensureHome(); let ready = 0, eggs = 0;
+    F.tiles.forEach((t) => { if (t.s === "crop" && t.crop && cropStage(t.crop) === 3) ready++; else if (t.s === "bld" && t.b === "coop" && Date.now() - (t.egg || 0) >= EGG_MIN * 60000) eggs++; });
+    const d0 = today(), gifts = NEIGHBORS.filter((n) => F.gifts[n.id] !== d0).length;
+    return { ready, eggs, gifts };
+  }
+  const HTABS = [["home", "집"], ["deco", "꾸미기"], ["kitchen", "부엌"], ["gift", "이웃"], ["letters", "편지"]];
+  function houseTabs(cur) {
+    const el = $("pTabs"), td = todo(), go = { home: houseMenu, deco: decoMenu, kitchen: kitchenMenu, gift: () => giftMenu(), letters: lettersMenu };
+    HTABS.forEach(([k, name]) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", k === cur ? "true" : "false"); if (k === cur) b.className = "on";
+      b.innerHTML = name + (k === "gift" && td.gifts && hasAny() ? "<i>" + td.gifts + "</i>" : ""); b.onclick = go[k]; el.appendChild(b); });
+  }
+  const hasAny = () => Object.keys(GOODS).some((k) => F.store[k] > 0);
 
   function decoMenu() {
     ensureHome(); const L = level();
     const list = Object.keys(DECO).map((id) => {
       const d = DECO[id], own = F.decoOwned.includes(id), placed = F.deco[d.slot] === id, lock = L < d.lv;
-      if (own) return btn((placed ? "✔ " : "") + d.name, SLOTS[d.slot] + (placed ? " · 놓여 있음(누르면 치우기)" : " · 누르면 놓기"), () => { if (placed) delete F.deco[d.slot]; else F.deco[d.slot] = id; save(); toast(placed ? jo(d.name, "을", "를") + " 치웠어요." : jo(d.name, "을", "를") + " " + SLOTS[d.slot] + "에 놓았어요."); decoMenu(); }, { main: placed });
-      const sub = lock ? "농장 Lv." + d.lv + "부터" : "토큰 " + d.cost + (d.crops ? " + " + needTxt(d.crops) : "");
+      if (own) return btn((placed ? "✔ " : "") + d.name, SLOTS[d.slot] + (placed ? " · 놓여 있음" : " · 누르면 놓기"), () => { if (placed) delete F.deco[d.slot]; else F.deco[d.slot] = id; save(); toast(placed ? jo(d.name, "을", "를") + " 치웠어요." : jo(d.name, "을", "를") + " " + SLOTS[d.slot] + "에 놓았어요."); decoMenu(); }, { main: placed, icon: DECO_ICON(id) });
+      const sub = lock ? "농장 Lv." + d.lv + "부터" : "토큰 " + d.cost + (d.crops ? " + " + needIcons(d.crops) : "");
       return btn(d.name, SLOTS[d.slot] + " · " + sub, async () => {
         if (d.crops && !has(d.crops)) { toast("창고에 " + needTxt(d.crops) + "개가 있어야 해요."); return; }
         if (await pay(d.cost, d.name + " 장식")) { if (d.crops) take(d.crops); F.decoOwned.push(id); F.deco[d.slot] = id; save(); toast(jo(d.name, "을", "를") + " 집에 놓았어요! 집 안에 들어가 보세요."); post("event", { type: "farm_deco", data: { item: id } }); decoMenu(); }
-      }, { off: lock || !can(d.cost) || (d.crops && !has(d.crops)) });
+      }, { off: lock || !can(d.cost) || (d.crops && !has(d.crops)), icon: DECO_ICON(id) });
     });
-    openPanel("집 꾸미기", "꾸민 집은 '집에 들어가기'(나만의 공간)에서 보여요. 한 자리에 하나씩 놓을 수 있어요. 창고: " + storeTxt(), list.concat([btn("← 내 집", "", houseMenu)]));
+    openPanel("집 꾸미기", "꾸민 집은 '집에 들어가기'(나만의 공간)에서 보여요. 자리마다 하나씩 놓을 수 있어요.", list, { tab: "deco", html: storeHtml(), icons: true });
   }
   function kitchenMenu() {
     ensureHome();
     const list = Object.keys(DISH).map((k) => { const d = DISH[k], ok = has(d.need);
-      return btn(GOODS[k], needTxt(d.need) + " → 경험치 +" + d.xp, () => { if (!has(d.need)) return; take(d.need); storePut(k, 1); gain(d.xp, GOODS[k] + " 완성"); post("event", { type: "farm_cook", data: { dish: k } }); save(); renderHud(); kitchenMenu(); }, { off: !ok }); });
-    openPanel("부엌 · 요리하기", "수확물로 음식을 만들어 이웃에게 선물할 수 있어요. 창고: " + storeTxt(), list.concat([btn("← 내 집", "", houseMenu)]));
+      return btn(GOODS[k], needTxt(d.need) + " · 경험치 +" + d.xp, () => { if (!has(d.need)) return; take(d.need); storePut(k, 1); gain(d.xp, GOODS[k] + " 완성"); post("event", { type: "farm_cook", data: { dish: k } }); save(); renderHud(); kitchenMenu(); }, { off: !ok, icon: ICON(k) }); });
+    openPanel("부엌 · 요리하기", "수확물로 음식을 만들어 이웃에게 선물할 수 있어요.", list, { tab: "kitchen", html: storeHtml(), icons: true });
+  }
+  function letterHtml(l, sm) {
+    const nb = NEIGHBORS.find((n) => n.id === l.id || n.name === l.from);
+    return '<div class="letter' + (sm ? " sm" : "") + '">' + (nb ? '<img src="' + FACE(nb.id) + '" alt="">' : "") + "<div><p>“" + escH(l.text) + "”</p><p class=\"sig\">" + escH(l.t.slice(5).replace("-", "/")) + " · " + escH(l.from) + " · 받은 선물: " + escH(l.gift) + (l.liked ? " ♥" : "") + "</p></div></div>";
   }
   function giftMenu(nb) {
     ensureHome(); const d0 = today();
     if (!nb) {
       return openPanel("이웃에게 선물하기", "이웃마다 하루에 한 번 선물할 수 있어요. 좋아하는 것을 받으면 더 기뻐해요.", NEIGHBORS.map((n) => { const done = F.gifts[n.id] === d0;
-        return btn(n.name, done ? "오늘은 이미 선물했어요" : n.who, () => giftMenu(n), { off: done }); }).concat([btn("← 내 집", "", houseMenu)]));
+        return btn(n.name, done ? "오늘 선물했어요 ✔" : n.who, () => giftMenu(n), { off: done, icon: FACE(n.id), face: true }); }), { tab: "gift", icons: true });
     }
-    const ks = Object.keys(GOODS).filter((k) => F.store[k] > 0);
-    if (!ks.length) return openPanel(nb.name + "에게 선물", "창고가 비어 있어요. 작물을 수확하거나 요리해 보세요.", [btn("← 이웃 목록", "", () => giftMenu())]);
-    openPanel(nb.name + "에게 선물", nb.who + " · 무엇을 줄까요?", ks.map((k) => btn(GOODS[k] + (nb.likes.includes(k) ? " ♥" : ""), "창고 " + F.store[k] + "개", () => {
+    const ks = Object.keys(GOODS).filter((k) => F.store[k] > 0), head = '<div class="letter sm"><img src="' + FACE(nb.id) + '" alt=""><div><p><b>' + escH(nb.name) + "</b> · " + escH(nb.who) + "</p><p>무엇을 선물할까요? ♥는 좋아하는 것이에요.</p></div></div>";
+    const back = btn("← 이웃 목록", "", () => giftMenu());
+    if (!ks.length) return openPanel(nb.name + "에게 선물", "창고가 비어 있어요. 작물을 수확하거나 부엌에서 요리해 보세요.", [back], { tab: "gift", html: head });
+    openPanel(nb.name + "에게 선물", "", ks.map((k) => btn(GOODS[k] + (nb.likes.includes(k) ? " ♥" : ""), "창고 " + F.store[k] + "개", () => {
       F.store[k] -= 1; F.gifts[nb.id] = d0; const liked = nb.likes.includes(k), xp = liked ? 5 : 2;
       const text = liked ? nb.like : nb.thanks[Math.floor(Math.random() * nb.thanks.length)];
-      F.letters.push({ t: d0, from: nb.name, gift: GOODS[k], text, liked }); if (F.letters.length > 60) F.letters.shift();
+      const l = { t: d0, id: nb.id, from: nb.name, gift: GOODS[k], text, liked }; F.letters.push(l); if (F.letters.length > 60) F.letters.shift();
       gain(xp, nb.name + "에게 " + GOODS[k] + " 선물"); post("event", { type: "farm_gift", data: { to: nb.id, item: k, liked } }); save(); renderHud();
-      openPanel(nb.name + "의 답장", "“" + text + "”", [btn("받은 편지 모두 보기", "", lettersMenu), btn("← 이웃 목록", "", () => giftMenu())]);
-    })).concat([btn("← 이웃 목록", "", () => giftMenu())]));
+      openPanel(nb.name + "의 답장", "", [btn("받은 편지 모두 보기", "", lettersMenu), btn("다른 이웃에게", "", () => giftMenu(), { main: todo().gifts > 0 && hasAny() })], { tab: "gift", html: letterHtml(l) });
+    }, { icon: ICON(k) })).concat([back]), { tab: "gift", html: head, icons: true });
   }
   function lettersMenu() {
-    ensureHome(); const L5 = F.letters.slice(-5).reverse();
-    openPanel("받은 편지", L5.length ? L5.map((l) => l.t.slice(5).replace("-", "/") + " " + l.from + " (" + l.gift + "): “" + l.text + "”").join("\n") : "아직 받은 편지가 없어요. 이웃에게 선물해 보세요. 받은 편지는 마음기록 책에도 남아요.", [btn("← 내 집", "", houseMenu)]);
+    ensureHome(); const L = F.letters.slice(-10).reverse();
+    openPanel("받은 편지", L.length ? "최근 편지 " + L.length + "통 · 모든 편지는 마음기록 책에도 남아요." : "아직 받은 편지가 없어요. 이웃에게 선물하면 답장이 와요.", [], { tab: "letters", html: L.map((l) => letterHtml(l, true)).join("") });
   }
   function houseMenu() {
     ensureHome(); const h = F.house, nx = HOUSE[h + 1], L = level(); sel = { x: 3, y: 3 }; draw();
+    const td = todo(), items = [];
+    if (td.ready) items.push("다 자란 밭 <b>" + td.ready + "</b>칸");
+    if (td.eggs) items.push("주울 달걀 <b>" + td.eggs + "</b>");
+    if (td.gifts && hasAny()) items.push("선물 기다리는 이웃 <b>" + td.gifts + "</b>명");
+    const todoHtml = '<div class="todo">오늘 할 일: ' + (items.length ? items.join(" · ") : "모두 했어요. 편히 쉬어 가세요 🌿") + "</div>";
     // 집에 들어가기: 나만의 공간(농부의 집 안)에서 꾸민 집과 마음기록 책을 봄
-    const enter = btn("집에 들어가기", "꾸민 집 · 마음기록 책", () => { if (embedded) post("nav", { to: "space-autelia" }); else toast("온앤오프에서 열면 꾸민 집 안과 마음기록 책을 볼 수 있어요."); }, { main: true });
-    const more = [btn("집 꾸미기", "장식 " + F.decoOwned.length + "/" + Object.keys(DECO).length, decoMenu), btn("부엌", "수확물로 요리", kitchenMenu), btn("이웃에게 선물", "하루에 한 번씩", () => giftMenu()), btn("받은 편지", F.letters.length + "통", lettersMenu)];
-    if (!nx) return openPanel("내 집 · " + HOUSE[h].name, "가장 멋진 집을 완성했어요! 창고: " + storeTxt(), [enter].concat(more));
-    const lock = L < nx.lv;
-    openPanel("내 집 · " + HOUSE[h].name, "토큰을 모아 집을 키워 보세요(천막 → 오두막 → 나무집 → 2층집). 창고: " + storeTxt(), [enter].concat(more, [btn(nx.name + "(으)로 짓기", lock ? "농장 Lv." + nx.lv + "부터" : "토큰 " + nx.cost, async () => { if (await pay(nx.cost, nx.name + " 짓기")) { F.house = h + 1; save(); closePanel(); toast(nx.name + "을(를) 지었어요! 🎉"); post("event", { type: "farm_house", data: { stage: F.house } }); } }, { off: lock || !can(nx.cost) })]));
+    const acts = [btn("집에 들어가기", "꾸민 집 · 마음기록 책", () => { if (embedded) post("nav", { to: "space-autelia" }); else toast("온앤오프에서 열면 꾸민 집 안과 마음기록 책을 볼 수 있어요."); }, { main: true })];
+    if (nx) { const lock = L < nx.lv; acts.push(btn(nx.name + "(으)로 짓기", lock ? "농장 Lv." + nx.lv + "부터" : "토큰 " + nx.cost, async () => { if (await pay(nx.cost, nx.name + " 짓기")) { F.house = h + 1; save(); closePanel(); toast(jo(nx.name, "을", "를") + " 지었어요! 🎉"); post("event", { type: "farm_house", data: { stage: F.house } }); } }, { off: lock || !can(nx.cost) })); }
+    openPanel("내 집 · " + HOUSE[h].name, nx ? "토큰을 모아 집을 키워 보세요(천막 → 오두막 → 나무집 → 2층집)." : "가장 멋진 집을 완성했어요!", acts, { tab: "home", html: todoHtml + storeHtml() });
   }
   $("homeBtn").onclick = houseMenu;
+  // 한 번에 거두기: 다 자란 작물과 달걀을 모두 거둠
+  function harvestAll() {
+    ensureHome(); const got = {}; let xp = 0;
+    F.tiles.forEach((t) => {
+      if (t.s === "crop" && t.crop && cropStage(t.crop) === 3) { const k = t.crop.k, c = CROPS[k]; F.harvest[k] = (F.harvest[k] || 0) + 1; storePut(k, 1); got[k] = (got[k] || 0) + 1; xp += c.xp; t.s = "plot"; delete t.crop; post("event", { type: "farm_harvest", data: { crop: c.name } }); }
+      else if (t.s === "bld" && t.b === "coop" && Date.now() - (t.egg || 0) >= EGG_MIN * 60000) { t.egg = Date.now(); F.harvest.egg = (F.harvest.egg || 0) + 1; storePut("egg", 1); got.egg = (got.egg || 0) + 1; xp += 3; }
+    });
+    if (!xp) return;
+    gain(xp, "거두기: " + Object.keys(got).map((k) => GOODS[k] + " " + got[k]).join(" · ")); save(); renderHud(); draw(); updateAll();
+  }
+  function updateAll() {
+    const td = todo(), n = td.ready + td.eggs, b = $("allBtn");
+    b.classList.toggle("on", n > 0); if (n > 0) { const first = F.tiles.find((t) => t.s === "crop" && t.crop && cropStage(t.crop) === 3); b.innerHTML = '<img src="' + (first ? ICON(first.crop.k) : ICON("egg")) + '" alt="">모두 거두기 · ' + n; }
+    $("homeBtn").innerHTML = "🏠 집" + (td.gifts && hasAny() ? "<i>" + td.gifts + "</i>" : "");
+  }
+  $("allBtn").onclick = harvestAll;
   $("introOk").onclick = () => { $("intro").classList.remove("on"); F.seenIntro = true; save(); };
   /* 12-01 누르기·끌기·두 손가락 확대: 살짝 누르면 칸 선택, 끌면 밭을 옮김, 두 손가락을 벌리거나 모으면 확대·축소. PC는 마우스 휠로 확대 */
   const ptrs = new Map(); let drag = null, pinch = null;
@@ -351,7 +431,8 @@
     document.body.appendChild(z); }
 
   window.addEventListener("resize", layout);
-  setInterval(draw, 1000);   // 작물 자라는 모습·수확 표시 갱신
+  let tick = 0; setInterval(() => { draw(); if (++tick % 5 === 0) updateAll(); }, 1000);   // 작물 자라는 모습·수확 표시 갱신, 5초마다 '모두 거두기'·할 일 표시
+  const rh = renderHud; renderHud = function () { rh(); updateAll(); };
   // 단독 실행: 이 기기 기록과 연습용 지갑
   if (!embedded) { const l = readLocal(LS_BASE); if (l) F = Object.assign(fresh(), l); wallet.balance = Number(localStorage.getItem("onoff.farm.devwallet") || 30); if (!F.seenIntro) $("intro").classList.add("on"); }
   layout(); renderHud();
