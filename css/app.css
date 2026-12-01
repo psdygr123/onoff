@@ -477,6 +477,8 @@ body.book-open { overflow: hidden; }
 .bk-perma div { display: grid; grid-template-columns: 70px minmax(0, 1fr) 28px; align-items: center; gap: 8px; margin: 6px 0; font-size: .85rem; }
 .bk-perma i { display: block; height: 10px; border-radius: 6px; background: linear-gradient(90deg, #9cbf6a, #5f8f3a); min-width: 2px; }
 .bk-perma b { text-align: right; }
+.bk-friends { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 10px; font-size: .85rem; }
+.bk-friends b { color: #b6503f; letter-spacing: 1px; }
 .bk-item { border-bottom: 1px dashed rgba(110, 80, 50, .3); padding: 10px 0; display: grid; gap: 4px; }
 .bk-item:last-child { border-bottom: 0; }
 .bk-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }

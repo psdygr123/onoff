@@ -772,7 +772,12 @@ OnOff.Views = (function () {
       <div class="bk-item"><b class="bk-title">마율</b>${ml && (ml.breaths || ml.released || ml.zenTaps) ? `<p class="bk-note">놓아준 걱정 ${ml.released || 0} · 정원에 쌓인 호흡 ${ml.breaths || 0} · 쉬어 간 날 ${(ml.days || []).length}</p>` : `<p class="bk-note">아직 정원에 쌓인 호흡이 없어요. 5분이면 첫 꽃이 피어요.</p>`}<button class="btn sm ghost" type="button" data-action="go" data-to="intro-maul">정원 가꾸러 가기</button></div>` });
     // 6. 이웃의 편지(농장에서 선물하고 받은 답장)
     const farm = readGameStore("onoff.farm.v1", "farm"), letters = farm && Array.isArray(farm.letters) ? farm.letters.slice(-12).reverse() : [];
-    chunk(letters, 4).forEach((grp, i) => pages.push({ key: "letters", tab: i ? null : "이웃의 편지", html: `<h3 class="bk-h">이웃에게 받은 편지</h3>${grp.length ? grp.map((l) => `<article class="bk-item"><div class="bk-top"><span class="bk-date">${esc(dstr(l.t))}</span><span class="bk-chip${l.liked ? "" : " soft"}">${esc(l.gift || "선물")}</span></div><b class="bk-title">${esc(l.from || "이웃")}</b><p class="bk-note">“${esc(l.text || "")}”</p></article>`).join("") : `<p class="bk-empty">아직 받은 편지가 없어요. 농장의 집에서 이웃에게 수확물이나 음식을 선물하면 답장이 와요.</p>`}` }));
+    // 12-01 이웃 친밀도(하트 0~5): 농장 game의 friend 점수 → 3·8·15·25·40점마다 하트 하나
+    const NB = { marta: "마르타 할머니", nico: "꼬마 니코", elena: "엘레나 선생님", jonas: "요나스 아저씨" }, fr = farm && farm.friend && typeof farm.friend === "object" ? farm.friend : {};
+    const heartsOf = (p) => [3, 8, 15, 25, 40].filter((t) => (Number(p) || 0) >= t).length;
+    const friends = Object.keys(NB).filter((k) => fr[k] > 0);
+    const friendHtml = friends.length ? `<div class="bk-friends">${friends.map((k) => { const h = heartsOf(fr[k]); return `<span>${esc(NB[k])} <b aria-label="친밀도 ${h}/5">${"♥".repeat(h)}${"♡".repeat(5 - h)}</b></span>`; }).join("")}</div>` : "";
+    chunk(letters, 4).forEach((grp, i) => pages.push({ key: "letters", tab: i ? null : "이웃의 편지", html: `<h3 class="bk-h">이웃에게 받은 편지</h3>${i ? "" : friendHtml}${grp.length ? grp.map((l) => `<article class="bk-item"><div class="bk-top"><span class="bk-date">${esc(dstr(l.t))}</span><span class="bk-chip${l.liked ? "" : " soft"}">${esc(l.special ? "♥" + l.special + " 특별한 편지" : l.gift || "선물")}</span></div><b class="bk-title">${esc(l.from || "이웃")}</b><p class="bk-note">“${esc(l.text || "")}”</p></article>`).join("") : `<p class="bk-empty">아직 받은 편지가 없어요. 농장의 집에서 이웃에게 수확물이나 음식을 선물하면 답장이 와요.</p>`}` }));
     return pages;
   }
   // 농장 '집 꾸미기'에서 놓은 장식을 집 그림 위에 그림(위치는 그림 기준 %, b = 물건 바닥 높이)
