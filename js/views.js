@@ -639,8 +639,7 @@ OnOff.Views = (function () {
         if (fsStart) fsStart.remove();
         const req = shell.requestFullscreen || shell.webkitRequestFullscreen;
         const fake = () => { document.body.classList.add("fs-fake"); sync(); window.scrollTo(0, 0); focusGame();
-          const standalone = (navigator.standalone === true) || (window.matchMedia && matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
-          if (OnOff.Device.touch() && !standalone) toast("아이폰은 공유 버튼 › '홈 화면에 추가'로 열면 주소창 없이 화면이 꽉 차요."); };
+        };
         if (!req) return fake();
         try {
           const p = req.call(shell, { navigationUI: "hide" });
@@ -654,9 +653,32 @@ OnOff.Views = (function () {
       const onEsc = (e) => { if (e.key === "Escape" && document.body.classList.contains("fs-fake")) exit(); };
       document.addEventListener("fullscreenchange", sync); document.addEventListener("webkitfullscreenchange", sync); document.addEventListener("keydown", onEsc);
       fsCleanup = () => { document.removeEventListener("fullscreenchange", sync); document.removeEventListener("webkitfullscreenchange", sync); document.removeEventListener("keydown", onEsc); exit(); document.body.classList.remove("fs-on"); };
-      if (fsBtn) fsBtn.addEventListener("click", () => (document.body.classList.contains("fs-on") ? exit() : enter()));
       if (fsExit) fsExit.addEventListener("click", exit);
-      if (fsStart) { fsStart.querySelector("#fs-go").addEventListener("click", enter); fsStart.querySelector("#fs-no").addEventListener("click", () => fsStart.remove()); }
+      /* 12-01 아이폰 사파리: 웹페이지 전체화면이 막혀 있어(애플 정책) 버튼으로는 주소창이 안 사라짐 →
+         '홈 화면에 추가'로 앱처럼 여는 방법을 그림과 단계로 안내. 홈 화면 앱으로 열었으면 안내 없이 바로 화면을 채움 */
+      const standalone = navigator.standalone === true || !!(window.matchMedia && matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
+      const noRealFs = !(shell.requestFullscreen || shell.webkitRequestFullscreen);
+      const ios = /iPhone|iPod|iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const fillOnly = () => { document.body.classList.add("fs-fake"); sync(); window.scrollTo(0, 0); focusGame(); };
+      const NEVER = "onoff.homeGuide.off", never = () => { try { return localStorage.getItem(NEVER) === "1"; } catch (e) { return false; } };
+      const shareIcon = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-4px"><path d="M12 3v12M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+      const showGuide = () => {
+        let g = shell.querySelector("#fs-start"); if (!g) { g = document.createElement("div"); g.className = "fs-start"; g.id = "fs-start"; shell.append(g); }
+        g.classList.add("fs-guide");
+        g.innerHTML = `<div class="fs-gbox"><b class="fs-gt">${ios ? "아이폰은 '홈 화면에 추가'로 열어야 화면이 꽉 차요" : "'홈 화면에 추가'로 열면 화면이 꽉 차요"}</b>
+          <p class="fs-gs">${ios ? "사파리는 웹페이지의 전체화면 기능을 막아 두었어요." : "이 브라우저는 웹페이지 전체화면을 지원하지 않아요."} 한 번만 추가해 두면 다음부터는 앱처럼 주소창 없이 열려요.</p>
+          <ol class="fs-gl"><li>${ios ? "사파리의 공유 버튼 " + shareIcon + "을 눌러요 (화면 아래나 주소창 옆)" : "브라우저 메뉴(⋮ 또는 공유)를 열어요"}</li><li>목록에서 <b>'홈 화면에 추가'</b>를 눌러요</li><li>홈 화면에 생긴 <b>온앤오프</b> 아이콘으로 열어요</li></ol>
+          <div class="fs-gb"><button class="btn" type="button" id="fs-go">지금은 이대로 크게 하기</button><button class="btn ghost sm" type="button" id="fs-no">닫기</button></div>
+          <label class="fs-never"><input type="checkbox" id="fs-never"> 다음부터 자동으로 띄우지 않기</label></div>`;
+        const done = () => { const c = g.querySelector("#fs-never"); if (c && c.checked) try { localStorage.setItem(NEVER, "1"); } catch (e) { /* 무시 */ } g.remove(); };
+        g.querySelector("#fs-go").addEventListener("click", () => { done(); fillOnly(); });
+        g.querySelector("#fs-no").addEventListener("click", done);
+      };
+      const touch = OnOff.Device.touch();
+      if (touch && standalone) { if (fsStart) fsStart.remove(); fillOnly(); }   // 홈 화면 앱: 이미 주소창이 없으니 바로 게임이 화면을 채움
+      else if (touch && noRealFs) { if (fsStart) fsStart.remove(); if (!never()) showGuide(); }
+      else if (fsStart) { fsStart.querySelector("#fs-go").addEventListener("click", enter); fsStart.querySelector("#fs-no").addEventListener("click", () => fsStart.remove()); }
+      if (fsBtn) fsBtn.addEventListener("click", () => (document.body.classList.contains("fs-on") ? exit() : touch && noRealFs && !standalone ? showGuide() : enter()));
     },
     unmount() { document.body.classList.remove("play-full"); if (fsCleanup) { fsCleanup(); fsCleanup = null; } if (disposeBridge) { disposeBridge(); disposeBridge = null; } }
   };
