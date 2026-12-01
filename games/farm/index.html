@@ -70,6 +70,37 @@
   .zoom button.fit { font-size: 12px; }
   .panel.on ~ .zoom, body.panel-open .zoom { display: none; }
   .intro .box { background: linear-gradient(#fff8e6, #f3e3bf); border: 2px solid var(--gold); border-radius: 18px; padding: 18px 20px; max-width: 460px; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+  /* 12-01 농장 안내(여러 장): 처음 들어오면 자동으로, 그 뒤엔 '?' 단추로 */
+  .helpbtn { min-width: 40px; font-size: 18px; padding: 6px 10px; }
+  @media (max-width: 480px) { .title { min-width: 0; font-size: 15px; padding: 6px 8px; } .title small { font-size: 11px; } .bar { gap: 6px; } }
+  .intro .box.guide { position: relative; width: min(460px, 100%); max-height: calc(100% - 8px); overflow-y: auto; overscroll-behavior: contain; padding: 16px 18px 14px; }
+  .gx { position: absolute; top: 6px; right: 8px; width: 36px; height: 36px; border: 0; background: none; font-size: 22px; color: #7a5a3a; cursor: pointer; }
+  .intro .gx { width: 36px; margin: 0; min-height: 0; border: 0; background: none; }
+  .gpage .step { font-size: 12px; font-weight: 700; color: var(--gold-d); letter-spacing: .5px; }
+  .gpage h2 { margin: 2px 36px 8px 0; font-size: 19px; }
+  .gpage p { margin: 6px 0; font-size: 14px; line-height: 1.55; }
+  .gart { display: flex; justify-content: center; align-items: flex-end; gap: 10px; margin: 6px 0 10px; padding: 10px 6px; border-radius: 12px; background: #fffaf0; border: 1px solid #e3cfa3; flex-wrap: wrap; }
+  .gart figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; color: #7a5a3a; min-width: 52px; }
+  .gart img { width: 52px; height: 52px; object-fit: contain; }
+  .gart img.face { border-radius: 50%; background: #f6e7c4; object-fit: cover; object-position: top; }
+  .gart .arrow { align-self: center; font-size: 18px; color: var(--gold); }
+  .gart .coin { width: 40px; height: 40px; margin: 6px; }
+  .gpage ul { margin: 6px 0; padding-left: 18px; } .gpage li { margin: 4px 0; font-size: 14px; line-height: 1.5; }
+  .gtip { margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: #eef5df; border: 1px solid #c6dba0; font-size: 13px; }
+  .gnav { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .intro .gnav button { margin: 0; width: auto; flex: 1; }
+  .intro .gnav .gprev { background: #fffaf0; border-color: var(--gold); }
+  .intro .gnav .gprev:disabled { visibility: hidden; }
+  .gdots { display: flex; gap: 5px; } .gdots i { width: 7px; height: 7px; border-radius: 50%; background: #dcc290; } .gdots i.on { background: var(--gold-d); }
+  .gnav { position: sticky; bottom: -14px; margin: 10px -18px -14px; padding: 8px 18px 12px; background: linear-gradient(rgba(243,227,191,0), #f3e3bf 30%); }
+  @media (max-height: 520px) {
+    .intro { padding: 8px; }
+    .intro .box.guide { width: min(700px, 100%); padding: 10px 14px 12px; }
+    .gpage { display: grid; grid-template-columns: 140px minmax(0, 1fr); column-gap: 14px; }
+    .gpage > * { grid-column: 2; } .gpage .gart { grid-column: 1; grid-row: 1 / span 6; align-self: start; align-content: flex-start; }
+    .gart img { width: 38px; height: 38px; } .gart { padding: 6px; margin: 4px 0 6px; } .gpage p, .gpage li { font-size: 13px; line-height: 1.45; }
+    .gpage h2 { font-size: 17px; margin-bottom: 4px; } .gnav { margin: 6px -14px -12px; padding: 6px 14px 10px; bottom: -12px; } .intro .gnav button { min-height: 38px; }
+  }
   .intro h2 { margin: 0 0 8px; font-size: 20px; } .intro li { margin: 4px 0; font-size: 14px; } .intro button { margin-top: 10px; width: 100%; min-height: 44px; border-radius: 12px; border: 2px solid var(--gold-d); background: linear-gradient(#f7d983, #e5b34c); font: inherit; font-weight: 700; cursor: pointer; }
 </style>
 </head>
@@ -79,16 +110,17 @@
   <div class="pill tok" title="농장 토큰: 다른 게임에서 모아요"><span class="coin"></span><span id="tok">0</span></div>
   <div class="pill title"><span id="farmName">나의 농장</span> · <span id="lvl">Lv.1</span><small id="xpTxt">수확하면 농장이 자라요</small><div class="xp"><i id="xpBar" style="width:0%"></i></div></div>
   <button class="pill homebtn" id="homeBtn" type="button">🏠 집</button>
+  <button class="pill homebtn helpbtn" id="helpBtn" type="button" aria-label="농장 안내 보기" title="농장 안내">?</button>
 </div>
 <div class="today"><div class="pill" id="today">오늘 들어온 토큰: 아직 없어요</div></div>
 <div class="panel" id="panel"><h3><span id="pTitle"></span><button class="x" id="pClose" type="button" aria-label="닫기">×</button></h3><div class="tabs" id="pTabs" role="tablist"></div><p id="pDesc"></p><div id="pExtra"></div><div class="acts" id="pActs"></div></div>
 <button class="allbtn" id="allBtn" type="button"></button>
 <div class="toast" id="toast"></div>
-<div class="intro" id="intro"><div class="box"><h2>나의 작은 농장에 오신 걸 환영해요</h2><ul>
-  <li>🪙 <b>농장 토큰</b>은 다른 게임에서 모여요. 아우텔리아의 일상 활동·쉼, 마율의 호흡 쉼, 인내의 미로 단계 통과가 토큰이 돼요.</li>
-  <li>🌱 땅을 눌러 <b>밭을 일구고 씨앗</b>을 심어요. 작물은 실제 시간이 지나면 자라고, 오래 들어오지 않아도 <b>시들지 않아요.</b></li>
-  <li>🧺 다 자란 작물을 <b>수확</b>하면 농장 레벨이 올라 새 씨앗과 건물이 열려요.</li>
-  <li>🏠 천막에서 시작해 <b>오두막 → 나무집 → 2층집</b>으로 집을 키워 보세요.</li></ul><button id="introOk" type="button">농장 시작하기</button></div></div>
+<div class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="gTitle"><div class="box guide">
+  <button class="gx" id="gClose" type="button" aria-label="안내 닫기">×</button>
+  <div class="gpage" id="gPage" aria-live="polite"></div>
+  <div class="gnav"><button class="gprev" id="gPrev" type="button">이전</button><span class="gdots" id="gDots"></span><button id="gNext" type="button">다음</button></div>
+</div></div>
 <script>
 (function () {
   "use strict";
@@ -155,7 +187,7 @@
       const sv = valid(m.gameData) ? m.gameData : null, local = readLocal(lsKey());
       const src = sv && (!local || (sv.updatedAt || 0) >= (local.updatedAt || 0)) ? sv : local;
       F = valid(src) ? Object.assign(fresh(), src) : fresh();
-      renderHud(); draw(); if (!F.seenIntro) $("intro").classList.add("on");
+      renderHud(); draw(); maybeGuide();
     } else if (m.type === "wallet" && m.wallet) {
       wallet = m.wallet; renderHud();
       if (m.req && waits[m.req]) { const r = waits[m.req]; delete waits[m.req]; r(!!m.ok); }
@@ -435,7 +467,47 @@
     $("homeBtn").innerHTML = "🏠 집" + (td.gifts && hasAny() ? "<i>" + td.gifts + "</i>" : "");
   }
   $("allBtn").onclick = harvestAll;
-  $("introOk").onclick = () => { $("intro").classList.remove("on"); F.seenIntro = true; save(); };
+  /* ---------- 농장 안내(여러 장) ----------
+     처음 들어오면(또는 새 기능이 생긴 뒤 처음이면) 자동으로 뜨고, 언제든 위의 '?' 단추로 다시 봄 */
+  const GUIDE_V = 2;
+  const fig = (src, label, cls) => '<figure><img src="' + src + '" alt=""' + (cls ? ' class="' + cls + '"' : "") + ">" + label + "</figure>";
+  const GUIDE = [
+    { t: "나의 작은 농장에 오신 걸 환영해요", art: '<figure><span class="coin"></span>농장 토큰</figure><span class="arrow">→</span>' + fig("assets/carrot3.webp", "씨앗") + fig("assets/house2.webp", "집"),
+      body: "<p>이 농장은 <b>서두르지 않아도 되는 곳</b>이에요. 작물은 시들지 않고, 며칠 만에 들어와도 그대로 기다려요.</p><p>농장에서 쓰는 <b>토큰</b>은 다른 게임에서 모여요.</p><ul><li>아우텔리아: 일상 활동과 쉼을 해 보면</li><li>마율: 호흡하며 쉬어 가면</li><li>인내의 미로: 단계를 하나 통과하면</li></ul>",
+      tip: "위쪽 동전 옆 숫자가 지금 가진 토큰이에요. 아래쪽에는 오늘 어느 게임에서 토큰이 들어왔는지 보여요." },
+    { t: "밭 가꾸기", art: fig("assets/carrot3.webp", "당근 30분") + fig("assets/wheat3.webp", "밀 1시간") + fig("assets/tomato3.webp", "토마토 3시간") + fig("assets/pumpkin3.webp", "호박 8시간"),
+      body: "<ul><li><b>빈 풀밭</b>을 누르고 '밭 일구기'(토큰 1)를 해요.</li><li><b>빈 밭</b>을 누르고 씨앗을 골라 심어요. 실제 시간이 지나면 자라요.</li><li>덤불 땅은 '개간하기'(토큰 5)로 농장을 넓힐 수 있어요.</li><li>풀밭에는 꽃밭·나무·연못 같은 장식이나 닭장도 놓을 수 있어요.</li></ul>",
+      tip: "밀은 농장 Lv.2, 토마토는 Lv.3, 호박은 Lv.4부터 심을 수 있어요." },
+    { t: "거두기와 창고", art: fig("assets/tomato3.webp", "다 자람") + '<span class="arrow">→</span>' + fig("assets/coop.webp", "달걀") + '<span class="arrow">→</span>' + fig("../../img/deco/tl_carrot.webp", "창고"),
+      body: "<p>다 자란 작물을 누르면 수확해요. 다 자란 게 여럿이면 왼쪽 아래 <b>'모두 거두기'</b> 단추로 한 번에 거둘 수 있어요. 닭장에서는 4시간마다 달걀을 주워요.</p><p>거둔 것은 <b>창고</b>에 쌓이고, 경험치가 올라 <b>농장 레벨</b>이 오르면 새 씨앗과 건물이 열려요.</p>",
+      tip: "창고에 쌓인 작물은 집 꾸미기, 요리, 이웃 선물에 써요." },
+    { t: "내 집: 꾸미기와 부엌", art: fig("../../img/deco/ceil_lantern.webp", "꾸미기") + fig("../../img/deco/fl_cat.webp", "") + fig("assets/food_soup.webp", "부엌") + fig("assets/food_pie.webp", ""),
+      body: "<p>위쪽 <b>🏠 집</b> 단추를 누르면 집 메뉴가 열려요.</p><ul><li><b>집</b>: 오늘 할 일과 창고를 보고, 토큰으로 집을 키워요(천막 → 오두막 → 나무집 → 2층집).</li><li><b>꾸미기</b>: 장식을 사서 집 안 다섯 자리에 놓아요.</li><li><b>부엌</b>: 작물로 수프·빵·스튜·달걀말이·파이를 만들어요.</li></ul>",
+      tip: "'집에 들어가기'를 누르면 꾸민 집 안을 볼 수 있어요. 탁자 위 마음기록 책도 거기 있어요." },
+    { t: "이웃과 하트", art: fig("assets/nb_marta.webp", "마르타", "face") + fig("assets/nb_nico.webp", "니코", "face") + fig("assets/nb_elena.webp", "엘레나", "face") + fig("assets/nb_jonas.webp", "요나스", "face"),
+      body: "<p>집 메뉴의 <b>이웃</b> 탭에서 이웃마다 <b>하루에 한 번</b> 창고의 작물이나 음식을 선물할 수 있어요. 선물하면 고마움을 담은 답장이 와요.</p><ul><li>선물할수록 <b>친밀도 하트(♥)</b>가 쌓여요. 좋아하는 것을 주면 더 많이 쌓여요.</li><li>좋아하는 것은 처음엔 몰라요. 한 번 주어 보거나 하트가 2개가 되면 ♥ 표시로 알려 줘요.</li><li>하트가 1·3·5개가 되면 <b>특별한 편지</b>가 오고, 3개가 되면 이웃이 만든 장식을 선물로 줘요.</li></ul>",
+      tip: "🏠 집 단추의 빨간 숫자는 오늘 아직 선물하지 않은 이웃 수예요." },
+    { t: "편지와 마음기록, 조작 방법", art: fig("assets/nb_marta.webp", "편지", "face") + '<span class="arrow">→</span>' + fig("../../img/deco/tl_vase.webp", "마음기록 책"),
+      body: "<p>받은 편지는 집 메뉴의 <b>편지</b> 탭과 나만의 공간의 <b>마음기록 책</b>에 남아요. 지친 날 꺼내 읽어 보세요.</p><ul><li><b>움직이기</b>: 화면을 끌어요.</li><li><b>확대·축소</b>: 두 손가락을 벌리거나 모아요(PC는 마우스 휠). 오른쪽 아래 ＋ − 맞춤 단추도 있어요.</li><li><b>고르기</b>: 땅이나 건물을 살짝 눌러요.</li></ul>",
+      tip: "이 안내는 위쪽 '?' 단추를 누르면 언제든 다시 볼 수 있어요." }
+  ];
+  let gAt = 0;
+  function renderGuide() {
+    const g = GUIDE[gAt];
+    $("gPage").innerHTML = '<div class="step">' + (gAt + 1) + " / " + GUIDE.length + '</div><h2 id="gTitle">' + g.t + '</h2><div class="gart" aria-hidden="true">' + g.art + "</div>" + g.body + (g.tip ? '<div class="gtip">💡 ' + g.tip + "</div>" : "");
+    $("gDots").innerHTML = GUIDE.map((_, i) => "<i" + (i === gAt ? ' class="on"' : "") + "></i>").join("");
+    $("gPrev").disabled = gAt === 0; $("gNext").textContent = gAt === GUIDE.length - 1 ? "농장으로 가기" : "다음";
+    document.querySelector(".box.guide").scrollTop = 0;
+  }
+  function openGuide(at) { gAt = at || 0; closePanel(); renderGuide(); $("intro").classList.add("on"); $("gNext").focus(); }
+  function closeGuide() { $("intro").classList.remove("on"); if (F.seenGuide !== GUIDE_V) { F.seenGuide = GUIDE_V; F.seenIntro = true; save(); } }
+  $("gPrev").onclick = () => { if (gAt > 0) { gAt--; renderGuide(); } };
+  $("gNext").onclick = () => { if (gAt < GUIDE.length - 1) { gAt++; renderGuide(); } else closeGuide(); };
+  $("gClose").onclick = closeGuide; $("helpBtn").onclick = () => openGuide(0);
+  $("intro").addEventListener("click", (e) => { if (e.target === $("intro")) closeGuide(); });
+  document.addEventListener("keydown", (e) => { if (!$("intro").classList.contains("on")) return; if (e.key === "Escape") closeGuide(); else if (e.key === "ArrowRight") $("gNext").click(); else if (e.key === "ArrowLeft") $("gPrev").click(); });
+  { let sx = null; const b = document.querySelector(".box.guide"); b.addEventListener("pointerdown", (e) => { sx = e.clientX; }); b.addEventListener("pointerup", (e) => { if (sx != null && Math.abs(e.clientX - sx) > 50) (e.clientX < sx ? $("gNext") : $("gPrev")).click(); sx = null; }); }   // 휴대폰: 옆으로 밀어 넘기기
+  const maybeGuide = () => { if (F.seenGuide !== GUIDE_V) openGuide(0); };
   /* 12-01 누르기·끌기·두 손가락 확대: 살짝 누르면 칸 선택, 끌면 밭을 옮김, 두 손가락을 벌리거나 모으면 확대·축소. PC는 마우스 휠로 확대 */
   const ptrs = new Map(); let drag = null, pinch = null;
   const tap = (x, y) => { const t = pick(x, y); if (!t) { closePanel(); return; } act(t.x, t.y); };
@@ -461,7 +533,7 @@
   let tick = 0; setInterval(() => { draw(); if (++tick % 5 === 0) updateAll(); }, 1000);   // 작물 자라는 모습·수확 표시 갱신, 5초마다 '모두 거두기'·할 일 표시
   const rh = renderHud; renderHud = function () { rh(); updateAll(); };
   // 단독 실행: 이 기기 기록과 연습용 지갑
-  if (!embedded) { const l = readLocal(LS_BASE); if (l) F = Object.assign(fresh(), l); wallet.balance = Number(localStorage.getItem("onoff.farm.devwallet") || 30); if (!F.seenIntro) $("intro").classList.add("on"); }
+  if (!embedded) { const l = readLocal(LS_BASE); if (l) F = Object.assign(fresh(), l); wallet.balance = Number(localStorage.getItem("onoff.farm.devwallet") || 30); maybeGuide(); }
   layout(); renderHud();
   post("ready");
   window.FARM = { get state() { return F; }, act, level };   // 확인용
