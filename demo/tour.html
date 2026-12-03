@@ -158,7 +158,7 @@
   <div class="end"><a class="btn main" href="./">▶ 부스에서 직접 해 보기</a><a class="btn" href="#top">처음으로</a></div>
 </section>
 <footer>온앤오프 · 전시 시연용 소개 페이지</footer>
-<div class="vbox" id="vbox" role="dialog" aria-modal="true" aria-label="홍보 영상"><div class="vin"><div class="bar"><span>온앤오프 홍보 영상 · 49초 · 실제 게임 화면</span><button class="btn" id="vClose" type="button">닫기 ✕</button></div><video id="vid" src="media/trailer.mp4" controls muted playsinline preload="none" poster="media/au_quest.jpg"></video></div></div>
+<div class="vbox" id="vbox" role="dialog" aria-modal="true" aria-label="홍보 영상"><div class="vin"><div class="bar"><span>온앤오프 홍보 영상 · 49초 · 실제 게임 화면 · 🔊 배경음악</span><button class="btn" id="vClose" type="button">닫기 ✕</button></div><video id="vid" src="media/trailer.mp4" controls playsinline preload="none" poster="media/au_quest.jpg"></video></div></div>
 
 <script>
 (function () {
@@ -209,7 +209,7 @@
   // 홍보 영상 크게 보기(소리 켜고 처음부터)
   const vb = document.getElementById("vbox"), vid = document.getElementById("vid");
   const closeV = () => { vid.pause(); vb.classList.remove("on"); };
-  document.getElementById("playFull").onclick = () => { vb.classList.add("on"); vid.currentTime = 0; vid.play().catch(() => {}); };
+  document.getElementById("playFull").onclick = () => { vb.classList.add("on"); vid.currentTime = 0; vid.muted = false; vid.play().catch(() => { vid.muted = true; vid.play().catch(() => {}); }); };   // 소리가 막히면 소리 없이라도 재생
   document.getElementById("vClose").onclick = closeV;
   vb.addEventListener("click", (e) => { if (e.target === vb) closeV(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && vb.classList.contains("on")) closeV(); });
