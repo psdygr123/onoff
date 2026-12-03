@@ -585,22 +585,56 @@ window.AU = window.AU || {};
       h("div", { class: "choices" },
         ...AU.main.SLOTS.map(n => { const info = AU.main.slotInfo(n); return btn(n + "번 " + (info ? info.name : "새 캐릭터") + (n === AU.main.slot ? " ✓" : ""), n === AU.main.slot ? "on" : "mini", () => { if (n !== AU.main.slot) AU.main.setSlot(n); }, { disabled: n === AU.main.slot ? "" : null }); }),
         btn("공간에서 나가기", "", () => AU.main.exitGame()))) : null;
-    const frames = h("div", { class: "roomframes" },
-      ...[0,1,2].map(i => { const entry = lastThree[i], m = entry && mission(entry);
-        return h("div", { class: "roomframe" },
-          h("div", { class: "roomframein" },
-            entry ? permaArt(entry.perma, "gallery-frame-landscape") : galleryArt("memory", "gallery-frame-placeholder", ""),
-            h("strong", { text: entry ? (m ? m.title : "나의 활동") : "새 경험을 기다리는 액자" }),
-            h("small", { text: entry ? statusName(entry) : "나의 추억" })));
-      }));
+    /* 12-03 추억의 벽: 해낸(완료·일부) 활동마다 액자가 하나씩 벽에 걸리고, 누르면 그날의 기록이 펼쳐짐.
+       액자가 쌓이면 방이 커짐(작은 방 → 아늑한 서재 → 햇살 다락방). 같은 영역 그림도 활동마다 다른 부분을 보여 줌. */
+    const WALL = S.missions.log.filter(e => e.state === "done" || e.state === "partial");
+    const ROOMS = [{ name: "작은 방", at: 0, cols: 3, cap: 6 }, { name: "아늑한 서재", at: 6, cols: 6, cap: 12 }, { name: "햇살 다락방", at: 12, cols: 8, cap: 16 }];   // 벽 높이에 두 줄까지
+    const stageI = ROOMS.reduce((n, r, i) => WALL.length >= r.at ? i : n, 0), stage = ROOMS[stageI], nextRoom = ROOMS[stageI + 1];
+    const onWall = WALL.slice(-stage.cap), base = WALL.length - onWall.length;
+    const hash = (s) => { let x = 7; for (const c of String(s)) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; };
+    const PAINT = { P: "painting_01", E: "painting_02", R: "painting_03", M: "painting_04", A: "painting_05" };
+    const paintStyle = (e, i) => { const k = PAINT[e.perma] ? e.perma : "P", x = hash(e.id + e.t + i); return "background-image:url(assets/gallery/" + PAINT[k] + ".webp);background-position:" + (x % 5) * 25 + "% " + ((x >> 3) % 5) * 25 + "%"; };
+    const sel = Number.isInteger(UI.tab.memSel) && UI.tab.memSel >= 0 && UI.tab.memSel < WALL.length ? UI.tab.memSel : null;
+    const pick = (i) => { UI.tab.memSel = i; UI.renderWin(); };
+    const frames = h("div", { class: "roomframes memwall", style: "--memcols:" + stage.cols, role: "list", "aria-label": "추억의 벽 · 액자 " + WALL.length + "개" },
+      ...onWall.map((e, j) => { const i = base + j, m = mission(e);
+        return h("button", { type: "button", role: "listitem", class: "memframe perma-" + (e.perma || "P") + (sel === i ? " on" : ""), title: (m ? m.title : "나의 활동") + " · " + e.t, onclick: () => pick(sel === i ? null : i) },
+          h("span", { class: "mempaint", style: paintStyle(e, i) }), h("span", { class: "memtitle", text: m ? m.title : "나의 활동" }));
+      }),
+      onWall.length < stage.cap ? h("div", { class: "memframe memnext", title: "다음 활동을 마치면 여기에 걸려요" }, h("span", { class: "mempaint" }, "+"), h("span", { class: "memtitle", text: "다음 액자" })) : null);
+    const memCard = () => {
+      if (sel == null) return null;
+      const e = WALL[sel], m = mission(e), r = e.reflection || null, k = e.perma || "P";
+      const dots = (label, v) => Number.isInteger(v) ? h("span", { class: "memscale" }, label + " ", h("b", { text: "●".repeat(v) + "○".repeat(5 - v) })) : null;
+      const line = (r && r.note) || (e.supplementary && e.supplementary.method === "record" && e.supplementary.text) || "";
+      const ev = e.supplementary && e.supplementary.method === "photo" && AU.MissionEvidence ? AU.MissionEvidence.display(e) : null;
+      return h("div", { class: "memcard perma-" + k, role: "dialog", "aria-label": "액자 기록" },
+        h("div", { class: "memcard-top" }, h("span", { class: "memchip", text: k + " · " + (AU.PERMA[k] || "") }), h("small", { text: e.t + " · " + statusName(e) }),
+          h("button", { type: "button", class: "memx", "aria-label": "닫기", onclick: () => pick(null) }, "×")),
+        h("strong", { class: "memname", text: m ? m.title : "나의 활동" }),
+        line ? h("p", { class: "memline", text: "“" + line + "”" }) : h("p", { class: "memline empty", text: "이날은 한 줄 기록을 남기지 않았어요." }),
+        r && r.mood ? h("p", { class: "memmood", text: "그때 기분 · " + r.mood }) : null,
+        r ? h("div", { class: "memscales" }, dots("도전", r.challenge), dots("의미", r.meaning), dots("만족", r.satisfaction)) : null,
+        ev,
+        h("div", { class: "memnav" },
+          btn("‹ 이전", "mini", () => pick(sel - 1), { disabled: sel > 0 ? null : "" }),
+          h("span", { text: (sel + 1) + " / " + WALL.length }),
+          btn("다음 ›", "mini", () => pick(sel + 1), { disabled: sel < WALL.length - 1 ? null : "" })));
+    };
+    const progress = h("div", { class: "memprogress" },
+      h("b", { text: stage.name }), h("span", { text: " · 액자 " + WALL.length + "개" }),
+      nextRoom ? h("span", { class: "memnextroom" }, " · " + nextRoom.name + "까지 " + (nextRoom.at - WALL.length) + "개", h("i", { class: "membar" }, h("i", { style: "width:" + Math.round((WALL.length - stage.at) / (nextRoom.at - stage.at) * 100) + "%" }))) : h("span", { text: " · 방이 가장 커졌어요" }),
+      WALL.length > onWall.length ? h("span", { class: "note", text: " · 벽에는 최근 " + onWall.length + "개, 전체는 ‘내 기록’에서" }) : null);
     const center = h("section", { class: "room-center" },
-      h("div", { class: "personalroom" },
+      h("div", { class: "personalroom room-stage-" + (stageI + 1) },
         h("div", { class: "roomwall" },
           h("div", { class: "roomwindow" }, h("span", { text: "☀" })),
           h("div", { class: "roomcrest", text: "✦" }),
-          frames,
+          WALL.length ? frames : h("div", { class: "roomframes memwall memempty" }, h("p", { text: "첫 일상 활동을 마치면 이 벽에 첫 액자가 걸려요." })),
           h("div", { class: "roomdecors" }, ...items.filter(item => selected.has(item.id)).map(item => h("span", { class: "room-decor-set", title: item.name }, galleryArt(item.id, "gallery-decor-img", item.name))))),
-        h("div", { class: "roomfloor" }, h("div", { class: "roomrug", text: "나의 이야기" }))));
+        h("div", { class: "roomfloor" }, h("button", { type: "button", class: "roomrug", title: "영역별 전체 기록 보기", onclick: () => goTab("rec") }, "나의 이야기 ›")),
+        memCard()),
+      progress);
     const gal = ["room", "rec", "change"].includes(UI.tab.gal) ? UI.tab.gal : "room";
     const goTab = (k) => { UI.tab.gal = k; UI.renderWin(); };
     // 내 기록: 완료·시도한 일상 미션을 PERMA 영역별로 정리(미션마다 가장 최근 1건)
