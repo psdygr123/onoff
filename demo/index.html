@@ -214,7 +214,8 @@
     if (ORIGIN !== "*" && ev.origin !== location.origin) return;
     const m = ev.data; if (!m || m.source !== "onoff-game" || !playing) return;
     if (m.type === "ready") {
-      const gd = data[playing] || (playing === "farm" ? farmPreset() : null);
+      // 마율·미로는 받은 기록이 없으면 이 브라우저의 예전(로그인 없이 한) 기록을 한 번 가져가고 '가져감' 표시를 남김 → 빈 기록을 넘겨 그 기록을 건드리지 않게 함
+      const gd = data[playing] || (playing === "farm" ? farmPreset() : playing === "maul" || playing === "maze" ? { updatedAt: 1 } : null);
       send({ type: "init", version: 1, gameId: playing, saveKey: "kiosk_" + playing, locale: "ko", savedProgress: null, gameData: gd, wallet,
         player: playing === "farm" ? { name: "온앤오프" } : null, role: "user", consents: { research: false, sensitive: false } });
     } else if (m.type === "data" && m.payload && typeof m.payload === "object") {
