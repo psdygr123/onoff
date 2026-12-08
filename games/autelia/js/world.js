@@ -67,7 +67,7 @@ window.AU = window.AU || {};
         try { const m = S.mind || (S.mind = {}); (m.deathNotes = m.deathNotes || []).push({ t: new Date().toISOString(), text: txt }); if (m.deathNotes.length > 50) m.deathNotes.shift(); } catch (e) {}
         const p = this.player;
         p.dead = false; this.deadT = 0; this.deathAsk = false;
-        const dest = S.visited.porto ? "porto" : "arche";
+        const dest = this.map.town || (S.visited.porto ? "porto" : "arche");   // 2막: 서부에서는 아글라이아에서 다시 일어남
         p.invuln = 1.5; S.hp = AU.G.d().maxHp;
         this.enterMap(dest, AU.MAPS[dest].start || 200);
         const loss = Math.floor((S.exp || 0) * (C0.combat.deathExpLoss || 0)); if (loss > 0) S.exp -= loss;
