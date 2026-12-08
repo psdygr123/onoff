@@ -1211,13 +1211,15 @@ window.AU = window.AU || {};
     }
     const seen = sel.open && sel.maps.some((m) => S.visited[m]);
     const info = h("div", { class: "detail" }, h("h3", { text: sel.open ? sel.name : "아직 가 보지 않은 땅 (" + sel.name + ")" }), h("div", { class: "tags" }, h("span", { class: "tag", text: sel.id === here ? "현재 권역" : seen ? "방문함" : "미발견" })), h("p", { text: sel.desc }));
-    if (sel.open) { const ms = sel.maps.filter((m) => AU.MAPS[m] && !AU.MAPS[m].prologue); const vis = ms.filter((m) => S.visited[m]); info.append(h("p", { class: "note", text: "방문한 지역 " + vis.length + " / " + ms.filter((m) => !AU.MAPS[m].hidden || S.visited[m]).length }), h("p", { class: "note", text: vis.map((m) => AU.MAPS[m].name.replace(" (임시 명칭)", "")).join(" · ") }), btn("이 권역의 지역 지도 보기", "primary", () => { UI.tab.wm = "area"; UI.renderWin(); })); }
+    if (sel.open) { const ms = sel.maps.filter((m) => AU.MAPS[m] && !AU.MAPS[m].prologue); const vis = ms.filter((m) => S.visited[m]); info.append(h("p", { class: "note", text: "방문한 지역 " + vis.length + " / " + ms.filter((m) => !AU.MAPS[m].hidden || S.visited[m]).length }), h("p", { class: "note", text: vis.map((m) => AU.MAPS[m].name.replace(" (임시 명칭)", "")).join(" · ") }), btn("이 권역의 지역 지도 보기", "primary", () => { const c0 = AU.World.mapId, c = (AU.MAPS[c0] && AU.MAPS[c0].parent) || c0; UI.tab.wmRg = { id: sel.id, from: c }; UI.tab.wm = "area"; UI.renderWin(); })); }
     b.append(h("div", { class: "split map" }, map, info), h("p", { class: "note", text: "● 현재 권역 · ○ 방문한 권역 · ? 미발견 · 대륙 이름과 다른 권역은 이야기가 진행되면 알게 됩니다." }));
   };
   UI.mapToggle = function () { const c = UI.tab.wm === "continent"; return h("button", { type: "button", class: "maptoggle", onclick: () => { UI.tab.wm = c ? "area" : "continent"; UI.renderWin(); } }, c ? "◀ 지역 지도" : "대륙 전체 보기"); };
   R.worldmap = function (b) {
     if (UI.tab.wm === "continent") return R.worldContinent(b);
-    const S = AU.G.S, cur0 = AU.World.mapId, cur = (AU.MAPS[cur0] && AU.MAPS[cur0].parent) || cur0, sel = UI.selected.map || cur; UI.selected.map = sel;
+    const S = AU.G.S, cur0 = AU.World.mapId, cur = (AU.MAPS[cur0] && AU.MAPS[cur0].parent) || cur0, RGS = AU.WORLD_REGIONS;
+    const rgOf = (id) => (RGS.find((r) => (r.maps || []).includes(id)) || { id: "south" }).id, pick = UI.tab.wmRg, rg = pick && pick.from === cur ? pick.id : rgOf(cur);   // 지역 지도는 한 권역씩 보여 줌(지역이 늘어 이름표가 겹치지 않게)
+    let sel = UI.selected.map || cur; if (rgOf(sel) !== rg) sel = rgOf(cur) === rg ? cur : RGS.find((r) => r.id === rg).maps[0]; UI.selected.map = sel;
     const destKind = {}; let curKind = "sub"; // 월드맵 목적지 표시: 메인(금색 ★)이 서브(파란 !)보다 우선
     const dest = { add: (m) => { if (m && destKind[m] !== "main") destKind[m] = curKind; }, has: (m) => !!destKind[m] };
     for (const [id, rec] of Object.entries(S.quests)) {
@@ -1232,13 +1234,13 @@ window.AU = window.AU || {};
     const map = h("div", { class: "mapbox" }, UI.mapToggle());
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("class", "maplines");
     for (const [a, c] of AU.AREA_LINKS) {
-      if (AU.MAPS[a].interior || AU.MAPS[c].interior) continue;
+      if (AU.MAPS[a].interior || AU.MAPS[c].interior || rgOf(a) !== rg || rgOf(c) !== rg) continue;
       const A = AU.MAPS[a].area, B = AU.MAPS[c].area, both = S.visited[a] && S.visited[c];
       const ln = document.createElementNS("http://www.w3.org/2000/svg", "line"); ln.setAttribute("x1", A.x); ln.setAttribute("y1", A.y); ln.setAttribute("x2", B.x); ln.setAttribute("y2", B.y); ln.setAttribute("class", both ? "on" : "off"); svg.append(ln);
     }
     map.append(svg);
     for (const [id, m] of Object.entries(AU.MAPS)) {
-      if (m.prologue || m.interior || (m.hidden && !S.visited[id])) continue; // 프롤로그 맵과 가지 못하는 지역은 월드맵에 표시하지 않음
+      if (m.prologue || m.interior || (m.hidden && !S.visited[id]) || rgOf(id) !== rg) continue; // 프롤로그 맵과 가지 못하는 지역은 월드맵에 표시하지 않음
       const seen = !!S.visited[id];
       map.append(h("button", { type: "button", class: "node" + (id === cur ? " here" : "") + (seen ? "" : " unseen") + (id === sel ? " sel" : ""), style: "left:" + m.area.x + "%;top:" + m.area.y + "%", onclick: () => { UI.selected.map = id; UI.renderWin(); } },
         h("i", { text: seen ? (id === cur ? "●" : "○") : "?" }), h("span", { text: seen ? m.name.replace(" (임시 명칭)", "") : "미발견" }), dest.has(id) ? h("u", { class: "dk-" + destKind[id], text: AU.QKIND[destKind[id]].icon, title: AU.QKIND[destKind[id]].label + " 퀘스트 목적지" }) : null));

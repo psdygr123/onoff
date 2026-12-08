@@ -28,8 +28,9 @@ window.AU = window.AU || {};
   M.night_cultist = mon("밤물결 신도", 28, A2.spr("cultist", 446, 210), {});
   const boss = (n, cw, sw, o) => { const k = "mon_w2_" + n; for (const s of ["", "_w1", "_w2", "_a1", "_a2", "_h"]) AU.ASSETS[k + s] = P("monster/w2_" + n + s);
     return Object.assign({ chase: 1300, w: 90, h: 180, silverRate: 1, drops: [["potion", 1, 4, 6]], color: "#8A7A60", boss: true, motion: "swing", sprite: k, sw, refW: cw, poses: { idle: k, walkA: k + "_w1", walkB: k + "_w2", windup: k + "_a1", attack: k + "_a2", hurt: k + "_h", down: k + "_h" } }, o); };
-  M.archbishop = boss("archbishop", 528, 264, { name: "대주교 클레온", lv: 24, hp: 7500, atk: 135, speed: 85, exp: 12000, silver: [300, 360], patterns: ["wave", "slam", "lunge"], ragePatterns: ["wave", "slam"], slamR: 220, cd: 2.2, cdRage: 1.4, chargeSpd: 3 });
-  M.nyktea = boss("nightpriest", 568, 312, { name: "밤의 사제 닉테아", lv: 29, hp: 9500, atk: 158, speed: 115, exp: 20000, silver: [420, 500], patterns: ["lunge", "wave", "slam"], ragePatterns: ["chain", "wave", "chain"], slamR: 210, cd: 2, cdRage: 1.2, chargeSpd: 4 });
+  M.archbishop = boss("archbishop", 528, 264, { name: "대주교 클레온", lv: 24, hp: 6000, atk: 135, speed: 85, exp: 12000, silver: [300, 360], patterns: ["wave", "slam", "lunge"], ragePatterns: ["wave", "slam"], slamR: 220, cd: 2.2, cdRage: 1.4, chargeSpd: 3 });
+  M.nyktea = boss("nightpriest", 568, 312, { name: "밤의 사제 닉테아", lv: 29, hp: 7500, atk: 158, speed: 115, exp: 20000, silver: [420, 500], patterns: ["lunge", "wave", "slam"], ragePatterns: ["chain", "wave", "chain"], slamR: 210, cd: 2, cdRage: 1.2, chargeSpd: 4 });
+  for (const k of ["west_wolf", "west_smuggler", "quarry_beast", "iron_soldier", "iron_keeper", "black_captain", "lantern_moth", "marble_sentinel", "purge_knight", "moss_mushroom", "mist_stag", "root_spider", "night_cultist", "archbishop", "nyktea"]) M[k].def = 20;   // 레벨×2로 두면 전투가 너무 길어져 고정
 
   /* ---------- 아이템: Lv.25 '숲바람' 세트 ---------- */
   const eq = (name, slot, buy, stats, look, desc) => ({ name, type: "equip", slot, reqLv: 25, buy, stats, look, desc });
@@ -37,12 +38,12 @@ window.AU = window.AU || {};
     sword_wind: eq("숲바람 장검", "weapon", 2200, { atk: 20, crit: 4 }, undefined, "흰 나무와 은으로 만든 가벼운 장검입니다. 휘두르면 잎이 스치는 소리가 납니다."),
     hat_wind: eq("숲바람 투구", "hat", 1250, { hp: 170, def: 22 }, { wear: "wear_helmet", tint: { h: 140, s: 0.5, v: 1.1 } }, "잎 모양 날개를 단 투구입니다."),
     top_wind: eq("숲바람 흉갑", "top", 1500, { hp: 240, def: 27 }, { h: 140, s: 0.5, v: 1 }, "비늘처럼 겹친 초록 잎 문양의 흉갑입니다."),
-    pants_wind: eq("숲바람 각반", "bottom", 1250, { hp: 180, def: 22 }, { h: 140, s: 0.4, v: 0.9 }, "나뭇결 무늬의 다리 갑옷입니다."),
+    pants_sylva: eq("숲바람 각반", "bottom", 1250, { hp: 180, def: 22 }, { h: 140, s: 0.4, v: 0.9 }, "나뭇결 무늬의 다리 갑옷입니다."),
     boots_wind: eq("숲바람 장화", "shoes", 1150, { hp: 110, dodge: 4, def: 16 }, { h: 140, s: 0.45, v: 0.95 }, "이끼 위에서도 소리가 나지 않는 장화입니다."),
     neck_wind: eq("바람잎 목걸이", "neck", 1400, { atk: 16, crit: 5, hp: 90 }, { wear: "neck_drop" }, "바람이 깃든 초록 보석 목걸이입니다."),
     seal_piece: { name: "바람의 봉인 조각", type: "quest", img: "assets/item/neck_wind.webp", desc: "궁수의 가문이 지켜 온 봉인 정보 조각입니다. 다섯 중 첫 번째입니다." }
   });
-  for (const id of ["sword_wind", "hat_wind", "top_wind", "pants_wind", "boots_wind", "neck_wind"]) AU.SHOP.weapon.buy.push(id);
+  for (const id of ["sword_wind", "hat_wind", "top_wind", "pants_sylva", "boots_wind", "neck_wind"]) AU.SHOP.weapon.buy.push(id);
 
   /* ---------- 사람들 ---------- */
   AU.NPCS.selene.quests.push("q_x1", "q_x2", "q_x6", "q_n1"); AU.NPCS.hemera.quests.push("q_x2", "q_x3", "q_x4"); AU.NPCS.theon.quests.push("q_xs1");
@@ -59,39 +60,39 @@ window.AU = window.AU || {};
     portals: [{ x: W - 50, to: "west_town", toX: 940, label: "아글라이아" }, { x: 60, to: "west_cathedral", toX: W - 140, label: "정화의 대성당", reqQuest: "q_x2", reqIn: OPEN, reqText: "문이 굳게 닫혀 있습니다. 셀레네의 통행증이 필요합니다." },
       { x: 1280, to: "north_forest", toX: 150, label: "북쪽 숲길", reqQuest: "q_n1", reqIn: OPEN, reqText: "북쪽 숲으로 내려가는 길입니다. 아직은 갈 이유가 없습니다." }],
     spots: [{ id: "x_stele", x: 700, kind: "investigate", label: "하얗게 덧칠된 비석", lines: ["길가의 비석에 흰 칠이 두껍게 덮여 있습니다. 손톱으로 긁자 아래에서 글자가 드러납니다.", "'...이름을 잃은 이를 위하여. 우리는 여기서 울었다...'", L(HERO, "(울었던 자리마저 지우려 한 거구나.)")] }],
-    spawns: row("lantern_moth", [2280, 2060, 1840, 1620, 1000, 780, 520, 300]), area: { x: 24, y: 42, desc: "아글라이아에서 대성당으로 이어지는 흰 길입니다. 등불 나방이 밤낮없이 떠다닙니다." } });
+    spawns: row("lantern_moth", [2280, 2060, 1840, 1620, 1000, 780, 520, 300]), area: { x: 60, y: 52, desc: "아글라이아에서 대성당으로 이어지는 흰 길입니다. 등불 나방이 밤낮없이 떠다닙니다." } });
   AU.MAPS.west_cathedral = field("west_town", { name: "정화의 대성당", bg: "west_cathedral", width: W, platforms: floor(W), start: W - 140,
     portals: [{ x: W - 50, to: "west_pilgrim", toX: 150, label: "순례자의 길" }, { x: 60, to: "west_altar", toX: 1150, label: "태양의 제단", reqQuest: "q_x5", reqIn: OPEN, reqText: "안쪽 문을 정화 기사들이 지키고 있습니다." }],
     spots: [
       { id: "x_booth", x: 1900, kind: "investigate", label: "밖에서 잠긴 고해소", lines: ["고해소의 자물쇠가 바깥쪽에 달려 있습니다. 안쪽 나무벽에는 같은 말이 빽빽이 새겨져 있습니다.", "'나는 슬프지 않다. 나는 슬프지 않다. 나는 슬프지 않다.'", L(HERO, "(괜찮아질 때까지 가둔 게 아니라, 괜찮다고 말할 때까지 가둔 거야.)")] },
       { id: "x_shelf", x: 900, kind: "investigate", label: "압수된 일기 선반", lines: ["압수한 일기와 편지가 가지런히 꽂혀 있습니다. 한 권의 표지에 익숙한 이름이 보입니다. '헤메라'.", "펼친 쪽에는 아이의 손바닥 그림이 있습니다. 그 아래 글자는 칼로 도려내어 읽을 수 없습니다.", L(HERO, "(헤메라 씨에게도 지워진 이름이 있었어. 가져다드리자.)")] }],
-    spawns: row("marble_sentinel", [2260, 2040, 1720, 1480]).concat(row("purge_knight", [1180, 980, 740, 540, 320])), area: { x: 12, y: 30, desc: "희고 거대한 성당입니다. 슬픔을 씻어 준다지만, 잠긴 문이 많습니다." } });
+    spawns: row("marble_sentinel", [2260, 2040, 1720, 1480]).concat(row("purge_knight", [1180, 980, 740, 540, 320])), area: { x: 66, y: 32, desc: "희고 거대한 성당입니다. 슬픔을 씻어 준다지만, 잠긴 문이 많습니다." } });
   AU.MAPS.west_altar = field("west_town", { name: "태양의 제단", bg: "west_altar", width: 1280, platforms: floor(1280), start: 1150,
     portals: [{ x: 1230, to: "west_cathedral", toX: 150, label: "정화의 대성당" }], boss: { type: "archbishop", x: 420, quest: "q_x5", afterFlag: "cleon_met" },
     spots: [{ id: "x_mural", x: 640, kind: "investigate", label: "덧칠이 벗겨진 벽화", lines: ["전투의 열기로 흰 칠이 벗겨지며 다섯 용사의 벽화가 드러납니다.", "용사들은 검을 치켜들고 있지 않습니다. 서로의 어깨를 붙들고, 무릎을 꿇은 채 울고 있습니다.", "벽화 아래에 글이 있습니다. '이긴 자는 없었다. 남은 자가 나누어 졌다.'", L(HERO, "(채석장의 비석과 이어지는 말이다. 나누어 가두고, 나누어 짊어졌다...)")] }],
-    area: { x: 12, y: 16, desc: "대성당 가장 안쪽의 제단입니다." } });
+    area: { x: 66, y: 12, desc: "대성당 가장 안쪽의 제단입니다." } });
   AU.MAPS.west_town.portals.push({ x: 840, to: "west_pilgrim", toX: W - 140, label: "순례자의 길", reqQuest: "q_x1", reqIn: OPEN, reqText: "대성당으로 가는 길입니다. 순례 허가가 있어야 합니다." });
   AU.MAPS.north_forest = field("north_town", { name: "속삭이는 숲", bg: "north_forest", width: W, platforms: floor(W), start: 150,
     portals: [{ x: 50, to: "west_pilgrim", toX: 1360, label: "순례자의 길" }, { x: W - 50, to: "north_town", toX: 150, label: "숲의 도시 실바나" }],
-    spawns: row("moss_mushroom", [420, 680, 940, 1200, 1460, 1720, 1980, 2240]), area: { x: 40, y: 30, desc: "나뭇가지마다 작은 풍경이 걸린 숲입니다. 바람이 불면 속삭이는 소리가 납니다." } });
+    spawns: row("moss_mushroom", [420, 680, 940, 1200, 1460, 1720, 1980, 2240]), area: { x: 20, y: 76, desc: "나뭇가지마다 작은 풍경이 걸린 숲입니다. 바람이 불면 속삭이는 소리가 납니다." } });
   AU.MAPS.north_town = { name: "숲의 도시 실바나", bg: "north_town", width: W, safe: true, platforms: floor(W), ropes: [], start: 150,
     portals: [{ x: 60, to: "north_forest", toX: W - 140, label: "속삭이는 숲" }, { x: 2430, to: "north_swamp", toX: 150, label: "안개 늪", reqQuest: "q_n2", reqIn: OPEN, reqText: "안개가 짙어 장로의 허락 없이는 들어갈 수 없습니다." }],
     npcs: [{ id: "lyra", x: 340 }, { id: "dryas", x: 1080 }, { id: "philon", x: 1560 }, { id: "atalante", x: 2200 }], spots: [], spawns: [],
-    area: { x: 50, y: 22, desc: "거대한 나무줄기에 집을 지은 도시입니다. 약초 가게와 장인의 공방이 있습니다." } };
+    area: { x: 46, y: 60, desc: "거대한 나무줄기에 집을 지은 도시입니다. 약초 가게와 장인의 공방이 있습니다." } };
   AU.MAPS.north_swamp = field("north_town", { name: "안개 늪", bg: "north_swamp", width: W, platforms: floor(W), start: 150,
     portals: [{ x: 50, to: "north_town", toX: 2340, label: "숲의 도시 실바나" }, { x: W - 60, to: "north_root", toX: 150, label: "세계수의 뿌리", reqQuest: "q_n4", reqIn: OPEN, reqText: "뿌리가 길을 막고 있습니다. 아탈란테라면 여는 법을 알 것 같습니다." }],
     spots: [{ id: "n_statue", x: 1700, kind: "investigate", label: "물에 잠긴 궁수상", lines: ["가슴까지 물에 잠긴 궁수의 석상입니다. 활시위는 당겨져 있지만 화살이 없습니다.", "받침돌에 글이 남아 있습니다. '쏘지 않은 화살이 가장 멀리 간다.'", "석상의 손목에 검은 고리가 새겨져 있습니다.", L(HERO, "(나와 같은 고리. 이 사람도 다섯 중 한 명이다.)")] }],
-    spawns: row("mist_stag", [460, 740, 1020, 1300, 1580, 1880, 2160]), area: { x: 62, y: 28, desc: "달빛이 고인 늪입니다. 안개 사슴이 길을 지킵니다." } });
+    spawns: row("mist_stag", [460, 740, 1020, 1300, 1580, 1880, 2160]), area: { x: 76, y: 70, desc: "달빛이 고인 늪입니다. 안개 사슴이 길을 지킵니다." } });
   AU.MAPS.north_root = field("north_town", { name: "세계수의 뿌리", bg: "north_root", width: W, platforms: floor(W), start: 150,
     portals: [{ x: 50, to: "north_swamp", toX: W - 140, label: "안개 늪" }, { x: W - 60, to: "north_shrine", toX: 130, label: "바람의 제단", reqQuest: "q_n5", reqIn: OPEN, reqText: "바람이 막아섭니다. 먼저 뿌리를 살펴보고 아탈란테에게 알려야 합니다." }],
     spots: [
       { id: "n_mural1", x: 900, kind: "investigate", label: "첫 번째 나무 벽화", lines: ["다섯 사람이 하나의 어둠을 다섯 갈래로 나누어 등에 지는 그림입니다.", "'한 사람이 지면 부서지고, 다섯이 지면 천 년을 버틴다.'", L(HERO, "(천 년... 대전쟁이 천 년 전이라고 했어. 그럼 지금이 그 끝이야.)")] },
       { id: "n_mural2", x: 1960, kind: "investigate", label: "두 번째 나무 벽화", lines: ["빛나는 존재가 눈을 감고 누워 있습니다. 사람들은 그 앞에서 기도하지만, 빛나는 존재는 깨어나지 않습니다.", "'빛은 이기고 잠들었다. 침묵을 평화라 부르지 말라.'", L(HERO, "(기도에 답이 없는 건 평화로워서가 아니라... 잠들어서였어.)")] }],
-    spawns: row("root_spider", [420, 660, 1120, 1360]).concat(row("night_cultist", [1600, 1800, 2080, 2300])), area: { x: 74, y: 20, desc: "세계수의 뿌리가 얽힌 동굴입니다. 밤물결 신도들이 숨어들었습니다." } });
+    spawns: row("root_spider", [420, 660, 1120, 1360]).concat(row("night_cultist", [1600, 1800, 2080, 2300])), area: { x: 72, y: 40, desc: "세계수의 뿌리가 얽힌 동굴입니다. 밤물결 신도들이 숨어들었습니다." } });
   AU.MAPS.north_shrine = field("north_town", { name: "바람의 제단", bg: "north_shrine", width: 1280, platforms: floor(1280), start: 130,
     portals: [{ x: 50, to: "north_root", toX: W - 140, label: "세계수의 뿌리" }], boss: { type: "nyktea", x: 860, quest: "q_n5", afterFlag: "nyktea_met" },
     spots: [{ id: "n_seal", x: 640, kind: "investigate", label: "금이 간 바람의 봉인", lines: ["활과 바람이 새겨진 거대한 봉인입니다. 깊은 금 사이로 남색 빛이 숨 쉬듯 새어 나옵니다.", "손을 대자 손목의 검은 고리와 품속의 금속 조각이 함께 울립니다. 봉인의 금이 한 뼘쯤 아뭅니다.", "대신 손목이 묵직해집니다. 누군가의 오랜 외로움 같은 것이 스며듭니다.", L(HERO, "(이게 다섯이 나누어 진 무게... 무겁다. 하지만 혼자 지는 게 아니라서, 버틸 수 있는 거야.)")] }],
-    area: { x: 80, y: 8, desc: "세계수 꼭대기의 제단입니다." } });
+    area: { x: 50, y: 18, desc: "세계수 꼭대기의 제단입니다." } });
   AU.AREA_LINKS.push(["west_town", "west_pilgrim"], ["west_pilgrim", "west_cathedral"], ["west_cathedral", "west_altar"], ["west_pilgrim", "north_forest"], ["north_forest", "north_town"], ["north_town", "north_swamp"], ["north_swamp", "north_root"], ["north_root", "north_shrine"]);
   const rg = (id) => AU.WORLD_REGIONS.find((r) => r.id === id), west = rg("west"), north = rg("north");
   if (west && west.maps) west.maps.push("west_pilgrim", "west_cathedral", "west_altar");
@@ -148,7 +149,7 @@ window.AU = window.AU || {};
     q_n5: main({ title: "[3막] 달 아래의 사제", giver: "atalante", pre: ["q_n4"], area: "north_shrine", autoDone: true, next: "q_n6", noWhere: true, desc: "세계수의 뿌리 오른쪽 끝에서 바람의 제단에 올라 밤의 사제와 마주합니다.", objectives: [kill("nyktea", 1)], offer: [L(AT, "제단을 부탁해.")], reminder: ["뿌리 동굴 끝에서 제단으로 올라가."], done: [], reward: { exp: 50000, silver: 800, items: [["potion", 8]] } }),
     q_n6: main({ title: "[3막] 나누어 진 무게", giver: "atalante", pre: ["q_n5"], area: "north_shrine", desc: "금이 간 바람의 봉인에 손을 대어 보고, 실바나의 아탈란테에게 돌아갑니다.", objectives: [look("n_seal")], offer: [L(AT, "봉인을 살펴봐 줘.")], reminder: ["봉인은 어때? 살펴보고 와 줘."], reward: { exp: 60000, silver: 1500, items: [["seal_piece", 1], ["neck_wind", 1], ["town_scroll", 3]] }, setFlags: { a3_done: true }, after: ["3막 '바람의 후손'이 끝났습니다. 다음 이야기는 준비 중입니다."] }),
     q_ns1: sub({ title: "쓴 약초의 뿌리", giver: "lyra", pre: ["q_n1"], area: "north_forest", desc: "속삭이는 숲에서 이끼 버섯 10마리를 처치해 약초밭을 지킵니다.", objectives: [kill("moss_mushroom", 10)], offer: ["이끼 버섯이 약초밭을 다 밟아 놓았지 뭐예요.", "열 마리만 쫓아 주시면 약초술을 나눠 드릴게요."], reminder: ["이끼 버섯 열 마리예요."], done: ["뿌리는 살아 있네요. 밟혀도 뿌리가 있으면 봄에 다시 나요.", "자, 약초술이에요. 쓰지만 푹 쉬게 해 줄 거예요."], reward: { exp: 20000, silver: 500, items: [["fatigue_tonic", 6]] } }),
-    q_ns2: sub({ title: "떨어진 가지로 만든 것", giver: "dryas", pre: ["q_n4"], area: "north_root", desc: "세계수의 뿌리에서 뿌리 거미 8마리를 처치합니다.", objectives: [kill("root_spider", 8)], offer: ["뿌리 거미가 세계수를 갉아 먹어요. 여덟 마리만 줄여 주시겠어요?", "떨어진 가지로 지은 각반을 드릴게요."], reminder: ["뿌리 거미 여덟 마리예요."], done: ["세계수가 숨을 고르는 소리가 들려요. 약속한 각반이에요."], reward: { exp: 24000, silver: 300, items: [["pants_wind", 1]] } })
+    q_ns2: sub({ title: "떨어진 가지로 만든 것", giver: "dryas", pre: ["q_n4"], area: "north_root", desc: "세계수의 뿌리에서 뿌리 거미 8마리를 처치합니다.", objectives: [kill("root_spider", 8)], offer: ["뿌리 거미가 세계수를 갉아 먹어요. 여덟 마리만 줄여 주시겠어요?", "떨어진 가지로 지은 각반을 드릴게요."], reminder: ["뿌리 거미 여덟 마리예요."], done: ["세계수가 숨을 고르는 소리가 들려요. 약속한 각반이에요."], reward: { exp: 24000, silver: 300, items: [["pants_sylva", 1]] } })
   });
   Object.defineProperty(AU.QUESTS.q_n6, "done", { enumerable: true, configurable: true, get() {
     return [L(AT, "바람이 다시 불어. ...해냈구나."), L(HERO, "봉인의 금이 조금 아물었어요. 그런데 손목이 무거워졌어요."),

@@ -29,7 +29,7 @@ window.AU = window.AU || {};
   M.iron_soldier = mk("hide_guard", { name: "흑철 병사", lv: 18, hp: 580, atk: 66, exp: 1300, sight: 0, silver: [14, 28], silverRate: 0.22, drops: [["iron_scrap", 0.3, 1, 2], ["potion", 0.09]], ...A2.spr("iron", 398, 199) });
   M.iron_keeper = mk("hide_keeper", { name: "흑철 감시병", lv: 19, hp: 620, atk: 69, exp: 1500, sight: 0, silver: [14, 30], silverRate: 0.22, drops: [["iron_scrap", 0.3, 1, 3], ["potion", 0.1]], ...A2.spr("warden", 446, 223) });
   delete M.iron_soldier.sight; delete M.iron_keeper.sight;   // 잠입 구역이 아니라 시야 표시는 쓰지 않음
-  M.black_captain = { name: "흑철대장", lv: 20, hp: 6000, atk: 120, speed: 105, chase: 1200, w: 80, h: 160, exp: 6000, silver: [200, 260], silverRate: 1, drops: [["potion", 1, 3, 5]], color: "#5A3A35", boss: true, motion: "swing",
+  M.black_captain = { name: "흑철대장", lv: 20, hp: 4800, atk: 120, speed: 105, chase: 1200, w: 80, h: 160, exp: 6000, silver: [200, 260], silverRate: 1, drops: [["potion", 1, 3, 5]], color: "#5A3A35", boss: true, motion: "swing",
     patterns: ["lunge", "slam", "wave"], ragePatterns: ["chain", "wave"], slamR: 190, cd: 2.2, cdRage: 1.5, chargeSpd: 3.6,
     sprite: "mon_captain", sw: 384, refW: 640, poses: { idle: "mon_captain", walkA: "mon_captain_w1", walkB: "mon_captain_w2", windup: "mon_captain_wind", attack: "mon_captain_atk", hurt: "mon_captain_hurt", down: "mon_captain_hurt" } };
 
@@ -66,14 +66,14 @@ window.AU = window.AU || {};
       "짐승 우리보다 높고 좁습니다. 안쪽 벽에는 손톱이 아니라 작은 칼로 새긴 듯한 금이 여러 줄 그어져 있습니다.",
       L(HERO, "(날짜를 센 자국이다... 짐승이 아니라, 사람이 갇혀 있었어.)")] }],
     spawns: [2240, 2000, 1760, 1520].map((x) => ({ type: "west_wolf", x })).concat([1080, 860, 640, 400].map((x) => ({ type: "west_smuggler", x }))),
-    area: { x: 24, y: 58, desc: "멧돼지 숲 서쪽으로 이어지는 고갯길입니다. 늑대가 다니고, 안쪽에는 검은 결정을 나르는 밀수꾼이 숨어 있습니다." }
+    area: { x: 84, y: 72, desc: "멧돼지 숲 서쪽으로 이어지는 고갯길입니다. 늑대가 다니고, 안쪽에는 검은 결정을 나르는 밀수꾼이 숨어 있습니다." }
   });
   AU.MAPS.west_town = {
     name: "빛의 마을 아글라이아", bg: "west_town", width: W, safe: true, platforms: floor(W), ropes: [], start: 2400,
     portals: [{ x: W - 60, to: "west_pass", toX: 140, label: "서부 고갯길" }, { x: 60, to: "west_quarry", toX: W - 140, label: "잿빛 채석장", reqQuest: "q_w4", reqIn: ["active", "ready", "done"], reqText: "감찰관 셀레네의 허락이 있어야 나갈 수 있는 문입니다." }],
     npcs: [{ id: "selene", x: 2130 }, { id: "theon", x: 1760 }, { id: "brontes", x: 1040 }, { id: "hemera", x: 640 }, { id: "melissa", x: 250 }],
     spots: [], spawns: [],
-    area: { x: 12, y: 50, desc: "흰 벽과 금빛 지붕의 마을입니다. 어디나 환하고 반듯하지만, 해가 지면 모두 덧문을 닫습니다. 잡화상과 대장간이 있습니다." }
+    area: { x: 54, y: 72, desc: "흰 벽과 금빛 지붕의 마을입니다. 어디나 환하고 반듯하지만, 해가 지면 모두 덧문을 닫습니다. 잡화상과 대장간이 있습니다." }
   };
   Object.defineProperty(AU.MAPS.west_town, "npcs", { enumerable: true, configurable: true, value: AU.MAPS.west_town.npcs, writable: true });
   AU.MAPS.west_quarry = field({
@@ -89,7 +89,7 @@ window.AU = window.AU || {};
         L(HERO, "(아글라이아의 통행 도장이다. 마을 안의 누군가가 이 상자를 통과시켜 주고 있었어.)")] }
     ],
     spawns: [2260, 2020, 1600, 1380].map((x) => ({ type: "quarry_beast", x })).concat([1120, 900, 560, 340].map((x) => ({ type: "iron_soldier", x }))),
-    area: { x: 8, y: 34, desc: "아글라이아 서쪽의 버려진 채석장입니다. 검은 결정이 돋은 뒤로 사람들이 찾지 않습니다." }
+    area: { x: 22, y: 72, desc: "아글라이아 서쪽의 버려진 채석장입니다. 검은 결정이 돋은 뒤로 사람들이 찾지 않습니다." }
   });
   AU.MAPS.west_mine = field({
     name: "흑철 갱도", bg: "bg_hideout_tunnel", bgFlip: true, width: 1280, platforms: floor(1280).concat([{ x: 340, y: 480, w: 200, thin: true }, { x: 740, y: 460, w: 220, thin: true }]), start: 1180,
@@ -104,7 +104,7 @@ window.AU = window.AU || {};
         L(LEA, "사람들은 내가 데리고 나가겠네. ...무사히 돌아오게.")] }
     ],
     spawns: [300, 520, 700, 860, 1020].map((x) => ({ type: "iron_keeper", x })),
-    area: { x: 8, y: 20, desc: "채석장 아래로 파 내려간 갱도입니다. 흑철 감시병이 사람들을 가두어 일을 시키고 있습니다." }
+    area: { x: 18, y: 48, desc: "채석장 아래로 파 내려간 갱도입니다. 흑철 감시병이 사람들을 가두어 일을 시키고 있습니다." }
   });
   AU.MAPS.west_core = field({
     name: "봉인의 방", bg: "west_core", width: 1280, platforms: floor(1280), start: 1150,
@@ -116,7 +116,7 @@ window.AU = window.AU || {};
       "'...다섯은 이기지 않았다. 다섯은 나누어 **가두었다**...'".replace(/\*\*/g, ""),
       L(HERO, "(이기지 않았다... 가두었다? 우리가 배운 이야기와 다르다. 천 년 전의 승리는 무엇이었던 거지?)"),
       "글자에 손을 대자 손목의 검은 고리가 잠깐 따뜻해집니다. 품속의 금속 조각도 같은 박자로 떨립니다."] }],
-    area: { x: 8, y: 8, desc: "갱도 끝에서 드러난 오래된 방입니다. 다섯 고리가 새겨진 비석이 서 있습니다." }
+    area: { x: 18, y: 26, desc: "갱도 끝에서 드러난 오래된 방입니다. 다섯 고리가 새겨진 비석이 서 있습니다." }
   });
   // 멧돼지 숲 서쪽 끝에서 고갯길로
   AU.MAPS.forest.portals.push({ x: 50, to: "west_pass", toX: W - 140, label: "서부 고갯길", reqQuest: "q_w1", reqIn: ["done"], reqText: "서쪽 고개로 가는 길입니다. 1막을 마치고 제페토에게 채비를 받아야 합니다." });
