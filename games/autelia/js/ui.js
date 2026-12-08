@@ -1211,13 +1211,15 @@ window.AU = window.AU || {};
     }
     const seen = sel.open && sel.maps.some((m) => S.visited[m]);
     const info = h("div", { class: "detail" }, h("h3", { text: sel.open ? sel.name : "아직 가 보지 않은 땅 (" + sel.name + ")" }), h("div", { class: "tags" }, h("span", { class: "tag", text: sel.id === here ? "현재 권역" : seen ? "방문함" : "미발견" })), h("p", { text: sel.desc }));
-    if (sel.open) { const ms = sel.maps.filter((m) => AU.MAPS[m] && !AU.MAPS[m].prologue); const vis = ms.filter((m) => S.visited[m]); info.append(h("p", { class: "note", text: "방문한 지역 " + vis.length + " / " + ms.filter((m) => !AU.MAPS[m].hidden || S.visited[m]).length }), h("p", { class: "note", text: vis.map((m) => AU.MAPS[m].name.replace(" (임시 명칭)", "")).join(" · ") }), btn("이 권역의 지역 지도 보기", "primary", () => { UI.tab.wm = "area"; UI.renderWin(); })); }
+    if (sel.open) { const ms = sel.maps.filter((m) => AU.MAPS[m] && !AU.MAPS[m].prologue); const vis = ms.filter((m) => S.visited[m]); info.append(h("p", { class: "note", text: "방문한 지역 " + vis.length + " / " + ms.filter((m) => !AU.MAPS[m].hidden || S.visited[m]).length }), h("p", { class: "note", text: vis.map((m) => AU.MAPS[m].name.replace(" (임시 명칭)", "")).join(" · ") }), btn("이 권역의 지역 지도 보기", "primary", () => { const c0 = AU.World.mapId, c = (AU.MAPS[c0] && AU.MAPS[c0].parent) || c0; UI.tab.wmRg = { id: sel.id, from: c }; UI.tab.wm = "area"; UI.renderWin(); })); }
     b.append(h("div", { class: "split map" }, map, info), h("p", { class: "note", text: "● 현재 권역 · ○ 방문한 권역 · ? 미발견 · 대륙 이름과 다른 권역은 이야기가 진행되면 알게 됩니다." }));
   };
   UI.mapToggle = function () { const c = UI.tab.wm === "continent"; return h("button", { type: "button", class: "maptoggle", onclick: () => { UI.tab.wm = c ? "area" : "continent"; UI.renderWin(); } }, c ? "◀ 지역 지도" : "대륙 전체 보기"); };
   R.worldmap = function (b) {
     if (UI.tab.wm === "continent") return R.worldContinent(b);
-    const S = AU.G.S, cur0 = AU.World.mapId, cur = (AU.MAPS[cur0] && AU.MAPS[cur0].parent) || cur0, sel = UI.selected.map || cur; UI.selected.map = sel;
+    const S = AU.G.S, cur0 = AU.World.mapId, cur = (AU.MAPS[cur0] && AU.MAPS[cur0].parent) || cur0, RGS = AU.WORLD_REGIONS;
+    const rgOf = (id) => (RGS.find((r) => (r.maps || []).includes(id)) || { id: "south" }).id, pick = UI.tab.wmRg, rg = pick && pick.from === cur ? pick.id : rgOf(cur);   // 지역 지도는 한 권역씩 보여 줌(지역이 늘어 이름표가 겹치지 않게)
+    let sel = UI.selected.map || cur; if (rgOf(sel) !== rg) sel = rgOf(cur) === rg ? cur : RGS.find((r) => r.id === rg).maps[0]; UI.selected.map = sel;
     const destKind = {}; let curKind = "sub"; // 월드맵 목적지 표시: 메인(금색 ★)이 서브(파란 !)보다 우선
     const dest = { add: (m) => { if (m && destKind[m] !== "main") destKind[m] = curKind; }, has: (m) => !!destKind[m] };
     for (const [id, rec] of Object.entries(S.quests)) {
@@ -1232,13 +1234,13 @@ window.AU = window.AU || {};
     const map = h("div", { class: "mapbox" }, UI.mapToggle());
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("class", "maplines");
     for (const [a, c] of AU.AREA_LINKS) {
-      if (AU.MAPS[a].interior || AU.MAPS[c].interior) continue;
+      if (AU.MAPS[a].interior || AU.MAPS[c].interior || rgOf(a) !== rg || rgOf(c) !== rg) continue;
       const A = AU.MAPS[a].area, B = AU.MAPS[c].area, both = S.visited[a] && S.visited[c];
       const ln = document.createElementNS("http://www.w3.org/2000/svg", "line"); ln.setAttribute("x1", A.x); ln.setAttribute("y1", A.y); ln.setAttribute("x2", B.x); ln.setAttribute("y2", B.y); ln.setAttribute("class", both ? "on" : "off"); svg.append(ln);
     }
     map.append(svg);
     for (const [id, m] of Object.entries(AU.MAPS)) {
-      if (m.prologue || m.interior || (m.hidden && !S.visited[id])) continue; // 프롤로그 맵과 가지 못하는 지역은 월드맵에 표시하지 않음
+      if (m.prologue || m.interior || (m.hidden && !S.visited[id]) || rgOf(id) !== rg) continue; // 프롤로그 맵과 가지 못하는 지역은 월드맵에 표시하지 않음
       const seen = !!S.visited[id];
       map.append(h("button", { type: "button", class: "node" + (id === cur ? " here" : "") + (seen ? "" : " unseen") + (id === sel ? " sel" : ""), style: "left:" + m.area.x + "%;top:" + m.area.y + "%", onclick: () => { UI.selected.map = id; UI.renderWin(); } },
         h("i", { text: seen ? (id === cur ? "●" : "○") : "?" }), h("span", { text: seen ? m.name.replace(" (임시 명칭)", "") : "미발견" }), dest.has(id) ? h("u", { class: "dk-" + destKind[id], text: AU.QKIND[destKind[id]].icon, title: AU.QKIND[destKind[id]].label + " 퀘스트 목적지" }) : null));
@@ -1491,7 +1493,7 @@ window.AU = window.AU || {};
       sec("기본 조작", [[K("left") + "·" + K("right"), "이동"], [K("jump"), "점프"], [K("attack"), "기본 공격(피로도가 쌓이지 않음)"], [K("interact"), "NPC와 대화, 물건 줍기, 포털 이동 확인"], [K("up") + "/" + K("down"), "밧줄·사다리 오르내리기, 포털 들어가기"], ["1·2·3", "스킬 슬롯(전직 후 사용)"]]),
       sec("화면 구성", [["왼쪽 위 미니맵", "내 위치(파란 점)와 NPC·몬스터·출구. 누르면 월드맵"], ["목표", "진행 중인 퀘스트와 다음에 할 일. ▾로 접고, 끌어서 옮길 수 있음(더블클릭으로 원위치)"], ["아래 가운데", "레벨, HP(체력), 피로도(스킬을 쓸수록 쌓임), EXP(경험치)"], ["이름표", "발 밑에 이름이 표시됩니다. 몬스터는 머리 위에 레벨과 이름"], ["느낌표 !", "받을 수 있는 퀘스트"], ["물음표 ?", "완료해서 보고할 수 있는 퀘스트"]]),
       sec("창 열기", [[K("inventory"), "인벤토리: 가진 물건, 사용·장착"], [K("equipment"), "장비창: 장착한 장비와 능력치 비교"], [K("stats"), "스탯창: 능력치 보기, 포인트 분배"], [K("skills"), "스킬창: 스킬 확인·배치, 휴식으로 피로도 줄이기"], [K("quests"), "퀘스트창: 진행 중·완료 퀘스트 자세히"], [K("worldmap"), "월드맵: 갈 수 있는 지역"], [K("journal"), "모험일지: 일상 활동 미션, 마음 기록"], [K("keysettings"), "설정: 소리, 키 바꾸기"], ["Esc", "메뉴 / 열린 창 닫기"]]),
-      sec("알아 두기", [["쓰러지면", "마을에서 일어나며 경험치를 5% 잃습니다. 문장을 하나 골라 마음을 가다듬는 시간이 있습니다."], ["마을(안전 지역)", "몬스터가 나오지 않는 곳입니다. 체력은 저절로 차지 않으니 회복약을 챙기세요."], ["상점", "상인 NPC와 대화해서 물건을 사고팝니다."], ["최대 레벨", "1막에서는 15레벨까지 오릅니다. 다음 이야기가 열리면 이어서 성장합니다."]]),
+      sec("알아 두기", [["쓰러지면", "마을에서 일어나며 경험치를 5% 잃습니다. 문장을 하나 골라 마음을 가다듬는 시간이 있습니다."], ["마을(안전 지역)", "몬스터가 나오지 않는 곳입니다. 체력은 저절로 차지 않으니 회복약을 챙기세요."], ["상점", "상인 NPC와 대화해서 물건을 사고팝니다."], ["최대 레벨", "1막에서는 15레벨까지 오릅니다. 2막에서 전사로 전직하면 그 위로도 성장합니다."]]),
       h("div", { class: "choices" }, btn("알겠습니다", "primary", () => UI.close()))));
   };
 
@@ -1568,7 +1570,7 @@ window.AU = window.AU || {};
         h("div", null, h("h4", { text: "설문 기록(PSS·PERMA)" }), btn(AU.Survey && AU.Survey.enabled() ? "설문 기능 끄기" : "설문 기능 켜기", "mini", () => { AU.Survey.setEnabled(!AU.Survey.enabled()); UI.renderWin(); }, { "data-dev": "survey-toggle" }), btn("PSS CSV", "mini", () => AU.Survey.download("pss"), { "data-dev": "survey-csv-pss" }), btn("PERMA CSV", "mini", () => AU.Survey.download("perma"), { "data-dev": "survey-csv-perma" }), btn("설문 기록 모두 지우기", "mini danger", () => { if (confirm("이 기기의 설문 응답을 모두 지웁니다.")) { AU.Survey.resetAll(); UI.renderWin(); } }, { "data-dev": "survey-reset" }), h("p", { class: "note", text: "기본은 꺼짐. 주소 끝에 ?survey=1 로도 켤 수 있습니다. 사용 허가·연구 승인 전에는 이용자에게 켜지 않습니다." })),
         h("div", null, h("h4", { text: "마음 기록 인터페이스 시험" }), btn("PSS 샘플 기록 추가", "mini", () => AU.G.addCheckin({ scale: "PSS", score: 12, items: null, source: "dev-sample" })), h("p", { class: "note", text: "기록 " + S.mind.checkins.length + "건. 게임 자원과 별도 저장되며, 점수→" + C.fatigue.name + " 환산은 하지 않습니다." }))));
     const PR = AU.Prologue, grid = b.querySelector(".devgrid");
-    if (AU.Act2 && grid) grid.append(h("div", null, h("h4", { text: "2막" }), btn("2막 첫머리로(Lv.15)", "mini", () => { if (!confirm("지금 캐릭터를 1막 완료 상태(Lv.15)로 바꿉니다. 되돌릴 수 없어요. 계속할까요?")) return; UI.close(); AU.Act2.devStart(); }, { "data-dev": "act2" })));
+    if (AU.Act2 && grid) grid.append(h("div", null, h("h4", { text: "2막·3막" }), btn("2막 첫머리로(Lv.15)", "mini", () => { if (!confirm("지금 캐릭터를 1막 완료 상태(Lv.15)로 바꿉니다. 되돌릴 수 없어요. 계속할까요?")) return; UI.close(); AU.Act2.devStart(); }, { "data-dev": "act2" }), [[2, "2막 2장으로(Lv.20)"], [3, "3막 첫머리로(Lv.24)"]].map(([n, t]) => btn(t, "mini", () => { if (!confirm("지금 캐릭터를 그 시점까지 마친 상태로 바꿉니다. 되돌릴 수 없어요. 계속할까요?")) return; UI.close(); AU.Act3.devStart(n); }))));
     if (PR && grid) grid.append(h("div", null, h("h4", { text: "프롤로그" }), h("div", { class: "devrow" }, PR.ORDER.map((_, n) => btn("장면 " + (n + 1), "mini", () => { UI.close(); PR.devJump(n); }))),
       btn("즉시 완료 → 포르투 노바", "mini", () => { UI.close(); PR.debugComplete("porto"); }), btn("컷신 건너뛰기", "mini", () => { UI.close(); PR.skip(); }),
       h("p", { class: "note", text: "상태 " + PR.st().state + " · 깃발 " + Object.keys(PR.st().flags).filter((k) => PR.st().flags[k]).length + "개" + (PR.replay ? " (다시 보기 중: 저장 기록은 바뀌지 않음)" : "") })));
