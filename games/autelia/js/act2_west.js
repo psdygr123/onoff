@@ -19,15 +19,17 @@ window.AU = window.AU || {};
     mon_captain_wind: P("monster/black_captain_wind"), mon_captain_atk: P("monster/black_captain_atk"), mon_captain_hurt: P("monster/black_captain_hurt")
   });
 
-  /* ---------- 적: 기존 그림 + 색 필터 ---------- */
-  const M = AU.MONSTERS, mk = (base, o) => Object.assign({}, M[base], o);
-  M.west_wolf = mk("wolf", { name: "고갯길 늑대", lv: 15, hp: 520, atk: 56, exp: 800, silver: [10, 20], silverRate: 0.18, drops: [["wolf_pelt", 0.25, 1, 2], ["potion", 0.07]], tint: "sepia(0.55) saturate(1.3) brightness(1.05)" });
-  M.west_smuggler = mk("merc", { name: "결정 밀수꾼", lv: 16, hp: 580, atk: 59, exp: 950, silver: [12, 24], silverRate: 0.2, drops: [["iron_scrap", 0.22, 1, 2], ["potion", 0.08]], tint: "sepia(0.35) hue-rotate(-12deg) brightness(1.08)" });
-  M.quarry_beast = mk("hide_beast", { name: "결정 늑대", lv: 17, hp: 640, atk: 63, exp: 1100, silver: [12, 26], silverRate: 0.2, drops: [["wolf_pelt", 0.2, 1, 2], ["potion", 0.08]], tint: "hue-rotate(25deg) saturate(1.4) drop-shadow(0 0 5px rgba(180,110,255,.8))" });
-  M.iron_soldier = mk("hide_guard", { name: "흑철 병사", lv: 18, hp: 720, atk: 66, exp: 1300, sight: 0, silver: [14, 28], silverRate: 0.22, drops: [["iron_scrap", 0.3, 1, 2], ["potion", 0.09]], tint: "sepia(0.5) saturate(0.8) brightness(0.9)" });
-  M.iron_keeper = mk("hide_keeper", { name: "흑철 감시병", lv: 19, hp: 780, atk: 69, exp: 1500, sight: 0, silver: [14, 30], silverRate: 0.22, drops: [["iron_scrap", 0.3, 1, 3], ["potion", 0.1]], tint: "sepia(0.4) saturate(0.9) brightness(0.95)" });
+  /* ---------- 적 ---------- */
+  const M = AU.MONSTERS, mk = (base, o) => { const m = Object.assign({}, M[base], o); delete m.tint; return m; };
+  // 새 몬스터 그림: assets/monster/w2_<이름>{,_w1,_w2,_a1,_a2}.webp. 모든 칸이 같은 폭(cw)이라 sw는 화면에 그릴 칸 폭
+  A2.spr = (n, cw, sw) => { const k = "mon_w2_" + n; for (const s of ["", "_w1", "_w2", "_a1", "_a2"]) AU.ASSETS[k + s] = P("monster/w2_" + n + s); return { sprite: k, walk: [k + "_w1", k, k + "_w2", k], walkIdle: k, pWind: k + "_a1", pLunge: k + "_a2", walkRefW: cw, frameLen: 30, sw }; };
+  M.west_wolf = mk("wolf", { name: "고갯길 늑대", lv: 15, hp: 460, atk: 56, exp: 800, silver: [10, 20], silverRate: 0.18, drops: [["wolf_pelt", 0.25, 1, 2], ["potion", 0.07]], ...A2.spr("ridge_wolf", 370, 155) });
+  M.west_smuggler = mk("merc", { name: "결정 밀수꾼", lv: 16, hp: 500, atk: 59, exp: 950, silver: [12, 24], silverRate: 0.2, drops: [["iron_scrap", 0.22, 1, 2], ["potion", 0.08]], ...A2.spr("smuggler", 346, 162) });
+  M.quarry_beast = mk("hide_beast", { name: "결정 바위도마뱀", lv: 17, hp: 540, atk: 63, exp: 1100, silver: [12, 26], silverRate: 0.2, drops: [["iron_scrap", 0.2, 1, 2], ["potion", 0.08]], ...A2.spr("crystal", 392, 169), motion: "", sight: undefined });
+  M.iron_soldier = mk("hide_guard", { name: "흑철 병사", lv: 18, hp: 580, atk: 66, exp: 1300, sight: 0, silver: [14, 28], silverRate: 0.22, drops: [["iron_scrap", 0.3, 1, 2], ["potion", 0.09]], ...A2.spr("iron", 398, 199) });
+  M.iron_keeper = mk("hide_keeper", { name: "흑철 감시병", lv: 19, hp: 620, atk: 69, exp: 1500, sight: 0, silver: [14, 30], silverRate: 0.22, drops: [["iron_scrap", 0.3, 1, 3], ["potion", 0.1]], ...A2.spr("warden", 446, 223) });
   delete M.iron_soldier.sight; delete M.iron_keeper.sight;   // 잠입 구역이 아니라 시야 표시는 쓰지 않음
-  M.black_captain = { name: "흑철대장", lv: 20, hp: 8200, atk: 120, speed: 105, chase: 1200, w: 80, h: 160, exp: 6000, silver: [200, 260], silverRate: 1, drops: [["potion", 1, 3, 5]], color: "#5A3A35", boss: true, motion: "swing",
+  M.black_captain = { name: "흑철대장", lv: 20, hp: 6000, atk: 120, speed: 105, chase: 1200, w: 80, h: 160, exp: 6000, silver: [200, 260], silverRate: 1, drops: [["potion", 1, 3, 5]], color: "#5A3A35", boss: true, motion: "swing",
     patterns: ["lunge", "slam", "wave"], ragePatterns: ["chain", "wave"], slamR: 190, cd: 2.2, cdRage: 1.5, chargeSpd: 3.6,
     sprite: "mon_captain", sw: 384, refW: 640, poses: { idle: "mon_captain", walkA: "mon_captain_w1", walkB: "mon_captain_w2", windup: "mon_captain_wind", attack: "mon_captain_atk", hurt: "mon_captain_hurt", down: "mon_captain_hurt" } };
 
@@ -169,9 +171,9 @@ window.AU = window.AU || {};
     }),
     q_w4: main({
       title: "[2막] 사라진 사람들", giver: "selene", pre: ["q_w3"], area: "west_quarry",
-      desc: "마을 왼쪽 끝 문으로 나가 잿빛 채석장을 조사합니다. 결정 늑대 6마리를 처치하고 흔적 두 곳을 살핍니다.",
+      desc: "마을 왼쪽 끝 문으로 나가 잿빛 채석장을 조사합니다. 결정 바위도마뱀 6마리를 처치하고 흔적 두 곳을 살핍니다.",
       objectives: [{ kind: "kill", target: "quarry_beast", count: 6 }, { kind: "investigate", targets: ["w_camp", "w_rail"] }],
-      offer: [L(SE, "사라진 사람들이 마지막으로 간 곳은 왼쪽 문 너머 잿빛 채석장이에요."), L(SE, "문을 열어 두겠습니다. 결정에 물든 늑대가 있으니 조심하세요.")],
+      offer: [L(SE, "사라진 사람들이 마지막으로 간 곳은 왼쪽 문 너머 잿빛 채석장이에요."), L(SE, "문을 열어 두겠습니다. 결정이 돋은 바위도마뱀이 있으니 조심하세요.")],
       reminder: ["마을 왼쪽 끝 문으로 나가면 채석장이에요. 흔적 두 곳을 찾아 주세요."],
       done: [L(HERO, "야영지에는 길드 모험가들의 배낭이 있었고, 결정 상자에는 이 마을의 통행 도장이 찍혀 있었어요."), L(SE, "...우리 도장이요? 그럴 리가... 아니. 확인하지 않은 건 저예요. 해 문양만 있으면 들여다보지도 않고 통과시켰으니까."), L(SE, "'보지 않으면 없는 것'. 저도 그렇게 살았네요. 더는 그러지 않겠어요.")],
       reward: { exp: 18000, silver: 250, items: [["potion", 5]] }
@@ -195,10 +197,10 @@ window.AU = window.AU || {};
       objectives: [{ kind: "investigate", targets: ["w_monument"] }],
       offer: [L(SE, "그 비석을 살펴봐 주세요.")], reminder: ["봉인의 방의 비석을 살펴보고 알려 주세요."],
       reward: { exp: 26000, silver: 600, items: [["town_scroll", 3]] }, setFlags: { a2c1_done: true },
-      after: ["2막 1장 '서쪽의 그늘'이 끝났습니다. 다음 이야기는 준비 중입니다."]
+      after: ["2막 1장이 끝났습니다. 셀레네에게 다시 말을 걸면 2장으로 이어집니다."]
     }),
     q_ws1: sub({
-      title: "밤을 지새우는 담요", giver: "melissa", pre: ["q_w3"], area: "west_pass", desc: "고갯길 늑대나 결정 늑대에게서 늑대 가죽 5장을 모아 여관 주인 멜리사에게 가져갑니다.",
+      title: "밤을 지새우는 담요", giver: "melissa", pre: ["q_w3"], area: "west_pass", desc: "고갯길 늑대에게서 늑대 가죽 5장을 모아 여관 주인 멜리사에게 가져갑니다.",
       objectives: [{ kind: "collect", item: "wolf_pelt", count: 5 }],
       offer: ["손님, 부탁 하나 해도 될까요? 우리 여관 다락에 밤마다 우는 아이가 있어요. 부모가 사라졌거든요.", "다들 울지 못하게 하라지만... 나는 그냥 곁에 앉아 있어 줘요. 다락이 추워서 담요를 지으려는데 늑대 가죽 다섯 장만 구해 주시겠어요?"],
       reminder: ["늑대 가죽 다섯 장이에요. 천천히 구해 주세요."],
