@@ -12,15 +12,19 @@ window.AU = window.AU || {};
     { mon: "fox", map: "harbor_road", item: "fur", where: "뱀길 안쪽" },
     { mon: "rat", map: "docks", item: "rat_tooth", where: "선창 외곽" },
     { mon: "crab", map: "docks_inner", item: "crab_claw", where: "선창 안쪽 창고" },
-    { mon: "wild_boar", map: "forest", item: "boar_tusk", where: "멧돼지 숲" }
+    { mon: "wild_boar", map: "forest", item: "boar_tusk", where: "멧돼지 숲" },
+    { mon: "west_wolf", map: "west_pass", item: "wolf_pelt", where: "서부 고갯길", req: "q_w2" },
+    { mon: "west_smuggler", map: "west_pass", item: "iron_scrap", where: "서부 고갯길 안쪽", req: "q_w2" },
+    { mon: "quarry_beast", map: "west_quarry", item: "wolf_pelt", where: "잿빛 채석장", req: "q_w4" }
   ];
   const STREAK_GOALS = [{ n: 3, tokens: 2 }, { n: 7, tokens: 4 }, { n: 14, tokens: 6 }, { n: 28, tokens: 10 }];
 
   // 날짜 문자열로 정해지는 난수(같은 날·같은 레벨 구간이면 늘 같은 의뢰)
   function rng(seedStr) { let h = 2166136261; for (let i = 0; i < seedStr.length; i++) { h ^= seedStr.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; }; }
   const has = (id) => !!(AU.MONSTERS[id] && AU.MAPS[GROUNDS.find((g) => g.mon === id).map]);
-  function poolFor(lv) {
-    const ok = GROUNDS.filter((g) => has(g.mon) && AU.MONSTERS[g.mon].lv <= lv + 1);
+  const openFor = (g, S) => !g.req || (S && S.quests[g.req] && S.quests[g.req].state === "done");
+  function poolFor(lv, S) {
+    const ok = GROUNDS.filter((g) => openFor(g, S) && has(g.mon) && AU.MONSTERS[g.mon].lv <= lv + 1);
     const near = ok.filter((g) => AU.MONSTERS[g.mon].lv >= lv - 6);
     return near.length >= 2 ? near : ok.length ? ok : GROUNDS.filter((g) => has(g.mon)).slice(0, 2);
   }
@@ -48,7 +52,7 @@ window.AU = window.AU || {};
   }
   function build(S) {
     const today = AU.dateStr(), week = AU.weekId(), lv = Math.max(MIN_LV, S.level || 1), defs = {};
-    const pool = poolFor(lv), r = rng(today + "|" + Math.floor(lv / 3));
+    const pool = poolFor(lv, S), r = rng(today + "|" + Math.floor(lv / 3));
     const pick = (avoid) => { const c = pool.filter((g) => !avoid.includes(g.mon)); const a = c.length ? c : pool; return a[Math.floor(r() * a.length)]; };
     const g1 = pick([]), g2 = pick([g1.mon]), g3 = pick([g1.mon, g2.mon]);
     // 보상 경험치: 하루 세 의뢰를 합쳐 그 레벨에서 다음 레벨까지의 40% 안팎(사냥 자체 경험치는 별도)

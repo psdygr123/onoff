@@ -24,7 +24,7 @@ window.AU = window.AU || {};
     name: "동쪽 해안 절벽길", bg: "east_road_a", bgs: ["east_road_a", "east_road_b"], width: W, safe: false,
     platforms: [{ x: 0, y: 590, w: W }], ropes: [],
     portals: [{ x: 50, to: "porto", toX: AU.MAPS.porto.width - 170, label: "포르투 노바" },
-              { x: W - 60, to: "east_road", toX: W - 60, label: "무너진 다리", lock: "다리가 무너져 더는 갈 수 없습니다. 이 너머의 이야기는 2막에서 이어집니다." }],
+              { x: W - 60, to: "east_road", toX: W - 60, label: "무너진 다리", lock: "다리가 무너져 더는 갈 수 없습니다. 이 너머의 이야기는 나중에 이어집니다." }],
     npcs: [],
     spawns: [
       { type: "ash_fox", x: 420 }, { type: "ash_fox", x: 700 }, { type: "ash_fox", x: 980 }, { type: "ash_fox", x: 1260 },
@@ -65,7 +65,7 @@ window.AU = window.AU || {};
     reminder: ["무너진 다리 앞의 검은 결정 우두머리일세. 몸조심하게."],
     done: ["해냈군. 이제 적어도 그 길로 다니는 사람들은 안심하겠어.", "하지만 다리가 무너진 이상, 그 너머는 아직 알 수 없네. 길이 다시 이어지면 그때 또 부탁하지."],
     reward: { exp: 0, silver: 600, items: [["potion", 5]] }, setFlags: { a2_preview_done: true },
-    after: ["동쪽 길은 무너진 다리 앞에서 끊겨 있습니다. 그 너머의 이야기는 2막에서 이어집니다."]
+    after: ["동쪽 길은 무너진 다리 앞에서 끊겨 있습니다. 그 너머의 이야기는 나중에 이어집니다."]
   });
   const k = AU.NPCS.porto_foreman; if (k) for (const id of ["q_e1", "q_e2", "q_e3"]) if (!k.quests.includes(id)) k.quests.push(id);
 })();
