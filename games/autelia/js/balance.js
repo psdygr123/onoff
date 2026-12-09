@@ -5,7 +5,7 @@ window.AU = window.AU || {};
 (function () {
   const C = AU.CONFIG, M = AU.MONSTERS;
   const ROLE = { fast: { hits: 5, hurt: 0.045 }, normal: { hits: 7, hurt: 0.055 }, tank: { hits: 10, hurt: 0.062 }, ranged: { hits: 5, hurt: 0.06 }, boss: { hits: 95, hurt: 0.085 } };   // ranged의 탄은 ×0.75로 들어감
-  const TIERS = [[15, "obsidian"], [18, "dawn"], [25, "wind"], [30, "star"]], SLOTS = ["sword", "hat", "top", "pants", "boots", "neck"];
+  const TIERS = [[15, "obsidian"], [18, "dawn"], [25, "wind"], [30, "star"], [35, "origin"]], SLOTS = ["sword", "hat", "top", "pants", "boots", "neck"];
   AU.refHero = function (lv) {
     const pts = Math.max(0, lv - 10) + 3, g = { atk: 0, hp: 0, def: 0, crit: 0 }; let set = "obsidian"; for (const [l, n] of TIERS) if (lv >= l + 1) set = n;
     for (const s of SLOTS) { const it = AU.ITEMS[s + "_" + set] || (s === "pants" && AU.ITEMS.pants_sylva); const id = s === "pants" && set === "wind" ? AU.ITEMS.pants_sylva : it; if (id) for (const k in id.stats) g[k] = (g[k] || 0) + id.stats[k]; }
@@ -17,7 +17,9 @@ window.AU = window.AU || {};
     west_wolf: ["fast"], west_smuggler: ["normal"], quarry_beast: ["tank", { recoverT: 0.9, chargeT: 0.45 }], iron_soldier: ["normal"], iron_keeper: ["normal", { patterns: ["lunge", "chain"] }], black_captain: ["boss"],
     vine_scarecrow: ["normal", { patterns: ["lunge", "chain"] }], lake_spirit: ["ranged", { kite: 150, chase: 420, patterns: ["wave"], proj: "#7CC7F2" }], lantern_moth: ["fast"], marble_sentinel: ["tank", { patterns: ["lunge", "slam"], slamR: 130 }], purge_knight: ["normal", { patterns: ["lunge", "chain"] }], cliff_griffin: ["fast", { patterns: ["chain"], chargeT: 0.36 }], archbishop: ["boss"],
     moss_mushroom: ["ranged", { kite: 110, chase: 380, patterns: ["wave"], proj: "#9BD66B" }], moon_rabbit: ["fast", { chargeT: 0.4 }], mist_stag: ["normal", { chargeT: 0.6, chargeSpd: 3.2, recoverT: 0.8, windT: 0.7 }], frost_crab: ["tank", { patterns: ["lunge", "slam"], slamR: 120 }], root_spider: ["fast", { patterns: ["lunge", "chain"] }], moss_golem: ["tank", { patterns: ["slam", "wave"], slamR: 150, proj: "#9BD66B" }], night_cultist: ["ranged", { kite: 170, chase: 440, patterns: ["wave"], proj: "#6C86E8" }], snow_leopard: ["fast", { patterns: ["chain"], chargeT: 0.36 }], nyktea: ["boss"],
-    scorpion: ["normal", { patterns: ["lunge", "chain"] }], scarab: ["tank", { chargeT: 0.7, chargeSpd: 3.6, windT: 0.8, recoverT: 1.1 }], raider: ["normal", { patterns: ["lunge", "chain"] }], grimoire: ["ranged", { kite: 190, chase: 460, patterns: ["wave"], proj: "#8FD0FF" }], star_owl: ["fast", { patterns: ["chain"], chargeT: 0.36 }], salamander: ["normal", { patterns: ["lunge", "wave"], proj: "#FF9A4D" }], forge_golem: ["tank", { patterns: ["slam", "wave"], slamR: 160, proj: "#FF9A4D" }], glass_lynx: ["fast", { patterns: ["lunge", "chain"] }], star_guard: ["normal", { patterns: ["slam", "lunge", "wave"], slamR: 150, proj: "#FFE08A" }], colossus: ["boss"], oneiros: ["boss", { hits: 110 }]
+    scorpion: ["normal", { patterns: ["lunge", "chain"] }], scarab: ["tank", { chargeT: 0.7, chargeSpd: 3.6, windT: 0.8, recoverT: 1.1 }], raider: ["normal", { patterns: ["lunge", "chain"] }], grimoire: ["ranged", { kite: 190, chase: 460, patterns: ["wave"], proj: "#8FD0FF" }], star_owl: ["fast", { patterns: ["chain"], chargeT: 0.36 }], salamander: ["normal", { patterns: ["lunge", "wave"], proj: "#FF9A4D" }], forge_golem: ["tank", { patterns: ["slam", "wave"], slamR: 160, proj: "#FF9A4D" }], glass_lynx: ["fast", { patterns: ["lunge", "chain"] }], star_guard: ["normal", { patterns: ["slam", "lunge", "wave"], slamR: 150, proj: "#FFE08A" }], colossus: ["boss"], oneiros: ["boss", { hits: 110 }],
+    shade_wolf: ["fast", { patterns: ["lunge", "chain"] }], zealot: ["ranged", { kite: 180, chase: 450, patterns: ["wave"], proj: "#FFF2B0" }], halo_guard: ["tank", { patterns: ["slam", "lunge"], slamR: 150 }], root_worm: ["normal", { patterns: ["lunge", "wave"], proj: "#C9A15A" }], dawn_wisp: ["fast", { patterns: ["chain"], chargeT: 0.36 }],
+    ink_shade: ["normal", { patterns: ["lunge", "chain"] }], hero_ghost: ["tank", { patterns: ["slam", "lunge"], slamR: 140 }], abyss_eye: ["ranged", { kite: 200, chase: 480, patterns: ["wave"], proj: "#7A5CC0" }], end_hound: ["fast", { patterns: ["lunge", "chain"], chargeT: 0.34 }], eos: ["boss", { hits: 110 }], shadow_end: ["boss", { hits: 125 }]
   };
   for (const [k, [role, o]] of Object.entries(T)) {
     const m = M[k]; if (!m) continue; const R = Object.assign({}, ROLE[role], o && o.hits ? { hits: o.hits } : {}), h = AU.refHero(m.lv);
@@ -32,6 +34,6 @@ window.AU = window.AU || {};
     if (memo[type]) return memo[type]; const d = M[type];
     return memo[type] = Object.assign({}, d, { name: "정예 " + d.name, elite: true, hp: Math.round(d.hp * 3.5), atk: Math.round(d.atk * 1.45), exp: Math.round(d.exp * 4), silver: d.silver.map((v) => v * 4), silverRate: 1, drops: [["potion", 1, 1, 3], ["fatigue_tonic", 0.3]], sw: Math.round(d.sw * 1.3), w: Math.round(d.w * 1.2), h: Math.round(d.h * 1.3), chase: d.chase + 80, respawn: 75 });
   };
-  /* 퀘스트 경험치: 필요한 만큼만(3막은 24→29, 4막은 29→35쯤 되도록). 처치 경험치와 합쳐 계산함 */
-  for (const [id, q] of Object.entries(AU.QUESTS)) { const k = /^q_ns?[0-9]/.test(id) ? 0.55 : /^q_ds?[0-9]/.test(id) ? 0.25 : 0; if (k && q.reward && q.reward.exp) q.reward.exp = Math.round(q.reward.exp * k / 100) * 100; }
+  /* 퀘스트 경험치: 필요한 만큼만(3막은 24→29, 4막은 29→35, 5막은 35→41쯤 되도록). 처치 경험치와 합쳐 계산함 */
+  for (const [id, q] of Object.entries(AU.QUESTS)) { const k = /^q_ns?[0-9]/.test(id) ? 0.55 : /^q_ds?[0-9]/.test(id) ? 0.25 : /^q_os?[0-9]/.test(id) ? 0.15 : 0; if (k && q.reward && q.reward.exp) q.reward.exp = Math.round(q.reward.exp * k / 100) * 100; }
 })();
