@@ -20,7 +20,14 @@ window.AU = window.AU || {};
     { mon: "marble_sentinel", map: "west_cathedral", item: null, where: "정화의 대성당", req: "q_x2" },
     { mon: "moss_mushroom", map: "north_forest", item: null, where: "속삭이는 숲", req: "q_n1" },
     { mon: "mist_stag", map: "north_swamp", item: null, where: "안개 늪", req: "q_n2" },
-    { mon: "root_spider", map: "north_root", item: null, where: "세계수의 뿌리", req: "q_n4" }
+    { mon: "root_spider", map: "north_root", item: null, where: "세계수의 뿌리", req: "q_n4" },
+    { mon: "vine_scarecrow", map: "west_vine", item: null, where: "황금 포도밭", req: "q_w3" },
+    { mon: "lake_spirit", map: "west_lake", item: null, where: "거울 호수", req: "q_w3" },
+    { mon: "cliff_griffin", map: "west_cliff", item: null, where: "독수리 벼랑", req: "q_x1" },
+    { mon: "moon_rabbit", map: "north_flower", item: null, where: "달꽃 들판", req: "q_n1" },
+    { mon: "frost_crab", map: "north_coast", item: null, where: "서리 해안", req: "q_n1" },
+    { mon: "moss_golem", map: "north_ruin", item: null, where: "요정 옛터", req: "q_n2" },
+    { mon: "snow_leopard", map: "north_snow", item: null, where: "눈꽃 산마루", req: "q_n2" }
   ];
   const STREAK_GOALS = [{ n: 3, tokens: 2 }, { n: 7, tokens: 4 }, { n: 14, tokens: 6 }, { n: 28, tokens: 10 }];
 
