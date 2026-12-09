@@ -10,11 +10,11 @@ window.AU = window.AU || {};
     e.append(...kids.flat().filter((x) => x != null)); return e; };
   const POS = {
     arche: [9, 58], forest: [27, 40], harbor_road: [39, 61], porto: [63, 55], docks: [57, 77], docks_inner: [89, 80], jandari: [47, 44], valley: [62, 28], yard: [39, 20], ridge: [81, 25], gorge: [64, 9], hide_outer: [88, 10], east_road: [88, 45],
-    west_pass: [89, 72], west_town: [53, 74], west_quarry: [17, 74], west_mine: [15, 49], west_core: [16, 25], west_pilgrim: [56, 51], west_cathedral: [70, 31], west_altar: [77, 8],
-    north_forest: [13, 66], north_town: [46, 58], north_swamp: [84, 68], north_root: [77, 37], north_shrine: [49, 14]
+    west_pass: [88, 79], west_vine: [73, 60], west_town: [50, 59], west_lake: [37, 85], west_quarry: [17, 68], west_mine: [13, 41], west_core: [20, 22], west_pilgrim: [64, 41], west_cathedral: [49, 28], west_altar: [50, 8], west_ruins: [84, 23], west_cliff: [92, 44],
+    north_forest: [9, 85], north_flower: [33, 81], north_fall: [23, 57], north_coast: [17, 34], north_snow: [31, 14], north_town: [45, 61], north_ruin: [63, 82], north_swamp: [87, 70], north_cave: [92, 43], north_root: [69, 46], north_shrine: [61, 23], north_grave: [84, 19]
   };
   const WORLD = { south: [57, 68], west: [21, 28], north: [51, 15], east: [82, 46] };
-  const EXIT = { south: { west: [7, 36] }, west: { south: [91, 90], north: [90, 46] }, north: { west: [9, 88] } };   // 다른 권역으로 나가는 길 표지
+  const EXIT = { south: { west: [7, 36] }, west: { south: [92, 94], north: [70, 12] }, north: { west: [7, 71] } };   // 다른 권역으로 나가는 길 표지
   const HIDE = "hide_outer", nodeOf = (id) => { const m = AU.MAPS[id]; if (!m) return id; if (/^hide_/.test(id)) return HIDE; return m.parent ? nodeOf(m.parent) : id; };   // 아지트 안쪽 구역은 한 자리로
   const regions = () => AU.WORLD_REGIONS, regionOf = (id) => (regions().find((r) => (r.maps || []).includes(id)) || { id: "south" }).id;
   const seenMap = (id) => id === HIDE ? Object.keys(AU.G.S.visited).some((k) => /^hide_/.test(k) && AU.G.S.visited[k]) : !!AU.G.S.visited[id];
