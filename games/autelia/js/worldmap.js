@@ -1,4 +1,4 @@
-/* 월드맵(W): 그림 지도. 대륙 → 권역(남부·서부·북부·동부) 두 단계.
+/* 월드맵(W): 그림 지도. 대륙 → 권역(남부·서부·북부·동부·중부) 두 단계.
    - 그림: assets/map/wm_<권역>.webp (1536×1024). POS는 그 그림 위의 자리(%).
    - 가 보지 않은 곳은 안개와 '?'로만 보여 줌(이름·설명 숨김). 열리지 않은 권역은 탭이 잠김.
    - 지역을 누르면 오른쪽에 설명·퀘스트·가는 길·출현 몬스터가 나오고, 지도에 길이 이어짐. 이동 기능은 없음(실제 이동은 출구에서). */
@@ -12,10 +12,11 @@ window.AU = window.AU || {};
     arche: [9, 58], forest: [27, 40], harbor_road: [39, 61], porto: [63, 55], docks: [57, 77], docks_inner: [89, 80], jandari: [47, 44], valley: [62, 28], yard: [39, 20], ridge: [81, 25], gorge: [64, 9], hide_outer: [88, 10], east_road: [88, 45],
     west_pass: [88, 79], west_vine: [73, 60], west_town: [50, 59], west_lake: [37, 85], west_quarry: [17, 68], west_mine: [13, 41], west_core: [20, 22], west_pilgrim: [64, 41], west_cathedral: [49, 28], west_altar: [50, 8], west_ruins: [84, 23], west_cliff: [92, 44],
     north_forest: [9, 85], north_flower: [33, 81], north_fall: [23, 57], north_coast: [17, 34], north_snow: [31, 14], north_town: [45, 61], north_ruin: [63, 82], north_swamp: [87, 70], north_cave: [92, 43], north_root: [69, 46], north_shrine: [61, 23], north_grave: [84, 19],
-    east_pass: [9, 46], east_dune: [13, 16], east_town: [40, 46], east_camp: [17, 69], east_mirage: [50, 74], east_sky: [41, 14], east_library: [80, 82], east_ash: [74, 40], east_forge: [84, 56], east_anvil: [94, 66], east_glass: [86, 25], east_obs: [70, 13], east_altar: [93, 10]
+    east_pass: [9, 46], east_dune: [13, 16], east_town: [40, 46], east_camp: [17, 69], east_mirage: [50, 74], east_sky: [41, 14], east_library: [80, 82], east_ash: [74, 40], east_forge: [84, 56], east_anvil: [94, 66], east_glass: [86, 25], east_obs: [70, 13], east_altar: [93, 10],
+    o_road: [15, 82], o_arche: [13, 36], o_orchard: [17, 57], o_temple: [31, 17], o_sanctum: [38, 7], o_crypt: [45, 78], o_roots: [33, 62], o_spring: [48, 52], o_meadow: [76, 64], o_sea: [84, 88], o_ruins: [74, 32], o_stair: [82, 20], o_gate: [91, 7], o_core: [97, 21]
   };
-  const WORLD = { south: [57, 68], west: [21, 28], north: [51, 15], east: [82, 46] };
-  const EXIT = { south: { west: [7, 36] }, west: { south: [92, 94], north: [70, 12] }, north: { west: [7, 71], east: [94, 57] }, east: { north: [8, 33] } };   // 다른 권역으로 나가는 길 표지
+  const WORLD = { south: [57, 68], west: [21, 28], north: [51, 15], east: [82, 46], origin: [62, 49] };
+  const EXIT = { south: { west: [7, 36], origin: [27, 24] }, west: { south: [92, 94], north: [70, 12] }, north: { west: [7, 71], east: [94, 57] }, east: { north: [8, 33] }, origin: { south: [6, 94] } };   // 다른 권역으로 나가는 길 표지
   const HIDE = "hide_outer", nodeOf = (id) => { const m = AU.MAPS[id]; if (!m) return id; if (/^hide_/.test(id)) return HIDE; return m.parent ? nodeOf(m.parent) : id; };   // 아지트 안쪽 구역은 한 자리로
   const regions = () => AU.WORLD_REGIONS, regionOf = (id) => (regions().find((r) => (r.maps || []).includes(id)) || { id: "south" }).id;
   const seenMap = (id) => id === HIDE ? Object.keys(AU.G.S.visited).some((k) => /^hide_/.test(k) && AU.G.S.visited[k]) : !!AU.G.S.visited[id];
