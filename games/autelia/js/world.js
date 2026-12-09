@@ -27,7 +27,7 @@ window.AU = window.AU || {};
       this.camX = Math.max(0, Math.min(m.width - W, x - W / 2));
       if (m.stealth && this.mapId !== this._lastStealth) this.spotted = false; this._lastStealth = m.stealth ? this.mapId : null;
       this.monsters = []; this.projs = []; this.fx = []; this.floaters = []; this.drops = []; this.nearDrop = null; this.work = null; this.nearSpot = null;
-      (m.spawns || []).forEach((sp, i) => this.spawn(sp.type, sp.x, sp.y, sp.min, sp.max, "s" + i));
+      (m.spawns || []).forEach((sp, i) => { const q = this.spawn(sp.type, sp.x, sp.y, sp.min, sp.max, "s" + i); if (sp.y && sp.y < GROUND) q.ledge = true; if (sp.elite && AU.eliteOf) { q.d = AU.eliteOf(sp.type); q.hp = q.maxHp = q.d.hp; } });   // ledge: 발판 위 몬스터는 발판 밖으로 나가지 않음 · elite: 정예
       this.bossCheckT = 0; this.syncBoss();
       if (!silent) { AU.G.save("map"); AU.Ev.emit("mapchange", { id }); }
     },
@@ -342,7 +342,7 @@ window.AU = window.AU || {};
       if (m.hp <= 0) this.killMonster(m);
     },
     killMonster(m) {
-      m.alive = false; m.respawnT = m.d.boss || m.d.noRespawn || m.tag === "sum" ? -1 : 8; m.hp = 0;   // 소환된 변형체(sum)는 다시 나오지 않음
+      m.alive = false; m.respawnT = m.d.boss || m.d.noRespawn || m.tag === "sum" ? -1 : m.d.respawn || 8; m.hp = 0;   // 소환된 변형체(sum)는 다시 나오지 않음
       if (m.d.sprite && AU.Img.has(m.d.sprite)) this.fx.push({ kind: "ghost", img: (m.d.poses && m.d.poses.down) || m.d.sprite, sw: m.d.sw, refW: m.d.refW, still: !!m.d.poses, x: m.x, y: m.y, dir: m.dir, t: 0, dur: 0.55 });
       const S = AU.G.S, mult = C.exp.killMultiplier;
       const gap = S.level - (m.d.lv || S.level), gm = m.d.boss ? 1 : gap <= 0 ? Math.min(1.3, 1 - gap * 0.1) : gap <= 2 ? 1 : gap === 3 ? 0.7 : gap === 4 ? 0.45 : gap === 5 ? 0.25 : 0.1; // 몬스터 레벨 기준: 높은 상대는 보너스, 한참 낮은 상대는 경험치 급감
@@ -477,7 +477,7 @@ window.AU = window.AU || {};
         if (Math.abs(m.kb) > 4) { m.x += m.kb * dt; m.kb *= Math.pow(0.02, dt); } else m.kb = 0;
         const dx = p.x - m.x, dist = Math.abs(dx);
         const nz = this.map.noMonster; if (nz && m.x < nz[1]) m.x = nz[1];   // 몬스터 출입 금지 구간(안전한 거처)
-        let near = !p.dead && dist < m.d.chase && Math.abs(p.y - m.y) < 160 && !(nz && p.x < nz[1] + 80);
+        let near = !p.dead && dist < m.d.chase && Math.abs(p.y - m.y) < (m.ledge ? 60 : 160) && !(nz && p.x < nz[1] + 80);
         if (m.d.sight && m.state === "chase" && this.stealthOn()) { this.caught(m); return; } // 잠입 임무 중에는 경비가 쫓아오는 일 자체가 실패
         if (m.d.sight && m.state === "patrol") { // 경비: 바라보는 쪽 시야 안에 들어왔을 때만 발견(등 뒤·시야 밖·숨은 상태·시야를 막는 구조물 뒤는 못 봄)
           near = !p.dead && !p.hidden && dist < this.sightOf(m) * this.sightMul() && sign(dx) === m.dir && Math.abs(p.y - m.y) < 160 && !this.sightBlocked(m.x, p.x);
@@ -523,6 +523,7 @@ window.AU = window.AU || {};
           }
         }
         m.x = Math.max(m.d.w / 2, Math.min(this.map.width - m.d.w / 2, m.x));
+        if (m.ledge) m.x = Math.max(m.min, Math.min(m.max, m.x));
       }
       this.updateProjs(dt);
     },
@@ -543,7 +544,7 @@ window.AU = window.AU || {};
       if (m.pat === "slam") {
         const R = this.slamRadius(m);
         this.fx.push({ kind: "ring", x: m.x, y: m.y - 4, t: 0, dur: 0.45, r: R, color: "#C9A7F5" }, { kind: "wave", x: m.x, y: m.y - 6, t: 0, dur: 0.4, r: R, color: "#EBD9FF" });
-        if (Math.abs(p.x - m.x) < R + C.player.halfW && p.y >= m.y - 70) this.hurtPlayer(m, 1.2); // 높이 점프하면 피함
+        if (Math.abs(p.x - m.x) < R + C.player.halfW && p.y >= m.y - 70 && p.y <= m.y + 40) this.hurtPlayer(m, 1.2); // 높이 점프하면 피함
       } else if (m.pat === "summon") {   // 11-30 연구원: 양옆에 변형체를 불러냄(처치해도 다시 나오지 않음)
         const n = Math.min(2, ((m.rage && m.d.summonMaxRage) || m.d.summonMax || 3) - this.monsters.filter((q) => q.alive && q.tag === "sum").length), lo = m.d.arena ? m.d.arena[0] : 40, hi = m.d.arena ? m.d.arena[1] : this.map.width - 40;
         for (let i = 0; i < n; i++) {
@@ -560,7 +561,7 @@ window.AU = window.AU || {};
       const p = this.player;
       for (const q of this.projs) {
         q.t += dt; q.x += q.vx * dt;
-        if (!p.dead && Math.abs(p.x - q.x) < 34 + C.player.halfW && p.y >= q.y - 60) { this.hurtPlayer(q.owner, q.mult); q.t = q.life; }
+        if (!p.dead && Math.abs(p.x - q.x) < 34 + C.player.halfW && p.y >= q.y - 60 && p.y <= q.y + 40) { this.hurtPlayer(q.owner, q.mult); q.t = q.life; }
         if (q.x < 0 || q.x > this.map.width) q.t = q.life;
       }
       this.projs = this.projs.filter((q) => q.t < q.life);
@@ -576,7 +577,7 @@ window.AU = window.AU || {};
     drawProjs(ctx) {
       for (const q of this.projs) {
         ctx.save(); ctx.translate(q.x, q.y - 6); ctx.scale(q.dir, 1);
-        ctx.fillStyle = "rgba(190,150,245,.85)"; ctx.strokeStyle = "#EBD9FF"; ctx.lineWidth = 3;
+        ctx.fillStyle = q.owner.d.proj || "rgba(190,150,245,.85)"; ctx.strokeStyle = q.owner.d.proj ? "#FFFFFF" : "#EBD9FF"; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(-26, 0); ctx.quadraticCurveTo(-8, -58, 26, -4); ctx.quadraticCurveTo(0, -18, -26, 0); ctx.fill(); ctx.stroke(); ctx.restore();
       }
     },
@@ -651,7 +652,7 @@ window.AU = window.AU || {};
           ctx.drawImage(im, cx - w2 / 2 + (k % 2 ? 6 : 0), yb - h2, w2, h2);
         }
       }
-      for (const pl of map.platforms) if (pl.thin && AU.Img.has("ob_plank")) { // 나무 잔교 그림(thin 발판)
+      for (const pl of map.platforms) if (pl.thin && pl.skin && AU.Img.has(pl.skin)) { const im = AU.Img.get(pl.skin), w = pl.w + 16, hh = w * im.naturalHeight / im.naturalWidth, top = { pf_grass: 0.28, pf_root: 0.2, pf_ice: 0.14, pf_sand: 0.24 }[pl.skin] || 0.04; ctx.drawImage(im, pl.x - 8, pl.y - hh * top, w, hh); } else if (pl.thin && AU.Img.has("ob_plank")) { // 나무 잔교 그림(thin 발판)
         const im = AU.Img.get("ob_plank"), hh = pl.w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, pl.x - 4, pl.y - 3, pl.w + 8, hh);
       } else if (pl.thin) { // 얇은 발판(임시 그래픽)
         ctx.fillStyle = "#C99B5C"; this.rr(ctx, pl.x, pl.y, pl.w, 14, 6); ctx.fill(); ctx.strokeStyle = "#7A5530"; ctx.lineWidth = 3; ctx.stroke();
