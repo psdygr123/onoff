@@ -77,15 +77,27 @@ window.AU = window.AU || {};
 
   /* ---------- 능력치 계산: 스탯 → 전투 능력치 ---------- */
   AU.statTotal = (st, k) => st.stats[k] + st.alloc[k];
+  /* 12-11 장비 강화: 강화 단계마다 그 장비 기본 능력치의 10%씩(0이 아닌 능력치는 최소 1) 더해짐. +5·+10에서 치명/회피 +1 보너스 */
+  AU.enhBonus = function (id, lv) {
+    const it = AU.ITEMS[id], o = {}; if (!it || !it.stats || !(lv > 0)) return o;
+    for (const [k, v] of Object.entries(it.stats)) { if (!v) continue; o[k] = (k === "crit" || k === "dodge") ? 0 : Math.max(1, Math.round(v * 0.1)) * lv; }
+    const ms = (lv >= 5 ? 1 : 0) + (lv >= 10 ? 1 : 0); if (ms) { if (it.slot === "weapon" || it.slot === "neck") o.crit = (o.crit || 0) + ms; else o.dodge = (o.dodge || 0) + ms; }
+    for (const k of Object.keys(o)) if (!o[k]) delete o[k];
+    return o;
+  };
+  AU.enhLv = (st, id) => (st && st.enh && st.enh[id]) | 0;
   AU.equipBonus = function (st, override) {
     const eq = Object.assign({}, st.equip, override || {});
     const b = { atk: 0, hp: 0, dodge: 0, crit: 0, def: 0 };
     for (const slot of Object.keys(eq)) {
       const it = eq[slot] && AU.ITEMS[eq[slot]];
       if (it && it.stats) for (const [k, v] of Object.entries(it.stats)) b[k] = (b[k] || 0) + v;
+      if (it) for (const [k, v] of Object.entries(AU.enhBonus(eq[slot], AU.enhLv(st, eq[slot])))) b[k] = (b[k] || 0) + v;
     }
     return b;
   };
+  /* 12-11 물약 효과(버프): st.buffs = { atk:{v, until}, def:{...}, ... } (until = Date.now() 기준 ms). 지난 것은 무시 */
+  AU.buffOf = (st, k) => { const b = st && st.buffs && st.buffs[k]; return b && b.until > Date.now() ? b.v : 0; };
   // 레벨에 따른 최대 HP 보너스(스탯과 별개): 레벨마다 (base + 레벨÷every)씩 쌓임 — 레벨이 오를수록 상승폭이 조금씩 커짐
   AU.levelHpBonus = (level) => { const g = C.levels.hpGain; let t = 0; for (let l = 2; l <= (level || 1); l++) t += g.base + Math.floor(l / g.every); return t; };
   AU.derive = function (st, opts = {}) {
@@ -94,11 +106,11 @@ window.AU = window.AU || {};
     const eff = Math.min(C.stats.maxEfficiency, tot("WIL") * P.WIL.eff);
     const gd = st.job === "guardian";   // 12-10 수호기사(2차 전직): 최대 HP +10%, 방어력 +20
     return {
-      atk: Math.round(C.combat.basePower + tot("STR") * P.STR.atk + eq.atk),
+      atk: Math.round((C.combat.basePower + tot("STR") * P.STR.atk + eq.atk) * (1 + AU.buffOf(st, "atk") / 100)),   // 12-11 힘의 물약: 공격력 +%
       maxHp: Math.round((C.combat.baseHp + tot("VIT") * P.VIT.hp + eq.hp + AU.levelHpBonus(st.level)) * (gd ? 1.1 : 1)),
-      dodge: +(tot("AGI") * P.AGI.dodge + eq.dodge).toFixed(2),
-      crit: +(C.combat.baseCrit + tot("DEX") * P.DEX.crit + eq.crit).toFixed(2),
-      def: Math.round(tot("VIT") * (P.VIT.def || 0) + eq.def + (gd ? 20 : 0)),   // 11-30 방어력: 받는 피해 × 100/(100+방어력)
+      dodge: +(tot("AGI") * P.AGI.dodge + eq.dodge + AU.buffOf(st, "dodge")).toFixed(2),
+      crit: +(C.combat.baseCrit + tot("DEX") * P.DEX.crit + eq.crit + AU.buffOf(st, "crit")).toFixed(2),
+      def: Math.round(tot("VIT") * (P.VIT.def || 0) + eq.def + (gd ? 20 : 0) + AU.buffOf(st, "def")),   // 11-30 방어력: 받는 피해 × 100/(100+방어력)
       eff: +eff.toFixed(2), costMult: 1 - eff / 100
     };
   };

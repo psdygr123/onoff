@@ -45,6 +45,7 @@ window.AU = window.AU || {};
   const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
   /* 화면 각도 약속: 0=아래, 양수=뒤쪽(시계 방향). 무릎 굽힘은 양수, 팔꿈치 굽힘은 음수 */
   let S = SM, IMG = null;
+  const FAR_DIM = 1;   // 12-11 뒤쪽 팔·다리 어둡게(깊이감) → 그림자처럼 보여 끔(사용자 피드백). 다시 켜려면 0.8
 
   function piece(g, k, x, y, a, sc) {
     const p = S[k], r = p.r, base = ang(p.pv, p.tp || [p.pv[0], p.pv[1] + 10]);
@@ -64,32 +65,33 @@ window.AU = window.AU || {};
   // 굽힌 정도와 가장 가까운 그림: 곧은 조각 2개(straightMax 이하) 또는 굽힌 그림 2종
   function pick(flex, straightMax, opts) { let best = null, d = Math.abs(flex) <= straightMax ? 0 : 1e9; for (const o of opts) { const e = Math.abs(flex - o.f); if (e < d) { d = e; best = o; } } return best; }
   function leg(g, sd, x, y, th, flex) {
-    if (sd === "F") { g.save(); g.filter = "brightness(0.8)"; }
+    if (sd === "F" && FAR_DIM < 1) { g.save(); g.filter = "brightness(" + FAR_DIM + ")"; }
     const o = pick(flex, 44, [{ k: "leg45", f: flexOf(S.leg45, "hip", "knee", "end") }, { k: "leg90", f: flexOf(S.leg90, "hip", "knee", "end") }]);
     if (o) bent(g, o.k, "hip", "knee", "end", x, y, th, flex);
     else { const k = piece(g, "thigh" + sd, x, y, th); piece(g, "shin" + sd, k[0], k[1], th + flex); piece(g, "thigh" + sd, x, y, th); }   // 허벅지를 위에 한 번 더: 둥근 무릎이 종아리 접힌 단 위로
-    if (sd === "F") g.restore();
+    if (sd === "F" && FAR_DIM < 1) g.restore();
   }
   function arm(g, sd, x, y, ua, flex) {
-    if (sd === "F") { g.save(); g.filter = "brightness(0.8)"; }
+    if (sd === "F" && FAR_DIM < 1) { g.save(); g.filter = "brightness(" + FAR_DIM + ")"; }
     const o = pick(flex, 22, [{ k: "arm45", f: flexOf(S.arm45, "sh", "el", "end") }, { k: "arm90", f: flexOf(S.arm90, "sh", "el", "end") }]);
     if (o) bent(g, o.k, "sh", "el", "end", x, y, ua, flex);
     else { const e = piece(g, "uarm" + sd, x, y, ua); piece(g, "farm" + sd, e[0], e[1], ua + flex); piece(g, "uarm" + sd, x, y, ua); }
-    if (sd === "F") g.restore();
+    if (sd === "F" && FAR_DIM < 1) g.restore();
   }
 
-  /* 자세: th·k=허벅지 각도·무릎 굽힘, ua·e=윗팔 각도·팔꿈치 굽힘, bob=몸 위아래(시트 px, 양수=아래), lean=몸 기울기 */
+  /* 자세: th·k=허벅지 각도·무릎 굽힘, ua·e=윗팔 각도·팔꿈치 굽힘, bob=몸 위아래(시트 px, 양수=아래), lean=몸 기울기
+     12-11 사용자 피드백 반영: 기존 그림 걸음(보폭 작고 상체 곧음, 팔꿈치 굽힌 채 허리 높이에서 작게 흔듦)에 맞춤. 뒤 팔은 몸 뒤에 머물도록 앞으로 덜 나옴 */
   function pose(st, ph, t) {
-    if (st === "walk") { const s = Math.sin(ph), c = Math.cos(ph), knee = (q) => { const v = Math.sin(q); return v > 0 ? v * 40 : 4; };
-      return { bob: -Math.abs(c) * 6, head: s, lean: 2, thN: -s * 26, kN: knee(ph + 1.9), thF: s * 26, kF: knee(ph + 1.9 + Math.PI),
-        uaN: s * 22, eN: -10 - Math.max(0, s) * 30, uaF: -s * 20, eF: -10 - Math.max(0, -s) * 30 }; }
-    if (st === "run") { const s = Math.sin(ph * 1.6), c = Math.cos(ph * 1.6), knee = (q) => { const v = Math.sin(q); return v > 0 ? v * 80 : 10; };
-      return { bob: 14 - Math.abs(c) * 10, head: 3, lean: 10, thN: -s * 40, kN: knee(ph * 1.6 + 1.6), thF: s * 40, kF: knee(ph * 1.6 + 1.6 + Math.PI),
-        uaN: s * 40, eN: -70, uaF: -s * 36, eF: -70 }; }
-    if (st === "jump_up") return { bob: 0, head: -4, lean: 3, thN: -45, kN: 70, thF: 10, kF: 35, uaN: -35, eN: -40, uaF: 30, eF: -30 };
-    if (st === "jump_down") return { bob: 0, head: 2, lean: -2, thN: -20, kN: 25, thF: 12, kF: 30, uaN: -140, eN: -25, uaF: 150, eF: -20 };   // 떨어질 때 두 팔을 위로(균형)
+    if (st === "walk") { const s = Math.sin(ph), c = Math.cos(ph), knee = (q) => { const v = Math.sin(q); return v > 0 ? 6 + v * 26 : 6; };
+      return { bob: -Math.abs(c) * 3, head: s * 0.5, lean: 1, thN: -s * 17, kN: knee(ph + 1.9), thF: s * 17, kF: knee(ph + 1.9 + Math.PI),
+        uaN: 4 + s * 12, eN: -38 - Math.max(0, -s) * 18, uaF: 6 - s * 9, eF: -48 - Math.max(0, s) * 14 }; }
+    if (st === "run") { const s = Math.sin(ph * 1.6), c = Math.cos(ph * 1.6), knee = (q) => { const v = Math.sin(q); return v > 0 ? 10 + v * 60 : 10; };
+      return { bob: 8 - Math.abs(c) * 6, head: 2, lean: 7, thN: -s * 30, kN: knee(ph * 1.6 + 1.6), thF: s * 30, kF: knee(ph * 1.6 + 1.6 + Math.PI),
+        uaN: 8 + s * 22, eN: -70, uaF: 10 - s * 16, eF: -75 }; }
+    if (st === "jump_up") return { bob: 0, head: -2, lean: 2, thN: -38, kN: 62, thF: 6, kF: 38, uaN: -18, eN: -55, uaF: 18, eF: -50 };   // 무릎 당겨 오름, 팔은 가볍게 굽힘
+    if (st === "jump_down") return { bob: 0, head: 2, lean: -1, thN: -16, kN: 18, thF: 10, kF: 26, uaN: -32, eN: -35, uaF: 28, eF: -40 };   // 내릴 땐 다리를 펴고 팔을 살짝 벌려 균형(머리 위로 들지 않음)
     const b = Math.sin(t * 2.2);
-    return { bob: b * 1.5, head: b, lean: 0, thN: -2, kN: 3, thF: 3, kF: 2, uaN: 2 + b * 1.5, eN: -8, uaF: -3 - b * 1.5, eF: -8 };
+    return { bob: b * 1.2, head: b * 0.6, lean: 0, thN: -2, kN: 3, thF: 3, kF: 2, uaN: 3 + b * 1, eN: -16, uaF: 4 - b * 1, eF: -18 };
   }
   /* 2단계 전투 자세. k=동작 진행(0~1). sw=검 각도 보정(0이면 팔뚝과 직각으로 쥠) */
   const ez = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
@@ -125,7 +127,7 @@ window.AU = window.AU || {};
   /* 검: 시트 assets/rig/swords.webp. [x, y, w, h, 손잡이 y] (손잡이 x=상자 가운데) */
   const SW = [[117, 95, 133, 563, 545], [394, 58, 178, 616, 545], [703, 49, 183, 629, 560], [1008, 49, 168, 629, 548], [1298, 49, 158, 629, 555], [1592, 7, 198, 675, 565], [1910, 48, 174, 629, 552]];
   const SWORD_OF = { sword_a: 0, sword_obsidian: 1, sword_dawn: 2, sword_wind: 3, sword_star: 4, sword_origin: 5 };
-  const SW_SC = 0.5;
+  const SW_SC = 0.56, SW_LEN = 1.28;   // 12-11 검이 짧다는 피드백: 크기 0.5→0.56, 길이 방향만 1.28배 더 늘림(칼날이 길어 보이게)
   const dirv = (a) => [-Math.sin(rad(a)), Math.cos(rad(a))];
   // 주먹 위치: 곧은 조각·굽힌 조각 모두 어깨→주먹 선을 맞추므로 같은 식
   function fistOf(x, y, ua, flex) {
@@ -136,7 +138,7 @@ window.AU = window.AU || {};
   function sword(g, si, x, y, ua, flex, sw) {
     const SIMG = AU.Img.get("rig_swords"); if (si == null || !SIMG) return;
     const s = SW[si], f = fistOf(x, y, ua, flex), v = dirv(ua + flex - 90 + (sw || 0)), cx = s[0] + s[2] / 2;
-    g.save(); g.translate(f[0], f[1]); g.rotate(Math.PI - Math.atan2(v[0], v[1])); g.scale(SW_SC, SW_SC); g.drawImage(SIMG, s[0], s[1], s[2], s[3], s[0] - cx, s[1] - s[4], s[2], s[3]); g.restore();
+    g.save(); g.translate(f[0], f[1]); g.rotate(Math.PI - Math.atan2(v[0], v[1])); g.scale(SW_SC, SW_SC * SW_LEN); g.drawImage(SIMG, s[0], s[1], s[2], s[3], s[0] - cx, s[1] - s[4], s[2], s[3]); g.restore();
   }
   // 발바닥~머리끝 높이(시트 px): 화면 키를 맞추는 배율에 씀
   function bodyH() {
