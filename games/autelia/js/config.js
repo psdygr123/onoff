@@ -71,7 +71,7 @@ AU.ACTIONS = [
   { id: "potion", label: "물약 빠른 사용", code: "KeyZ" },
   { id: "tonic", label: "피로회복제 빠른 사용", code: "KeyX" },
   { id: "scroll", label: "귀환 주문서 사용", code: "KeyC" },
-  { id: "quick4", label: "아이템 칸 4(예비)", code: "KeyV" },
+  { id: "quick4", label: "고급 회복약", code: "KeyV" },
   { id: "dash", label: "이동기(Lv.5)", code: "ShiftLeft" },
   { id: "inventory", label: "인벤토리", code: "KeyI" },
   { id: "equipment", label: "장비창", code: "KeyE" },
