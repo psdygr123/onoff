@@ -1,0 +1,129 @@
+/* 12-11 조각(뼈대) 주인공 1단계: 서기·걷기·달리기(이동기)·점프.
+   몸 조각 시트(assets/rig/m_body.webp, f_body.webp)를 관절로 이어 코드로 움직임. 장비가 필드 주인공에 보이도록 하기 위한 바탕.
+   켜기: AU.CONFIG.rigHero = true 또는 주소에 ?rig=1 (기본 꺼짐 → 꺼 두면 지금 그림 그대로).
+   시트 좌표는 원본 픽셀 기준. pv=붙는 관절, tp=다음 관절. 굽힌 한 덩어리 조각(leg45 등)은 hip·knee·end(또는 sh·el·end).
+   시험판: .tmp_ref/rig/rig2.html, 계획: docs/아우텔리아_조각주인공_적용계획_1211.md */
+window.AU = window.AU || {};
+(function () {
+  Object.assign(AU.ASSETS, {
+    rig_m_body: { path: "assets/rig/m_body.webp", optional: true },
+    rig_f_body: { path: "assets/rig/f_body.webp", optional: true }
+  });
+
+  /* 남자 시트 좌표 */
+  const SM = {
+    head:  { r: [585, 57, 195, 205], pv: [668, 240] },
+    torso: { r: [904, 17, 157, 287], neck: [990, 40], shN: [975, 85], shF: [1000, 82], hipN: [978, 272], hipF: [1000, 272] },
+    thighN: { r: [116, 330, 110, 262], pv: [171, 378], tp: [160, 548] },
+    thighF: { r: [302, 334, 104, 258], pv: [354, 380], tp: [345, 548] },
+    shinN:  { r: [503, 331, 128, 271], pv: [562, 372], tp: [560, 590] },
+    shinF:  { r: [703, 332, 129, 264], pv: [762, 372], tp: [760, 585] },
+    uarmN:  { r: [903, 346, 100, 223], pv: [953, 388], tp: [950, 528] },
+    uarmF:  { r: [1091, 346, 95, 223], pv: [1140, 388], tp: [1137, 528] },
+    farmN:  { r: [1275, 346, 95, 257], pv: [1315, 382], tp: [1330, 570] },
+    farmF:  { r: [1455, 346, 89, 253], pv: [1495, 382], tp: [1508, 565] },
+    leg90:  { r: [178, 654, 208, 265], hip: [222, 700], knee: [322, 725], end: [310, 805] },
+    leg45:  { r: [524, 651, 210, 270], hip: [628, 690], knee: [668, 762], end: [612, 845] },
+    arm90:  { r: [900, 673, 191, 178], sh: [938, 704], el: [938, 800], end: [1067, 779] },
+    arm45:  { r: [1201, 664, 245, 212], sh: [1238, 695], el: [1310, 790], end: [1420, 840] }
+  };
+  /* 여자 시트: 같은 배치로 그려져 조각 상자만 다름 → 남자 관절점을 상자 위치만큼 옮김(머리는 얼굴 쪽 오른끝·아래끝 기준) */
+  const FBOX = { torso: [920, 15, 150, 280], head: [551, 55, 231, 210], thighN: [124, 331, 97, 260], thighF: [302, 334, 103, 257], shinN: [504, 332, 120, 271], shinF: [706, 334, 118, 267],
+    uarmN: [907, 346, 91, 220], uarmF: [1091, 346, 90, 220], farmN: [1274, 344, 93, 261], farmF: [1452, 344, 93, 256], leg45: [525, 650, 211, 272], leg90: [177, 654, 209, 267], arm45: [1202, 666, 244, 209], arm90: [894, 674, 197, 169] };
+  const SF = {};
+  for (const k in SM) {
+    const m = SM[k], f = FBOX[k], o = {}, head = k === "head";
+    const dx = head ? (f[0] + f[2]) - (m.r[0] + m.r[2]) : (f[0] + f[2] / 2) - (m.r[0] + m.r[2] / 2), dy = head ? (f[1] + f[3]) - (m.r[1] + m.r[3]) : f[1] - m.r[1];
+    for (const j in m) o[j] = j === "r" ? f.slice() : [m[j][0] + dx, m[j][1] + dy];
+    SF[k] = o;
+  }
+  const HEAD_SC = 0.78;           // GPT 머리 조각이 몸에 비해 커서 줄임
+  const STAND_H = 150;            // 화면 키(px): 기존 주인공 그림(300px 원본 × 0.5)과 같게
+  const rad = (d) => d * Math.PI / 180, deg = (r) => r * 180 / Math.PI;
+  const ang = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);   // 세로 아래 기준 각도
+  const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  /* 화면 각도 약속: 0=아래, 양수=뒤쪽(시계 방향). 무릎 굽힘은 양수, 팔꿈치 굽힘은 음수 */
+  let S = SM, IMG = null;
+
+  function piece(g, k, x, y, a, sc) {
+    const p = S[k], r = p.r, base = ang(p.pv, p.tp || [p.pv[0], p.pv[1] + 10]);
+    g.save(); g.translate(x, y); g.rotate(rad(a) + base); if (sc) g.scale(sc, sc);
+    g.drawImage(IMG, r[0], r[1], r[2], r[3], r[0] - p.pv[0], r[1] - p.pv[1], r[2], r[3]); g.restore();
+    if (!p.tp) return null; const L = len(p.pv, p.tp) * (sc || 1), A = rad(a);
+    return [x - Math.sin(A) * L, y + Math.cos(A) * L];
+  }
+  // 굽힌 한 덩어리 조각: 원하는 각도로 계산한 '시작 관절→끝' 선에 조각의 같은 선을 맞춰 돌림(발·주먹 위치가 맞게)
+  function bent(g, k, j0, j1, j2, x, y, a, flex) {
+    const p = S[k], r = p.r, L1 = len(p[j0], p[j1]), L2 = len(p[j1], p[j2]);
+    const A = rad(a), B = rad(a + flex), v = [-Math.sin(A) * L1 - Math.sin(B) * L2, Math.cos(A) * L1 + Math.cos(B) * L2];
+    g.save(); g.translate(x, y); g.rotate(ang(p[j0], p[j2]) - Math.atan2(v[0], v[1]));
+    g.drawImage(IMG, r[0], r[1], r[2], r[3], r[0] - p[j0][0], r[1] - p[j0][1], r[2], r[3]); g.restore();
+  }
+  const flexOf = (p, j0, j1, j2) => -deg(ang(p[j1], p[j2]) - ang(p[j0], p[j1]));
+  // 굽힌 정도와 가장 가까운 그림: 곧은 조각 2개(straightMax 이하) 또는 굽힌 그림 2종
+  function pick(flex, straightMax, opts) { let best = null, d = Math.abs(flex) <= straightMax ? 0 : 1e9; for (const o of opts) { const e = Math.abs(flex - o.f); if (e < d) { d = e; best = o; } } return best; }
+  function leg(g, sd, x, y, th, flex) {
+    if (sd === "F") { g.save(); g.filter = "brightness(0.8)"; }
+    const o = pick(flex, 44, [{ k: "leg45", f: flexOf(S.leg45, "hip", "knee", "end") }, { k: "leg90", f: flexOf(S.leg90, "hip", "knee", "end") }]);
+    if (o) bent(g, o.k, "hip", "knee", "end", x, y, th, flex);
+    else { const k = piece(g, "thigh" + sd, x, y, th); piece(g, "shin" + sd, k[0], k[1], th + flex); piece(g, "thigh" + sd, x, y, th); }   // 허벅지를 위에 한 번 더: 둥근 무릎이 종아리 접힌 단 위로
+    if (sd === "F") g.restore();
+  }
+  function arm(g, sd, x, y, ua, flex) {
+    if (sd === "F") { g.save(); g.filter = "brightness(0.8)"; }
+    const o = pick(flex, 22, [{ k: "arm45", f: flexOf(S.arm45, "sh", "el", "end") }, { k: "arm90", f: flexOf(S.arm90, "sh", "el", "end") }]);
+    if (o) bent(g, o.k, "sh", "el", "end", x, y, ua, flex);
+    else { const e = piece(g, "uarm" + sd, x, y, ua); piece(g, "farm" + sd, e[0], e[1], ua + flex); piece(g, "uarm" + sd, x, y, ua); }
+    if (sd === "F") g.restore();
+  }
+
+  /* 자세: th·k=허벅지 각도·무릎 굽힘, ua·e=윗팔 각도·팔꿈치 굽힘, bob=몸 위아래(시트 px, 양수=아래), lean=몸 기울기 */
+  function pose(st, ph, t) {
+    if (st === "walk") { const s = Math.sin(ph), c = Math.cos(ph), knee = (q) => { const v = Math.sin(q); return v > 0 ? v * 40 : 4; };
+      return { bob: -Math.abs(c) * 6, head: s, lean: 2, thN: -s * 26, kN: knee(ph + 1.9), thF: s * 26, kF: knee(ph + 1.9 + Math.PI),
+        uaN: s * 22, eN: -10 - Math.max(0, s) * 30, uaF: -s * 20, eF: -10 - Math.max(0, -s) * 30 }; }
+    if (st === "run") { const s = Math.sin(ph * 1.6), c = Math.cos(ph * 1.6), knee = (q) => { const v = Math.sin(q); return v > 0 ? v * 80 : 10; };
+      return { bob: 14 - Math.abs(c) * 10, head: 3, lean: 10, thN: -s * 40, kN: knee(ph * 1.6 + 1.6), thF: s * 40, kF: knee(ph * 1.6 + 1.6 + Math.PI),
+        uaN: s * 40, eN: -70, uaF: -s * 36, eF: -70 }; }
+    if (st === "jump_up") return { bob: 0, head: -4, lean: 3, thN: -45, kN: 70, thF: 10, kF: 35, uaN: -35, eN: -40, uaF: 30, eF: -30 };
+    if (st === "jump_down") return { bob: 0, head: 2, lean: -2, thN: -20, kN: 25, thF: 12, kF: 30, uaN: -140, eN: -25, uaF: 150, eF: -20 };   // 떨어질 때 두 팔을 위로(균형)
+    const b = Math.sin(t * 2.2);
+    return { bob: b * 1.5, head: b, lean: 0, thN: -2, kN: 3, thF: 3, kF: 2, uaN: 2 + b * 1.5, eN: -8, uaF: -3 - b * 1.5, eF: -8 };
+  }
+  // 발바닥~머리끝 높이(시트 px): 화면 키를 맞추는 배율에 씀
+  function bodyH() {
+    const T = S.torso, H = S.head;
+    return len(S.thighN.pv, S.thighN.tp) + (S.shinN.r[1] + S.shinN.r[3] - S.shinN.pv[1]) + (T.hipN[1] - T.neck[1]) + (H.pv[1] - H.r[1]) * HEAD_SC;
+  }
+  function drawBody(g, q) {
+    const T = S.torso, thighL = len(S.thighN.pv, S.thighN.tp), shinL = S.shinN.r[1] + S.shinN.r[3] - S.shinN.pv[1];
+    const hip = [0, -(thighL + shinL) + q.bob];
+    const tx = (p) => [hip[0] + (p[0] - T.hipN[0]), hip[1] + (p[1] - T.hipN[1])];
+    const lean = (f) => { g.save(); g.translate(hip[0], hip[1]); g.rotate(rad(q.lean)); g.translate(-hip[0], -hip[1]); f(); g.restore(); };
+    lean(() => { const s = tx(T.shF); arm(g, "F", s[0], s[1], q.uaF, q.eF); });
+    const hF = tx(T.hipF); leg(g, "F", hF[0], hF[1], q.thF, q.kF);
+    leg(g, "N", hip[0], hip[1], q.thN, q.kN);
+    lean(() => {
+      const r = T.r, o = tx([r[0], r[1]]); g.drawImage(IMG, r[0], r[1], r[2], r[3], o[0], o[1], r[2], r[3]);
+      const n = tx(T.neck); piece(g, "head", n[0], n[1], q.head, HEAD_SC);
+      const s = tx(T.shN); arm(g, "N", s[0], s[1], q.uaN, q.eN);
+    });
+  }
+
+  AU.Rig = {
+    on() { if (this._on == null) { let u = false; try { u = new URLSearchParams(location.search).get("rig") === "1"; } catch (e) { /* 무시 */ } this._on = u || !!(AU.CONFIG && AU.CONFIG.rigHero); } return this._on; },
+    ready(gender) { return AU.Img.has(gender === "f" ? "rig_f_body" : "rig_m_body"); },
+    /* 필드 주인공 그리기(서기·걷기·이동기·점프). 그릴 수 없으면 false → 기존 그림 */
+    draw(ctx, p, moving, time) {
+      const gd = AU.Profile.gender() === "f" ? "f" : "m"; if (!this.ready(gd)) return false;
+      S = gd === "f" ? SF : SM; IMG = AU.Img.get(gd === "f" ? "rig_f_body" : "rig_m_body");
+      let st = "idle";
+      if (p.dashT > 0) st = "run"; else if (!p.onGround) st = p.vy < 0 ? "jump_up" : "jump_down"; else if (moving) st = "walk";
+      const ph = (st === "run" ? time * 14 : (p.anim || 0) * 1.06);   // 걷기: 22px 이동마다 anim +1 → 약 130px에 한 걸음 주기(발 미끄러짐 적게)
+      const sc = STAND_H / bodyH();
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale((p.dir < 0 ? -1 : 1) * sc, sc);
+      drawBody(ctx, pose(st, ph, time)); ctx.restore();
+      return true;
+    }
+  };
+})();
