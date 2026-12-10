@@ -218,8 +218,10 @@ window.AU = window.AU || {};
       }
       const hop = this.route(W.mapId, targetMap); if (!hop) return "";
       const pt = (m.portals || []).find((x) => x.to === hop); if (!pt) return "";
-      return this.areaName(targetMap) + " 방향: " + (pt.x > p.x ? "▶ 오른쪽" : "◀ 왼쪽") + ((pt.x < 300 || pt.x > m.width - 300) ? " 끝의 '" : "의 '") + pt.label + "' 쪽으로";
+      return this.areaName(targetMap) + " 방향: " + (pt.x > p.x ? "▶ 오른쪽" : "◀ 왼쪽") + (this.isEdge(m, pt) ? " 끝의 '" : "의 '") + pt.label + "' 쪽으로";
     },
+    /* 12-11 "끝의" 입구: 맵 끝 300px 안에 있고, 그쪽으로 더 바깥에 다른 입구가 없을 때만(잔다리 골목: 옛 수로 입구 바깥쪽에 검은 골짜기 입구가 있어 "오른쪽 끝"이 틀렸음) */
+    isEdge(m, pt) { const ps = m.portals || []; return (pt.x < 300 && !ps.some((q) => q !== pt && q.x < pt.x)) || (pt.x > m.width - 300 && !ps.some((q) => q !== pt && q.x > pt.x)); },
     // 의뢰를 줄 때 덧붙이는 위치 안내: 지금 있는 곳에서 목표 지역까지 가는 길을 말로 풀어 줌(예: "뱀길은 선창 길드를 나가서 왼쪽 끝의 '뱀길' 쪽으로 가면 있어요.")
     whereText(fromMap, refX, toMap) {
       if (!fromMap || !toMap || fromMap === toMap || !AU.MAPS[toMap]) return "";
@@ -229,8 +231,8 @@ window.AU = window.AU || {};
         const hop = this.route(cur, toMap), m = AU.MAPS[cur], pt = m && (m.portals || []).find((q) => q.to === hop); if (!hop || !pt) return "";
         if (pt.label === "나가기") parts.push(jo(this.areaName(cur), "을", "를") + " 나가서");
         else if (seen.length && seen[seen.length - 1] === pt.label) { /* 11-30 같은 이름의 입구가 이어지면(결투 구역 등) 한 번만 말함 */ }
-        else { const edge = (pt.x < 300 || pt.x > m.width - 300), near = x != null && Math.abs(pt.x - x) < 160; seen.push(pt.label);
-          parts.push((near ? "바로 근처의" : (pt.x > (x == null ? 0 : x) ? "오른쪽" : "왼쪽") + (edge ? " 끝의" : "의")) + " '" + pt.label + "' 쪽으로 가면"); if (hop === toMap && pt.label === this.areaName(toMap)) parts[parts.length - 1] = parts[parts.length - 1].replace(/ '[^']*' 쪽으로 가면$/, "으로 쭉 가면").replace(/의으로/, "으로").replace("바로 근처으로", "바로 근처에 있는 입구로"); }
+        else { const edge = this.isEdge(m, pt), near = x != null && Math.abs(pt.x - x) < 160; seen.push(pt.label);
+          parts.push((near ? "바로 근처의" : (pt.x > (x == null ? 0 : x) ? "오른쪽" : "왼쪽") + (edge ? " 끝의" : "의")) + " '" + pt.label + "' 쪽으로 가면"); if (hop === toMap && edge && pt.label === this.areaName(toMap)) parts[parts.length - 1] = parts[parts.length - 1].replace(/ '[^']*' 쪽으로 가면$/, "으로 쭉 가면").replace(/의으로/, "으로").replace("바로 근처으로", "바로 근처에 있는 입구로"); }
         x = pt.toX; cur = hop;
       }
       if (cur !== toMap || !parts.length) return "";
