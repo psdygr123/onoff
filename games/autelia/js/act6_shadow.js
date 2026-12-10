@@ -52,7 +52,7 @@ window.AU = window.AU || {};
     spots: [{ id: "r_mark1", x: 900, kind: "investigate", label: "분필 반달 표식", lines: ["벽에 분필로 그린 반달이 있습니다. 반달의 둥근 쪽이 물길 아래쪽을 가리킵니다.", L(HERO, "(바르샤 씨의 표식. 아래로 가라는 뜻 같다.)")] },
       { id: "r_mark2", x: 2050, kind: "investigate", label: "물에 잠긴 반달 표식", lines: ["물이 찬 아치 밑에 같은 반달이 또 있습니다. 이번엔 반달 안에 작은 등불이 그려져 있습니다.", "아치 너머로 아주 작은 불빛이 여러 개, 흔들리지 않고 떠 있습니다.", L(HERO, "(등불... 시장? 이런 곳에?)")] }] });
   const market = add("r_market", { name: "그림자 시장", safe: true, npcs: [{ id: "nike", x: 400, patrol: [320, 520] }], area: { desc: "수로 아래 숨은 시장입니다. 등불은 작고, 이름을 묻는 사람이 없습니다." } }, 1500);
-  const BA_MARKET = [{ id: "barsha", x: 1160 }]; Object.defineProperty(market, "npcs", { enumerable: true, get: () => [{ id: "nike", x: 400, patrol: [320, 520] }].concat(AU.G && AU.G.S && AU.G.S.flags.r_barsha_free && !AU.G.S.flags.a6_done ? BA_MARKET : []) });
+  const BA_MARKET = [{ id: "barsha", x: 1160 }]; Object.defineProperty(market, "npcs", { enumerable: true, get: () => [{ id: "nike", x: 400, patrol: [320, 520] }].concat(AU.G && AU.G.S && AU.G.S.flags.r_barsha_free && !AU.G.S.flags.a6_done && !(AU.G.S.quests.q_r7 && AU.World.mapId !== "r_market") ? BA_MARKET : []) });   // 12-11 우물로 같이 내려간 뒤엔 시장에 없음(플레이어가 시장을 나간 뒤)
   add("r_vault", { name: "잠긴 금고 길", spawns: all("shadow_thief", "clock_guard"), area: { desc: "옛 상인들의 금고가 줄지은 길입니다. 누군가 태엽 장치를 새로 깔아 두었습니다." },
     spots: [{ id: "r_trap1", x: 1000, kind: "investigate", label: "새로 깐 태엽 덫", lines: ["바닥 돌 사이에 태엽 덫이 숨겨져 있습니다. 톱니마다 유리 눈 문양이 찍혀 있습니다.", L(HERO, "(유리 눈... 1막 아지트의 연구원들이 쓰던 표식이다.)")] },
       { id: "r_trap2", x: 2100, kind: "investigate", label: "뜯긴 금고 문", lines: ["금고 문이 안쪽에서 뜯겨 있습니다. 안은 텅 비었고, 벽에 분필 반달이 거꾸로 그려져 있습니다.", "거꾸로 된 반달 옆에 급히 쓴 글씨가 있습니다. '실험실. 그림자를 모은다. 오지 마.'", L(HERO, "(오지 말라고 쓰는 사람치고, 표식을 너무 꼼꼼히 남겼어.)")] }] });
@@ -61,7 +61,7 @@ window.AU = window.AU || {};
       { id: "r_jars", x: 560, kind: "investigate", label: "그림자 병", lines: ["유리병마다 검은 연기 같은 것이 갇혀 몸을 뒤틉니다. 병마다 이름표가 붙어 있습니다. 짐꾼, 그물 수선공, 사환 아이.", "병을 하나 열자 연기가 바닥으로 스며들며 문 쪽으로 빠르게 기어갑니다. 주인을 찾아가는 것 같습니다.", L(HERO, "(전부 열자. 누구 것인지 몰라도, 다들 돌아갈 데를 알고 있어.)")] }] });
   const well = add("r_well", { name: "그림자 우물", boss: { type: "shadow_eater", x: 860, quest: "q_r7", afterFlag: "eater_met" }, area: { desc: "포르투 노바 한가운데 아래의 깊은 우물입니다. 우물 벽에 다섯 고리 중 하나가 새겨져 있습니다." },
     spots: [{ id: "r_seal", x: 735, kind: "investigate", label: "그림자의 고리", lines: ["우물 벽의 고리 하나가 반쯤 지워진 채 떨고 있습니다. 고리 둘레에 도시 지도처럼 생긴 홈이 패여 있습니다.", "바르샤가 장갑을 벗고 손목을 홈에 댑니다. 검은 고리가 드러납니다. 주인공도 옆에 손을 얹습니다.", "고리가 낮게 울리며 진해집니다. 우물 위, 도시 전체에 아주 얇은 그림자가 한 겹 내려앉는 느낌이 듭니다.", "손목이 묵직해집니다. 이번에는 오래 숨어 산 사람의 조심스러움 같은 무게입니다."] }] }, 1280);
-  const BA_WELL = [{ id: "barsha", x: 420 }]; Object.defineProperty(well, "npcs", { enumerable: true, get: () => (AU.G && AU.G.S && AU.G.S.flags.boss_shadow_eater && !AU.G.S.flags.a6_done ? BA_WELL : []) });
+  const BA_WELL = [{ id: "barsha", x: 250 }]; Object.defineProperty(well, "npcs", { enumerable: true, get: () => { const S = AU.G && AU.G.S; return S && !S.flags.a6_done && (S.flags.boss_shadow_eater || (S.quests.q_r7 && S.quests.q_r7.state === "active")) ? BA_WELL : []; } });   // 12-11 보스전 동안에도 입구 쪽에서 뒤를 지킴(보스가 바르샤에게 말을 거는데 안 보이던 문제)
   door("jandari", 1240, "r_sewer", rq("q_r3", "골목 끝 하수 뚜껑이 단단히 닫혀 있습니다. 지금은 내려갈 이유가 없습니다."));
   door("r_sewer", W - 60, "r_market", rq("q_r3", "아치 너머가 캄캄합니다."));
   door("r_market", 1440, "r_vault", rq("q_r4", "시장 뒷문이 잠겨 있습니다. 시장지기와 먼저 이야기해야 합니다."));
