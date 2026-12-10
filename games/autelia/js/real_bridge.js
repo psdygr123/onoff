@@ -44,6 +44,7 @@ window.AU = window.AU || {};
       if (!this.activate()) return false;
       if (!S.flags.realBridgeSuggestions || typeof S.flags.realBridgeSuggestions !== "object") S.flags.realBridgeSuggestions = {};
       if (S.flags.realBridgeSuggestions[key]) return false;
+      missionId = G.relatedMission(missionId);   // 12-10 이미 했거나 진행 중인 활동이면 같은 영역의 관련 활동으로 대신 추천
       G.revealMission(missionId);   // 스토리와 연결된 활동은 슬롯과 무관하게 열어 수락할 수 있게 함
       S.flags.realBridgeSuggestions[key] = { missionId, moment: cfg.moment, story: cfg.story };
       AU.G.save("real-bridge-queue");
@@ -53,7 +54,7 @@ window.AU = window.AU || {};
       const key = "act1-" + id + "-" + phase, cfg = this.PLACEMENTS[key];
       if (!cfg) return false;
       const added = this.queue(key, cfg.missionId);
-      if (added && AU.G.ms(cfg.missionId).state === "available") {
+      if (added && AU.G.ms((this.suggestions()[key] || cfg).missionId).state === "available") {
         AU.G.toast("모험일지에 선택형 일상 활동을 추천했습니다.", "info");
       }
       return added;
@@ -154,11 +155,12 @@ window.AU = window.AU || {};
       const m = AU.G.mission(missionId);
       if (!m) return "missing";
       this.queue(key, missionId);
+      missionId = (this.suggestions()[key] || {}).missionId || missionId; const m2 = AU.G.mission(missionId) || m;
       AU.G.revealMission(missionId);   // 제안을 보여주는 활동은 슬롯과 무관하게 열어 둠
       let answer = "later";
       if (this.visibleInDev()) {
         answer = await this.prompt("메인 퀘스트와 함께하는 일상 활동",
-          (this.PLACEMENTS[key] ? this.PLACEMENTS[key].story : "메인 스토리 퀘스트를 시작했습니다.") + "\n\n함께 해볼 수 있는 선택형 일상 미션: **" + m.title + " (약 " + m.minutes + "분)** " + m.desc + "\n\n일상 미션을 하지 않아도 메인 스토리는 그대로 진행됩니다.",
+          (this.PLACEMENTS[key] ? this.PLACEMENTS[key].story : "메인 스토리 퀘스트를 시작했습니다.") + "\n\n함께 해볼 수 있는 선택형 일상 미션: **" + m2.title + " (약 " + m2.minutes + "분)** " + m2.desc + "\n\n일상 미션을 하지 않아도 메인 스토리는 그대로 진행됩니다.",
           [{text:"일상 미션도 수락",value:"accept",primary:true},{text:"게임만 진행하기",value:"later"}]);
       }
       if (answer === "accept") {

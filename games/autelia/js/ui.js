@@ -1009,8 +1009,9 @@ window.AU = window.AU || {};
         const ta = h("textarea", { class: "memo", maxlength: "200", rows: "3", placeholder: "예: 창문을 열고 5분 동안 새소리를 들으며 눈을 감고 있었어요." });
         ta.value = didText; ta.addEventListener("input", () => { didText = ta.value; });
         const ready = ["challenge", "meaning", "satisfaction"].every((k) => ans[k]);
-        body.push(h("p", { class: "rv-q", text: "구체적으로 무엇을 하며 쉬었나요?" }), h("p", { class: "note rv-hint", text: "어디서, 무엇을, 어떻게 했는지 한두 줄로 적어 주세요. 적은 글은 이 기기에만 저장돼요." }), ta);
-        acts.push(btn("이전", "", () => go(step - 1)), btn("쉼 기록하고 마치기", "primary", submit, ready ? {} : { disabled: "" }));
+        body.push(h("p", { class: "rv-q", text: ropts.didQ || "구체적으로 무엇을 하며 쉬었나요?" }), h("p", { class: "note rv-hint", text: ropts.didHint || "어디서, 무엇을, 어떻게 했는지 한두 줄로 적어 주세요. 적은 글은 이 기기에만 저장돼요." }), ta);
+        if (evidencePanel.root) body.push(evidencePanel.root);   // 12-10 일반 활동도 마지막에 '무엇을 했는지'를 묻게 되어, 사진·시간 첨부를 여기로
+        acts.push(btn("이전", "", () => go(step - 1)), btn(ropts.rest ? "쉼 기록하고 마치기" : next === "partial" ? "시도 기록하기" : "기록하고 완료하기", "primary", submit, ready ? {} : { disabled: "" }));
         wrap.append(h("div", { class: "panel modal restnote review-step" }, ...head, ...body, h("div", { class: "choices" }, ...acts), h("div", { class: "rv-foot" }, btn("취소", "", close))));
         return;
       }
@@ -1139,9 +1140,9 @@ window.AU = window.AU || {};
       h("p", { class: "note", text: "괜찮아요. 일이 바쁘거나 마음이 안 따라 줄 때도 있어요. 지금 어떤 상태인지 골라 주세요." }),
       h("div", { class: "choices", style: "flex-direction:column;align-items:stretch" },
         btn("아직 하고 있어요 (기한 늘리기)", "primary", () => { close(); AU.G.resolveMission(m.id, "extend"); AU.G.toast("기한을 늘렸어요.", "info"); }),
-        btn("끝냈어요", "", () => { close(); UI.missionReview(m, "done", (f, e) => AU.G.setMissionState(m.id, "done", f, e), { feeling: (m.span || 1) > 1 }); }),
-        btn("하다가 그만뒀어요", "", () => { close(); UI.missionQuit(m); }),
-        btn("수행하지 못했어요", "", () => { close(); UI.missionNotDone(m); }),
+        btn("끝냈어요", "", () => { close(); UI.missionReport(m, "done"); }),
+        btn("하다가 말았어요", "", () => { close(); UI.missionReport(m, "stop"); }),
+        btn("못 했어요", "", () => { close(); UI.missionReport(m, "fail"); }),
         btn("닫기", "", close))));
   };
   /* 수행하지 못함: 격려 + 필요한 것 → 더 쉬운 활동 제시 */
@@ -1329,16 +1330,19 @@ window.AU = window.AU || {};
         const r = M.states[m.id]; if (!r || r.state === "locked") return null; opts = opts || {};
         const hist = r.state === "done" ? AU.G.missionRepeatStats(m.id) : null, fav = AU.G.isFavorite(m.id);
         const pg = ["accepted", "attempted", "partial"].includes(r.state) ? AU.G.missionProgress(m.id) : null;
-        const doneBtn = ["완료했어요", "primary", "done"], partBtn = ["일부만 했어요", "", "partial"], quitBtn = ["그만하기", "", "quit"];
+        const doneBtn = ["완료했어요", "primary", "done"], partBtn = ["하다가 말았어요", "", "stop"], failBtn = ["못 했어요", "", "fail"], quitBtn = ["하다가 말았어요", "", "stop"];   // 12-10 결과 보고 3가지
         const dinfo = pg && (m.span || 1) > 1 ? AU.G.dailyInfo(m.id) : null, dailyBtn = [dinfo && dinfo.today ? "오늘 기록 고치기" : "오늘 기록하기", dinfo && dinfo.today ? "" : "primary", "daily"];
         const timerBtn = dinfo && UI.DAILY_TIMER[m.id] && !dinfo.today ? [UI.DAILY_TIMER[m.id].min + "분 타이머로 " + UI.DAILY_TIMER[m.id].verb, "primary", "timer"] : null;
         let acts;
         if (r.state === "available") acts = [[r.reoffer ? "수락 (필요한 것 적기)" : "수락", "primary", "accept"], ["건너뛰기", "", "skip"]];
         else if (pg && pg.overdue) acts = [["기한이 지났어요 · 확인하기", "primary", "overdue"]];
         else if (pg && !pg.finishable) acts = [...(timerBtn ? [timerBtn] : []), ...(dinfo ? [dailyBtn] : []), ...(pg.needMid ? [["중간 확인하기", "primary", "mid"]] : []), quitBtn];
-        else if (pg) acts = [...(timerBtn ? [timerBtn] : []), ...(dinfo ? [dailyBtn] : []), doneBtn, partBtn, quitBtn];
-        else acts = { partial: [doneBtn, ["다시 도전", "", "retry"], ["건너뛰기", "", "skip"]], skipped: [["다시 도전", "", "retry"]], done: [] }[r.state] || [];
+        else if (pg) acts = [...(timerBtn ? [timerBtn] : []), ...(dinfo ? [dailyBtn] : []), doneBtn, partBtn, failBtn];
+        else acts = { partial: [doneBtn, ["다시 도전", "", "retry"], ["건너뛰기", "", "skip"]], skipped: [["다시 도전", "primary", "restart"]], done: [] }[r.state] || [];
         const act = (a) => {
+          if ((a === "done" || a === "stop" || a === "fail") && UI.missionReport && r.state !== "partial") return UI.missionReport(m, a);
+          if (a === "restart" && UI.missionRestart) return UI.missionRestart(m);
+          if (a === "stop") return UI.missionQuit(m);
           if (a === "done" || a === "partial") return UI.missionReview(m, a, (feedback, evidence) => AU.G.setMissionState(m.id, a, feedback, evidence), { feeling: a === "done" && (m.span || 1) > 1 });
           if (a === "accept" && r.reoffer) return UI.missionReoffer(m);
           if (a === "mid") return UI.missionMidCheck(m);
@@ -1394,9 +1398,22 @@ window.AU = window.AU || {};
         b.append(tokenBar());
         const going = AU.MISSIONS.filter((m) => { const r = M.states[m.id] || {}; return ["accepted", "attempted", "partial"].includes(r.state) || (r.state === "available" && r.reoffer); });   // 다시 제안된 활동(재수락 대기)도 여기서 이어서 함
         const partials = AU.MISSIONS.filter((m) => (M.states[m.id] || {}).state === "partial");   // 11-24: '일부만 했어요'만 모아 보기
-        const view = UI.tab.mineView === "partial" && partials.length ? "partial" : "going";
-        b.append(h("div", { class: "tabs mission-filter", "data-mine": "chips" }, btn("진행 중 (" + going.length + ")", view === "going" ? "on" : "", () => { UI.tab.mineView = "going"; UI.renderWin(); }, { "data-act": "mine-going" }), btn("일부만 했어요 (" + partials.length + ")", view === "partial" ? "on" : "", () => { UI.tab.mineView = "partial"; UI.renderWin(); }, { "data-act": "mine-partial" })));
-        if (view === "partial") {
+        
+        // 12-10 내 활동: 진행 중 · 완료 · 다음에 다시(하다가 말았거나 못 한 활동) 칸으로 나눔. 예전 저장의 '일부만 했어요'는 남아 있을 때만 보임
+        const whenDone = {}; for (const e of M.log || []) if (e.state === "done") whenDone[e.id] = e.t;
+        const dones = AU.MISSIONS.filter((m) => (M.states[m.id] || {}).state === "done").sort((x, y) => ((whenDone[y.id] || "") < (whenDone[x.id] || "") ? -1 : 1));
+        const laters = AU.MISSIONS.filter((m) => (M.states[m.id] || {}).state === "skipped").sort((x, y) => (M.states[y.id].skipSeq || 0) - (M.states[x.id].skipSeq || 0));
+        const VIEWS = { going, done: dones, later: laters, partial: partials }, view = VIEWS[UI.tab.mineView] && (UI.tab.mineView !== "partial" || partials.length) ? UI.tab.mineView : "going";
+        const chip = (k, l, n) => btn(l + " (" + n + ")", view === k ? "on" : "", () => { UI.tab.mineView = k; UI.renderWin(); }, { "data-act": "mine-" + k });
+        b.append(h("div", { class: "tabs mission-filter", "data-mine": "chips" }, chip("going", "진행 중", going.length), chip("done", "완료", dones.length), chip("later", "다음에 다시", laters.length), partials.length ? chip("partial", "일부만 했어요", partials.length) : null));
+        if (view === "done" || view === "later") {
+          const lastNote = (id) => { const e = (M.log || []).filter((x) => x.id === id && (x.reflection || x.note) && !x.repeat).pop(); return e ? (e.reflection && e.reflection.note) || e.note || "" : ""; };
+          const g = h("div", { class: "missions" }), list = VIEWS[view];
+          for (const m of list) { const c = missionCard(m), nt = lastNote(m.id); if (!c) continue; if (nt) c.insertBefore(h("p", { class: "note", text: "내 소감 · " + nt }), c.querySelector(".macts") || null); g.append(c); }
+          b.append(h("div", { class: "msummary", "data-mine": view }, h("b", { text: (view === "done" ? "완료한 활동 " : "다음에 다시 할 활동 ") + list.length + "개" }),
+            h("p", { class: "note", text: view === "done" ? "끝낸 활동이에요. '다시 수행 기록'으로 또 할 수 있어요." : "하다가 말았거나 못 한 활동이에요. 마음이 생기면 '다시 도전'으로 새로 시작해요." }),
+            list.length ? g : h("p", { class: "empty", text: view === "done" ? "아직 완료한 활동이 없어요." : "비어 있어요." })));
+        } else if (view === "partial") {
           const lastRate = (id) => { const e = (M.log || []).filter((x) => x.id === id && x.state === "partial" && x.reflection).pop(); return e ? e.reflection : null; };
           const g = h("div", { class: "missions" });
           for (const m of partials) { const c = missionCard(m), rf = lastRate(m.id); if (!c) continue; if (rf) c.insertBefore(h("p", { class: "note", text: "내 평가 · 만족 " + rf.satisfaction + "/5 · 의미 " + rf.meaning + "/5 · 도전 " + rf.challenge + "/5" + (rf.efficacy ? " · 해낼 자신 " + rf.efficacy + "/5" : "") }), c.querySelector(".macts") || null); g.append(c); }
@@ -1424,14 +1441,7 @@ window.AU = window.AU || {};
     } else if (tab === "rest" && !S.skills.unlocked.length) {
       b.append(h("div", { class: "lockbox lockband" }, h("b", { text: "🔒 스킬을 배우면 열립니다 (Lv.10)" }), h("p", { text: "피로도는 스킬을 쓸 때 쌓이는 수치입니다. 스킬을 배우는 시점에 설명과 회복 방법을 알려 드립니다." })));
     } else if (tab === "rest") {
-      b.append(h("p", { class: "note", text: "오늘 쉬어 가기 좋은 활동 5가지예요. 날마다 다르게 바뀌고, 선택은 자유예요. 하루 " + C.fatigue.restRecoverCount + "번까지는 활동할 때마다 지금 피로도의 절반이 줄고(오늘 남은 회복 " + AU.G.restRecoverLeftN() + "번), 그 뒤에도 활동은 할 수 있지만 피로도는 줄지 않아요." }), UI.fatigueMeter(S, false));
-      const grid = h("div", { class: "missions" });
-      for (const m of AU.G.restDaily()) { const ok = AU.G.restMissionAvailable(m.id);
-        grid.append(h("div", { class: "mission st-" + (ok ? "available" : "done") }, h("div", { class: "mh" }, h("span", { class: "tag", text: AU.G.restRecoverLeft() ? "쉼 · 피로도 절반 회복" : "쉼 · 오늘 회복 끝(기록만)" }), h("span", { class: "tag", text: AU.G.restDoneToday(m.id) ? "오늘 " + AU.G.restDoneToday(m.id) + "회 완료" : "오늘 가능" }), h("span",{class:"tag",text:(AU.REST_CATEGORIES[m.category]||"쉼")+" · 약 "+m.minutes+"분"})), h("b", { text: m.title }), h("p", { text: m.desc }),
-          ok ? h("div", { class: "macts" }, btn("쉬러 가기 (" + (m.guide ? Math.round(m.guide.secs / 60 * 10) / 10 : (m.minutes || 5)) + "분)", "primary", () => UI.restSession(m))) : null)); }   // 11-30: 바로 '해 봤어요'가 아니라 타이머로 쉬고 나서 기록
-      b.append(grid);
-      const rl = ((S.rest && S.rest.log) || []).slice(-5).reverse();   // 최근 쉼 기록(마음 기록 탭에서 빠진 쉼 기록을 여기서 확인)
-      if (rl.length) b.append(h("div", { class: "msummary" }, h("b", { text: "최근 쉼 기록" }), h("div", { class: "logs actlog" }, rl.map((e) => { const m = AU.G.restMission(e.id); return h("div", { class: "logrow" }, h("span", { text: e.t }), h("div", null, h("b", { text: m ? m.title : e.id }), h("span", { class: "note", text: "  피로도 −" + (e.recover || 0) }), e.did ? h("div", { class: "note", text: "한 일: " + e.did }) : null)); }))));
+      UI.renderRestTab(b);   // 12-10 쉼 활동도 일상 미션처럼: 진행 중 1개 · 사고기록지 · 완료 기록(js/mission_flow.js)
     }
   };
 

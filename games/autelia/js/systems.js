@@ -396,14 +396,14 @@ window.AU = window.AU || {};
     restRecoverLeft() { return this.restCountToday() < C.fatigue.restRecoverCount; },
     restRecoverLeftN() { return Math.max(0, C.fatigue.restRecoverCount - this.restCountToday()); },
     restDoneToday(id) { const t = AU.dateStr(); return (this.S.rest.log || []).filter((e) => e.t === t && e.id === id).length; },
-    restNoteOk(note) { return note === null || this.validMissionFeedback(note) || !!(note && typeof note === 'object' && ['calm', 'same', 'mixed', 'tense', 'other'].includes(note.feeling)); }, // 11-25: 일상 활동과 같은 3문항 돌아보기(건너뛰기=null 허용). 예전 감정 선택형도 호환
+    restNoteOk(note) { return note === null || (!!note && typeof note === "object" && !!note.thought && typeof note.thought === "object") || this.validMissionFeedback(note) || !!(note && typeof note === 'object' && ['calm', 'same', 'mixed', 'tense', 'other'].includes(note.feeling)); }, // 11-25: 일상 활동과 같은 3문항 돌아보기(건너뛰기=null 허용). 예전 감정 선택형도 호환
     doRestMission(id, note) {
       const S = this.S, m = this.restMission(id); if (!m || !this.restMissionAvailable(id)) return false;
       if (!this.restNoteOk(note)) { this.toast("돌아보기 답을 모두 골라 주세요.", "warn"); return false; }
       note = note || {};
       const text = String(note.note || "").replace(/\s+/g, " ").trim().slice(0, C.fatigue.restNoteMax);
       const first = this.restRecoverLeft(), rec = first ? Math.ceil(S.fatigue * C.fatigue.restRecoverRatio) : 0;   // 11-25: 하루 처음 5개까지 현재 피로도의 절반씩 회복, 이후는 회복 없음
-      S.rest.done[id] = AU.dateStr(); S.rest.log.push({ t: AU.dateStr(), id, recover: rec, feeling: note.feeling || null, review: this.validMissionFeedback(note) ? { challenge: note.challenge, meaning: note.meaning, satisfaction: note.satisfaction } : null, note: text, did: String(note.did || "").replace(/\s+/g, " ").trim().slice(0, 200), proof: "self_report" });   // 11-30 did: 구체적으로 무엇을 하며 쉬었는지 if (S.rest.log.length > 200) S.rest.log.shift();
+      S.rest.done[id] = AU.dateStr(); S.rest.log.push({ t: AU.dateStr(), id, recover: rec, feeling: note.feeling || null, review: this.validMissionFeedback(note) ? { challenge: note.challenge, meaning: note.meaning, satisfaction: note.satisfaction } : null, note: text, did: String(note.did || "").replace(/\s+/g, " ").trim().slice(0, 200), thought: note.thought && typeof note.thought === "object" ? this.cleanThought(note.thought) : null, proof: "self_report" });   // 11-30 did: 구체적으로 무엇을 하며 쉬었는지 if (S.rest.log.length > 200) S.rest.log.shift();
       const before = S.fatigue; if (first && rec > 0) this.relieve("mission", rec, m.title);
       this.log("쉼 미션 완료: " + m.title); this.toast(first ? "쉼 미션 완료! 피로도 −" + Math.round((before - S.fatigue) * 10) / 10 + " (현재 " + S.fatigue + " / " + S.fatigueMax + ")" : "쉼 활동을 기록했어요. 피로도 회복은 하루 " + C.fatigue.restRecoverCount + "번까지예요.", "good");
       this.save("rest"); return true;
@@ -502,6 +502,78 @@ window.AU = window.AU || {};
       this.log("일상 미션 인증: " + m.title);
       this.toast("인증 완료! 남은 보상 토큰 +" + Math.max(0, ex.tokens) + (gained ? " · 마음 [" + AU.PERMA[m.perma] + "] +" + gained : ""), "good");
       this.save("mission-verify"); this.changed(); return true;
+    },
+    /* ---------- 12-10 결과 보고 흐름: 완료 → 다음 활동 추천 / 하다가 말았음·못 했음 → 다시 할지 묻고, 아니면 다른 활동 추천 ---------- */
+    // 추천에서 고른 활동을 바로 '진행 중'으로(미공개면 열고, 건너뛴 활동이면 새 기간으로 다시 시작)
+    startMission(id) {
+      const S = this.S; if (!S.flags.missionsUnlocked || !this.mission(id)) return false;
+      this.initMissions(); const r = S.missions.states[id];
+      if (r.state === "locked") r.state = "available";
+      if (r.state === "available") { r.reoffer = false; return this.setMissionState(id, "accept"); }
+      if (r.state === "skipped") { r.reoffer = false; return this.retryMission(id); }
+      return false;
+    },
+    // 같은 활동을 새 기간으로 다시 시작
+    retryMission(id) {
+      const r = this.S.missions.states[id], m = this.mission(id); if (!r || !m || !["accepted", "attempted", "partial", "skipped"].includes(r.state)) return false;
+      r.state = "accepted"; r.extended = 0; r.retries = (r.retries || 0) + 1; this.startMissionClock(m, r);
+      this.save("mission-retry"); this.changed(); return true;
+    },
+    // 다시 하지 않기로 함: '다음에 다시' 칸으로 옮기고 같은 영역 자리를 채움
+    giveUpMission(id, kind) {
+      const S = this.S, r = S.missions.states[id], m = this.mission(id); if (!r || !m || !["accepted", "attempted", "partial"].includes(r.state)) return false;
+      r.state = "skipped"; r.skipReason = kind; r.skipSeq = (S.missions.skipSeq = (S.missions.skipSeq || 0) + 1);
+      S.missions.log.push({ t: AU.dateStr(), id, perma: m.perma, state: "skipped", reason: kind, points: 0, capped: false, reflection: null, mindGained: 0, galleryTokens: 0, proof: "self_report", supplementary: null });
+      this.fillSlots(id); this.save("mission-giveup"); this.changed(); return true;
+    },
+    // 못 했어요: 이유·마음을 한 줄 기록(다시 만났을 때 보여 줌)
+    missionFailNote(id, text) {
+      const S = this.S, r = S.missions.states[id], m = this.mission(id); if (!r || !m) return false;
+      r.need = String(text || "").trim().slice(0, 300);
+      S.missions.log.push({ t: AU.dateStr(), id, perma: m.perma, state: "notdone", note: r.need, points: 0, capped: false, reflection: null, mindGained: 0, galleryTokens: 0, proof: "self_report", supplementary: null });
+      this.save("mission-fail"); this.changed(); return true;
+    },
+    // 다음 활동 후보: 같은 마음 영역(허용 단계 이하·쉬운 순)을 먼저, 그다음 전체 추천. easier면 같은 영역에서 더 쉬운 것부터
+    nextCandidates(prevId, n, off, easier) {
+      this.initMissions(); const M = this.S.missions, prev = this.mission(prevId), st = (id) => (M.states[id] || {}).state, out = [];
+      const add = (m, why) => { if (!m || m.id === prevId || out.some((o) => o.m.id === m.id) || !["available", "locked"].includes(st(m.id)) || (m.pre && st(m.pre) !== "done")) return; out.push({ m, reasons: why }); };
+      if (prev) {
+        const allowed = this.allowedDifficulty(prev.perma), cap = easier ? Math.max(1, Math.min(prev.difficulty, allowed)) : allowed;
+        const same = AU.MISSIONS.filter((m) => m.perma === prev.perma).sort((a, b) => (a.difficulty > cap) - (b.difficulty > cap) || (easier ? a.difficulty - b.difficulty : 0) || (st(b.id) === "available") - (st(a.id) === "available") || a.difficulty - b.difficulty || a.id.localeCompare(b.id));
+        for (const m of same.slice(0, 12)) add(m, ["방금 한 활동과 같은 '" + AU.PERMA[prev.perma] + "' 영역" + (easier && m.difficulty < prev.difficulty ? " · 조금 더 가벼운 활동" : "")]);
+      }
+      const sameN = Math.min(out.length, 2), mine = out.splice(sameN);
+      for (const r of this.recommend(12, 0)) add(r.m, r.reasons);
+      for (const r of mine) if (!out.includes(r)) out.push(r);
+      const k = Math.max(1, n || 3), start = out.length > k ? ((off || 0) * k) % out.length : 0, rot = out.slice(start).concat(out.slice(0, start));
+      return rot.slice(0, k);
+    },
+    // 스토리 연결: 정해진 활동을 이미 했거나 진행 중이면 같은 영역(같은 기능 영역 우선)의 아직 안 한 활동으로 대신 추천
+    relatedMission(id) {
+      const M = this.S.missions, base = this.mission(id); if (!base) return id;
+      const st = (x) => (M.states[x] || {}).state || "locked", busy = (x) => ["done", "accepted", "attempted", "partial"].includes(st(x));
+      if (!busy(id)) return id;
+      const allowed = this.allowedDifficulty(base.perma);
+      const c = AU.MISSIONS.filter((m) => m.id !== id && m.perma === base.perma && !busy(m.id) && (!m.pre || st(m.pre) === "done"))
+        .sort((a, b) => (b.functionArea === base.functionArea) - (a.functionArea === base.functionArea) || (a.difficulty > allowed) - (b.difficulty > allowed) || (st(a.id) === "skipped") - (st(b.id) === "skipped") || Math.abs(a.difficulty - base.difficulty) - Math.abs(b.difficulty - base.difficulty) || a.id.localeCompare(b.id));
+      return c.length ? c[0].id : id;
+    },
+    /* 쉼 활동도 일상 미션처럼: 진행 중인 쉼 1개 → 사고기록지로 돌아보기 → 완료 기록 → 다음 쉼 추천 */
+    restCurrent() {
+      const R = this.S.rest; if (R.current && this.restMission(R.current)) return this.restMission(R.current);
+      const m = this.restDaily()[0]; if (m) R.current = m.id; return m || null;
+    },
+    setRestCurrent(id) { if (!this.restMission(id)) return false; this.S.rest.current = id; this.save("rest-current"); this.changed(); return true; },
+    // 쉼 사고기록지 정리: 쉬기 전 상황·감정(세기 1~5)·쉬는 동안 떠오른 생각·쉬고 난 뒤 감정·새로 든 생각
+    cleanThought(t) {
+      const s = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n || 200), emo = (a) => (Array.isArray(a) ? a : []).map((x) => s(x, 12)).filter(Boolean).slice(0, 4), lv = (v) => (Number.isInteger(v) && v >= 1 && v <= 5 ? v : null);
+      return { situation: s(t.situation), before: emo(t.before), beforeLv: lv(t.beforeLv), during: s(t.during), after: emo(t.after), afterLv: lv(t.afterLv), insight: s(t.insight) };
+    },
+    restCandidates(n, off) {
+      const cur = this.S.rest.current, today = AU.dateStr(), doneT = new Set((this.S.rest.log || []).filter((e) => e.t === today).map((e) => e.id));
+      const daily = this.restDaily().map((m) => m.id), pool = AU.REST_MISSIONS.slice().sort((a, b) => (daily.includes(b.id) - daily.includes(a.id)) || (doneT.has(a.id) - doneT.has(b.id)) || (a.id < b.id ? -1 : 1)).filter((m) => m.id !== cur);
+      const k = Math.max(1, n || 3), start = pool.length > k ? ((off || 0) * k) % pool.length : 0;
+      return pool.slice(start).concat(pool.slice(0, start)).slice(0, k);
     },
     /* ---------- 기간형 진행: 며칠째인지·마감·중간 확인·기한이 지난 활동 처리 ---------- */
     // 11-30: 기한을 연장한 활동은 이미 원래 기간을 지났으므로 언제든 완료·일부만 했어요를 기록할 수 있음(전에는 새 마감일까지 그만하기만 떠서 기록을 못 했음)
