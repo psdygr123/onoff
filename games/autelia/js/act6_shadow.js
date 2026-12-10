@@ -42,7 +42,7 @@ window.AU = window.AU || {};
   const XS = [420, 680, 940, 1200, 1460, 1720, 1980, 2240], all = (a, b) => XS.map((x, i) => ({ type: b && i >= 4 ? b : a, x })), rq = (q, t) => ({ reqQuest: q, reqIn: OPEN, reqText: t });
   const door = (from, x, id, req, back = 50) => { AU.MAPS[from].portals.push(Object.assign({ x, to: id, toX: back < 200 ? 150 : back - 100, label: AU.MAPS[id].name }, req || {})); AU.MAPS[id].portals.push({ x: back, to: from, toX: x > AU.MAPS[from].width - 200 ? x - 100 : x, label: AU.MAPS[from].name }); AU.AREA_LINKS.push([from, id]); };
   // 공방 안 조사 지점(바르샤가 사라진 뒤): 2막 이후에도 공방은 그대로 쓰므로, 퀘스트가 진행 중일 때만 의미가 있음
-  AU.MAPS.jandari_shop.spots = (AU.MAPS.jandari_shop.spots || []).concat([{ id: "r_desk", x: 620, kind: "investigate", label: "엎어진 작업대", lines: ["작업대가 엎어져 있고, 코르크 판의 지도 핀이 전부 뽑혀 있습니다.", "바닥에 왼손 장갑 한 짝이 떨어져 있습니다. 손목 쪽 안감이 유난히 두껍습니다.", "장갑 안쪽에 분필로 그린 반달 표식이 있습니다. 같은 표식이 마루 틈을 따라 골목 쪽으로 이어집니다.", L(HERO, "(일부러 남긴 표식이다. 따라오라는 거야.)")] }]);
+  AU.MAPS.jandari_shop.spots = (AU.MAPS.jandari_shop.spots || []).concat([{ id: "r_desk", x: 620, kind: "investigate", label: "흐트러진 작업대", lines: ["작업대 위 서류가 반쯤 흩어져 있고, 펜이 뚜껑도 닫히지 않은 채 굴러다닙니다. 급하게 자리를 뜬 것 같습니다.", "바닥에 왼손 장갑 한 짝이 떨어져 있습니다. 손목 쪽 안감이 유난히 두껍습니다.", "장갑 안쪽에 분필로 그린 반달 표식이 있습니다. 같은 표식이 마루 틈을 따라 골목 쪽으로 이어집니다.", L(HERO, "(일부러 남긴 표식이다. 따라오라는 거야.)")] }]);
   // 6막에서 바르샤가 사라진 동안(6막 시작 ~ 6막 끝)은 공방에 없음. 구출 뒤에는 그림자 시장에 있다가, 6막이 끝나면 공방으로 돌아옴
   const SHOP_NPCS = AU.MAPS.jandari_shop.npcs.slice(), awayA6 = () => { const S = AU.G && AU.G.S; return !!(S && S.quests && S.quests.q_r1 && !S.flags.a6_done); };
   Object.defineProperty(AU.MAPS.jandari_shop, "npcs", { enumerable: true, configurable: true, get: () => (awayA6() ? SHOP_NPCS.filter((n) => n.id !== "barsha") : SHOP_NPCS) });
@@ -80,7 +80,7 @@ window.AU = window.AU || {};
     q_r2: main({ title: "[6막] 비어 있는 공방", giver: "porto_foreman", pre: ["q_r1"], area: "jandari_shop", desc: "항구에서 그림자 없는 짐꾼을 살펴보고, 잔다리 골목 정보상의 공방을 조사합니다.", objectives: [look("r_shadow"), look("r_desk")],
       offer: [L(KA, "이런 일엔 바르샤가 제일인데... 사흘째 공방 문이 닫혀 있네. 그 사람이 말없이 자리를 비운 적은 없었어."), L(KA, "부두 쪽에 그림자를 잃은 짐꾼이 있네. 먼저 보고, 잔다리 골목 공방도 들여다봐 주게.")],
       reminder: ["항구의 짐꾼, 그리고 잔다리 골목 공방일세."],
-      done: [L(HERO, "공방이 엉망이었어요. 바르샤 씨 장갑이 떨어져 있었고, 분필 표식이 골목 하수 뚜껑으로 이어졌어요."), L(KA, "반달 표식... 그 사람 버릇이지. 이 항구 사람들은 다 아는 걸세. 길 잃은 아이들이 그 반달을 따라가면 꼭 집에 닿았거든."), L(KA, "따라가 보게. 나는 길드 문을 밤새 열어 두겠네.")],
+      done: [L(HERO, "공방은 비어 있었어요. 급하게 나간 것 같았고, 바르샤 씨 장갑이 떨어져 있었어요. 분필 반달 표식이 골목 하수 뚜껑까지 이어져 있었고요."), L(KA, "반달 표식... 그 사람 버릇이지. 이 항구 사람들은 다 아는 걸세. 길 잃은 아이들이 그 반달을 따라가면 꼭 집에 닿았거든."), L(KA, "따라가 보게. 나는 길드 문을 밤새 열어 두겠네.")],
       reward: { exp: 42000, silver: 600, items: [["barsha_glove", 1]] } }),
     q_r3: main(Object.assign({ title: "[6막] 옛 수로", giver: "porto_foreman", turnIn: "nike", pre: ["q_r2"], area: "r_sewer", desc: "잔다리 골목 끝 하수 뚜껑으로 옛 수로에 내려가, 수로 결정 거머리 8마리를 처치하고 반달 표식 두 곳을 살핀 뒤 그 끝으로 갑니다.", objectives: [kill("canal_leech", 8), look("r_mark1", "r_mark2")],
       offer: [L(KA, "잔다리 골목 끝 하수 뚜껑을 열어 두었네. 아래는 천 년 된 수로야. 이 도시보다 오래됐지.")], reminder: ["잔다리 골목 끝, 하수 뚜껑일세."],
