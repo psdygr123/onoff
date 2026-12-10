@@ -160,7 +160,7 @@ window.AU = window.AU || {};
       if (kind === "quick4") { if (this.count("potion_big") < 1) { this.toast("고급 회복약이 없습니다. 잡화상점에서 살 수 있습니다.", "warn"); return false; } return this.useItem("potion_big"); }   // 12-11 V 칸 = 고급 회복약
       if (kind === "scroll") { if (this.count("town_scroll") < 1) { this.toast("마을 귀환 주문서가 없습니다.", "warn"); return false; } return this.useItem("town_scroll"); }
       const ids = Object.keys(this.S.inv).filter((i) => AU.ITEMS[i] && AU.ITEMS[i].type === "use" && AU.ITEMS[i].heal && this.count(i) > 0).sort((a, b) => AU.ITEMS[a].heal - AU.ITEMS[b].heal);
-      if (!ids.length) { this.toast("사용할 수 있는 물약이 없습니다.", "warn"); return false; }
+      if (!ids.length) { this.toast(this.count("potion_big") > 0 ? "작은 회복약이 없습니다. 고급 회복약은 V 칸으로 쓸 수 있습니다." : "사용할 수 있는 물약이 없습니다.", "warn"); return false; }   // 12-11 6·7막 보상이 고급 회복약이라 안내
       return this.useItem(ids[0]);
     },
     equip(id) {
