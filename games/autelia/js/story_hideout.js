@@ -363,7 +363,7 @@ window.AU = window.AU || {};
   };
   /* 움브라 처치 → 카시안·제페토·바르샤가 찾아와 이후 이야기(1막 마무리) */
   const ALLY_NPCS = [{ id: "porto_foreman", x: 500 }, { id: "jepeto", x: 640 }, { id: "barsha", x: 780 }];   // 11-30 화면 가운데에 서도록
-  Object.defineProperty(AU.MAPS.hide_boss, "npcs", { configurable: true, get() { return AU.G && AU.G.S && AU.G.S.flags.boss_umbra_boss ? ALLY_NPCS : []; } });
+  Object.defineProperty(AU.MAPS.hide_boss, "npcs", { configurable: true, get() { const S = AU.G && AU.G.S; return S && S.flags.boss_umbra_boss && !S.quests.q_w1 ? ALLY_NPCS : []; } });   // 12-11 2막을 받으면 세 사람은 아지트를 떠남(안 그러면 6·7막 길 안내가 카시안·바르샤를 아지트로 가리킴)
   H.umbraDown = function () {
     // 11-30 처치 직후에는 왼쪽 입구에서 차례로 걸어 들어옴(바르샤 → 제페토 → 카시안). 다시 들를 때는 처음부터 서 있음
     [-60, -220, -360].forEach((wx, i) => { const n = ALLY_NPCS[2 - i]; n.walkIn = wx; n._home = null; n.walkSpeed = 130; });
