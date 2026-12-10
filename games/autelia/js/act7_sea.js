@@ -33,7 +33,7 @@ window.AU = window.AU || {};
   /* ---------- 사람들 ---------- */
   AU.NPCS.barsha.quests.push("q_t1");
   AU.NPCS.porto_foreman.quests = AU.NPCS.porto_foreman.quests.concat(["q_t1", "q_t2", "q_t3", "q_t4", "q_t5", "q_t6", "q_t8", "q_ts1"]);
-  AU.NPCS.pela = { name: "항해사 펠라", title: "꺼진 등대", sprite: "npc_pela", portrait: "pt_pela", quests: ["q_t5", "q_t6", "q_t7", "q_ts2"],
+  AU.NPCS.pela = { name: "항해사 펠라", title: "꺼진 등대", tone: "ban", sprite: "npc_pela", portrait: "pt_pela", quests: ["q_t5", "q_t6", "q_t7", "q_ts2"],
     idle: ["등불은 크게 켤 필요 없어. 꺼지지만 않으면 돼.", "삼십 년 동안 바다는 하루도 같은 적이 없었지. 기다리는 건 지루하지 않았어.", "선장은 키를 잡을 때만 말이 없어. 그때가 제일 믿음직하지."] };
   const S0 = () => (AU.G && AU.G.S) || null, qs = (id) => { const S = S0(); return S && S.quests[id] ? S.quests[id].state : null; }, fl = (k) => { const S = S0(); return !!(S && S.flags[k]); };
 

@@ -32,9 +32,9 @@ window.AU = window.AU || {};
 
   /* ---------- 사람들 ---------- */
   AU.NPCS.father.quests.push("q_r1");
-  AU.NPCS.porto_foreman.quests = (AU.NPCS.porto_foreman.quests || []).concat(["q_r1", "q_r2", "q_r8"]);
+  AU.NPCS.porto_foreman.quests = (AU.NPCS.porto_foreman.quests || []).concat(["q_r1", "q_r2", "q_r3", "q_r8"]); // 12-11: q_r3(옛 수로)가 빠져 있어 실제 플레이에선 6막이 q_r2 뒤에 멈추던 문제
   AU.NPCS.barsha.quests = AU.NPCS.barsha.quests.concat(["q_r6", "q_r7", "q_r8", "q_rs2"]);
-  AU.NPCS.nike = { name: "시장지기 니케", title: "그림자 시장", sprite: "npc_nike", portrait: "pt_nike", shop: "general", quests: ["q_r3", "q_r4", "q_r5", "q_rs1"],
+  AU.NPCS.nike = { name: "시장지기 니케", title: "그림자 시장", tone: "ban", sprite: "npc_nike", portrait: "pt_nike", shop: "general", quests: ["q_r3", "q_r4", "q_r5", "q_rs1"],
     idle: ["여기선 이름을 묻지 않아. 묻지 않으니까 다들 편하게 웃지.", "스승님은 늘 그랬어. 우리 일은 숨는 게 아니라 숨겨 주는 거라고.", "등불은 작게. 그림자가 너무 짙으면 길을 잃거든."] };
 
   /* ---------- 맵 ---------- */
