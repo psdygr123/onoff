@@ -61,6 +61,8 @@ window.AU = window.AU || {};
   Object.defineProperty(cave, "npcs", { enumerable: true, get: () => (qs("q_t4") === "done" && !fl("a7_done") ? [{ id: "pela", x: 1900 }] : []).concat(qs("q_t5") === "done" && !fl("phorkys_met") ? [{ id: "porto_foreman", x: 1620 }] : []) });
   const light = add("t_light", { name: "꺼진 등대", boss: { type: "phorkys", x: 860, quest: "q_t7", afterFlag: "phorkys_met" }, area: { desc: "등대 꼭대기 등실입니다. 커다란 렌즈 한가운데 다섯 고리 중 하나가 새겨져 있습니다. 삼십 년째 불이 꺼져 있습니다." },
     spots: [{ id: "t_seal", x: 480, kind: "investigate", label: "꺼진 등불의 고리", lines: ["렌즈 한가운데 고리 하나가 소금에 덮여 흐려져 있습니다. 고리 아래 심지 받침이 말라 있습니다.", "펠라가 작은 등불의 불씨를 심지에 옮깁니다. 카시안이 손목의 소매를 걷습니다. 검은 고리가 드러납니다. 주인공도 옆에 손을 얹습니다.", "렌즈가 천천히 돌기 시작합니다. 삼십 년 만에 등대 불빛이 안개를 가르고 바다 끝까지 뻗어 나갑니다.", "손목이 묵직해집니다. 이번에는 오래 떠나 있던 사람이 돌아올 때의 무게, 그리고 그 사람을 기다린 무게입니다."] }] }, 1280);
+  light.glow = () => fl("a7_done") ? [{ x: 460, y: 232, r: 250, a: 0.8 }, { x: 460, y: 232, r: 90, a: 0.6, c: "255,244,210" }] : null;   // 12-11 7막이 끝나면 렌즈에 불이 들어옴
+  { const d0 = light.area.desc; Object.defineProperty(light.area, "desc", { enumerable: true, get: () => fl("a7_done") ? "등대 꼭대기 등실입니다. 삼십 년 만에 다시 켜진 렌즈가 천천히 돌며 바다 끝까지 빛을 보냅니다." : d0 }); }
   Object.defineProperty(light, "npcs", { enumerable: true, get: () => (fl("boss_phorkys") && !fl("a7_done") ? [{ id: "porto_foreman", x: 760 }, { id: "pela", x: 660 }] : []) });
   door("docks_inner", 1240, "t_deck", rq("q_t2", "선창 끝에 배 한 척이 묶여 있습니다. 길드장 카시안의 배입니다."));
   door("t_deck", 1440, "t_reef", rq("q_t2", "닻이 아직 내려져 있습니다."));

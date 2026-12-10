@@ -659,6 +659,15 @@ window.AU = window.AU || {};
         ctx.fillStyle = "#C9E2A0"; ctx.fillRect(0, GROUND, W, H - GROUND);
         ctx.fillStyle = "#8A6F57"; ctx.font = "20px sans-serif"; ctx.textAlign = "center"; ctx.fillText("배경 이미지 없음: " + key + " (대체 그래픽)", W / 2, 80);
       }
+      // 12-11 배경 위 은은한 불빛(맵의 glow: [{x, y, r, a, c}] 또는 그걸 돌려주는 함수). 예: 7막 뒤 다시 켜진 등대 렌즈
+      const gl = typeof this.map.glow === "function" ? this.map.glow() : this.map.glow;
+      if (gl && gl.length) {
+        const t = performance.now() / 1000; ctx.save(); ctx.globalCompositeOperation = "lighter";
+        for (const g of gl) { const x = g.x - cx, c = g.c || "255,214,130", a = (g.a || 0.45) * (0.82 + 0.18 * Math.sin(t * 1.6)); if (x + g.r < 0 || x - g.r > W) continue;
+          const rg = ctx.createRadialGradient(x, g.y, 0, x, g.y, g.r); rg.addColorStop(0, "rgba(" + c + "," + a + ")"); rg.addColorStop(0.45, "rgba(" + c + "," + a * 0.45 + ")"); rg.addColorStop(1, "rgba(" + c + ",0)");
+          ctx.fillStyle = rg; ctx.fillRect(x - g.r, g.y - g.r, g.r * 2, g.r * 2); }
+        ctx.restore();
+      }
     },
     drawStructures(ctx) {
       const map = this.map;
