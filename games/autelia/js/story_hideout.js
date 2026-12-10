@@ -204,7 +204,7 @@ window.AU = window.AU || {};
     reminder: ["아지트 심부로 가서 파우스토스가 남긴 움브라를 쓰러뜨리게."],
     reward: { exp: 600, silver: 70, items: [["potion", 5]], levelTo: 15 },
     setFlags: { a1_hideout_done: true },
-    after: ["1막이 끝났습니다. 서쪽 땅으로 가는 길은 다음 이야기에서 열립니다."]
+    after: ["1막이 끝났습니다. 2막 '서쪽의 그늘'은 Lv.15부터, 카시안에게 다시 말을 걸면 시작됩니다."]
   });
   Object.defineProperty(AU.QUESTS.q_h1f, "done", { enumerable: true, configurable: true, get() {
       return [L(J(), "...돌아왔군. 다친 데는 없나."),
