@@ -88,7 +88,7 @@ window.AU = window.AU || {};
     portals: [{ x: 50, to: "north_swamp", toX: W - 140, label: "안개 늪" }, { x: W - 60, to: "north_shrine", toX: 130, label: "바람의 제단", reqQuest: "q_n5", reqIn: OPEN, reqText: "바람이 막아섭니다. 먼저 뿌리를 살펴보고 아탈란테에게 알려야 합니다." }],
     spots: [
       { id: "n_mural1", x: 900, kind: "investigate", label: "첫 번째 나무 벽화", lines: ["다섯 사람이 하나의 어둠을 다섯 갈래로 나누어 등에 지는 그림입니다.", "'한 사람이 지면 부서지고, 다섯이 지면 천 년을 버틴다.'", L(HERO, "(천 년... 대전쟁이 천 년 전이라고 했어. 그럼 지금이 그 끝이야.)")] },
-      { id: "n_mural2", x: 1960, kind: "investigate", label: "두 번째 나무 벽화", lines: ["빛나는 존재가 눈을 감고 누워 있습니다. 사람들은 그 앞에서 기도하지만, 빛나는 존재는 깨어나지 않습니다.", "'빛은 이기고 잠들었다. 침묵을 평화라 부르지 말라.'", L(HERO, "(기도에 답이 없는 건 평화로워서가 아니라... 잠들어서였어.)")] }],
+      { id: "n_mural2", x: 1960, kind: "investigate", label: "두 번째 나무 벽화", lines: ["빛나는 존재가 눈을 감고 누워 있습니다. 사람들은 그 앞에서 기도하지만, 빛나는 존재는 깨어나지 않습니다.", "'빛은 이기지 못하고 잠들었다. 침묵을 평화라 부르지 말라.'", L(HERO, "(기도에 답이 없는 건 평화로워서가 아니라... 잠들어서였어.)")] }],
     spawns: row("root_spider", [420, 660, 1120, 1360]).concat(row("night_cultist", [1600, 1800, 2080, 2300])), area: { x: 72, y: 40, desc: "세계수의 뿌리가 얽힌 동굴입니다. 밤물결 신도들이 숨어들었습니다." } });
   AU.MAPS.north_shrine = field("north_town", { name: "바람의 제단", bg: "north_shrine", width: 1280, platforms: floor(1280), start: 130,
     portals: [{ x: 50, to: "north_root", toX: W - 140, label: "세계수의 뿌리" }], boss: { type: "nyktea", x: 860, quest: "q_n5", afterFlag: "nyktea_met" },

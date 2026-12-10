@@ -412,7 +412,7 @@ window.AU = window.AU || {};
       const sk = AU.SKILLS[id];
       if ((p.cd[id] || 0) > 0 || p.gcd > 0) return;
       if (!AU.G.canSpend(id)) { AU.G.toast("피로도가 가득 차 스킬을 쓸 수 없습니다. 기본 공격은 가능하며, 휴식(스킬 창)이나 쉼 미션으로 줄일 수 있습니다.", "warn"); this.floater(p.x, p.y - 140, "피로도 가득", "#FF9AA2"); return; }
-      AU.G.spend(id); if (!S.flags.fatigueTip) { S.flags.fatigueTip = true; AU.G.toast("피로도가 쌓였습니다. 스킬을 쓸 때마다 쌓이며, 가득 차면 스킬을 쓸 수 없습니다(기본 공격은 가능). 휴식이나 쉼 미션으로 줄일 수 있습니다.", "info"); } p.cd[id] = sk.cd; p.gcd = C.combat.skillGlobalCooldown; p.atkT = 0.3; p.sk = { id, t: 0, dur: id === "spin" ? 0.45 : id === "focus" ? 0.6 : id === "guard" ? 0.4 : 0.34 };
+      AU.G.spend(id); if (!S.flags.fatigueTip) { S.flags.fatigueTip = true; AU.G.toast("피로도가 쌓였습니다. 스킬을 쓸 때마다 쌓이며, 가득 차면 스킬을 쓸 수 없습니다(기본 공격은 가능). 휴식이나 쉼 미션으로 줄일 수 있습니다.", "info"); } p.cd[id] = sk.cd; p.gcd = C.combat.skillGlobalCooldown; p.atkT = 0.3; p.sk = { id, t: 0, dur: id === "spin" ? 0.45 : id === "focus" ? 0.6 : id === "guard" ? 0.4 : id === "rush" ? 0.3 : 0.34 };
       if (id === "strike") {
         const x0 = p.dir > 0 ? p.x : p.x - sk.range, x1 = x0 + sk.range;
         this.fx.push({ kind: "slash", x: p.x + p.dir * 70, y: p.y - 64, dir: p.dir, t: 0, dur: 0.3, r: 90, color: "#FFD36B" });
@@ -431,6 +431,13 @@ window.AU = window.AU || {};
         this.fx.push({ kind: "motes", x: p.x, y: p.y, t: 0, dur: 0.9, n: 14, color: "#B9F0D3" });
         this.fx.push({ kind: "pillar", x: p.x, y: p.y, t: 0, dur: 0.6, color: "#A6E3C9" });
         this.floater(p.x, p.y - 140, "+" + v, "#6BCB77");
+      } else if (id === "rush") {   // 12-11 수호기사 Lv40: 앞으로 짧게 내달리며 지나는 길의 적을 모두 벰
+        const x0 = p.x, x1 = Math.max(24, Math.min(this.map.width - 24, p.x + p.dir * sk.dist)), lo = Math.min(x0, x1) - 30, hi = Math.max(x0, x1) + 30;
+        p.x = x1; p.vx = 0; p.invuln = Math.max(p.invuln || 0, 0.35);
+        this.fx.push({ kind: "streak", x: x0, x2: x1, y: p.y - 62, t: 0, dur: 0.35, color: "#FFE3A0" });
+        this.fx.push({ kind: "slash", x: x1 + p.dir * 40, y: p.y - 64, dir: p.dir, t: 0.04, dur: 0.3, r: 100, color: "#FFD36B" });
+        this.fx.push({ kind: "sparks", x: (x0 + x1) / 2, y: p.y - 60, dir: p.dir, t: 0.02, dur: 0.4, n: 11, color: "#FFE3A0", spread: 90 });
+        for (const m of this.monsters) if (m.alive && m.x + m.d.w / 2 > lo && m.x - m.d.w / 2 < hi && Math.abs(m.y - p.y) < 100) this.hurtMonster(m, sk.mult, p.dir, 160);
       } else if (id === "guard") {   // 12-10 수호기사: 방패를 세워 sk.dur초 동안 받는 피해 감소 + 맞으면 반격
         p.guardT = sk.dur;
         this.fx.push({ kind: "ring", x: p.x, y: p.y - 60, t: 0, dur: 0.4, r: 80, color: "#9FC7FF" });
@@ -940,6 +947,10 @@ window.AU = window.AU || {};
         ctx.strokeStyle = f.color; ctx.lineWidth = 8; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (0.3 + k * 0.7), f.r * (0.2 + k * 0.4), 0, 0, Math.PI * 2); ctx.stroke();
       } else if (f.kind === "wave") { // 바닥을 훑는 충격파
         ctx.strokeStyle = f.color; ctx.lineWidth = 5 * (1 - k); ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (0.2 + k * 0.8), 9 * (0.5 + k * 0.7), 0, 0, Math.PI * 2); ctx.stroke();
+      } else if (f.kind === "streak") { // 12-11 돌진 베기: 지나간 자리에 남는 빛줄기
+        const g = ctx.createLinearGradient(f.x, 0, f.x2, 0); g.addColorStop(0, "rgba(255,227,160,0)"); g.addColorStop(1, f.color); ctx.fillStyle = g;
+        const hh = 26 * (1 - k * 0.7); ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x2, f.y - hh); ctx.lineTo(f.x2, f.y + hh); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 3 * (1 - k); ctx.beginPath(); ctx.moveTo(f.x + (f.x2 - f.x) * 0.2, f.y); ctx.lineTo(f.x2, f.y); ctx.stroke();
       } else if (f.kind === "whirl") { // 몸을 도는 칼날 궤적(크로스 슬래시)
         ctx.translate(f.x, f.y); ctx.scale(1, 0.55); ctx.strokeStyle = f.color; ctx.lineCap = "round";
         for (let i = 0; i < 3; i++) { const a0 = k * 9 + i * 2.094; ctx.lineWidth = 9 * (1 - k * 0.7); ctx.beginPath(); ctx.arc(0, 0, f.r * (0.55 + k * 0.45), a0, a0 + 1.5); ctx.stroke(); }

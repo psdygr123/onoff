@@ -300,6 +300,7 @@ AU.JOB_TIERS = [
   { level: 15, name: "2번 스킬 (1막 최대 레벨)" },
   { level: 20, name: "1차 전직(2막) 후 3번 스킬" },
   { level: 30, name: "2차 전직(4막) 수호기사: 4번 스킬, 최대 HP·방어력 강화" },
+  { level: 40, name: "수호기사 5번 스킬 '돌진 베기'" },
   { level: 50, name: "3차 전직 (준비 중)" }
 ];
 
@@ -310,10 +311,12 @@ AU.SKILLS = {
   focus:  { name: "버스트", icon: "assets/skill/focus.webp", cost: 12, cd: 10, heal: 0.35, desc: "숨을 고르며 상처를 치유해 최대 HP의 35%를 회복합니다." },
   guard:  { name: "방패 세우기", icon: "assets/skill/guard.webp", cost: 14, cd: 16, dur: 5, reduce: 0.5, counter: 1.2, desc: "5초 동안 방패를 세워 받는 피해를 절반으로 줄이고, 맞을 때마다 그 적에게 반격합니다. (반격: 공격력 120%) 수호기사 전용" }
 };
-AU.WARRIOR_SKILLS = ["strike", "spin", "focus", "guard"];
+// 12-11 Lv40 수호기사 5번 스킬
+AU.SKILLS.rush = { name: "돌진 베기", icon: "assets/skill/rush.webp", cost: 16, cd: 9, mult: 2.6, dist: 230, desc: "앞으로 짧게 내달리며 지나는 길의 적을 모두 벱니다. 내달리는 동안은 잠깐 피해를 받지 않습니다. (공격력 260%) 수호기사 전용" };
+AU.WARRIOR_SKILLS = ["strike", "spin", "focus", "guard", "rush"];
 /* 스킬은 레벨에 따라 하나씩 열림: 1번 스매시 크러셔 Lv10(힘의 각성), 2번 Lv15, 3번 Lv20(전직 이후) */
-AU.SKILL_UNLOCK_LV = { strike: 10, spin: 15, focus: 20, guard: 30 };
-AU.skillsForLevel = (lv, job) => AU.WARRIOR_SKILLS.filter((id) => lv >= AU.SKILL_UNLOCK_LV[id] && (id !== "guard" || job === "guardian"));   // 방패 세우기는 수호기사(2차 전직)만
+AU.SKILL_UNLOCK_LV = { strike: 10, spin: 15, focus: 20, guard: 30, rush: 40 };
+AU.skillsForLevel = (lv, job) => AU.WARRIOR_SKILLS.filter((id) => lv >= AU.SKILL_UNLOCK_LV[id] && ((id !== "guard" && id !== "rush") || job === "guardian"));   // 방패 세우기는 수호기사(2차 전직)만
 
 /* ---------- 퀘스트 (전부 임시 테스트 콘텐츠) ---------- */
 // kind: kill(처치) / collect(아이템 수집) / talk(대화) / deliver(물건 전달: item→target NPC) / investigate(조사 지점 targets) / repair(목공 수리 지점 targets) / choice(선택: 정답 없는 갈림길, target NPC에게 말 걸기)
