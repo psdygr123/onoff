@@ -255,14 +255,22 @@ window.AU = window.AU || {};
       if (rec.state === "ready") { const tn = q.turnIn || q.giver, mp = this.npcMap(tn); return mp ? this.dirText(mp, tn) : ""; }
       const o = q.objectives.find((x, i) => !AU.G.objectiveDone(q, rec, i)); if (!o) return "";
       if (o.kind === "talk" || o.kind === "deliver" || o.kind === "choice") { const mp = this.npcMap(o.target); return this.dirText(mp, o.target); }
+      const sm = this.spotMapOf(o, rec); if (sm) return this.dirText(sm, null);
       return q.area ? this.dirText(q.area, null) : "";
+    },
+    /* 12-11 조사 목표가 퀘스트 지역(q.area)이 아닌 다른 맵에 있으면 그 맵으로 안내(예: 6막 '비어 있는 공방'의 첫 조사는 항구의 짐꾼, 4막 별점 게시판은 도시 안) */
+    spotMapOf(o, rec) {
+      if (!o || o.kind !== "investigate") return null;
+      const t = (o.targets || []).find((x) => !(rec && rec.spots && rec.spots[x])); if (!t) return null;
+      for (const [k, m] of Object.entries(AU.MAPS)) if ((m.spots || []).some((s) => s.id === t)) return k;
+      return null;
     },
     /* 지금 가야 할 지역(메인 우선): 보고 대기 > 진행 중 목표 지역 > 새 의뢰 NPC가 있는 지역. 포털 강조에 사용 */
     guideMap() {
       const S = AU.G.S, rank = (id) => (AU.questKind(id) === "main" ? 0 : 1);
       const act = Object.entries(S.quests).filter(([, r]) => r.state === "active" || r.state === "ready").sort((a, b) => rank(a[0]) - rank(b[0]))[0];
       if (act) { const q = AU.QUESTS[act[0]]; if (!q) return null; if (act[1].state === "ready") return this.npcMap(q.turnIn || q.giver);
-        const o = q.objectives.find((x, i) => !AU.G.objectiveDone(q, act[1], i)); if (o && (o.kind === "talk" || o.kind === "deliver" || o.kind === "choice")) return this.npcMap(o.target); return q.area || null; }
+        const o = q.objectives.find((x, i) => !AU.G.objectiveDone(q, act[1], i)); if (o && (o.kind === "talk" || o.kind === "deliver" || o.kind === "choice")) return this.npcMap(o.target); return this.spotMapOf(o, act[1]) || q.area || null; }
       const av = Object.keys(AU.QUESTS).filter((id) => AU.G.questStatus(id) === "available").sort((x, y) => this.availRank(x) - this.availRank(y))[0];
       return av ? this.npcMap(AU.QUESTS[av].giver) : null;
     },
