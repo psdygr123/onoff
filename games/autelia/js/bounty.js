@@ -33,7 +33,7 @@ window.AU = window.AU || {};
     { mon: "star_owl", map: "east_sky", item: null, where: "하늘 다리", req: "q_d2" },
     { mon: "salamander", map: "east_ash", item: null, where: "재의 벌판", req: "q_d5" },
     { mon: "shade_wolf", map: "o_road", item: null, where: "아르케아 계곡 길", req: "q_o1" },
-    { mon: "zealot", map: "o_temple", item: null, where: "100주년 신전", req: "q_o2" },
+    { mon: "zealot", map: "o_temple", item: null, where: "천 년 기념 신전", req: "q_o2" },
     { mon: "dawn_wisp", map: "o_meadow", item: null, where: "새벽 들판", req: "q_o7" },
     { mon: "ink_shade", map: "o_sea", item: null, where: "그림자 바다", req: "q_o7" }
   ];

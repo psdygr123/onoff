@@ -53,7 +53,7 @@ window.AU = window.AU || {};
   AU.NPCS.hemera = { name: "신관 헤메라", title: "신관", sprite: "npc_hemera", portrait: "pt_hemera", quests: [], idle: ["빛이 함께하기를. 기도에 답이 없는 것은 세상이 평화롭다는 뜻이랍니다.", "밤에는 덧문을 닫지요. 어두운 것은 보지 않는 편이 마음 편하니까요."] };
   AU.NPCS.melissa = { name: "멜리사", title: "여관 주인", sprite: "npc_melissa", portrait: "pt_melissa", quests: ["q_ws1"], idle: ["먼 길 오셨네요. 따뜻한 수프라도 들고 가요.", "울고 싶을 땐 우는 거죠. 이 마을에선 다들 문을 닫고 울지만요."] };
   AU.NPCS.theon = { name: "테온", title: "잡화상", sprite: "npc_theon", portrait: "pt_theon", shop: "general", quests: [], idle: ["장부에 적힌 물건이라면 다 있습니다. 회복약은 넉넉히 사 두세요.", "서부의 물건값은 정직합니다. 규칙이니까요."] };
-  AU.NPCS.brontes = { name: "브론테스", title: "대장장이", sprite: "npc_brontes", portrait: "pt_brontes", shop: "weapon", quests: ["q_ws2"], idle: ["흰 강철은 까다롭지. 대신 한번 벼리면 오래 간다네.", "18레벨쯤 되면 여명 장비를 쓸 만할 걸세."] };
+  AU.NPCS.brontes = { name: "브론테스", title: "대장장이", sprite: "npc_brontes", portrait: "pt_brontes", shop: "weapon", quests: ["q_ws2"], idle: ["흰 강철은 까다롭지. 대신 한번 벼리면 오래간다네.", "18레벨쯤 되면 여명 장비를 쓸 만할 걸세."] };
   AU.NPCS.leandro = { name: "레안드로", title: "구출된 모험가", sprite: "npc_leandro", portrait: "pt_leandro", quests: [], idle: ["덕분에 다시 해를 보는군. 이 은혜는 잊지 않겠네.", "갱도에서는 낮인지 밤인지도 몰랐어. 지금은 바람만 불어도 좋네."] };
 
   /* ---------- 맵 ---------- */
