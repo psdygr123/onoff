@@ -115,22 +115,22 @@ window.AU = window.AU || {};
       if (saved && typeof saved === "object") {
         // 11-24 칸 확장: 예전 기본키(물약 4·귀환 5)를 저장해 둔 경우는 새 기본키(Z·C)로 옮김(스킬 4·5와 겹치지 않게)
         if (saved.skill4 == null && saved.potion === "Digit4") delete saved.potion; if (saved.skill5 == null && saved.scroll === "Digit5") delete saved.scroll;
-        for (const a of AU.ACTIONS) { const v = saved[a.id]; if (typeof v === "string" && /^[A-Za-z0-9]{2,20}$/.test(v)) this.bindings[a.id] = v; }
+        for (const a of AU.ACTIONS) { const v = saved[a.id]; if (typeof v === "string" && (v === "" || /^[A-Za-z0-9]{2,20}$/.test(v))) this.bindings[a.id] = v; }   // 12-10 "" = 키를 비워 둔 기능(키보드 판에서 빼낸 것)
         // 중복이 섞여 있으면 기본값으로 되돌림
-        const codes = Object.values(this.bindings); if (new Set(codes).size !== codes.length) this.reset();
+        const codes = Object.values(this.bindings).filter(Boolean); if (new Set(codes).size !== codes.length) this.reset();
       }
       this.rebuild();
     },
     rebuild() {
       this.reverse = {};
       for (const a of AU.ACTIONS) {
-        const code = this.bindings[a.id];
+        const code = this.bindings[a.id]; if (!code) continue;
         for (const c of [code].concat(AU.ALIASES[code] || [])) this.reverse[c] = a.id;
       }
     },
-    codesOf(id) { const c = this.bindings[id]; return [c].concat(AU.ALIASES[c] || []); },
+    codesOf(id) { const c = this.bindings[id]; if (!c) return []; return [c].concat(AU.ALIASES[c] || []); },
     isHeld(id) { return this.codesOf(id).some((c) => this.held.has(c)); },
-    conflict(id, code) { return AU.ACTIONS.find((a) => a.id !== id && this.bindings[a.id] === code) || null; },
+    conflict(id, code) { if (!code) return null; return AU.ACTIONS.find((a) => a.id !== id && this.bindings[a.id] === code) || null; },
     attach() {
       const typing = (e) => e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
       window.addEventListener("keydown", (e) => {

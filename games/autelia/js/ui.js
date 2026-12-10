@@ -36,6 +36,7 @@ window.AU = window.AU || {};
 
   /* ---------- 키 이름 표시 ---------- */
   AU.keyLabel = function (code) {
+    if (!code) return "없음";   // 12-10 키를 비워 둔 기능
     const m = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Space: "Space", AltLeft: "Alt", AltRight: "Alt(우)", ControlLeft: "Ctrl", ControlRight: "Ctrl(우)", ShiftLeft: "Shift", ShiftRight: "Shift(우)",
       Backslash: "₩ / \\", IntlYen: "₩", Enter: "Enter", Backspace: "Backspace", Tab: "Tab", Escape: "Esc", Minus: "-", Equal: "=", Comma: ",", Period: ".", Slash: "/", Semicolon: ";", Quote: "'", BracketLeft: "[", BracketRight: "]", Backquote: "`" };
     if (m[code]) return m[code];
@@ -1485,7 +1486,7 @@ window.AU = window.AU || {};
     rows.append(h("div", { class: "keyrow fixed" }, h("span", { class: "kl", text: "메뉴 닫기·일시정지" }), h("span", { class: "keycap fixedcap", text: "Esc (고정)" })));
     const msg = h("div", { class: "keymsg" + (UI.keyMsg ? " show" : ""), text: UI.keyMsg || "" });
     const unl = UI.settings && UI.settings.confirmUnload !== false;
-    b.append(h("div", { class: "volbox" }, h("b", { text: "소리 크기" }), UI.volRow("배경음", "volBgm"), UI.volRow("효과음·환경음", "volSfx", true), UI.volRow("전투음(공격·스킬·타격)", "volCombat", "swing")), h("p", { class: "note", text: "바꿀 키를 누른 뒤 새 키를 누르세요. 이미 쓰는 키면 교체 여부를 묻습니다. 변경은 바로 저장됩니다. 한글 입력 상태에서도 키 위치(물리 키) 기준으로 동작합니다." }), msg, rows,
+    b.append(h("div", { class: "volbox" }, h("b", { text: "소리 크기" }), UI.volRow("배경음", "volBgm"), UI.volRow("효과음·환경음", "volSfx", true), UI.volRow("전투음(공격·스킬·타격)", "volCombat", "swing")), h("p", { class: "note", text: "기능 아이콘을 원하는 키 위로 끌어다 놓으세요(눌러서 고른 뒤 키를 눌러도 됩니다). 이미 쓰는 키에 놓으면 서로 자리를 바꾸고, 판 밖으로 빼면 그 키가 비어요. 변경은 바로 저장됩니다. 한글 입력 상태에서도 키 위치(물리 키) 기준으로 동작합니다." }), msg, UI.keyBoard ? UI.keyBoard() : null, UI.keyBoard ? h("h4", { class: "keylist-h", text: "목록에서 바꾸기 (칸을 누르고 새 키 누르기)" }) : null, rows,
       h("div", { class: "keyfoot" }, btn("기본값으로 복원", "", () => { I.reset(); AU.main.saveSettings(); UI.keyMsg = "기본 키로 복원했습니다."; UI.renderWin(); }),
         h("label", { class: "chk" }, h("input", { type: "checkbox", checked: unl ? "" : null, onchange: (e) => { UI.settings.confirmUnload = e.target.checked; AU.main.saveSettings(); } }), " 탭을 닫기 전에 확인 창 표시"),
         h("label", { class: "chk" }, h("input", { type: "checkbox", checked: UI.settings.reduceFx ? "" : null, onchange: (e) => { UI.settings.reduceFx = e.target.checked; AU.main.saveSettings(); } }), " 화면 흔들림·번쩍임 줄이기"),
