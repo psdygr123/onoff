@@ -1353,7 +1353,7 @@ window.AU = window.AU || {};
       ["q_o9", "끝맺는 그림자", "봉인의 심장에서 고리를 갉는 그림자와 마주했다."],
       ["q_o10", "함께 드는 짐", "아버지와 함께 흔들리는 전사의 고리를 붙들었다."]]
   };
-  const ACT_NAMES = { a1: "1막 · 항구도시 포르투 노바", a2: "2막 · 서부 아글라이아", a3: "3막 · 북부 실바나", a4: "4막 · 동부 아스트라", a5: "5막 · 고향 아르케아" };
+  const ACT_NAMES = { a1: "1막 · 항구도시 포르투 노바", a2: "2막 · 서쪽의 그늘", a3: "3막 · 바람의 후손", a4: "4막 · 별을 읽는 사람", a5: "5막 · 아르케아의 뿌리" };
   const qDone = (id) => { const q = AU.G.S.quests && AU.G.S.quests[id]; return !!(q && q.state === "done"); };
   const cardImg = (qid) => { const q = AU.QUESTS[qid], m = q && AU.MAPS[q.area], a = m && AU.ASSETS[m.bg]; return a ? a.path : null; };
   const PRO_STEPS = [["stele_read", "마을길 끝의 기념비를 읽었다"], ["banners_done", "축제 깃발을 깃대에 달았다"], ["temple_work_complete", "신전 건축 현장에서 아버지를 도왔다"], ["festival_interaction_complete", "축제 광장에서 주민들과 이야기를 나눴다"], ["father_final_conversation_complete", "아버지와 마지막 이야기를 나눴다"], ["metal_fragment_acquired", "의문의 금속 조각을 손에 넣었다"], ["carpenter_bag_acquired", "목수 도구 가방을 챙겼다"], ["arkea_escape_complete", "아르케아를 탈출했다"], ["porto_nova_reached", "포르투 노바에 도착했다"]];
