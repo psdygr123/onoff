@@ -6,6 +6,7 @@ AU.VERSION = "0.2.0-prologue";
 
 AU.CONFIG = {
   W: 1280, H: 720, GROUND: 590,
+  rigHero: false,   // 12-11 조각(뼈대) 주인공 1단계(서기·걷기·이동기·점프). 시험할 때는 주소에 ?rig=1
 
   // 이동 수치: 이전 아스텔리아 시제품(speed 180, jump 520, gravity 1400)을 그대로 이어받음
   dash: { level: 5, max: 3, recharge: 10, speed: 1050, dur: 0.17 }, // 이동기: Lv.5부터, 최대 3번 충전·대기시간 없이 연속 사용·10초마다 1번 충전
