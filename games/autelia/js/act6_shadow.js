@@ -137,6 +137,6 @@ window.AU = window.AU || {};
     for (const [id, q] of Object.entries(AU.QUESTS)) if (q.type === "main" && /^q_o\d/.test(id)) S.quests[id] = { state: "done", prog: q.objectives.map((o) => o.count || (o.targets || []).length || 1), spots: {}, doneAt: AU.dateStr() };
     Object.assign(S.flags, { eos_met: true, boss_eos: true, shadow_met: true, boss_shadow_end: true, a5_done: true }); let g = 0; while (S.level < 41 && g++ < 30) G.gainExp(Math.max(1, AU.expToNext(S.level) - S.exp), "dev");
     for (const id of ["sword_origin", "hat_origin", "top_origin", "pants_origin", "boots_origin", "neck_origin"]) { if (!G.count(id) && S.equip[AU.ITEMS[id].slot] !== id) G.giveItem(id, 1, true); G.equip(id); }
-    for (const k of ["o_road", "o_arche", "o_spring"]) S.visited[k] = true; S.hp = G.d().maxHp; AU.World.enterMap("o_arche", 1400); G.save("dev"); G.changed();
+    for (const k of ["o_road", "o_arche", "o_spring"]) S.visited[k] = true; if (!G.count("seal_piece3")) G.giveItem("seal_piece3", 1, true);   // 12-11 5막 보상(전사의 봉인 조각)도 S.hp = G.d().maxHp; AU.World.enterMap("o_arche", 1400); G.save("dev"); G.changed();
   };
 })();
