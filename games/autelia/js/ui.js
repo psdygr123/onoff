@@ -239,11 +239,15 @@ window.AU = window.AU || {};
       return jo(this.areaName(toMap), "은", "는") + " " + parts.map((s, i) => (i < parts.length - 1 ? s.replace(/ 가면$/, " 가서,") : s)).join(" ") + " 있어요."; // 12-11: "~가면 ~가면" 대신 "~가서, ~가면"
     },
     /* 11-30 길 안내 끝맺음을 인물 말투에 맞춤: 하게체(~네·~게·~세) → "있다네", 하오체(~오·~소) → "있소", 그 밖은 "있어요" */
-    toneWhere(wh, npcId, q) {
+    toneOf(npcId, q) {
       const n = (AU.NPCS && AU.NPCS[npcId]) || {}, txt = [].concat(n.idle || [], (q && q.offer) || [], (q && q.done) || []).filter((s) => typeof s === "string").join(" ");
       const cnt = (re) => (txt.match(re) || []).length, hage = cnt(/(네|게|세|군|나|가)[.!?…]/g), hao = cnt(/(오|소)[.!?…]/g), yo = cnt(/요[.!?…]/g);
       const t = n.tone || (hage > yo && hage >= hao ? "hage" : hao > yo ? "hao" : "yo");
-      return t === "hage" ? wh.replace(/있어요.$/, "있다네.") : t === "hao" ? wh.replace(/있어요.$/, "있소.") : t === "ban" ? wh.replace(/있어요.$/, "있어.") : wh; // 12-11 반말(ban) 추가
+      return t;
+    },
+    toneWhere(wh, npcId, q) {
+      const t = this.toneOf(npcId, q);
+      return t === "hage" ? wh.replace(/있어요.$/, "있다네.") : t === "hao" ? wh.replace(/있어요.$/, "있소.") : t === "ban" ? wh.replace(/있어요.$/, "있어.") : t === "hae" ? wh.replace(/있어요.$/, "있단다.") : wh; // 12-11 반말(ban)·해라(hae) 추가
     },
     questGuide(id) {
       const q = AU.QUESTS[id], rec = AU.G.S.quests[id]; if (!q || !rec) return "";
@@ -412,7 +416,8 @@ window.AU = window.AU || {};
       const dl = AU.G.tryDeliver(npcId); if (dl) return this.say(npc, dl);                       // 전달 퀘스트: 물건을 내미는 대화
       const pc = AU.G.pendingChoice(npcId);                                                        // 선택 퀘스트: 정답 없는 갈림길
       if (pc) return this.say(npc, pc.o.prompt || pc.q.choice.prompt, { choices: pc.q.choice.options.map((op) => ({ label: op.label, key: null, fn: () => { AU.G.applyChoice(pc.qid, pc.i, op); this.say(npc, op.reply, { end: () => { if (AU.QUESTS[pc.qid].giver === npcId && AU.G.questStatus(pc.qid) === "ready") this.say(npc, AU.QUESTS[pc.qid].done, { end: () => AU.G.turnIn(pc.qid) }); } }); } })), noCancel: true });
-      const mf = (a) => a.filter((id) => AU.questKind(id) === "main").concat(a.filter((id) => AU.questKind(id) !== "main")), nq = mf(npc.quests || []); // 12-11: 머리 위 표시처럼 메인 먼저
+      const lvOld = (id) => !/^[dw]q_/.test(id) && ((AU.QUESTS[id] || {}).minLevel || 0) < S.level - 10;
+      const mf = (a) => a.filter((id) => AU.questKind(id) === "main").concat(a.filter((id) => AU.questKind(id) !== "main" && !lvOld(id)), a.filter((id) => AU.questKind(id) !== "main" && lvOld(id))), nq = mf(npc.quests || []); // 12-11: 머리 위 표시처럼 메인 먼저, 그다음 지금 레벨 근처(10레벨 안) 서브, 오래된 서브는 맨 뒤
       let qid = nq.find((id) => AU.G.questStatus(id) === "ready" && (AU.QUESTS[id].turnIn || AU.QUESTS[id].giver) === npcId);
       if (!qid) { // 의뢰인과 보고할 사람이 다른 퀘스트: 의뢰인이 어디로 가야 하는지 알려 줌
         const rid = Object.keys(AU.QUESTS).find((id) => AU.G.questStatus(id) === "ready" && AU.QUESTS[id].giver === npcId && AU.QUESTS[id].turnIn && AU.QUESTS[id].turnIn !== npcId);
@@ -429,7 +434,7 @@ window.AU = window.AU || {};
         { let wh = q.area && !q.noWhere && !/왼쪽|오른쪽|끝으로/.test(q.offer.join(" ")) ? this.whereText(AU.World.mapId, (AU.World.nearNpc || {}).x, q.area) : "";  if (wh) wh = this.toneWhere(wh, npcId, q); /* 11-30 말투 맞춤: 인물의 평소 대사(의뢰·혼잣말) 말투로 끝맺음 */ return this.say(npc, wh ? q.offer.concat([{ npc, t: wh }]) : q.offer, { accept: true, choices: [{ label: "수락 (Enter)", key: "enter", primary: true, fn: () => AU.G.startQuest(qid) }, { label: "나중에", key: "menu", fn: () => {} }] }); }
       }
       const act = nq.find((id) => AU.G.questStatus(id) === "active" && AU.QUESTS[id].giver === npcId);
-      if (act) return this.say(npc, ["아직 진행 중이에요. (" + AU.QUESTS[act].title.replace(" (임시)", "") + ")"]);   // 11-25: 수락 뒤 다시 말을 걸면 이 한 줄만
+      if (act) { const t = this.toneOf(npcId, AU.QUESTS[act]), ing = { hage: "아직 진행 중일세.", hao: "아직 진행 중이오.", ban: "아직 진행 중이야.", hae: "아직 다 못 끝냈구나." }[t] || "아직 진행 중이에요."; return this.say(npc, [ing + " (" + AU.QUESTS[act].title.replace(" (임시)", "") + ")"]); } // 12-11 말투 맞춤   // 11-25: 수락 뒤 다시 말을 걸면 이 한 줄만
       if (npc.shop) {
         const gen = npc.shop === "general", lines = [npc.idle[Math.floor(Math.random() * npc.idle.length)]];
         return this.say(npc, lines, { choices: [{ label: gen ? "사고 팔기" : npc.shop === "weapon" ? "장비 사기" : "장비 만들기", key: "interact", fn: () => { AU.G.openShop(npc.shop); UI.tab.shop = gen ? "sell" : npc.shop === "weapon" ? "buy" : "craft"; this.open("shop"); } }, { label: "그만두기", key: "menu", fn: () => {} }] });

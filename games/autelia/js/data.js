@@ -470,7 +470,7 @@ AU.NPCS = {
     idle: ["길드가 궁금하면 부두 안쪽에서 카시안 님을 찾아보세요.", "부두는 새벽부터 바빠요."] },
   arche_guide: { name: "엘레니", title: "주민", sprite: "villager_a", portrait: "pt_villager_a", quests: [],
     idle: ["오늘도 평화로운 마을이에요.", "다친 곳은 없나요? 쉬어 가면서 하세요."] },
-  porto_foreman: { name: "길드장 카시안", title: "길드장", sprite: "porto_foreman", portrait: "pt_porto_foreman", quests: ["q_s1_silver", "q_s1_test", "q_first", "q_forest", "q_guild_talk", "q_a1_parcel", "q_a1_variant", "q_a1_traces", "q_a1_boars"],
+  porto_foreman: { name: "길드장 카시안", title: "길드장", tone: "hage", sprite: "porto_foreman", portrait: "pt_porto_foreman", quests: ["q_s1_silver", "q_s1_test", "q_first", "q_forest", "q_guild_talk", "q_a1_parcel", "q_a1_variant", "q_a1_traces", "q_a1_boars"],
     idle: ["창고 일은 자네 덕에 한시름 놨네.", "바닷바람이 거세니 몸조심하게."] },
   porto_guild: { name: "다프네", sprite: "villager_b", portrait: "pt_villager_b", quests: ["q_guild_talk", "q_guild_rats", "q_guild_crabs"],
     idle: ["선창 길드입니다. 의뢰가 필요하면 말씀하세요.", "오늘은 부두가 조용하군요.", "게시판 의뢰는 매일 자정에, 큰 의뢰는 월요일마다 새로 올라와요. 할 수 있는 만큼만 해 주세요."] },

@@ -47,8 +47,8 @@ window.AU = window.AU || {};
   AU.NPCS.urania.quests.push("q_o1");
   /* 내부 id(manos·sophia)는 저장 기록(choice_sophia 등)과 맞추려고 그대로 두고, 인물만 새로 바꿈(12-10). */
   AU.NPCS.manos = { name: "석공장 아리스톤", title: "재건단장", sprite: "npc_ariston", portrait: "pt_ariston", quests: ["q_o1", "q_o2", "q_o4", "q_o5", "q_os3"], idle: ["돌은 거짓말을 안 하네. 금 간 데는 금 갔다고, 버틴 데는 버텼다고 말해 주지.", "기념비 글자가 왜 깎였는지, 이제는 알고 싶구먼."] };
-  AU.NPCS.sophia = { name: "칼리스타", title: "구호소 요리사", sprite: "npc_kallista", portrait: "pt_kallista", shop: "general", quests: ["q_o3", "q_os1"], idle: ["화덕부터 고쳤어. 빵 냄새가 나야 사람들이 돌아오거든.", "옆 골짜기에서 넘어왔어. 불 꺼진 마을엔 밥 짓는 사람이 먼저 필요하니까."] };
-  AU.NPCS.father = { name: "아버지", title: "전사의 후손", sprite: "npc_father", portrait: "pt_father", shop: "weapon", quests: ["q_o5", "q_o6", "q_o7", "q_o8", "q_o9", "q_o10", "q_os2"], idle: ["팔은 괜찮다. 망치 쥐는 손은 멀쩡하니까.", "이 낙인, 백 일 동안 고리를 붙들다 보니 깨어나더구나. 목수 손에 어울리지는 않지만."] };
+  AU.NPCS.sophia = { name: "칼리스타", title: "구호소 요리사", tone: "ban", sprite: "npc_kallista", portrait: "pt_kallista", shop: "general", quests: ["q_o3", "q_os1"], idle: ["화덕부터 고쳤어. 빵 냄새가 나야 사람들이 돌아오거든.", "옆 골짜기에서 넘어왔어. 불 꺼진 마을엔 밥 짓는 사람이 먼저 필요하니까."] };
+  AU.NPCS.father = { name: "아버지", title: "전사의 후손", tone: "hae", sprite: "npc_father", portrait: "pt_father", shop: "weapon", quests: ["q_o5", "q_o6", "q_o7", "q_o8", "q_o9", "q_o10", "q_os2"], idle: ["팔은 괜찮다. 망치 쥐는 손은 멀쩡하니까.", "이 낙인, 백 일 동안 고리를 붙들다 보니 깨어나더구나. 목수 손에 어울리지는 않지만."] };
 
   /* ---------- 맵 ---------- */
   const add = (id, o, w = W) => { AU.ASSETS[id] = AU.ASSETS[id] || P("bg/" + id); return AU.MAPS[id] = Object.assign({ bg: id, width: w, safe: false, platforms: [{ x: 0, y: 590, w }], ropes: [], npcs: [], spots: [], spawns: [], portals: [], start: 150 }, o); };
