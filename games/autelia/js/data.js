@@ -267,7 +267,8 @@ AU.SLOT_LABEL = { weapon: "무기", hat: "모자", top: "상의", bottom: "하�
 /* ---------- 직업 ---------- */
 AU.JOBS = {
   apprentice: { name: "견습 모험가" },
-  warrior: { name: "전사" }
+  warrior: { name: "전사" },
+  guardian: { name: "수호기사", tier: 2 }   // 12-10 2차 전직(Lv.30, 4막 흑철대장): 받는 피해를 버티고 되받아치는 전사
 };
 // 2·3차 전직은 직업 이름과 계열을 임의로 정하지 않고 자리만 둠 (요청서 7장)
 /* 직업 계열: 캐릭터를 만들 때 먼저 고름. 시작 직업은 모두 견습 모험가이고, 1막이 끝난 뒤 1차 전직(2막) 때 고른 계열의 1차 직업이 됨. Lv.10은 전직이 아니라 힘의 각성.
@@ -289,7 +290,7 @@ AU.JOB_TIERS = [
   { level: 10, name: "힘의 각성: 1번 스킬" },
   { level: 15, name: "2번 스킬 (1막 최대 레벨)" },
   { level: 20, name: "1차 전직(2막) 후 3번 스킬" },
-  { level: 30, name: "2차 전직 (준비 중)" },
+  { level: 30, name: "2차 전직(4막) 수호기사: 4번 스킬, 최대 HP·방어력 강화" },
   { level: 50, name: "3차 전직 (준비 중)" }
 ];
 
@@ -297,12 +298,13 @@ AU.JOB_TIERS = [
 AU.SKILLS = {
   strike: { name: "스매시 크러셔", icon: "assets/skill/strike.webp", cost: 8, cd: 3, mult: 2.2, range: 135, desc: "정면의 적에게 온 힘을 실어 강하게 내려칩니다. (공격력 220%)" },
   spin:   { name: "크로스 슬래시", icon: "assets/skill/spin.webp", cost: 14, cd: 6, mult: 1.5, radius: 150, desc: "몸을 크게 돌려 주변 양쪽의 적을 한꺼번에 벱니다. (공격력 150%)" },
-  focus:  { name: "버스트", icon: "assets/skill/focus.webp", cost: 12, cd: 10, heal: 0.35, desc: "숨을 고르며 상처를 치유해 최대 HP의 35%를 회복합니다." }
+  focus:  { name: "버스트", icon: "assets/skill/focus.webp", cost: 12, cd: 10, heal: 0.35, desc: "숨을 고르며 상처를 치유해 최대 HP의 35%를 회복합니다." },
+  guard:  { name: "방패 세우기", icon: "assets/skill/guard.webp", cost: 14, cd: 16, dur: 5, reduce: 0.5, counter: 1.2, desc: "5초 동안 방패를 세워 받는 피해를 절반으로 줄이고, 맞을 때마다 그 적에게 반격합니다. (반격: 공격력 120%) 수호기사 전용" }
 };
-AU.WARRIOR_SKILLS = ["strike", "spin", "focus"];
+AU.WARRIOR_SKILLS = ["strike", "spin", "focus", "guard"];
 /* 스킬은 레벨에 따라 하나씩 열림: 1번 스매시 크러셔 Lv10(힘의 각성), 2번 Lv15, 3번 Lv20(전직 이후) */
-AU.SKILL_UNLOCK_LV = { strike: 10, spin: 15, focus: 20 };
-AU.skillsForLevel = (lv) => AU.WARRIOR_SKILLS.filter((id) => lv >= AU.SKILL_UNLOCK_LV[id]);
+AU.SKILL_UNLOCK_LV = { strike: 10, spin: 15, focus: 20, guard: 30 };
+AU.skillsForLevel = (lv, job) => AU.WARRIOR_SKILLS.filter((id) => lv >= AU.SKILL_UNLOCK_LV[id] && (id !== "guard" || job === "guardian"));   // 방패 세우기는 수호기사(2차 전직)만
 
 /* ---------- 퀘스트 (전부 임시 테스트 콘텐츠) ---------- */
 // kind: kill(처치) / collect(아이템 수집) / talk(대화) / deliver(물건 전달: item→target NPC) / investigate(조사 지점 targets) / repair(목공 수리 지점 targets) / choice(선택: 정답 없는 갈림길, target NPC에게 말 걸기)
