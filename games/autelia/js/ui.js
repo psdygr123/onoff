@@ -202,7 +202,8 @@ window.AU = window.AU || {};
     },
     /* ---- 퀘스트 추적창: 진행 중인 퀘스트 최대 3개 + 각 퀘스트의 이동 안내, 퀘스트가 없을 때는 '다음 목표' ---- */
     areaName(id) { return AU.MAPS[id] ? AU.MAPS[id].name.replace(" (임시 명칭)", "") : ""; },
-    npcMap(npcId) { return Object.keys(AU.MAPS).find((k) => !AU.MAPS[k].hidden && (AU.MAPS[k].npcs || []).some((n) => n.id === npcId)) || null; },
+    npcMap(npcId) { const here = AU.World && AU.World.mapId, hm = here && AU.MAPS[here]; if (hm && (hm.npcs || []).some((n) => n.id === npcId)) return here;   // 12-11 지금 있는 맵에 그 사람이 있으면 그곳
+      return Object.keys(AU.MAPS).find((k) => !AU.MAPS[k].hidden && (AU.MAPS[k].npcs || []).some((n) => n.id === npcId)) || null; },
     route(from, to) { // 지역 연결(AREA_LINKS)을 따라 가는 다음 지역(없으면 null)
       if (from === to) return null; const prev = { [from]: null }, qu = [from];
       while (qu.length) { const c = qu.shift(); for (const [a, b] of AU.AREA_LINKS) { const n = a === c ? b : (b === c ? a : null); if (n && !(n in prev)) { prev[n] = c; qu.push(n); } } }

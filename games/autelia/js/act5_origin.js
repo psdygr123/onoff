@@ -74,7 +74,7 @@ window.AU = window.AU || {};
   add("o_gate", { name: "봉인의 문", spawns: all("end_hound", "abyss_eye"), area: { desc: "다섯 열쇠 구멍이 있는 거대한 문입니다. 틈새로 검은 안개가 샙니다." } });
   const core = add("o_core", { name: "봉인의 심장", boss: { type: "shadow_end", x: 860, quest: "q_o9", afterFlag: "shadow_met" }, area: { desc: "다섯 고리에 묶인 검은 구가 떠 있습니다." },
     spots: [{ id: "o_seal", x: 640, kind: "investigate", label: "흔들리는 전사의 고리", lines: ["다섯 고리 중 하나가 금이 간 채 흔들립니다. 가운데에 조각 하나가 들어갈 홈이 있습니다.", "아버지의 금속 조각을 꺼냅니다. 검은 물결 흠집이 홈의 무늬와 꼭 맞습니다.", "아버지가 손을 얹습니다. 둘이 함께 밀어 넣자 고리가 맑게 울립니다."] }] }, 1280);
-  const FA_CORE = [{ id: "father", x: 420 }]; Object.defineProperty(core, "npcs", { enumerable: true, get: () => (AU.G && AU.G.S && AU.G.S.flags.boss_shadow_end ? FA_CORE : []) });
+  const FA_CORE = [{ id: "father", x: 420 }]; Object.defineProperty(core, "npcs", { enumerable: true, get: () => (AU.G && AU.G.S && AU.G.S.flags.boss_shadow_end && !(AU.G.S.quests.q_o10 && AU.G.S.quests.q_o10.state === "done" && AU.World.mapId !== "o_core") ? FA_CORE : []) });   // 12-11 5막 끝 장면 뒤엔 샘가 야영지로만
   door("forest", 1500, "o_road", rq("q_o1", "계곡으로 가는 옛길입니다. 아직은 돌아갈 마음이 서지 않습니다."));
   door("o_road", W - 60, "o_arche"); door("o_arche", 1000, "o_orchard"); door("o_arche", W - 60, "o_temple", rq("q_o2", "신전 문 앞을 흰 옷 입은 사람들이 막고 있습니다. 재건단장 아리스톤과 먼저 이야기해야 합니다."));
   door("o_temple", W - 60, "o_sanctum", rq("q_o4", "지성소 문이 흰빛으로 잠겨 있습니다.")); door("o_temple", 1300, "o_crypt", rq("q_o5", "갈라진 바닥 아래가 깜깜합니다. 아직 내려갈 길이 없습니다."));
