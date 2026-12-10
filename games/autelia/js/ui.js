@@ -258,6 +258,8 @@ window.AU = window.AU || {};
       const sm = this.spotMapOf(o, rec); if (sm) return this.dirText(sm, null);
       return q.area ? this.dirText(q.area, null) : "";
     },
+    /* 12-11 조사 지점 이름(맵의 spots[].label). 목표가 한 곳뿐이면 "흔적 조사" 대신 이 이름을 보여 줌 */
+    spotLabel(id) { for (const m of Object.values(AU.MAPS)) { const s = (m.spots || []).find((x) => x.id === id); if (s) return s.label || null; } return ({ tun_wolves: "갱도 안" })[id] || null; },   // tun_wolves: 맵 지점 없이 갱도에 들어가면 끝나는 조사
     /* 12-11 조사 목표가 퀘스트 지역(q.area)이 아닌 다른 맵에 있으면 그 맵으로 안내(예: 6막 '비어 있는 공방'의 첫 조사는 항구의 짐꾼, 4막 별점 게시판은 도시 안) */
     spotMapOf(o, rec) {
       if (!o || o.kind !== "investigate") return null;
@@ -354,7 +356,7 @@ window.AU = window.AU || {};
       const prog = rec ? (o.kind === "collect" ? Math.min(AU.G.count(o.item), o.count) : (rec.prog[i] || 0)) : 0;
       if (o.kind === "kill") return AU.MONSTERS[o.target].name.replace(" (임시)", "") + " 처치 (" + prog + "/" + o.count + ")";
       if (o.kind === "collect") return AU.ITEMS[o.item].name + " 수집 (" + prog + "/" + o.count + ")";
-      if (o.kind === "repair" || o.kind === "investigate") { const n = rec && rec.spots ? o.targets.filter((t) => rec.spots[t]).length : 0; return (o.kind === "repair" ? "방책 수리 " : "흔적 조사 ") + "(" + n + "/" + o.targets.length + ")" + (n >= o.targets.length ? " ✔ 완료" : ""); }
+      if (o.kind === "repair" || o.kind === "investigate") { const n = rec && rec.spots ? o.targets.filter((t) => rec.spots[t]).length : 0; const one = o.kind === "investigate" && o.targets.length === 1 && AU.UI.spotLabel(o.targets[0]); return (o.kind === "repair" ? "방책 수리 " : one ? one + " 조사 " : "흔적 조사 ") + "(" + n + "/" + o.targets.length + ")" + (n >= o.targets.length ? " ✔ 완료" : ""); }
       if (o.kind === "deliver") return ((w) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c < 11172 ? (c % 28 ? "을" : "를") : "을(를)"); })(AU.ITEMS[o.item].name.replace(" (임시)", "")) + " " + AU.NPCS[o.target].name.replace(" (임시)", "") + "에게 전하기 (" + (rec ? (rec.prog[i] || 0) : 0) + "/1)";
       if (o.kind === "choice") return (rec && q0done(rec) ? "▶ 이제 " : "") + AU.NPCS[o.target].name.replace(" (임시)", "") + "에게 결과를 알리기 (" + (rec ? (rec.prog[i] || 0) : 0) + "/1)";
       return AU.NPCS[o.target].name.replace(" (임시)", "") + "에게 말 걸기 (" + prog + "/1)";
