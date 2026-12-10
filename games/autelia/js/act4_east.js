@@ -150,4 +150,8 @@ window.AU = window.AU || {};
     for (const id of ["sword_wind", "hat_wind", "top_wind", "pants_sylva", "boots_wind", "neck_wind"]) { if (!G.count(id) && S.equip[AU.ITEMS[id].slot] !== id) G.giveItem(id, 1, true); G.equip(id); }
     for (const k of ["west_pilgrim", "north_forest", "north_town", "north_swamp"]) S.visited[k] = true; G.giveItem("potion", 20, true); S.hp = G.d().maxHp; AU.World.enterMap("north_town", 2100); G.save("dev"); G.changed();
   };
+  // 12-11 4막 평소 대사를 진행에 맞게: 우라니아는 잠을 찾기 전(q_d3)엔 불면, 탈레스는 4막 뒤
+  AU.idlePhase("urania", [["q_d3", ["하품이 나오네요. ...하품이 나온 게 얼마 만이죠?", "내일을 다 알 수는 없어요. 그래도 오늘 밤하늘은 예쁘네요."]],
+    [() => true, ["별시계가 멈춘 뒤로 눈을 감아도 별점이 보여요. 그래서 잘 수가 없어요.", "내일 일을 다 알아야 마음이 놓일 것 같은데... 다 알아도 놓이지가 않네요."]]]);
+  AU.idlePhase("thales", [["q_d9", ["오늘은 별점을 안 봤습니다. 대신 차를 고르는 데 반나절이 걸렸지요.", "어느 문을 열지 정하는 건 어렵군요. 그래도 제가 고른 문은 오래 기억에 남습니다."]]]);
 })();

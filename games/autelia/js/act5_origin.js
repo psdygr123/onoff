@@ -153,4 +153,6 @@ window.AU = window.AU || {};
     for (const id of ["sword_star", "hat_star", "top_star", "pants_star", "boots_star", "neck_star"]) { if (!G.count(id) && S.equip[AU.ITEMS[id].slot] !== id) G.giveItem(id, 1, true); G.equip(id); }
     for (const k of ["east_pass", "east_town", "east_ash", "east_obs"]) S.visited[k] = true; S.hp = G.d().maxHp; AU.World.enterMap("east_town", 2100); G.save("dev"); G.changed();
   };
+  // 12-11 5막 뒤 아리스톤: 기념비에서 깎여 나간 글자를 폐허 비문으로 알게 됨
+  AU.idlePhase("manos", [["q_o10", ["기념비에서 깎여 나간 글자, 폐허 비문에 그대로 있더군. '혼자 들지 않기를.' 다시 새기는 중일세.", "돌은 거짓말을 안 하네. 금 간 데는 금 갔다고, 버틴 데는 버텼다고 말해 주지."]]]);
 })();

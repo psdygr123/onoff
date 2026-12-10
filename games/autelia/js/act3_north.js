@@ -194,4 +194,10 @@ window.AU = window.AU || {};
     for (const id of ["sword_dawn", "hat_dawn", "top_dawn", "pants_dawn", "boots_dawn", "neck_dawn"]) { if (!G.count(id) && S.equip[AU.ITEMS[id].slot] !== id) G.giveItem(id, 1, true); G.equip(id); }
     S.visited.west_pass = S.visited.west_town = true; S.hp = G.d().maxHp; AU.World.enterMap("west_town", 2000); G.save("dev"); G.changed();
   };
+  // 12-11 2막이 진행·끝난 뒤 서부 마을 사람들의 평소 대사(전엔 2막 초반 대사 그대로였음)
+  AU.idlePhase("selene", [["q_x6", ["해가 져도 괜찮아요. 등불은 길을 밝히라고 드는 거니까요.", "규칙집을 다시 쓰고 있어요. 첫 줄은 '울어도 된다'예요."]]]);
+  AU.idlePhase("hemera", [["q_x6", ["오늘은 이름을 열두 개 읽었어요. 읽을 때마다 누군가 울고, 그다음엔 웃어요.", "밤에 덧문을 조금 열어 둬요. 별을 세다 잠들던 아이가 있었거든요."]],
+    ["q_x3", ["울고 나니 조금 가벼워요. 그 아이 이름은... 아직 떠오르지 않지만요.", "빛이 함께하기를. ...요즘은 이 말을 하면 왠지 목이 메네요."]]]);
+  AU.idlePhase("melissa", [["q_x6", ["이제는 문 열고 울어요. 그러면 옆집에서 수프를 들고 오더라고요.", "먼 길 오셨네요. 따뜻한 수프라도 들고 가요."]]]);
+  AU.idlePhase("theon", [["q_x6", ["장부에 없는 물건도 들여놓기 시작했어요. 손님들이 찾으니까요.", "회복약은 넉넉히 사 두세요. 이건 규칙이 아니라 제 충고예요."]]]);
 })();

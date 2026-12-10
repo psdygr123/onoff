@@ -1881,3 +1881,13 @@ AU.MISSION_ACTIVE = ["available", "accepted", "attempted", "partial"]; // 슬롯
 AU.MISSION_STATES = {
   locked: "미해금", available: "수행 가능", accepted: "수락", attempted: "시도", partial: "일부 수행", done: "완료", skipped: "건너뛰기"
 };
+
+/* 12-11 평소 대사(idle)를 이야기 진행에 맞게 바꾸는 도우미.
+   phases: [[조건, 대사들], ...] 앞에서부터 먼저 맞는 것. 조건은 퀘스트 id(그 퀘스트가 끝났으면) 또는 (S) => boolean. 아무것도 안 맞으면 원래 대사 */
+AU.idlePhase = function (id, phases) {
+  const n = AU.NPCS[id]; if (!n) return;
+  const base = (n.idle || []).slice();
+  Object.defineProperty(n, "idle", { enumerable: true, configurable: true,
+    get() { const S = AU.G && AU.G.S; if (S) for (const [c, lines] of phases) if (typeof c === "function" ? c(S) : (S.quests[c] && S.quests[c].state === "done")) return lines; return base; },
+    set(v) { base.length = 0; base.push(...v); } });
+};
