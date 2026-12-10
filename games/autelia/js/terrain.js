@@ -23,6 +23,8 @@ window.AU = window.AU || {};
   };
   // 12-11 6막(포르투 노바 지하)
   Object.assign(T, { r_sewer: { skin: "iron", p: STONES, chest: 3, fall: "rock" }, r_vault: { skin: "iron", p: HALL, rope: [[580, 3]], chest: 4 }, r_lab: { skin: "iron", p: mirror(TOWERS), rope: [[1260, 4]], chest: 6, fall: "crystal" } });
+  // 12-11 7막(남쪽 바다)
+  Object.assign(T, { t_reef: { skin: "sand", p: STONES, chest: 3 }, t_wreck: { skin: "root", p: mirror(HALL), rope: [[1160, 3]], chest: 4 }, t_cave: { skin: "iron", p: TOWERS, rope: [[1080, 4]], chest: 6, fall: "rock" } });
   for (const [id, t] of Object.entries(T)) {
     const map = AU.MAPS[id]; if (!map) continue; const k = map.width / 2560, plats = []; let n = 0; const types = [...new Set((map.spawns || []).map((s) => s.type))], XT = [];
     t.p.forEach(([x, tier, w, m], i) => { const pl = { x: Math.round(x * k), y: G0 - 70 * tier, w, thin: true, skin: "pf_" + t.skin }; plats.push(pl); if (m && types.length) XT.push({ type: types[n++ % types.length], x: pl.x + w / 2, y: pl.y, min: pl.x + 50, max: pl.x + w - 50 }); });
