@@ -9,7 +9,7 @@ window.AU = window.AU || {};
 
   const World = AU.World = {
     mapId: null, map: null, player: null, monsters: [], fx: [], floaters: [], drops: [], nearDrop: null, camX: 0, time: 0,
-    vis: "rim", trans: null, deadT: 0, prompt: "", nearNpc: null, nearPortal: null, nearSpot: null, work: null, bossCheckT: 0, blockedFn: () => false,
+    vis: "plain" /* 12-11 NPC·주인공 흰 테두리 빛(rim) 끔(사용자 요청). 다시 켜려면 "rim" */, trans: null, deadT: 0, prompt: "", nearNpc: null, nearPortal: null, nearSpot: null, work: null, bossCheckT: 0, blockedFn: () => false,
 
     init() {
       const S = AU.G.S;
