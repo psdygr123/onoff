@@ -150,6 +150,7 @@ window.AU = window.AU || {};
     AU.Act4.devStart(); const G = AU.G, S = G.S;
     for (const [id, q] of Object.entries(AU.QUESTS)) if (q.type === "main" && /^q_d\d/.test(id)) S.quests[id] = { state: "done", prog: q.objectives.map((o) => o.count || (o.targets || []).length || 1), spots: {}, doneAt: AU.dateStr() };
     Object.assign(S.flags, { colossus_met: true, boss_colossus: true, oneiros_met: true, boss_oneiros: true, a4_done: true }); let g = 0; while (S.level < 35 && g++ < 30) G.gainExp(Math.max(1, AU.expToNext(S.level) - S.exp), "dev");
+    if (S.job !== "guardian") { S.quests.q_dj1 = { state: "done", prog: [10], spots: {}, doneAt: AU.dateStr() }; G.jobAdvance("guardian"); }   // 12-11 4막의 2차 전직(지키는 검, Lv.30)을 한 상태로: 대부분 하고 오고, 안 하면 스킬이 3개뿐이라 6·7막 점검이 너무 어려움
     for (const id of ["sword_star", "hat_star", "top_star", "pants_star", "boots_star", "neck_star"]) { if (!G.count(id) && S.equip[AU.ITEMS[id].slot] !== id) G.giveItem(id, 1, true); G.equip(id); }
     for (const k of ["east_pass", "east_town", "east_ash", "east_obs"]) S.visited[k] = true; if (!G.count("seal_piece2")) G.giveItem("seal_piece2", 1, true); /* 12-11 4막 보상(별의 봉인 조각)도 */ S.hp = G.d().maxHp; AU.World.enterMap("east_town", 2100); G.save("dev"); G.changed();
   };
