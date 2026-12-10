@@ -148,7 +148,7 @@ window.AU = window.AU || {};
     for (const [id, q] of Object.entries(AU.QUESTS)) if (q.type === "main" && /^q_n\d/.test(id)) S.quests[id] = { state: "done", prog: q.objectives.map((o) => o.count || (o.targets || []).length || 1), spots: {}, doneAt: AU.dateStr() };
     Object.assign(S.flags, { nyktea_met: true, boss_nyktea: true, a3_done: true }); let g = 0; while (S.level < 29 && g++ < 30) G.gainExp(Math.max(1, AU.expToNext(S.level) - S.exp), "dev");
     for (const id of ["sword_wind", "hat_wind", "top_wind", "pants_sylva", "boots_wind", "neck_wind"]) { if (!G.count(id) && S.equip[AU.ITEMS[id].slot] !== id) G.giveItem(id, 1, true); G.equip(id); }
-    for (const k of ["west_pilgrim", "north_forest", "north_town", "north_swamp"]) S.visited[k] = true; G.giveItem("potion", 20, true); if (!G.count("seal_piece")) G.giveItem("seal_piece", 1, true);   // 12-11 3막 보상(바람의 봉인 조각)도 받은 상태로 S.hp = G.d().maxHp; AU.World.enterMap("north_town", 2100); G.save("dev"); G.changed();
+    for (const k of ["west_pilgrim", "north_forest", "north_town", "north_swamp"]) S.visited[k] = true; G.giveItem("potion", 20, true); if (!G.count("seal_piece")) G.giveItem("seal_piece", 1, true); /* 12-11 3막 보상(바람의 봉인 조각)도 받은 상태로 */ S.hp = G.d().maxHp; AU.World.enterMap("north_town", 2100); G.save("dev"); G.changed();
   };
   // 12-11 4막 평소 대사를 진행에 맞게: 우라니아는 잠을 찾기 전(q_d3)엔 불면, 탈레스는 4막 뒤
   AU.idlePhase("urania", [["q_d3", ["하품이 나오네요. ...하품이 나온 게 얼마 만이죠?", "내일을 다 알 수는 없어요. 그래도 오늘 밤하늘은 예쁘네요."]],
