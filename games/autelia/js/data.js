@@ -444,7 +444,7 @@ AU.QKIND = {
 (() => { const r = document.documentElement.style; for (const [k, v] of Object.entries(AU.QKIND)) { r.setProperty("--qk-" + k, v.color); r.setProperty("--qk-" + k + "-d", v.colorDark); r.setProperty("--qk-" + k + "-l", v.colorLight); r.setProperty("--qk-" + k + "-bg", v.bg); } })();
 AU.questKind = (id) => { const q = AU.QUESTS[id]; return q && q.type === "sub" ? "sub" : "main"; };
 // NPC 머리 위 표시(11-24 통일): 새 의뢰 = 메인 노란 ? / 서브 파란 ?, 완료·보고·대화 대상 = 주황 ▼. 반환: { mark, kind, color } 또는 null (보고 대기가 새 의뢰보다, 메인이 서브보다 먼저 보임)
-AU.QMARK = { offer: { main: "#E8B52E", sub: "#4C8DC6" }, turnin: "#E8772E" };
+AU.QMARK = { offer: { main: "#E8B52E", sub: "#4C8DC6" }, offerOld: "#9AA3AD", turnin: "#E8772E" };
 AU.npcQuestMark = (npcId) => {
   const d = AU.NPCS[npcId]; if (!d) return null;
   let ready = null, avail = null;
@@ -452,7 +452,11 @@ AU.npcQuestMark = (npcId) => {
   for (const id of d.quests || []) {
     const s = AU.G.questStatus(id), k = AU.questKind(id), q = AU.QUESTS[id];
     if (s === "ready" && (q.turnIn || q.giver) === npcId && better(ready, k)) ready = { mark: "▼", kind: k, color: AU.QMARK.turnin };
-    if (s === "available" && q.giver === npcId && better(avail, k)) avail = { mark: "?", kind: k, color: AU.QMARK.offer[k] };
+    if (s === "available" && q.giver === npcId) {
+      // 12-11 내 레벨보다 10 넘게 낮은 서브는 회색 ?(있다는 것만 알림). 레벨에 맞는 의뢰가 있으면 그쪽 색이 먼저
+      const old = k === "sub" && !/^[dw]q_/.test(id) && AU.G.S && (q.minLevel || 1) < AU.G.S.level - 10;
+      if (better(avail, k) || (avail && avail.old && !old && k === avail.kind)) avail = { mark: "?", kind: k, color: old ? AU.QMARK.offerOld : AU.QMARK.offer[k], old };
+    }
   }
   /* 진행 중인 의뢰에서 이 NPC에게 말을 걸거나 결과를 알려야 하면(마지막 단계의 보고 포함) 머리 위에 ▼ (보고 대기·새 의뢰 표시가 우선) */
   let talk = null;
