@@ -46,8 +46,9 @@ window.AU = window.AU || {};
   AU.NPCS.thales = { name: "집사장 탈레스", title: "집사장", sprite: "npc_thales", portrait: "pt_thales", quests: ["q_d1", "q_d2", "q_ds1"], idle: ["오늘의 별점은 '문을 세 번 두드릴 것'이라는군요. 왜인지는 아무도 모릅니다만.", "열쇠는 많은데, 요즘은 어느 문을 열지 스스로 정해 본 적이 없군요."] };
   AU.NPCS.urania = { name: "천문관 우라니아", title: "마법사의 후손", sprite: "npc_urania", portrait: "pt_urania", quests: ["q_d2", "q_d3", "q_d4", "q_d5", "q_d7", "q_d8", "q_d9"], idle: ["하품이 나오네요. ...하품이 나온 게 얼마 만이죠?", "내일을 다 알 수는 없어요. 그래도 오늘 밤하늘은 예쁘네요."] };
   AU.NPCS.kapitan = { name: "흑철대장", title: "떠난 기사", sprite: "npc_captain", portrait: "pt_captain", quests: ["q_d6"], idle: ["...용서를 바라고 남아 있는 건 아니다. 이 대장간의 불을 끄는 게 내 몫이지.", "그 검, 예전보다 흔들리지 않는군."] };
-  AU.NPCS.zoe = { name: "제논", title: "오아시스 상인", sprite: "npc_peddler", portrait: "pt_npc_peddler", shop: "general", quests: ["q_ds2"], idle: ["물은 공짜, 그늘은 은화 한 닢! 농담이에요, 그늘도 공짜예요."] };
-  AU.NPCS.kadmos = { name: "카드모스", title: "별쇠 장인", sprite: "npc_townsman", portrait: "pt_npc_townsman", shop: "weapon", quests: ["q_ds3"], idle: ["떨어진 별을 주워 벼립니다. 30레벨쯤 되면 별빛 장비가 손에 맞을 거예요."] };
+  for (const k of ["zoe", "kadmos"]) Object.assign(AU.ASSETS, { ["npc_" + k]: P("char/npc_" + k), ["pt_" + k]: P("portrait/" + k) });
+  AU.NPCS.zoe = { name: "제논", title: "오아시스 상인", sprite: "npc_zoe", portrait: "pt_zoe", shop: "general", quests: ["q_ds2"], idle: ["물은 공짜, 그늘은 은화 한 닢! 농담이에요, 그늘도 공짜예요."] };
+  AU.NPCS.kadmos = { name: "카드모스", title: "별쇠 장인", sprite: "npc_kadmos", portrait: "pt_kadmos", shop: "weapon", quests: ["q_ds3"], idle: ["떨어진 별을 주워 벼립니다. 30레벨쯤 되면 별빛 장비가 손에 맞을 거예요."] };
 
   /* ---------- 맵 ---------- */
   const add = (id, o, w = W) => { AU.ASSETS[id] = AU.ASSETS[id] || P("bg/" + id); return AU.MAPS[id] = Object.defineProperty(Object.assign({ bg: id, width: w, safe: false, platforms: [{ x: 0, y: 590, w }], ropes: [], npcs: [], spots: [], spawns: [], portals: [], start: 150 }, o), "town", { enumerable: true, configurable: true, get() { const v = AU.G && AU.G.S ? AU.G.S.visited : {}; return v.east_town ? "east_town" : v.north_town ? "north_town" : "west_town"; } }); };

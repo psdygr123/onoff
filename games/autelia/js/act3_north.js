@@ -9,7 +9,7 @@ window.AU = window.AU || {};
   const L = (npc, t) => ({ npc, t });
   const P = (p) => ({ path: "assets/" + p + ".webp", optional: true });
   const HERO = { get name() { return AU.Profile.name(); }, get portrait() { return AU.Profile.portraitKey(); } };
-  const SE = { name: "감찰관 셀레네", portrait: "pt_selene" }, HE = { name: "신관 헤메라", portrait: "pt_pro_priest" }, CL = { name: "대주교 클레온", portrait: "pt_cleon" };
+  const SE = { name: "감찰관 셀레네", portrait: "pt_selene" }, HE = { name: "신관 헤메라", portrait: "pt_hemera" }, CL = { name: "대주교 클레온", portrait: "pt_cleon" };
   const PH = { name: "장로 필론", portrait: "pt_philon" }, AT = { name: "궁수 아탈란테", portrait: "pt_atalante" }, NY = { name: "밤의 사제 닉테아", portrait: "pt_nyktea" }, CAP = { name: "흑철대장", portrait: "pt_pro_officer" };
   for (const k of ["pilgrim", "cathedral", "altar"]) AU.ASSETS["west_" + k] = P("bg/west_" + k);
   for (const k of ["forest", "town", "swamp", "root", "shrine"]) AU.ASSETS["north_" + k] = P("bg/north_" + k);
@@ -49,8 +49,9 @@ window.AU = window.AU || {};
   AU.NPCS.selene.quests.push("q_x1", "q_x2", "q_x6", "q_n1"); AU.NPCS.hemera.quests.push("q_x2", "q_x3", "q_x4"); AU.NPCS.theon.quests.push("q_xs1");
   AU.NPCS.philon = { name: "장로 필론", title: "장로", sprite: "npc_philon", portrait: "pt_philon", quests: ["q_n1", "q_n2"], idle: ["바람이 부는 쪽으로 걸으면 된다네. 급할 것 없어.", "아탈란테는 말수가 적지만, 이 숲에서 가장 따뜻한 아이라네."] };
   AU.NPCS.atalante = { name: "궁수 아탈란테", title: "궁수의 후손", sprite: "npc_atalante", portrait: "pt_atalante", quests: ["q_n2", "q_n3", "q_n4", "q_n6"], idle: ["...발소리가 커. 숲에서는 조금 천천히 걸어.", "나는 여기 남아서 숲을 지킬 거야. 그게 내가 고른 일이니까."] };
-  AU.NPCS.lyra = { name: "리라", title: "약초상", sprite: "npc_spicer", portrait: "pt_npc_spicer", shop: "general", quests: ["q_ns1"], idle: ["쓴 약초일수록 뿌리가 깊답니다.", "상처에는 약초, 마음에는 시간이지요."] };
-  AU.NPCS.dryas = { name: "드리아스", title: "숲의 장인", sprite: "npc_resident_f", portrait: "pt_npc_resident_f", shop: "weapon", quests: ["q_ns2"], idle: ["나무를 베지 않고 떨어진 가지로만 만들어요. 시간은 걸리지만요.", "25레벨쯤 되면 숲바람 장비가 잘 맞을 거예요."] };
+  for (const k of ["lyra", "dryas"]) Object.assign(AU.ASSETS, { ["npc_" + k]: P("char/npc_" + k), ["pt_" + k]: P("portrait/" + k) });
+  AU.NPCS.lyra = { name: "리라", title: "약초상", sprite: "npc_lyra", portrait: "pt_lyra", shop: "general", quests: ["q_ns1"], idle: ["쓴 약초일수록 뿌리가 깊답니다.", "상처에는 약초, 마음에는 시간이지요."] };
+  AU.NPCS.dryas = { name: "드리아스", title: "숲의 장인", sprite: "npc_dryas", portrait: "pt_dryas", shop: "weapon", quests: ["q_ns2"], idle: ["나무를 베지 않고 떨어진 가지로만 만들어요. 시간은 걸리지만요.", "25레벨쯤 되면 숲바람 장비가 잘 맞을 거예요."] };
 
   /* ---------- 맵 ---------- */
   const W = 2560, floor = (w) => [{ x: 0, y: 590, w }], OPEN = ["active", "ready", "done"];
