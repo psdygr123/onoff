@@ -231,7 +231,12 @@ window.AU = window.AU || {};
       const rec = this.qs(id), q = AU.QUESTS[id]; if (!rec || rec.state === "done") return;
       const all = q.objectives.every((o, i) => this.objectiveDone(q, rec, i));
       const next = all ? "ready" : "active";
-      if (next === "ready" && rec.state !== "ready" && !q.autoDone) this.toast("목표 달성: " + q.title + " (의뢰인에게 돌아가세요)", "quest");
+      if (next === "ready" && rec.state !== "ready" && !q.autoDone) {
+        /* 12-11 보고받을 사람 바로 앞(그 사람과 말하다가 목표가 채워진 경우)이면 곧 완료 대화가 열리므로 알림 생략.
+           보고받을 사람이 의뢰인과 다르면 "의뢰인에게 돌아가세요" 대신 그 사람 이름으로 */
+        const tn = q.turnIn || q.giver, near = AU.World && AU.World.nearNpc && AU.World.nearNpc.id, nm = tn && AU.NPCS[tn] && AU.NPCS[tn].name.replace(" (임시)", "");
+        if (near !== tn) this.toast("목표 달성: " + q.title + (q.turnIn && q.turnIn !== q.giver && nm ? " (" + nm + "에게 가서 알리세요)" : " (의뢰인에게 돌아가세요)"), "quest");
+      }
       // 조사·수리 지점을 모두 마쳤지만 보고가 남은 경우: 한 번 크게 알림
       if (next === "active" && !rec.noted) {
         const wk = q.objectives.findIndex((o) => (o.kind === "investigate" || o.kind === "repair") && this.objectiveDone(q, rec, q.objectives.indexOf(o)));
