@@ -144,6 +144,6 @@ window.AU = window.AU || {};
     AU.Act6.devStart(); const G = AU.G, S = G.S;
     for (const [id, q] of Object.entries(AU.QUESTS)) if (q.type === "main" && /^q_r\d/.test(id)) S.quests[id] = { state: "done", prog: q.objectives.map((o) => o.count || (o.targets || []).length || 1), spots: {}, doneAt: AU.dateStr() };
     Object.assign(S.flags, { r_barsha_free: true, eater_met: true, boss_shadow_eater: true, a6_done: true }); let g = 0; while (S.level < 45 && g++ < 30) G.gainExp(Math.max(1, AU.expToNext(S.level) - S.exp), "dev");
-    G.giveItem("seal_piece4", 1, true); S.hp = G.d().maxHp; AU.World.enterMap("jandari_shop", 400); G.save("dev"); G.changed();
+    if (!G.count("seal_piece4")) G.giveItem("seal_piece4", 1, true); S.hp = G.d().maxHp; AU.World.enterMap("jandari_shop", 400); G.save("dev"); G.changed();
   };
 })();
