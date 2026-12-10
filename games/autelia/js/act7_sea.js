@@ -53,6 +53,10 @@ window.AU = window.AU || {};
   const idleBy = (id, pick) => { const I0 = (AU.NPCS[id].idle || []).slice(); Object.defineProperty(AU.NPCS[id], "idle", { enumerable: true, configurable: true, get: () => pick() || I0, set: (v) => { I0.length = 0; I0.push(...v); } }); };
   idleBy("porto_foreman", () => fl("a7_done") ? ["갈매기호는 이제 아침마다 나가네. 펠라가 뱃머리에서 바다를 보고, 키는 내가 잡지.", "장부에 한 줄 고쳐 적었네. '선원'이 아니라 '선장'이라고.", "바닷바람이 거세니 몸조심하게."] : atSea() ? ["키를 잡으니 손이 먼저 기억하는군. 삼십 년이 지났는데도.", "안개가 짙네. 발밑 조심하게."] : null);
   idleBy("barsha", () => fl("a6_done") ? ["장갑은 요즘 가끔 벗네. 시장 아이들이 고리를 보고도 무서워하지 않더군.", "니케가 시장 등불을 하나 더 늘렸다네. 이제 숨는 사람보다 쉬러 오는 사람이 많아.", "필요한 소식이 생기면 내가 먼저 부를 걸세."] : null);
+  // 12-11 7막 뒤 항구 사람들도 다시 켜진 등대를 알아봄(등대 불빛은 항구 어디서나 보이므로)
+  AU.idlePhase("npc_sailor", [[(S) => S.flags.a7_done, ["남쪽 항로가 다시 열렸소. 밤에도 등대 불빛만 따라가면 되니 말이오.", "육지는 좋은데 오래 있으면 다리가 근질거려서 말이오."]]]);
+  AU.idlePhase("npc_cabinboy", [[(S) => S.flags.a7_done, ["길드장님이 옛날엔 선장이었대요! 저도 언젠가 그 배에 탈 거예요.", "밧줄 매듭을 백 번 묶어야 갑판에 오른대요!"]]]);
+  AU.idlePhase("porto_dock", [[(S) => S.flags.a7_done, ["카시안 님은 요즘 아침마다 배를 몰고 나가세요. 길드 일은 다프네 씨가 거의 다 봐요.", "부두는 새벽부터 바빠요."]]]);
   add("t_reef", { name: "안개 산호초", spawns: all("coral_crab", "fog_jelly"), area: { desc: "삼십 년째 안개가 걷히지 않는 산호초입니다. 녹슨 부표가 띄엄띄엄 떠 있습니다." },
     spots: [{ id: "t_buoy1", x: 880, kind: "investigate", label: "닻 표식 부표", lines: ["녹슨 부표에 닻 그림이 새겨져 있습니다. 닻 아래에 작은 글씨가 있습니다. '바다제비호 — 돌아오는 길'.", "누군가 부표의 녹을 여러 번 긁어내고 다시 칠한 자국이 있습니다.", L(HERO, "(돌아오는 길... 누가 아직도 이 길을 손보고 있어.)")] },
       { id: "t_buoy2", x: 1672, kind: "investigate", label: "끊긴 부표 줄", lines: ["부표 줄이 칼로 끊겨 있습니다. 끊긴 줄 끝에 검은 물결무늬 불도장이 찍혀 있습니다.", L(HERO, "(부두 창고 상자에 찍혀 있던 그 물결무늬다. 밤물결... 누군가 등대로 가는 길을 지우고 있어.)")] }] });
