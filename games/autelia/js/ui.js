@@ -263,7 +263,7 @@ window.AU = window.AU || {};
       const act = Object.entries(S.quests).filter(([, r]) => r.state === "active" || r.state === "ready").sort((a, b) => rank(a[0]) - rank(b[0]))[0];
       if (act) { const q = AU.QUESTS[act[0]]; if (!q) return null; if (act[1].state === "ready") return this.npcMap(q.turnIn || q.giver);
         const o = q.objectives.find((x, i) => !AU.G.objectiveDone(q, act[1], i)); if (o && (o.kind === "talk" || o.kind === "deliver" || o.kind === "choice")) return this.npcMap(o.target); return q.area || null; }
-      const av = Object.keys(AU.QUESTS).filter((id) => AU.G.questStatus(id) === "available").sort((x, y) => rank(x) - rank(y))[0];
+      const av = Object.keys(AU.QUESTS).filter((id) => AU.G.questStatus(id) === "available").sort((x, y) => this.availRank(x) - this.availRank(y))[0];
       return av ? this.npcMap(AU.QUESTS[av].giver) : null;
     },
     guidePortal() { // 이 맵에서 안내 대상 지역으로 가는 다음 포털(없으면 null). 0.4초마다만 다시 계산
@@ -272,9 +272,17 @@ window.AU = window.AU || {};
       if (to && W.map && to !== W.mapId) { const hop = this.route(W.mapId, to); v = hop ? (W.map.portals || []).find((x) => x.to === hop && !x.lock) || null : null; }
       this._gp = { k: W.mapId + "|" + AU.G.S.level, t, v }; return v;
     },
+    /* 12-11 새 의뢰 안내 순서: 메인 > 내 레벨에 맞는 서브 > 레벨이 한참 낮은 서브(그중 최근 것 먼저). 전엔 Lv.50에게 1막 '부두 쥐 소탕'을 먼저 권했음 */
+    availRank(id) {
+      if (AU.questKind(id) === "main") return 0;
+      const q = AU.QUESTS[id], lv = (q && q.minLevel) || 1;
+      return /^[dw]q_/.test(id) || lv >= AU.G.S.level - 10 ? 1 : 2 + (100 - Math.min(lv, 99)) / 1000;
+    },
     nextGoals() { // 진행 중인 퀘스트가 모자랄 때 알려 주는 다음 목표(최대 2줄)
       const S = AU.G.S, out = [];
-      { const av = Object.keys(AU.QUESTS).filter((id) => AU.G.questStatus(id) === "available").sort((x, y) => (AU.questKind(x) === "main" ? 0 : 1) - (AU.questKind(y) === "main" ? 0 : 1))[0];
+      // 12-11 7막까지 끝났고 남은 메인이 없으면, 막힌 게 아니라 다음 이야기를 기다리는 중임을 알림
+      if (S.flags.a7_done && !Object.keys(AU.QUESTS).some((id) => AU.questKind(id) === "main" && ["available", "active", "ready"].includes(AU.G.questStatus(id)))) out.push("📖 7막까지의 이야기가 끝났습니다. 다음 이야기는 준비 중이에요.");
+      { const av = Object.keys(AU.QUESTS).filter((id) => AU.G.questStatus(id) === "available").sort((x, y) => this.availRank(x) - this.availRank(y))[0];
         if (av) { const q = AU.QUESTS[av], mp = this.npcMap(q.giver), dir = mp ? this.dirText(mp, q.giver) : "";
           out.push(AU.QKIND[AU.questKind(av)].icon + " 새 의뢰: " + q.title.replace(" (임시)", "") + " — " + AU.NPCS[q.giver].name.replace(" (임시)", "") + (mp ? " (" + this.areaName(mp) + ")" : "") + (dir ? "\n" + dir : "")); } }
       if (out.length < 2) { const lockedLv = Object.keys(AU.QUESTS).map((id) => [id, AU.QUESTS[id]]).filter(([id, q]) => !S.quests[id] && q.pre.every((x) => AU.G.questStatus(x) === "done") && S.level < q.minLevel && id !== "q_job").sort((a, b) => a[1].minLevel - b[1].minLevel)[0];
