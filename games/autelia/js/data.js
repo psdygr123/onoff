@@ -239,6 +239,14 @@ AU.ITEMS = {
   potion:  { name: "작은 회복약", type: "use", heal: 50, buy: 15, desc: "HP를 50 회복합니다." },
   potion_big: { name: "고급 회복약", type: "use", healPct: 0.3, buy: 120, img: "assets/item/potion_big.webp", desc: "최대 HP의 30%를 회복합니다. V 칸(아이템 칸 4)으로 바로 쓸 수 있습니다." },   // 12-11 Lv.10 이후 작은 회복약(50)이 거의 의미 없어 비율 회복약 추가
   fatigue_tonic: { name: "피로회복제", type: "use", relieve: 10, buy: 30, desc: "피로도를 10 회복합니다. 잡화상점에서 은화로 살 수 있습니다." },   // 11-24: 피로도는 쉼 활동 또는 이 아이템으로 줄임(은화 휴식 대체). 회복량 10은 고정값, 가격은 임시
+  /* 12-11 강화 재료·물약 효과 */
+  enh_stone:    { name: "강화석", type: "etc", rarity: "uncommon", sell: 10, buy: 60, img: "assets/item/enh_stone.webp", desc: "장비를 +1~+5까지 강화할 때 쓰는 돌입니다. 무기점에서 사거나 몬스터에게서 얻습니다." },
+  enh_stone_hi: { name: "빛나는 강화석", type: "etc", rarity: "rare", sell: 40, buy: 240, img: "assets/item/enh_stone_hi.webp", desc: "장비를 +6~+10까지 강화할 때 쓰는 돌입니다. 30레벨 이상 몬스터와 보스에게서도 얻습니다." },
+  potion_power: { name: "힘의 물약", type: "use", buff: { k: "atk", v: 15, sec: 120 }, buy: 90, img: "assets/item/potion_power.webp", desc: "2분 동안 공격력이 15% 오릅니다." },
+  potion_iron:  { name: "철벽 물약", type: "use", buff: { k: "def", v: 30, sec: 120 }, buy: 90, img: "assets/item/potion_iron.webp", desc: "2분 동안 방어력이 30 오릅니다." },
+  potion_keen:  { name: "매의 눈 물약", type: "use", buff: { k: "crit", v: 6, sec: 120 }, buy: 100, img: "assets/item/potion_keen.webp", desc: "2분 동안 치명타율이 6% 오릅니다." },
+  potion_wind:  { name: "바람걸음 물약", type: "use", buff: { k: "dodge", v: 6, sec: 120 }, buy: 100, img: "assets/item/potion_wind.webp", desc: "2분 동안 회피율이 6% 오릅니다." },
+  elixir:       { name: "엘릭서", type: "use", healPct: 1, relieve: 20, buy: 450, img: "assets/item/elixir.webp", desc: "HP를 모두 회복하고 피로도를 20 줄입니다. 보스전 직전에 아껴 두세요." },
   // 드롭 확률 원칙: 좋은 아이템일수록 확률이 낮다 — 흔함 15% · 포션 평균 5% · 드묾 7% · 희귀(장비) 0%(제작서로만 획득). 은화는 몬스터마다 silverRate 확률(10%대)로 레벨이 높을수록 커지는 범위(1~20, 균등 랜덤)가 바닥에 떨어짐
   // rarity: common(흔함) / uncommon(드묾) / rare(희귀). sell: 안전한 곳(마을)에서 팔 때 받는 은화. 재료는 팔거나 제작(AU.RECIPES)에 씀
   fur:     { name: "여우 털 뭉치", type: "etc", rarity: "common", sell: 3, desc: "부드러운 털 뭉치입니다. 팔 수 있습니다." },
@@ -259,7 +267,7 @@ AU.ITEMS = {
   black_crystal: { name: "검은 결정", type: "quest", desc: "변형된 몬스터의 몸에서 나온 각진 검은 돌입니다. 안쪽에 붉은 줄이 희미하게 비칩니다." }
 };
 // 상점: 잡화상인은 재료를 사고 소비 아이템을 팔며, 무기상인은 기본 장비를 팔고, 장비 제작은 2막부터 마을마다 있는 대장간의 대장장이가 함
-AU.SHOP = { general: { buy: ["potion", "potion_big", "fatigue_tonic", "town_scroll"] }, weapon: { buy: ["sword_a", "hat_leather", "hat_hood", "top_quilt", "top_leather", "pants_cotton", "pants_leather", "shoes_leather", "boots_travel", "neck_pebble", "neck_fang", "hat_iron", "hat_feather", "top_chain", "top_ranger", "pants_plate", "pants_wind", "boots_iron", "boots_feather", "neck_jade", "neck_moon", "sword_obsidian", "hat_obsidian", "top_obsidian", "pants_obsidian", "boots_obsidian", "neck_obsidian"] } };   // 12-01 Lv.15 검은 결정 세공 세트 추가   // 11-30 착용 제한 장비로 교체(Lv.5 → Lv.10 순)
+AU.SHOP = { general: { buy: ["potion", "potion_big", "fatigue_tonic", "town_scroll", "potion_power", "potion_iron", "potion_keen", "potion_wind", "elixir"] }, weapon: { buy: ["enh_stone", "enh_stone_hi", "sword_a", "hat_leather", "hat_hood", "top_quilt", "top_leather", "pants_cotton", "pants_leather", "shoes_leather", "boots_travel", "neck_pebble", "neck_fang", "hat_iron", "hat_feather", "top_chain", "top_ranger", "pants_plate", "pants_wind", "boots_iron", "boots_feather", "neck_jade", "neck_moon", "sword_obsidian", "hat_obsidian", "top_obsidian", "pants_obsidian", "boots_obsidian", "neck_obsidian"] } };   // 12-01 Lv.15 검은 결정 세공 세트 추가   // 11-30 착용 제한 장비로 교체(Lv.5 → Lv.10 순)
 AU.RARITY = { common: { label: "흔함", color: "#D9C79A" }, uncommon: { label: "드묾", color: "#7FC8A9" }, rare: { label: "희귀", color: "#F2C14E" } };
 // 제작: 안전한 곳(마을)에서 재료와 은화로 희귀 장비를 직접 만듦(드롭보다 확실하지만 재료가 많이 듦). 제작법은 처음부터 알지 못하고, 의뢰 보상으로 받는 '제작서' 아이템을 사용해야 배움(필요 재료·수량이 그때부터 보임). 제작은 무기상인에게서 재료와 은화를 내고 함
 AU.RECIPES = []; // 제작 기능은 당분간 사용하지 않음(제작서·제작법 탭 제거)

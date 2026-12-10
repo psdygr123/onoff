@@ -368,6 +368,9 @@ window.AU = window.AU || {};
         const n = Math.round(lo + Math.random() * (hi - lo)); const dir = (k % 2 ? -1 : 1) * (0.7 + 0.5 * Math.floor(k / 2) + Math.random() * 0.4); k++;
         this.drops.push({ id, n, x: m.x + (k - 1) * 6, y: m.y - m.d.h * 0.5, vx: dir * (50 + Math.random() * 70), vy: -(260 + Math.random() * 120), gy: m.y, age: 0, onGround: false });
       }
+      // 12-11 강화석: 모든 몬스터 3%(보스는 확정 2~3개). 30레벨 이상 몬스터는 빛나는 강화석도 1%
+      if (AU.ITEMS.enh_stone) { const boss = !!m.d.boss, rolls = [["enh_stone", boss ? 1 : 0.03, boss ? 2 : 1, boss ? 3 : 1]]; if ((m.d.lv || 0) >= 30) rolls.push(["enh_stone_hi", boss ? 1 : 0.01, 1, 1]);
+        for (const [id, rate, lo, hi] of rolls) { if (Math.random() >= rate) continue; k++; this.drops.push({ id, n: lo + Math.floor(Math.random() * (hi - lo + 1)), x: m.x + k * 6, y: m.y - m.d.h * 0.5, vx: (k % 2 ? -1 : 1) * (60 + Math.random() * 60), vy: -(280 + Math.random() * 100), gy: m.y, age: 0, onGround: false }); } }
       if (this.drops.length && AU.Sfx) { try { AU.Sfx.play("drop"); } catch (e) { /* 무시 */ } }
     },
     updateDrops(dt) {

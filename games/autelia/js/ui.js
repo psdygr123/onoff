@@ -164,6 +164,12 @@ window.AU = window.AU || {};
       this.setStyle(this.hud.hp.firstChild, "hp", "width", Math.max(0, Math.min(100, S.hp / d.maxHp * 100)).toFixed(1) + "%"); this.setText(this.hud.hp.lastChild, "hpt", "HP " + hpv + " / " + d.maxHp);
       this.setStyle(this.hud.rs.firstChild, "rs", "width", (S.fatigue / S.fatigueMax * 100).toFixed(1) + "%"); this.setText(this.hud.rs.children[1], "rst", C.fatigue.name + " " + (+S.fatigue.toFixed(1)) + " / " + S.fatigueMax);
       this.hud.rs.style.display = S.skills.unlocked.length ? "" : "none";   // 11-24: 피로도는 스킬을 배우는 Lv.10부터 보임(그 전에는 HP만)
+      { // 12-11 물약 효과 남은 시간(HUD 위쪽)
+        if (!this.hud.buffs) { this.hud.buffs = h("div", { class: "buffbar" }); this.root.append(this.hud.buffs); }
+        const now = Date.now(), act = Object.entries(S.buffs || {}).filter(([, b]) => b.until > now), sig = act.map(([k, b]) => k + Math.ceil((b.until - now) / 1000)).join(",");
+        if (sig !== this._buffSig) { this._buffSig = sig; this.hud.buffs.innerHTML = ""; for (const [, b] of act) { const it = AU.ITEMS[b.id] || {}; this.hud.buffs.append(h("span", { title: it.name || "" }, it.img ? h("img", { src: it.img, alt: "" }) : null, String(Math.ceil((b.until - now) / 1000)) + "초")); }
+          const pr = document.getElementById("hudpanel"); if (pr) { const r = pr.getBoundingClientRect(), rr = this.root.getBoundingClientRect(); this.hud.buffs.style.left = (r.left - rr.left) + "px"; this.hud.buffs.style.top = (r.top - rr.top - 28) + "px"; } }
+      }
       this.hud.rs.classList.toggle("full", S.fatigue >= S.fatigueMax - 1e-6); { const pc = S.fatigue / S.fatigueMax; this.hud.rs.classList.toggle("mid", pc >= 0.5 && pc < 0.8); this.hud.rs.classList.toggle("hot", pc >= 0.8); }
       this.setText(this.hud.silver, "hsv", String(S.silver));   // 11-24 HUD 은화 표시
       const need = AU.expToNext(S.level), atCap = S.level >= AU.levelCap(S);
@@ -717,12 +723,43 @@ window.AU = window.AU || {};
     if (!kind) { b.append(h("p", { class: "empty", text: "상인에게 말을 걸어 주세요." })); return; }
     if (kind === "smith") { UI.craftPanel(b); b.append(h("div", { class: "silver", text: "은화 " + S.silver })); return; }
     const weapon = kind === "weapon";
+    if (weapon) {   // 12-11 무기점: 사기 / 강화 탭
+      const tb = UI.tab.shopw || "buy"; b.append(h("div", { class: "tabs" }, [["buy", "사기"], ["enh", "강화"]].map(([k, l]) => btn(l, tb === k ? "on" : "", () => { UI.tab.shopw = k; UI.renderWin(); }))));
+      if (tb === "enh") { UI.enhPanel(b); return; }
+    }
     const wrap = h("div", { class: "shopsplit" }), left = h("div", { class: "shopleft" });   // 왼쪽: 살 물건 / 오른쪽: 내 가방(물건마다 판매 버튼, 1117)
     left.append(h("h4", { text: weapon ? "무기·장비 (🔒 = 착용 레벨 부족)" : "판매 중인 물건" }), h("div", { class: "silver", text: "은화 " + S.silver }));
     const list = h("div", { class: "shoplist" });
     for (const id of AU.SHOP[kind].buy) { const it = AU.ITEMS[id], max = it.type === "equip" ? 1 : Math.max(1, Math.min(99, Math.floor(S.silver / it.buy))), q = UI.shopQtyGet("buy:" + id, max);
       list.append(UI.shopRow(id, 34, (it.reqLv ? (S.level < it.reqLv ? "🔒 " : "") + "Lv." + it.reqLv + " · " + Object.entries(it.stats || {}).map(([k, v]) => statName(k) + "+" + v).join(" ") + " · " : "") + "보유 " + AU.G.count(id) + " · 개당 은화 " + it.buy, max > 1 ? "buy:" + id : null, q, max, btn("사기 " + it.buy * q, "mini shopbtn", () => { if (AU.G.buyItem(id, q)) UI.shopQty["buy:" + id] = 1; }, { disabled: S.silver >= it.buy * q ? null : "" }))); }
     left.append(list); wrap.append(left, UI.shopBag(weapon)); b.append(wrap);
+  };
+  /* 12-11 강화 패널: 가진 장비(착용 중 포함) → 다음 단계 능력치·재료·확률 */
+  UI.enhPanel = function (b) {
+    const S = AU.G.S, G = AU.G, ids = Array.from(new Set(Object.values(S.equip).filter(Boolean).concat(Object.keys(S.inv).filter((id) => AU.ITEMS[id] && AU.ITEMS[id].type === "equip"))));
+    const sel = UI.selected.enh && ids.includes(UI.selected.enh) ? UI.selected.enh : ids[0]; UI.selected.enh = sel;
+    b.append(h("div", { class: "silver", text: "은화 " + S.silver + " · 강화석 " + G.count("enh_stone") + " · 빛나는 강화석 " + G.count("enh_stone_hi") }));
+    const list = h("div", { class: "itemgrid small" });
+    if (!ids.length) list.append(h("p", { class: "empty", text: "강화할 장비가 없습니다." }));
+    ids.forEach((id) => { const it = AU.ITEMS[id], lv = AU.enhLv(S, id), on = Object.values(S.equip).includes(id);
+      list.append(h("button", { type: "button", class: "item" + (id === sel ? " sel" : ""), onclick: () => { UI.selected.enh = id; UI.renderWin(); } }, UI.itemIcon(id, 30), h("span", { class: "iname", text: it.name + (lv ? " +" + lv : "") }), h("span", { class: "itype t-equip", text: AU.SLOT_LABEL[it.slot] + (on ? " · 착용 중" : "") }))); });
+    const det = h("div", { class: "detail" });
+    if (sel) {
+      const it = AU.ITEMS[sel], lv = AU.enhLv(S, sel), now = AU.enhBonus(sel, lv), nx = AU.enhBonus(sel, lv + 1), keys = Array.from(new Set(Object.keys(it.stats || {}).concat(Object.keys(nx))));
+      det.append(h("h3", { text: it.name + (lv ? " +" + lv : "") }), h("div", { class: "enhbar" }, Array.from({ length: G.ENH_MAX }, (_, i) => h("i", { class: i < lv ? "on" : "" }))));
+      if (lv >= G.ENH_MAX) det.append(h("p", { class: "note", text: "최대 강화에 도달했습니다." }));
+      else {
+        const c = G.enhCost(sel, lv), rate = Math.round(G.enhRate(lv) * 100);
+        keys.forEach((k) => { const base = (it.stats || {})[k] || 0, a = base + (now[k] || 0), z = base + (nx[k] || 0), u = k === "crit" || k === "dodge" ? "%" : "";
+          det.append(h("div", { class: "cmp" }, h("span", { text: statName(k) }), h("span", { text: a + u + " → " }), h("b", { class: z > a ? "up" : "", text: z + u }))); });
+        const okMat = G.count(c.stone) >= c.n && S.silver >= c.silver;
+        det.append(h("p", { class: "stat", text: "재료: " + AU.ITEMS[c.stone].name + " ×" + c.n + " (보유 " + G.count(c.stone) + ") · 은화 " + c.silver }),
+          h("p", { class: "stat", text: "성공 확률 " + rate + "%" + (rate < 100 ? " · 실패해도 장비와 강화 단계는 그대로입니다" : "") }),
+          btn("+" + (lv + 1) + " 강화하기", "primary", () => { G.enhance(sel); UI.renderWin(); }, { disabled: okMat ? null : "" }),
+          h("p", { class: "note", text: "강화석은 '사기' 탭에서 사거나 몬스터에게서 얻습니다. 강화 1단계마다 장비 기본 능력치의 10%가 더해지고, +5·+10에서 치명타 또는 회피 보너스가 붙습니다." }));
+      }
+    } else det.append(h("p", { class: "empty", text: "장비를 고르세요." }));
+    b.append(h("div", { class: "split" }, list, det));
   };
   // 수량 고르기(−  n  +  최대): 사고팔 때 개수를 정함
   UI.shopQty = {};
@@ -816,8 +853,8 @@ window.AU = window.AU || {};
     const S = AU.G.S, d0 = AU.G.d(); if (AU.Tint && AU.Tint.syncEquip) AU.Tint.syncEquip(S.equip);
     const sl = (slot) => { const id = S.equip[slot], it = id && AU.ITEMS[id];
       return h("div", { class: "eqslot" + (it ? "" : " empty"), title: it ? it.name : AU.SLOT_LABEL[slot] + " 칸이 비어 있어요" }, it ? UI.itemIcon(id, 40) : h("span", { class: "iicon eqph", style: "width:40px;height:40px" }),
-        h("div", { class: "eqtxt" }, h("div", { class: "eqlabel", text: AU.SLOT_LABEL[slot] }), h("div", { class: "eqname" + (it ? "" : " eqempty"), text: it ? it.name.replace(" (임시)", "") : "비어 있음" }),
-          it ? h("div", { class: "stat", text: Object.entries(it.stats).map(([k, v]) => statName(k) + " +" + v).join(" · ") }) : null),
+        h("div", { class: "eqtxt" }, h("div", { class: "eqlabel", text: AU.SLOT_LABEL[slot] }), h("div", { class: "eqname" + (it ? "" : " eqempty"), text: it ? it.name.replace(" (임시)", "") + (AU.enhLv(S, id) ? " +" + AU.enhLv(S, id) : "") : "비어 있음" }),
+          it ? h("div", { class: "stat", text: (() => { const e = AU.enhBonus(id, AU.enhLv(S, id)), o = Object.assign({}, it.stats); for (const k in e) o[k] = (o[k] || 0) + e[k]; return Object.entries(o).map(([k, v]) => statName(k) + " +" + v).join(" · "); })() }) : null),
         it ? btn("해제", "mini", () => AU.G.unequip(slot)) : null); };
     const cv = h("canvas", { class: "eqhero", width: 180, height: 230, "aria-label": "착용한 모습" });
     const draw = () => { if (!cv.isConnected) return; const g = cv.getContext("2d"); g.clearRect(0, 0, cv.width, cv.height);

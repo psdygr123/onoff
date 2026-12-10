@@ -93,6 +93,26 @@ window.AU = window.AU || {};
       this.S.silver -= r.silver; this.giveItem(r.out, 1, true);
       this.toast("제작 완료: " + AU.ITEMS[r.out].name.replace(" (임시)", ""), "good"); this.log("제작: " + AU.ITEMS[r.out].name); this.save("craft"); this.changed(); return true;
     },
+    /* 12-11 장비 강화(무기점·대장장이): +1~+10. 실패해도 장비는 그대로(재료·은화만 사라짐) — 마음 돌봄 게임이라 장비를 잃게 하지 않음 */
+    ENH_MAX: 10,
+    enhRate(lv) { return [1, 1, 1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3][lv] || 0; },   // lv=지금 단계 → 다음 단계 성공 확률
+    enhCost(id, lv) {
+      const it = AU.ITEMS[id], base = it.buy || ({ weapon: 600, hat: 400, top: 450, bottom: 400, shoes: 380, neck: 450 }[it.slot] || 400) * Math.max(1, (it.reqLv || 15) / 15);
+      return { silver: Math.round(base * 0.12 * (lv + 1) / 10) * 10, stone: lv < 5 ? "enh_stone" : "enh_stone_hi", n: lv < 5 ? 1 + Math.floor(lv / 2) : 1 + Math.floor((lv - 5) / 2) };
+    },
+    enhance(id) {
+      const S = this.S, it = AU.ITEMS[id]; if (!it || it.type !== "equip") return false;
+      if (this.shop !== "weapon" && this.shop !== "smith") { this.toast("무기점이나 대장간에서 강화할 수 있습니다.", "warn"); return false; }
+      const owned = this.count(id) > 0 || Object.values(S.equip).includes(id); if (!owned) return false;
+      S.enh = S.enh || {}; const lv = S.enh[id] | 0; if (lv >= this.ENH_MAX) { this.toast("이미 최대 강화(+" + this.ENH_MAX + ")입니다.", "warn"); return false; }
+      const c = this.enhCost(id, lv);
+      if (S.silver < c.silver || this.count(c.stone) < c.n) { this.toast("재료가 부족합니다: " + AU.ITEMS[c.stone].name + " ×" + c.n + ", 은화 " + c.silver, "warn"); return false; }
+      S.silver -= c.silver; this.takeItem(c.stone, c.n);
+      const ok = Math.random() < this.enhRate(lv);
+      if (ok) { S.enh[id] = lv + 1; this.toast(it.name + " +" + (lv + 1) + " 강화 성공!", "good"); if (lv + 1 >= 7) this.log("강화 성공: " + it.name + " +" + (lv + 1)); if (AU.Sfx) { try { AU.Sfx.play("levelup"); } catch (e) { /* 무시 */ } } }
+      else this.toast("강화 실패… 장비는 그대로입니다. (+" + lv + " 유지)", "warn");
+      S.hp = Math.min(S.hp, this.d().maxHp); this.save("enhance"); this.changed(); return ok;
+    },
     takeItem(id, n = 1) {
       if (this.count(id) < n) return false;
       this.S.inv[id] -= n; if (this.S.inv[id] <= 0) delete this.S.inv[id];
@@ -113,6 +133,16 @@ window.AU = window.AU || {};
         if (m.safe || m.interior) { this.toast("마을 안에서는 쓸 수 없습니다.", "warn"); return false; }
         const dest = m.town || "porto"; this.takeItem(id, 1); this.toast(it.name + " 사용 — " + AU.MAPS[dest].name + "(으)로 귀환합니다.", "item");
         W.enterMap(dest, AU.MAPS[dest].start || 160); this.changed(); return true;
+      }
+      if (it.buff) { // 12-11 물약 효과: 같은 종류를 또 마시면 시간만 새로 채움
+        const b = it.buff; S.buffs = S.buffs || {}; this.takeItem(id, 1); S.buffs[b.k] = { v: b.v, until: Date.now() + b.sec * 1000, id };
+        AU.Ev.emit("floater", { text: it.name.replace(" 물약", ""), color: "#F2C14E", onPlayer: true });
+        this.toast(it.name + " 사용 — " + b.sec / 60 + "분 동안 효과", "item"); this.save("buff"); this.changed(); return true;
+      }
+      if (it.healPct >= 1 && it.relieve) { // 12-11 엘릭서: HP 전부 + 피로도
+        if (S.hp >= max && S.fatigue <= 0) { this.toast("지금은 쓸 필요가 없습니다.", "warn"); return false; }
+        this.takeItem(id, 1); const heal = max - S.hp; S.hp = max; if (S.fatigue > 0) this.relieve("item", it.relieve, it.name);
+        AU.Ev.emit("floater", { text: "+" + heal, color: "#6BCB77", onPlayer: true }); this.toast(it.name + " 사용 — HP 가득, 피로도 −" + it.relieve, "item"); this.save("elixir"); this.changed(); return true;
       }
       if (it.relieve) { // 피로회복제: 피로도를 고정값만큼 줄임(스킬을 배우기 전에는 피로도가 쌓이지 않아 쓸 일이 없음)
         if (S.fatigue <= 0) { this.toast("지금은 피로도가 쌓이지 않았습니다.", "warn"); return false; }

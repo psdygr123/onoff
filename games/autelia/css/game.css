@@ -1133,3 +1133,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1F1A15; fon
 .kbtray b { font-size: 13px; white-space: nowrap; }
 .kbtray-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .keylist-h { margin: 14px 0 4px; font-size: 14px; }
+.enhbar { display: flex; gap: 4px; margin: 4px 0 10px; } .enhbar i { flex: 1; height: 8px; border-radius: 4px; background: #e4dccb; } .enhbar i.on { background: linear-gradient(90deg, #f2c14e, #e08a1e); }   /* 12-11 강화 단계 막대 */
+.buffbar { position: absolute; display: flex; gap: 4px; pointer-events: none; } .buffbar span { display: inline-flex; align-items: center; gap: 2px; padding: 2px 6px 2px 2px; border-radius: 10px; background: rgba(40,28,10,.72); color: #ffe9b0; font-size: 12px; font-weight: 700; } .buffbar img { width: 18px; height: 18px; }   /* 12-11 물약 효과 표시 */
