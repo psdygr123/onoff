@@ -103,8 +103,8 @@ window.AU = window.AU || {};
       this.hud.menuBtn.append(h("span", { class: "dot", id: "menudot" }));
       // 우측 하단: 스킬 슬롯
       // 11-30 아이템 칸에 아이템 그림 표시(물약·피로회복제·귀환 주문서)
-      const QICON = { potion: "assets/item/potion.webp", tonic: "assets/item/fatigue_tonic.webp", scroll: "assets/item/town_scroll.webp" };
-      this.hud.quick = [["potion", "물약"], ["tonic", "피로약"], ["scroll", "귀환"], ["quick4", "(빈칸)"]].map(([k, n]) => { const el = h("div", { class: "slot quick" + (QICON[k] ? " itemicon" : ""), onclick: () => AU.World.onAction(k) }, h("div", { class: "sk", text: n }), h("div", { class: "skey" }), h("div", { class: "scost" }));
+      const QICON = { potion: "assets/item/potion.webp", tonic: "assets/item/fatigue_tonic.webp", scroll: "assets/item/town_scroll.webp", quick4: "assets/item/potion_big.webp" };
+      this.hud.quick = [["potion", "물약"], ["tonic", "피로약"], ["scroll", "귀환"], ["quick4", "고급약"]].map(([k, n]) => { const el = h("div", { class: "slot quick" + (QICON[k] ? " itemicon" : ""), onclick: () => AU.World.onAction(k) }, h("div", { class: "sk", text: n }), h("div", { class: "skey" }), h("div", { class: "scost" }));
         if (QICON[k]) el.style.setProperty("background-image", "url(" + QICON[k] + ")", "important"); return el; });
       this.hud.slots = [0, 1, 2, 3, 4].map((i) => h("div", { class: "slot", onclick: () => AU.World.onAction("skill" + (i + 1)) }, h("div", { class: "sk" }), h("div", { class: "sc" }), h("div", { class: "skey" }), h("div", { class: "scost" })));
       this.hud.prompt = h("div", { class: "prompt" });
@@ -169,8 +169,8 @@ window.AU = window.AU || {};
       const need = AU.expToNext(S.level), atCap = S.level >= AU.levelCap(S);
       this.setStyle(this.hud.ex.firstChild, "ex", "width", (atCap && !S.jobChanged ? 100 : Math.min(100, S.exp / need * 100)).toFixed(1) + "%");
       this.setText(this.hud.ex.lastChild, "ext", atCap && !S.jobChanged ? "EXP 최대 레벨" : "EXP " + S.exp + " / " + need + " (" + (S.exp / need * 100).toFixed(1) + "%)");
-      this.hud.quick.forEach((el, i) => { const k = ["potion", "tonic", "scroll", "quick4"][i], n = k === "scroll" ? AU.G.count("town_scroll") : k === "tonic" ? AU.G.count("fatigue_tonic") : k === "quick4" ? 0 : Object.keys(S.inv).filter((x) => AU.ITEMS[x] && AU.ITEMS[x].type === "use" && AU.ITEMS[x].heal).reduce((a, x) => a + S.inv[x], 0);
-        this.setText(el.querySelector(".skey"), "qkey" + i, keyOf(k)); this.setText(el.querySelector(".scost"), "qn" + i, k === "quick4" ? "" : "×" + n); el.classList.toggle("empty", n < 1); });   // 11-24 아이템 칸 4개(물약·피로약·귀환·예비)
+      this.hud.quick.forEach((el, i) => { const k = ["potion", "tonic", "scroll", "quick4"][i], n = k === "scroll" ? AU.G.count("town_scroll") : k === "tonic" ? AU.G.count("fatigue_tonic") : k === "quick4" ? AU.G.count("potion_big") : Object.keys(S.inv).filter((x) => AU.ITEMS[x] && AU.ITEMS[x].type === "use" && AU.ITEMS[x].heal).reduce((a, x) => a + S.inv[x], 0);
+        this.setText(el.querySelector(".skey"), "qkey" + i, keyOf(k)); this.setText(el.querySelector(".scost"), "qn" + i, "×" + n); el.classList.toggle("empty", n < 1); });   // 11-24 아이템 칸 4개(물약·피로약·귀환·예비)
       { const D = AU.CONFIG.dash, el = this.hud.dashEl, un = S.level >= D.level;
         this.setText(el.querySelector(".skey"), "dkey", keyOf("dash"));
         this.setText(el.querySelector(".scost"), "dn", un ? "●".repeat(p.dashN) + "○".repeat(D.max - p.dashN) + (p.dashN < D.max ? " " + Math.ceil(D.recharge - p.dashRt) + "s" : "") : "Lv." + D.level);
@@ -721,7 +721,7 @@ window.AU = window.AU || {};
     left.append(h("h4", { text: weapon ? "무기·장비 (🔒 = 착용 레벨 부족)" : "판매 중인 물건" }), h("div", { class: "silver", text: "은화 " + S.silver }));
     const list = h("div", { class: "shoplist" });
     for (const id of AU.SHOP[kind].buy) { const it = AU.ITEMS[id], max = it.type === "equip" ? 1 : Math.max(1, Math.min(99, Math.floor(S.silver / it.buy))), q = UI.shopQtyGet("buy:" + id, max);
-      list.append(UI.shopRow(id, 34, (it.reqLv ? (S.level < it.reqLv ? "🔒 " : "") + "Lv." + it.reqLv + " · " + Object.entries(it.stats || {}).map(([k, v]) => statName(k) + "+" + v).join(" ") + " · " : "") + "보유 " + AU.G.count(id) + " · 개당 " + it.buy, max > 1 ? "buy:" + id : null, q, max, btn("사기 " + it.buy * q, "mini shopbtn", () => { if (AU.G.buyItem(id, q)) UI.shopQty["buy:" + id] = 1; }, { disabled: S.silver >= it.buy * q ? null : "" }))); }
+      list.append(UI.shopRow(id, 34, (it.reqLv ? (S.level < it.reqLv ? "🔒 " : "") + "Lv." + it.reqLv + " · " + Object.entries(it.stats || {}).map(([k, v]) => statName(k) + "+" + v).join(" ") + " · " : "") + "보유 " + AU.G.count(id) + " · 개당 은화 " + it.buy, max > 1 ? "buy:" + id : null, q, max, btn("사기 " + it.buy * q, "mini shopbtn", () => { if (AU.G.buyItem(id, q)) UI.shopQty["buy:" + id] = 1; }, { disabled: S.silver >= it.buy * q ? null : "" }))); }
     left.append(list); wrap.append(left, UI.shopBag(weapon)); b.append(wrap);
   };
   // 수량 고르기(−  n  +  최대): 사고팔 때 개수를 정함
@@ -740,7 +740,7 @@ window.AU = window.AU || {};
     const ids = Object.keys(S.inv).filter((id) => AU.ITEMS[id] && S.inv[id] > 0), list = h("div", { class: "shoplist bag" });
     if (!ids.length) list.append(h("p", { class: "empty", text: "가방이 비어 있습니다." }));
     for (const id of ids) { const it = AU.ITEMS[id], n = S.inv[id], can = !weapon && it.type === "etc" && it.sell > 0, q = can ? UI.shopQtyGet("sell:" + id, n) : 1;
-      list.append(UI.shopRow(id, 30, (TY[it.type] || "") + " ×" + n + (can ? " · 개당 " + it.sell : ""), can ? "sell:" + id : null, q, n,
+      list.append(UI.shopRow(id, 30, (TY[it.type] || "") + " ×" + n + (can ? " · 개당 은화 " + it.sell : ""), can ? "sell:" + id : null, q, n,
         can ? btn("팔기 " + it.sell * q, "mini shopbtn", () => { if (AU.G.sellItem(id, q)) UI.shopQty["sell:" + id] = 1; }) : null)); }
     box.append(list);
     const sellable = weapon ? [] : ids.filter((id) => AU.ITEMS[id].type === "etc" && AU.ITEMS[id].sell > 0), total = sellable.reduce((a, id) => a + AU.ITEMS[id].sell * S.inv[id], 0);

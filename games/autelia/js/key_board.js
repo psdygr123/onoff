@@ -8,7 +8,7 @@ window.AU = window.AU || {};
   "use strict";
   const UI = AU.UI, h = UI.h;
   const SHORT = { left: "왼쪽", right: "오른쪽", up: "위", down: "아래", interact: "대화", jump: "점프", attack: "공격", skill1: "스킬1", skill2: "스킬2", skill3: "스킬3", skill4: "스킬4", skill5: "스킬5",
-    potion: "물약", tonic: "회복제", scroll: "귀환", quick4: "칸4", dash: "대시", inventory: "가방", equipment: "장비", stats: "스탯", worldmap: "지도", quests: "퀘스트", skills: "스킬창", journal: "일지", help: "안내", keysettings: "설정" };
+    potion: "물약", tonic: "회복제", scroll: "귀환", quick4: "고급약", dash: "대시", inventory: "가방", equipment: "장비", stats: "스탯", worldmap: "지도", quests: "퀘스트", skills: "스킬창", journal: "일지", help: "안내", keysettings: "설정" };
   const CAT = { left: "mv", right: "mv", up: "mv", down: "mv", jump: "mv", dash: "mv", interact: "mv", attack: "ft", skill1: "ft", skill2: "ft", skill3: "ft", skill4: "ft", skill5: "ft", potion: "it", tonic: "it", scroll: "it", quick4: "it" };
   const cat = (id) => CAT[id] || "wn";
   // [code, 너비(1=기본 키), 표시] — 표시가 없으면 AU.keyLabel

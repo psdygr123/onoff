@@ -120,13 +120,14 @@ window.AU = window.AU || {};
         this.toast(it.name + " 사용 — 피로도 −" + Math.round((before - S.fatigue) * 10) / 10 + " (현재 " + S.fatigue + " / " + S.fatigueMax + ")", "item"); this.save("tonic"); return true;
       }
       if (S.hp >= max) { this.toast("HP가 이미 가득 찼습니다.", "warn"); return false; }
-      this.takeItem(id, 1); S.hp = Math.min(max, S.hp + it.heal);
-      AU.Ev.emit("floater", { text: "+" + it.heal, color: "#6BCB77", onPlayer: true });
+      const heal = it.healPct ? Math.round(max * it.healPct) : it.heal;   // 12-11 고급 회복약: 최대 HP 비율
+      this.takeItem(id, 1); S.hp = Math.min(max, S.hp + heal);
+      AU.Ev.emit("floater", { text: "+" + heal, color: "#6BCB77", onPlayer: true });
       this.toast(it.name + " 사용", "item"); this.changed(); return true;
     },
     quickUse(kind) { // 단축키로 물약·귀환 주문서 사용
       if (kind === "tonic") { if (this.count("fatigue_tonic") < 1) { this.toast("피로회복제가 없습니다.", "warn"); return false; } return this.useItem("fatigue_tonic"); }
-      if (kind === "quick4") { this.toast("비어 있는 아이템 칸입니다. (앞으로 쓸 물건용 예비 칸)", "info"); return false; }
+      if (kind === "quick4") { if (this.count("potion_big") < 1) { this.toast("고급 회복약이 없습니다. 잡화상점에서 살 수 있습니다.", "warn"); return false; } return this.useItem("potion_big"); }   // 12-11 V 칸 = 고급 회복약
       if (kind === "scroll") { if (this.count("town_scroll") < 1) { this.toast("마을 귀환 주문서가 없습니다.", "warn"); return false; } return this.useItem("town_scroll"); }
       const ids = Object.keys(this.S.inv).filter((i) => AU.ITEMS[i] && AU.ITEMS[i].type === "use" && AU.ITEMS[i].heal && this.count(i) > 0).sort((a, b) => AU.ITEMS[a].heal - AU.ITEMS[b].heal);
       if (!ids.length) { this.toast("사용할 수 있는 물약이 없습니다.", "warn"); return false; }
