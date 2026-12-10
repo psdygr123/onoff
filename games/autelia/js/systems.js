@@ -185,7 +185,7 @@ window.AU = window.AU || {};
       if (this.questStatus(id) !== "available") return false;
       const q = AU.QUESTS[id];
       if (q.fee) { if (this.S.silver < q.fee) { this.toast("은화가 부족합니다. (필요 " + q.fee + ")", "warn"); return false; } this.S.silver -= q.fee; this.toast("은화 -" + q.fee, "info"); }   // 수락할 때 내는 값(정보료 등)
-      this.S.quests[id] = { state: "active", prog: q.objectives.map(() => 0), spots: {} };
+      this.S.quests[id] = { state: "active", prog: q.objectives.map(() => 0), spots: {}, at: Date.now() };   // at: 받은 시각(목표창은 가장 최근 것을 보여 줌)
       if (AU.Guide) AU.Guide.trigger("quest");
       for (const [it, n] of q.takeItems || []) { this.S.inv[it] = Math.max(0, (this.S.inv[it] || 0) - n); if (!this.S.inv[it]) delete this.S.inv[it]; }
       for (const [it, n] of q.startItems || []) this.giveItem(it, n);   // 전달 퀘스트: 수락할 때 맡는 물건

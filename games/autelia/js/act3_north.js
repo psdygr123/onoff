@@ -49,7 +49,7 @@ window.AU = window.AU || {};
   AU.NPCS.selene.quests.push("q_x1", "q_x2", "q_x6", "q_n1"); AU.NPCS.hemera.quests.push("q_x2", "q_x3", "q_x4"); AU.NPCS.theon.quests.push("q_xs1");
   AU.NPCS.philon = { name: "장로 필론", title: "장로", sprite: "npc_philon", portrait: "pt_philon", quests: ["q_n1", "q_n2"], idle: ["바람이 부는 쪽으로 걸으면 된다네. 급할 것 없어.", "아탈란테는 말수가 적지만, 이 숲에서 가장 따뜻한 아이라네."] };
   AU.NPCS.atalante = { name: "궁수 아탈란테", title: "궁수의 후손", sprite: "npc_atalante", portrait: "pt_atalante", quests: ["q_n2", "q_n3", "q_n4", "q_n6"], idle: ["...발소리가 커. 숲에서는 조금 천천히 걸어.", "나는 여기 남아서 숲을 지킬 거야. 그게 내가 고른 일이니까."] };
-  for (const k of ["lyra", "dryas"]) Object.assign(AU.ASSETS, { ["npc_" + k]: P("char/npc_" + k), ["pt_" + k]: P("portrait/" + k) });
+  for (const k of ["lyra", "dryas"]) Object.assign(AU.ASSETS, { ["npc_" + k]: P("char/npc_" + k), ["pt_" + k]: P("portrait/" + k), ["npc_" + k + "_walk"]: { path: "assets/char/walk/npc_" + k + ".webp", frames: 4, optional: true } });
   AU.NPCS.lyra = { name: "리라", title: "약초상", sprite: "npc_lyra", portrait: "pt_lyra", shop: "general", quests: ["q_ns1"], idle: ["쓴 약초일수록 뿌리가 깊답니다.", "상처에는 약초, 마음에는 시간이지요."] };
   AU.NPCS.dryas = { name: "드리아스", title: "숲의 장인", sprite: "npc_dryas", portrait: "pt_dryas", shop: "weapon", quests: ["q_ns2"], idle: ["나무를 베지 않고 떨어진 가지로만 만들어요. 시간은 걸리지만요.", "25레벨쯤 되면 숲바람 장비가 잘 맞을 거예요."] };
 
@@ -78,7 +78,7 @@ window.AU = window.AU || {};
     spawns: row("moss_mushroom", [420, 680, 940, 1200, 1460, 1720, 1980, 2240]), area: { x: 20, y: 76, desc: "나뭇가지마다 작은 풍경이 걸린 숲입니다. 바람이 불면 속삭이는 소리가 납니다." } });
   AU.MAPS.north_town = { name: "숲의 도시 실바나", bg: "north_town", width: W, safe: true, platforms: floor(W), ropes: [], start: 150,
     portals: [{ x: 60, to: "north_forest", toX: W - 140, label: "속삭이는 숲" }, { x: 2430, to: "north_swamp", toX: 150, label: "안개 늪", reqQuest: "q_n2", reqIn: OPEN, reqText: "안개가 짙어 장로의 허락 없이는 들어갈 수 없습니다." }],
-    npcs: [{ id: "lyra", x: 340 }, { id: "dryas", x: 1080 }, { id: "philon", x: 1560 }, { id: "atalante", x: 2200 }], spots: [], spawns: [],
+    npcs: [{ id: "lyra", x: 340, patrol: [230, 450] }, { id: "dryas", x: 1080, patrol: [970, 1190] }, { id: "philon", x: 1560 }, { id: "atalante", x: 2200 }], spots: [], spawns: [],
     area: { x: 46, y: 60, desc: "거대한 나무줄기에 집을 지은 도시입니다. 약초 가게와 장인의 공방이 있습니다." } };
   AU.MAPS.north_swamp = field("north_town", { name: "안개 늪", bg: "north_swamp", width: W, platforms: floor(W), start: 150,
     portals: [{ x: 50, to: "north_town", toX: 2340, label: "숲의 도시 실바나" }, { x: W - 60, to: "north_root", toX: 150, label: "세계수의 뿌리", reqQuest: "q_n4", reqIn: OPEN, reqText: "뿌리가 길을 막고 있습니다. 아탈란테라면 여는 법을 알 것 같습니다." }],
