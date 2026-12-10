@@ -252,7 +252,7 @@ AU.ITEMS = {
   fox_scarf: { name: "여우 털 목도리", type: "equip", slot: "neck", rarity: "rare", sell: 0, stats: { crit: 2, dodge: 1 }, look: { wear: "neck_scarf" }, desc: "여우 털로 짠 포근한 목도리입니다." },
   snake_ring: { name: "뱀 비늘 목걸이", type: "equip", slot: "neck", rarity: "rare", sell: 0, stats: { dodge: 3 }, look: { wear: "neck_leaf" }, desc: "비늘 무늬가 새겨진 펜던트를 단 목걸이입니다." },
   crab_vest: { name: "게딱지 조끼", type: "equip", slot: "top", rarity: "rare", sell: 0, stats: { hp: 40, def: 5 }, look: { h: 355, s: 0.55, v: 1.0 }, desc: "단단한 게딱지를 이어 붙인 조끼입니다." },
-  silver_coin: { name: "은화", type: "currency", rarity: "common", desc: "줍으면 은화가 됩니다." },
+  silver_coin: { name: "은화", type: "currency", rarity: "common", desc: "주우면 은화가 됩니다." },
   teodoros_letter: { name: "카시안의 서신과 보고서", type: "quest", desc: "창고에서 본 일을 정리한 보고서와, 정보상 바르샤에게 의뢰를 맡긴다는 카시안의 서신입니다. 봉인되어 있습니다." },
   guild_token: { name: "선창 길드 증표", type: "quest", desc: "선창 길드의 의뢰를 받았다는 표시입니다." },
   guild_parcel: { name: "길드 짐 꾸러미", type: "quest", desc: "선창 길드가 전해 달라고 맡긴 작은 꾸러미입니다." },
@@ -316,7 +316,7 @@ AU.QUESTS = {
     area: "guild_hall", desc: "부두 안쪽의 선창 길드를 찾아가 길드장 카시안을 만납니다.", objectives: [{ kind: "talk", target: "porto_foreman" }],
     offer: ["처음 보는 얼굴이군요.", "포르투 노바에 오신 걸 환영합니다.", "이곳은 어느 세력에도 속하지 않는 중립 항구도시입니다. 무기를 든 사람도 평화롭게 지내는 곳이에요.", "배로 온 상인, 길 떠나는 용병, 갓 출발한 모험가까지 다양한 사람이 모여 있답니다.", "당신도 모험가이신가요? 모험가들은 대개 길드를 통해 활동을 해요.", "의뢰를 받고 보수를 받으며 실력을 쌓지요.", "부두 안쪽의 닻 깃발 달린 건물이 선창 길드예요. 길드장 카시안을 찾아가 보세요."],
     reminder: ["선창 길드는 부두 안쪽, 닻 깃발이 걸린 건물이에요. 길드장 카시안을 찾아가 보세요."],
-    done: ["어이, 젊은이. 그대의 이름은 무엇인가?", "...{이름}(이)라. 좋은 이름이군. 그래, 너는 여기에 왜 왔지?", "(길드에 들어오고 싶어서 찾아왔다고 답했다.)", "길드에 들어오고 싶다고? 하하, 모험가라고 아무나 받아 주진 않네.", "그렇다면 입단 테스트를 해야지.", "시험은 세 단계일세. 쉬운 것부터 차례로 어려워지니 서두르지 말게.", "우선 이 검을 빌려주지. 창고 구석에서 굴러다니던 놈일세.", "준비가 되면 다시 말을 걸게. 첫 번째 시험을 내주겠네."],
+    done: ["어이, 젊은이. 자네 이름이 무엇인가?", "...{이름}. 좋은 이름이군. 그래, 자네는 여기에 왜 왔나?", "(길드에 들어오고 싶어서 찾아왔다고 답했다.)", "길드에 들어오고 싶다고? 하하, 모험가라고 아무나 받아 주진 않네.", "그렇다면 입단 테스트를 해야지.", "시험은 세 단계일세. 쉬운 것부터 차례로 어려워지니 서두르지 말게.", "우선 이 검을 빌려주지. 창고 구석에서 굴러다니던 놈일세.", "준비가 되면 다시 말을 걸게. 첫 번째 시험을 내주겠네."],
     reward: { exp: 20, silver: 0, items: [["sword_a", 1]] }
   },
   q_s1_test: {
@@ -340,8 +340,8 @@ AU.QUESTS = {
     title: "입단 시험 3: 여우 사냥", type: "main", giver: "porto_foreman", minLevel: 2, pre: ["q_first"],
     desc: "뱀길의 들여우를 5마리 처치합니다.", objectives: [{ kind: "kill", target: "fox", count: 5 }],
     area: "harbor_road",
-    offer: ["마지막 시험일세. 뱀길 안쪽으로 가면 날쌘 들여우가 있네. 다섯 마리를 상대해 보게.", "여우는 뱀보다 날쌔니 조심하게. 포션을 아끼지 말고."],
-    reminder: ["뱀길의 들여우 다섯 마리일세. 뱀보다 날쌔니 포션을 아끼지 말게."],
+    offer: ["마지막 시험일세. 뱀길 안쪽으로 가면 날쌘 들여우가 있네. 다섯 마리를 상대해 보게.", "여우는 뱀보다 날쌔니 조심하게. 물약을 아끼지 말고."],
+    reminder: ["뱀길의 들여우 다섯 마리일세. 뱀보다 날쌔니 물약을 아끼지 말게."],
     done: ["고생했네. 이로써 시험은 모두 끝났네. 합격일세.", "작업복이 낡았더군. 이거라도 걸치게.", "정식으로 이름을 올리는 일이 남았네. 다시 말을 걸게."],
     reward: { exp: 400, silver: 60, items: [["cloth_a", 1]] }
   },
@@ -375,7 +375,7 @@ AU.QUESTS = {
     offer: ["심부름을 하나 부탁하겠네. 이 꾸러미를 잡화상인에게 전해 주게.", "마을 안이니 멀지 않을 걸세."],
     reminder: ["꾸러미는 잡화상인에게 전하면 되네."],
     deliver: { porto_general: ["선창 길드에서 온 꾸러미군요. 기다리고 있었어요. 고맙습니다.", "(꾸러미를 건넸습니다.)"] },
-    done: ["전했나? 수고했네. 수고비일세.", "참, 잡화상인이 답례로 부탁할 일이 있다더군. 시간 날 때 들러 보게. 포션이 떨어졌거든 거기서 사 두면 좋겠지.", "(페넬로페의 부탁을 받았습니다.)"],
+    done: ["전했나? 수고했네. 수고비일세.", "참, 잡화상인이 답례로 부탁할 일이 있다더군. 시간 날 때 들러 보게. 물약이 떨어졌거든 거기서 사 두면 좋겠지.", "(페넬로페의 부탁을 받았습니다.)"],
     reward: { exp: 500, silver: 50, items: [["potion", 2]] },
     next: "q_a1_parcel_thanks"
   },
@@ -398,8 +398,8 @@ AU.QUESTS = {
   q_a1_boars: {
     title: "멧돼지 숲 사냥", type: "main", giver: "porto_foreman", minLevel: 6, pre: ["q_a1_traces"],
     area: "forest", desc: "뱀길 너머 멧돼지 숲에서 굶주린 멧돼지를 6마리 처치합니다. 정보상을 만나기 전에 실력을 보이는 일입니다.", objectives: [{ kind: "kill", target: "wild_boar", count: 6 }],
-    offer: ["서신은 잘 보관하게. 바르샤를 만나기 전에 할 일이 하나 있네.", "뱀길을 지나 더 안쪽 멧돼지 숲에 굶주린 멧돼지가 늘어 밭과 길을 헤집고 있네. 들이받으면 여우와는 비교가 안 되니 여섯 마리만 줄여 주게.", "포션은 넉넉히 챙기고, 위험하면 물러나게."],
-    reminder: ["뱀길 너머 멧돼지 숲일세. 멧돼지 여섯 마리를 줄이고 오게. 돌진이 사나우니 포션을 아끼지 말게."],
+    offer: ["서신은 잘 보관하게. 바르샤를 만나기 전에 할 일이 하나 있네.", "뱀길을 지나 더 안쪽 멧돼지 숲에 굶주린 멧돼지가 늘어 밭과 길을 헤집고 있네. 들이받으면 여우와는 비교가 안 되니 여섯 마리만 줄여 주게.", "물약은 넉넉히 챙기고, 위험하면 물러나게."],
+    reminder: ["뱀길 너머 멧돼지 숲일세. 멧돼지 여섯 마리를 줄이고 오게. 돌진이 사나우니 물약을 아끼지 말게."],
     done: ["돌아왔군. 멧돼지를 여섯 마리나 상대하고도 멀쩡하다니 이제 믿고 보낼 수 있겠네.", "이제 바르샤에게 가도 좋네. 서신과 보고서를 잊지 말게.", "길은 이렇다네. 이 길드 앞에서 서쪽(왼쪽)으로 쭉 가면 광장 끝에 '잔다리 골목'으로 드는 길이 있네. 눈에 띄게 금빛으로 표시될 걸세.", "골목에 들어서면 오른쪽 막다른 곳에 아치문이 있네. 그게 바르샤의 공방일세. 문 앞에서 '↑' 키를 누르면 들어갈 수 있네."],
     reward: { exp: 1500, silver: 90, items: [["potion", 3]] }
   },
@@ -408,7 +408,7 @@ AU.QUESTS = {
     area: "warehouse", desc: "부두 창고 안에 남은 이상한 흔적 두 곳을 조사하고, 길드장에게 알립니다.",
     objectives: [{ kind: "investigate", targets: ["trace_stain", "trace_crate"] }, { kind: "choice", id: "traces", target: "porto_foreman" }],
     offer: ["요즘 부두 창고에 이상한 흔적이 남는다는 말이 돌아. 짐승이 지나간 자리라는데, 직접 보고 와 주겠나?", "창고 안쪽 구석과 부서진 짐 상자 쪽일세. 부두의 큰 목조 창고 말일세."],
-    reminder: ["부두 창고 안쪽 구석과 부서진 상자를 살펴보고 오게."],
+    reminder: ["부두 창고 안쪽 구석과 부서진 짐 상자를 살펴보고 오게."],
     choice: {
       prompt: ["다녀왔나? 뭘 보았는지 말해 보게.", "...듣고 보니 심상치 않군. 이 일을 어떻게 하면 좋겠나?"],
       options: [
@@ -499,7 +499,7 @@ AU.MISSIONS = [
   { id: "m_m2", perma: "M", d: 2, points: 2, title: "소중한 일에 시간 쓰기", desc: "내게 의미 있다고 느끼는 일에 20분을 써 봅니다.", pre: "m_m1" },
   { id: "m_a1", perma: "A", d: 1, points: 1, title: "미뤄 둔 작은 일 하나 끝내기", desc: "5분 안에 끝낼 수 있는 미뤄 둔 일을 하나 처리합니다.",
     guide: { kind: "timer", secs: 300, intro: ["미뤄 둔 작은 일을 하나 골라 시작해 보세요.", "5분 타이머가 끝나면 ‘해 봤어요’를 누를 수 있습니다."] } },
-  { id: "m_a2", perma: "A", d: 2, points: 2, title: "목표 하나 정하고 시작해 보기", desc: "이번 주에 해 볼 작은 목표를 하나 정하고 첫 걸음을 뗍니다.", pre: "m_a1" }
+  { id: "m_a2", perma: "A", d: 2, points: 2, title: "목표 하나 정하고 시작해 보기", desc: "이번 주에 해 볼 작은 목표를 하나 정하고 첫걸음을 뗍니다.", pre: "m_a1" }
 ];
 
 // 신규 활동 20종: 기존 10개 미션 ID와 저장 기록은 유지합니다.
@@ -527,7 +527,7 @@ AU.MISSIONS.push(
   {"id":"m_m4","perma":"M","d":1,"points":1,"title":"오늘 중요하게 생각하는 일 선택하기","desc":"오늘 스스로 중요하다고 느끼는 작은 일 하나를 정해 봅니다.","functionArea":"planning","difficulty":1,"minutes":3,"optional":true},
   {"id":"m_m5","perma":"M","d":2,"points":2,"title":"최근 의미 있었던 경험 적기","desc":"최근 자신에게 의미 있던 순간을 한 줄로 남겨 봅니다.","functionArea":"self_understanding","difficulty":2,"minutes":5,"optional":true},
   {"id":"m_m6","perma":"M","d":3,"points":3,"title":"자신이 소중하게 생각하는 가치 3가지 고르기","desc":"자신에게 중요한 가치들을 골라 봅니다. 답은 바뀌어도 괜찮습니다.","functionArea":"self_understanding","difficulty":3,"minutes":10,"optional":true},
-  {"id":"m_a3","perma":"A","d":1,"points":1,"title":"물건 하나 제자리에 놓기","desc":"가까운 물건 한 개만 제자리에 놓아봅니다.","functionArea":"daily_living","difficulty":1,"minutes":1,"optional":true},
+  {"id":"m_a3","perma":"A","d":1,"points":1,"title":"물건 하나 제자리에 놓기","desc":"가까운 물건 한 개만 제자리에 놓아 봅니다.","functionArea":"daily_living","difficulty":1,"minutes":1,"optional":true},
   {"id":"m_a4","perma":"A","d":1,"points":1,"title":"오늘 할 수 있는 작은 일 정하기","desc":"부담 없는 오늘의 할 일을 하나 정해 봅니다.","functionArea":"planning","difficulty":1,"minutes":3,"optional":true},
   {"id":"m_a5","perma":"A","d":2,"points":2,"title":"생활 공간 한 구역 정리하기","desc":"책상이나 방의 작은 구역을 정리해 봅니다. 일부만 해도 괜찮습니다.","functionArea":"daily_living","difficulty":2,"minutes":5,"optional":true},
   {"id":"m_a6","perma":"A","d":3,"points":3,"title":"간단한 생활 과제 하나 수행하기","desc":"스스로 고른 작은 생활 과제를 시도해 봅니다.","functionArea":"daily_living","difficulty":3,"minutes":10,"optional":true}
@@ -886,7 +886,7 @@ AU.MISSIONS.push(...[
     "id": "m_e16",
     "perma": "E",
     "title": "배운 내용 한 문장 설명하기",
-    "desc": "방금 배운 내용을자신의 말로 한 문장 정리합니다.",
+    "desc": "방금 배운 내용을 자신의 말로 한 문장 정리합니다.",
     "functionArea": "learning",
     "minutes": 3,
     "evidence": "record",
