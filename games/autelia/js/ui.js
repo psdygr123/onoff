@@ -243,7 +243,7 @@ window.AU = window.AU || {};
       const n = (AU.NPCS && AU.NPCS[npcId]) || {}, txt = [].concat(n.idle || [], (q && q.offer) || [], (q && q.done) || []).filter((s) => typeof s === "string").join(" ");
       const cnt = (re) => (txt.match(re) || []).length, hage = cnt(/(네|게|세|군|나|가)[.!?…]/g), hao = cnt(/(오|소)[.!?…]/g), yo = cnt(/요[.!?…]/g);
       const t = n.tone || (hage > yo && hage >= hao ? "hage" : hao > yo ? "hao" : "yo");
-      return t === "hage" ? wh.replace(/있어요\.$/, "있다네.") : t === "hao" ? wh.replace(/있어요\.$/, "있소.") : wh;
+      return t === "hage" ? wh.replace(/있어요.$/, "있다네.") : t === "hao" ? wh.replace(/있어요.$/, "있소.") : t === "ban" ? wh.replace(/있어요.$/, "있어.") : wh; // 12-11 반말(ban) 추가
     },
     questGuide(id) {
       const q = AU.QUESTS[id], rec = AU.G.S.quests[id]; if (!q || !rec) return "";

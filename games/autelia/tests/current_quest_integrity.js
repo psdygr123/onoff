@@ -18,6 +18,12 @@ const BASE = process.env.GAME_URL || "http://localhost:8801";
       if (quest.giver && !npcs[quest.giver]) errors.push(id + ": nonexistent giver " + quest.giver);
       if (quest.turnIn && !npcs[quest.turnIn]) errors.push(id + ": nonexistent turnIn " + quest.turnIn);
     }
+    // 12-11: 의뢰인이 그 퀘스트를 실제로 건넬 수 있어야 함(npc.quests에 있어야 말을 걸어 받음). 앞 퀘스트의 next로 자동 시작되는 것과 옛 단계(q_h1e)는 예외
+    const nexts = new Set(Object.values(q).map((x) => x.next).filter(Boolean));
+    for (const [id,quest] of Object.entries(q)) {
+      if (quest.giver && npcs[quest.giver] && !(npcs[quest.giver].quests || []).includes(id) && !nexts.has(id) && id !== "q_h1e") errors.push(id + ": giver " + quest.giver + " does not offer it");
+      if (quest.turnIn && npcs[quest.turnIn] && !(npcs[quest.turnIn].quests || []).includes(id)) errors.push(id + ": turnIn " + quest.turnIn + " does not list it");
+    }
     const current = ["q_a1_parcel","q_a1_variant","q_a1_traces","q_a2_secret","q_a3_recon","q_a3_crystal","q_a3_scout","q_a3_jepeto","q_h1a","q_h1b","q_h1c","q_h1d","q_h1e","q_h1f"];
     for(const id of current) if(!q[id]) errors.push("missing current quest " + id);
     return {errors,questCount:ids.length,oldFencePresent:!!q.q_a1_fence,knownMaps:!!maps.porto};
