@@ -25,7 +25,7 @@ window.AU = window.AU || {};
       const cap = AU.levelCap(S);
       if (S.level >= cap) {
         // 전직 전에는 10레벨에서 멈춤: 경험치는 쌓지 않고 안내만 한다
-        if (!S.jobChanged) this.toast("1막의 최대 레벨(" + AU.levelCap(S) + ")입니다. 다음 이야기에서 이어집니다.", "warn");
+        if (!S.jobChanged) this.toast("1막의 최대 레벨(" + AU.levelCap(S) + ")입니다. 1막을 마치고 2막 첫 의뢰(카시안)에서 전직하면 계속 오릅니다.", "warn");
         return;
       }
       S.exp += n; AU.Ev.emit("exp", { n, label });

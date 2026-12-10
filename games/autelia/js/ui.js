@@ -173,8 +173,8 @@ window.AU = window.AU || {};
       this.hud.rs.classList.toggle("full", S.fatigue >= S.fatigueMax - 1e-6); { const pc = S.fatigue / S.fatigueMax; this.hud.rs.classList.toggle("mid", pc >= 0.5 && pc < 0.8); this.hud.rs.classList.toggle("hot", pc >= 0.8); }
       this.setText(this.hud.silver, "hsv", String(S.silver));   // 11-24 HUD 은화 표시
       const need = AU.expToNext(S.level), atCap = S.level >= AU.levelCap(S);
-      this.setStyle(this.hud.ex.firstChild, "ex", "width", (atCap && !S.jobChanged ? 100 : Math.min(100, S.exp / need * 100)).toFixed(1) + "%");
-      this.setText(this.hud.ex.lastChild, "ext", atCap && !S.jobChanged ? "EXP 최대 레벨" : "EXP " + S.exp + " / " + need + " (" + (S.exp / need * 100).toFixed(1) + "%)");
+      this.setStyle(this.hud.ex.firstChild, "ex", "width", (atCap ? 100 : Math.min(100, S.exp / need * 100)).toFixed(1) + "%");
+      this.setText(this.hud.ex.lastChild, "ext", atCap ? "EXP 최대 레벨" : "EXP " + S.exp + " / " + need + " (" + (S.exp / need * 100).toFixed(1) + "%)");
       this.hud.quick.forEach((el, i) => { const k = ["potion", "tonic", "scroll", "quick4"][i], n = k === "scroll" ? AU.G.count("town_scroll") : k === "tonic" ? AU.G.count("fatigue_tonic") : k === "quick4" ? AU.G.count("potion_big") : Object.keys(S.inv).filter((x) => AU.ITEMS[x] && AU.ITEMS[x].type === "use" && AU.ITEMS[x].heal).reduce((a, x) => a + S.inv[x], 0);
         this.setText(el.querySelector(".skey"), "qkey" + i, keyOf(k)); this.setText(el.querySelector(".scost"), "qn" + i, "×" + n); el.classList.toggle("empty", n < 1); });   // 11-24 아이템 칸 4개(물약·피로약·귀환·예비)
       { const D = AU.CONFIG.dash, el = this.hud.dashEl, un = S.level >= D.level;
