@@ -288,7 +288,7 @@ window.AU = window.AU || {};
     availRank(id) {
       if (AU.questKind(id) === "main") return 0;
       const q = AU.QUESTS[id], lv = (q && q.minLevel) || 1;
-      return /^[dw]q_/.test(id) || lv >= AU.G.S.level - 10 ? 1 : 2 + (100 - Math.min(lv, 99)) / 1000;
+      return !AU.isOldSub(id) ? 1 : 2 + (100 - Math.min(lv, 99)) / 1000;
     },
     nextGoals() { // 진행 중인 퀘스트가 모자랄 때 알려 주는 다음 목표(최대 2줄)
       const S = AU.G.S, out = [];
@@ -437,7 +437,7 @@ window.AU = window.AU || {};
       const dl = AU.G.tryDeliver(npcId); if (dl) return this.say(npc, dl);                       // 전달 퀘스트: 물건을 내미는 대화
       const pc = AU.G.pendingChoice(npcId);                                                        // 선택 퀘스트: 정답 없는 갈림길
       if (pc) return this.say(npc, pc.o.prompt || pc.q.choice.prompt, { choices: pc.q.choice.options.map((op) => ({ label: op.label, key: null, fn: () => { AU.G.applyChoice(pc.qid, pc.i, op); this.say(npc, op.reply, { end: () => { if (AU.QUESTS[pc.qid].giver === npcId && AU.G.questStatus(pc.qid) === "ready") this.say(npc, AU.QUESTS[pc.qid].done, { end: () => AU.G.turnIn(pc.qid) }); } }); } })), noCancel: true });
-      const lvOld = (id) => !/^[dw]q_/.test(id) && ((AU.QUESTS[id] || {}).minLevel || 0) < S.level - 10;
+      const lvOld = (id) => AU.isOldSub(id);
       const mf = (a) => a.filter((id) => AU.questKind(id) === "main").concat(a.filter((id) => AU.questKind(id) !== "main" && !lvOld(id)), a.filter((id) => AU.questKind(id) !== "main" && lvOld(id))), nq = mf(npc.quests || []); // 12-11: 머리 위 표시처럼 메인 먼저, 그다음 지금 레벨 근처(10레벨 안) 서브, 오래된 서브는 맨 뒤
       let qid = nq.find((id) => AU.G.questStatus(id) === "ready" && (AU.QUESTS[id].turnIn || AU.QUESTS[id].giver) === npcId);
       if (!qid) { // 의뢰인과 보고할 사람이 다른 퀘스트: 의뢰인이 어디로 가야 하는지 알려 줌
