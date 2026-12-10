@@ -32,7 +32,9 @@ window.AU = window.AU || {};
     dawn_wisp: D("#FFD9A0", "wisp", "bash"), ink_shade: D("#5B5470", "shadow", "claw"), hero_ghost: D("#BFD9FF", "mist", "blade", "ghost"), abyss_eye: D("#7A5CC0", "shadow", "bash", null, "shadow"),
     end_hound: D("#5A3F99", "shadow", "claw"), eos: D("#FFD27A", "wisp", "blade", "holy", "holy"), shadow_end: D("#5A3F99", "shadow", "claw", "shadow", "shadow"),
     // 6막 포르투 노바 지하
-    canal_leech: D("#8E6BC9", "dust", "fang", null, "dirt"), shadow_thief: D("#4E4A66", "shadow", "blade"), clock_guard: D("#C9A15A", "dust", "bash", "rock"), crystal_chimera: D("#B48CFF", "wisp", "claw", null, "shadow"), shadow_eater: D("#3A3550", "shadow", "claw", "shadow", "shadow")
+    canal_leech: D("#8E6BC9", "dust", "fang", null, "dirt"), shadow_thief: D("#4E4A66", "shadow", "blade"), clock_guard: D("#C9A15A", "dust", "bash", "rock"), crystal_chimera: D("#B48CFF", "wisp", "claw", null, "shadow"), shadow_eater: D("#3A3550", "shadow", "claw", "shadow", "shadow"),
+    // 7막 남쪽 바다
+    coral_crab: D("#E07A5F", "dust", "claw", null, "dirt"), fog_jelly: D("#9FE3F0", "wisp", "fang"), drowned_sailor: D("#3F6E7A", "wisp", "blade"), barnacle_golem: D("#8A8F7A", "dust", "bash", "rock"), phorkys: D("#24485A", "wisp", "bash", "wisp", "wisp")
   };
   const DEF = D("#D9C79A", "dust", "bash", "rock", null);
   const fxOf = (m) => {

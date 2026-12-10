@@ -16,10 +16,13 @@ window.AU = window.AU || {};
   ];
   // 12-11 6막
   T.push(["canal_leech", "leech_crystal", "거머리 결정", 31, "수로 거머리가 삼킨 검은 결정입니다. 물에 담그면 보랏빛이 돕니다."], ["shadow_thief", "thief_hood", "그림자 두건", 31, "쓰면 얼굴이 흐릿해지는 낡은 두건입니다."], ["clock_guard", "clock_spring", "태엽 용수철", 32, "유리 눈 문양이 찍힌 단단한 용수철입니다."], ["crystal_chimera", "chimera_horn", "키메라 결정뿔", 33, "짐승의 뿔에 결정이 덧자란 것입니다."]);
+  // 12-11 7막
+  T.push(["coral_crab", "coral_claw", "산호 집게발", 34, "산호가 덧자란 단단한 집게발입니다."], ["fog_jelly", "fog_gel", "안개 젤리", 34, "손에 쥐면 차갑고, 놓으면 안개처럼 흩어집니다."], ["drowned_sailor", "rusty_chain", "녹슨 닻 사슬", 35, "가라앉은 배의 닻 사슬 토막입니다."], ["barnacle_golem", "barnacle_shell", "따개비 껍데기", 36, "소금을 먹고 자란 따개비 덩어리입니다."]);
   const item = (id, name, type, sell, desc, rarity) => { if (AU.ITEMS[id]) { console.warn("[드랍] 이름 겹침", id); return; } AU.ITEMS[id] = { name, type, rarity, sell, img: "assets/item/" + id + ".webp", desc }; };
   for (const [ms, id, name, sell, desc] of T) { item(id, name, "etc", sell, desc + " 팔 수 있습니다.", "common"); for (const k of ms.split(" ")) if (M[k]) M[k].drops = [[id, 0.28, 1, 2]].concat(M[k].drops || []); }
   if (M.hide_mutfox) M.hide_mutfox.drops = [["fur", 0.15, 1, 2]].concat(M.hide_mutfox.drops || []);
   const B = [["black_captain", "tro_captain", "부러진 검은 칼자루", 180, "흑철대장이 떨어뜨린 칼자루입니다."], ["archbishop", "tro_cleon", "금 간 태양 장식", 220, "대주교의 관에서 떨어진 장식입니다."], ["nyktea", "tro_nyktea", "초승달 낫 조각", 280, "밤의 사제가 쥐고 있던 낫의 조각입니다."], ["colossus", "tro_colossus", "흑철 거신의 왕관", 330, "아직 붉은 금이 남아 있는 왕관입니다."], ["oneiros", "tro_oneiros", "예언자의 별고리", 380, "이제는 아무것도 가리키지 않는 고리입니다."], ["eos", "tro_eos", "부러진 새벽 창끝", 430, "아직 아침빛을 머금은 창끝입니다."], ["shadow_end", "tro_shadow", "그림자의 찢긴 망토", 480, "금빛 사슬 고리가 한 칸 매달려 있습니다."]];
   B.push(["shadow_eater", "tro_eater", "빈 유리병", 520, "파우스토스가 그림자를 담던 유리병입니다. 이제는 비어 있습니다."]);
+  B.push(["phorkys", "tro_phorkys", "부서진 제독의 닻", 560, "밤물결 제독이 들고 있던 닻입니다. 바닷물이 빠지자 그냥 쇳덩이가 되었습니다."]);
   for (const [k, id, name, sell, desc] of B) { item(id, name, "etc", sell, "보스의 전리품입니다. " + desc + " 팔 수 있습니다.", "rare"); if (M[k]) M[k].drops = [[id, 1]].concat(M[k].drops || []); }
 })();

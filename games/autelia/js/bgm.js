@@ -21,7 +21,7 @@ window.AU = window.AU || {};
   for (const k of ["west_field", "north_field", "east_field", "origin_field"]) GROUPS[k] = [k];
   const ACT_FIELD = { west_field: ["west_pass", "west_quarry", "west_vine", "west_ruins", "west_cliff"], north_field: ["north_forest", "north_swamp", "north_flower", "north_fall", "north_coast", "north_snow", "north_ruin"], east_field: ["east_pass", "east_dune", "east_camp", "east_mirage", "east_sky", "east_ash", "east_glass"], origin_field: ["o_road", "o_orchard", "o_temple", "o_meadow", "o_sea", "o_ruins"] };
   for (const g in ACT_FIELD) for (const m of ACT_FIELD[g]) MAP_GROUP[m] = g;
-  Object.assign(MAP_GROUP, { r_sewer: "hide_outer", r_vault: "hide_outer", r_lab: "hide_lab", r_market: "alley", r_well: "boss" });   // 12-11 6막: 1막 아지트 곡을 다시 씀(파우스토스)
+  Object.assign(MAP_GROUP, { r_sewer: "hide_outer", r_vault: "hide_outer", r_lab: "hide_lab", r_market: "alley", r_well: "boss", t_deck: "ship", t_reef: "ship", t_wreck: "hide_outer", t_cave: "hide_tunnel", t_light: "boss" });   // 12-11 6막: 1막 아지트 곡을 다시 씀(파우스토스)
   const GAIN = { harbor: 1.7, porto: 1.8 };   // 원본 소리가 작은 곡 보정(새 곡들은 소리 크기를 맞춰 두었음)
   const CFG = { src: TRACKS.main, vol: 0.32, duckVol: 0.14, fadeInPerSec: 0.5, fadeOutPerSec: 1.6 };
   const B = AU.Bgm = { cfg: CFG, el: null, vol: 0, failed: false, blocked: false, state: "idle", track: "main", cur: "main", group: "main", idx: {}, silentG: null, tracks: TRACKS, groups: GROUPS };
