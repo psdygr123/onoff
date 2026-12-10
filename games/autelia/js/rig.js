@@ -159,6 +159,45 @@ window.AU = window.AU || {};
     });
   }
 
+  /* 3단계(12-11): 입은 상의·하의·신발 색을 조각 시트에 입힘. 색은 기존 주인공과 같은 장비 look {h,s,v}(AU.Tint.eqLook).
+     조각 시트엔 부위 마스크가 없어서 '조각 상자 + 색'으로 가름: 몸통의 청록(조끼), 허벅지 전체·종아리 윗부분의 갈색(바지), 종아리 아랫부분의 갈색(장화).
+     흰 셔츠·붕대·피부·머리는 색이 달라 그대로 둠. 시트당 장비 조합마다 한 번만 칠해 둠 */
+  const CUT = { shinN: 0.30, shinF: 0.30, leg90: 0.37, leg45: 0.43 };   // 이 높이(조각 위에서부터 비율)까지가 바지, 아래는 장화
+  const tcache = {};
+  function hsv(r, g, b) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d > 0) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, mx ? d / mx : 0, mx]; }
+  function rgb(h, s, v) { h = ((h % 360) + 360) % 360 / 60; const i = Math.floor(h) % 6, f = h - Math.floor(h), p = v * (1 - s), q = v * (1 - s * f), t = v * (1 - s * (1 - f)); return [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][i]; }
+  function tinted(gd, img, Sx) {
+    const T = AU.Tint, L = T && T.eqLook, sig = T && T.eqSig;
+    if (!sig || !L || !(L.vest || L.pants || L.shoes)) return img;
+    const key = gd + "|" + sig; if (tcache[key] !== undefined) return tcache[key] || img;
+    try {
+      const c = document.createElement("canvas"); c.width = img.naturalWidth || img.width; c.height = img.naturalHeight || img.height;
+      const x = c.getContext("2d"); x.drawImage(img, 0, 0); const W = c.width, id = x.getImageData(0, 0, W, c.height), d = id.data;
+      const sel = { vest: [], pants: [], shoes: [] };
+      for (const k in Sx) {
+        const r = Sx[k].r, torso = k === "torso", cut = CUT[k] != null ? r[1] + r[3] * CUT[k] : (/^thigh/.test(k) ? 1e9 : -1);
+        if (!torso && cut < 0) continue;   // 팔·머리는 그대로
+        for (let y = r[1]; y < r[1] + r[3]; y++) for (let xx = r[0]; xx < r[0] + r[2]; xx++) {
+          const i = (y * W + xx) * 4; if (d[i + 3] < 8) continue;
+          const [h, s, v] = hsv(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255);
+          if (torso) { if (h >= 150 && h <= 245 && s > 0.08 && v > 0.12) sel.vest.push(i); continue; }
+          if (h > 50 || s < 0.25) continue;   // 갈색만(붕대·피부는 채도가 낮거나 색이 달라 빠짐)
+          (y < cut ? sel.pants : sel.shoes).push(i);
+        }
+      }
+      for (const p of ["vest", "pants", "shoes"]) {
+        const pal = L[p], list = sel[p]; if (!pal || !list.length) continue;
+        const ss = list.map((i) => hsv(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255)[1]).sort((a, b) => a - b), med = Math.max(ss[ss.length >> 1], 0.05);
+        for (const i of list) {
+          const [, s, v] = hsv(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255);
+          const q = rgb(pal.h, Math.min(1, pal.s * (0.55 + 0.45 * Math.min(s / med, 1.6))), Math.min(1, v * pal.v));
+          d[i] = Math.round(q[0] * 255); d[i + 1] = Math.round(q[1] * 255); d[i + 2] = Math.round(q[2] * 255);
+        }
+      }
+      x.putImageData(id, 0, 0); tcache[key] = c; return c;
+    } catch (e) { tcache[key] = null; return img; }
+  }
+
   AU.Rig = {
     on() { if (this._on == null) { let u = false; try { u = new URLSearchParams(location.search).get("rig") === "1"; } catch (e) { /* 무시 */ } this._on = u || !!(AU.CONFIG && AU.CONFIG.rigHero); } return this._on; },
     ready(gender) { return AU.Img.has(gender === "f" ? "rig_f_body" : "rig_m_body"); },
@@ -166,6 +205,7 @@ window.AU = window.AU || {};
     draw(ctx, p, moving, time) {
       const gd = AU.Profile.gender() === "f" ? "f" : "m"; if (!this.ready(gd)) return false;
       S = gd === "f" ? SF : SM; IMG = AU.Img.get(gd === "f" ? "rig_f_body" : "rig_m_body");
+      if (!(AU.CONFIG && AU.CONFIG.rigTint === false)) IMG = tinted(gd, IMG, S);   // 3단계: 장비 색
       let st = "idle";
       if (p.dashT > 0) st = "run"; else if (!p.onGround) st = p.vy < 0 ? "jump_up" : "jump_down"; else if (moving) st = "walk";
       const ph = (st === "run" ? time * 14 : (p.anim || 0) * 1.06);   // 걷기: 22px 이동마다 anim +1 → 약 130px에 한 걸음 주기(발 미끄러짐 적게)
