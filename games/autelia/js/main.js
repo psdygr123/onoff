@@ -176,7 +176,7 @@ window.AU = window.AU || {};
         card.innerHTML = '<canvas class="sport" width="112" height="112"></canvas><b></b><span></span><em></em>'; card.children[1].textContent = info.name; card.children[2].textContent = info.pro ? "프롤로그 진행 중" : info.job + " Lv." + info.level; card.children[3].textContent = when;
         main.paintSlot(card.children[0], info);
         const del = document.createElement("button"); del.type = "button"; del.className = "sdel"; del.textContent = "삭제"; del.title = "이 캐릭터 삭제";
-        del.onclick = (e) => { e.stopPropagation(); AU.UI.confirm("캐릭터 '" + info.name + "'의 기록을 삭제할까요? 되돌릴 수 없습니다.", "삭제", () => { AU.Store.remove(main.slotKey(n)); location.reload(); }); }; card.append(del);
+        del.onclick = (e) => { e.stopPropagation(); AU.UI.confirm("캐릭터 '" + info.name + "'의 기록을 삭제할까요? 되돌릴 수 없습니다.", "삭제", () => { AU.Store.remove(main.slotKey(n)); if (main.activeSlot() === n) { const left = main.SLOTS.find((k) => k !== n && AU.Store.get(main.slotKey(k))); if (left) AU.Store.set("autelia.active", left); } location.reload(); /* 12-11 지운 칸이 선택돼 있었으면 남은 캐릭터로 */ }); }; card.append(del);
       } else { card.innerHTML = '<b>＋ 새 캐릭터</b><span>비어 있는 칸</span>'; }
       card.onclick = open; strip.append(card);
     }
