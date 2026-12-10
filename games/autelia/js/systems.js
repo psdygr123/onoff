@@ -296,6 +296,7 @@ window.AU = window.AU || {};
       if (q.setFlags) Object.assign(this.S.flags, q.setFlags);
       for (const t of q.after || []) this.toast(t, "info");
       if (q.jobChange) this.jobChange(q.jobChange);
+      if (q.jobAdvance) this.jobAdvance(q.jobAdvance);
       if (r.exp) this.gainExp(r.exp, q.title);
       if (r.levelTo) { let g = 0; while (this.S.level < r.levelTo && g++ < 20) this.gainExp(Math.max(1, AU.expToNext(this.S.level) - this.S.exp), q.title); }
       if (q.awaken) this.awaken();
@@ -307,7 +308,7 @@ window.AU = window.AU || {};
     /* 레벨에 맞게 스킬을 열고 빈 슬롯에 순서대로 배치(각성·전직 이후에만). announce=true면 새 스킬을 알림 */
     syncSkills(announce) {
       const S = this.S; if (!this.awakened()) return;
-      const want = AU.skillsForLevel(S.level), fresh = want.filter((id) => !S.skills.unlocked.includes(id));
+      const want = AU.skillsForLevel(S.level, S.job), fresh = want.filter((id) => !S.skills.unlocked.includes(id));
       S.skills.unlocked = want.slice();
       S.skills.slots = [0, 1, 2, 3, 4].map((i) => (want.includes(S.skills.slots[i]) ? S.skills.slots[i] : null));
       for (const id of want) if (!S.skills.slots.includes(id)) { const i = S.skills.slots.indexOf(null); if (i >= 0) S.skills.slots[i] = id; }
@@ -340,6 +341,18 @@ window.AU = window.AU || {};
       this.toast("전사 스킬이 활성화되었습니다. 레벨에 따라 하나씩 열립니다 (K 키)", "info");
       this.toast("스탯 포인트 +" + C.levels.freePointsOnJobChange + ". 모험일지(J)의 '쉼' 미션으로 피로도를 줄일 수 있습니다", "info");
       AU.Ev.emit("jobchange", { job });
+    },
+    /* 12-10 2차 전직(Lv.30): 1차 전직을 마친 전사만. 직업 이름이 바뀌고 4번 스킬·직업 보너스(core.js derive)가 생김 */
+    jobAdvance(job) {
+      const S = this.S; if (!S.jobChanged || S.job === job) return;
+      S.job = job; S.freePoints += C.levels.freePointsOnJobChange;
+      this.syncSkills(false); S.hp = this.d().maxHp;
+      const sk = AU.SKILLS.guard, slot = S.skills.slots.indexOf("guard") + 1;
+      this.log("2차 전직: " + AU.JOBS[job].name);
+      this.toast("2차 전직했습니다: " + AU.JOBS[job].name, "good");
+      this.toast("새 스킬 '" + sk.name + "'" + (slot ? " (" + slot + "번 키)" : " (K 키에서 슬롯에 배치)") + ". 최대 HP +10%, 방어력 +20", "good");
+      this.toast("스탯 포인트 +" + C.levels.freePointsOnJobChange + " (S 키)", "info");
+      AU.Ev.emit("jobchange", { job, tier: 2 });
     },
     /* 일상 미션: 프롤로그가 끝나 본편(Lv1)이 시작되는 순간부터 열린다. 게임 안의 능력치와는 별개이며 선택 사항.
        쉼 미션·피로도는 스킬을 배우는 시점(Lv10)에 따로 안내한다(skills.unlocked가 비어 있는 동안은 쉼 미션을 쓸 수 없음). */
@@ -782,7 +795,7 @@ window.AU = window.AU || {};
         merged.mindStats = { P: 0, E: 0, R: 0, M: 0, A: 0 };
         for (const m of AU.MISSIONS) { const r = merged.missions.states[m.id]; if (r && r.rewarded && merged.mindStats[m.perma] != null) merged.mindStats[m.perma] += m.points; }
       } else merged.mindStats = Object.assign(base.mindStats, raw.mindStats);
-      if (merged.jobChanged || (merged.flags && merged.flags.awakened)) { const w = AU.skillsForLevel(merged.level); merged.skills.unlocked = w.slice(); merged.skills.slots = [0, 1, 2, 3, 4].map((i) => (w.includes(merged.skills.slots[i]) ? merged.skills.slots[i] : null)); for (const id of w) if (!merged.skills.slots.includes(id)) { const i = merged.skills.slots.indexOf(null); if (i >= 0) merged.skills.slots[i] = id; } }   // 레벨별 스킬 개방 규칙 적용(이전 저장 보정)
+      if (merged.jobChanged || (merged.flags && merged.flags.awakened)) { const w = AU.skillsForLevel(merged.level, merged.job); merged.skills.unlocked = w.slice(); merged.skills.slots = [0, 1, 2, 3, 4].map((i) => (w.includes(merged.skills.slots[i]) ? merged.skills.slots[i] : null)); for (const id of w) if (!merged.skills.slots.includes(id)) { const i = merged.skills.slots.indexOf(null); if (i >= 0) merged.skills.slots[i] = id; } }   // 레벨별 스킬 개방 규칙 적용(이전 저장 보정)
       merged.profile = AU.Profile ? AU.Profile.clean(raw.profile) : { name: "", gender: "" };
       merged.v = C.save.version; merged.inv = raw.inv || {}; merged.quests = raw.quests || {}; merged.visited = raw.visited || { arche: true };
       delete merged.quests.q_job;

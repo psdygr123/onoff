@@ -92,12 +92,13 @@ window.AU = window.AU || {};
     const P = C.stats.perPoint, eq = AU.equipBonus(st, opts.equip);
     const tot = (k) => (opts.stats ? opts.stats[k] : AU.statTotal(st, k));
     const eff = Math.min(C.stats.maxEfficiency, tot("WIL") * P.WIL.eff);
+    const gd = st.job === "guardian";   // 12-10 수호기사(2차 전직): 최대 HP +10%, 방어력 +20
     return {
       atk: Math.round(C.combat.basePower + tot("STR") * P.STR.atk + eq.atk),
-      maxHp: Math.round(C.combat.baseHp + tot("VIT") * P.VIT.hp + eq.hp + AU.levelHpBonus(st.level)),
+      maxHp: Math.round((C.combat.baseHp + tot("VIT") * P.VIT.hp + eq.hp + AU.levelHpBonus(st.level)) * (gd ? 1.1 : 1)),
       dodge: +(tot("AGI") * P.AGI.dodge + eq.dodge).toFixed(2),
       crit: +(C.combat.baseCrit + tot("DEX") * P.DEX.crit + eq.crit).toFixed(2),
-      def: Math.round(tot("VIT") * (P.VIT.def || 0) + eq.def),   // 11-30 방어력: 받는 피해 × 100/(100+방어력)
+      def: Math.round(tot("VIT") * (P.VIT.def || 0) + eq.def + (gd ? 20 : 0)),   // 11-30 방어력: 받는 피해 × 100/(100+방어력)
       eff: +eff.toFixed(2), costMult: 1 - eff / 100
     };
   };

@@ -101,7 +101,7 @@ window.AU = window.AU || {};
       this.updatePlayer(dt, blocked);
       this.updateMonsters(dt); this.updateNpcs(dt, blocked);
       // 쿨다운
-      p.invuln = Math.max(0, p.invuln - dt); p.flash = Math.max(0, p.flash - dt); p.atkT = Math.max(0, p.atkT - dt); if (p.sk) { p.sk.t += dt; if (p.sk.t >= p.sk.dur) p.sk = null; }
+      p.invuln = Math.max(0, p.invuln - dt); p.flash = Math.max(0, p.flash - dt); p.atkT = Math.max(0, p.atkT - dt); if (p.sk) { p.sk.t += dt; if (p.sk.t >= p.sk.dur) p.sk = null; } if (p.guardT > 0) p.guardT = Math.max(0, p.guardT - dt);
       p.atkCD = Math.max(0, p.atkCD - dt); p.gcd = Math.max(0, p.gcd - dt);
       { const D = AU.CONFIG.dash; p.dashT = Math.max(0, p.dashT - dt); if (p.dashN < D.max) { p.dashRt += dt; if (p.dashRt >= D.recharge) { p.dashRt = 0; p.dashN++; } } else p.dashRt = 0; }
       for (const k of Object.keys(p.cd)) p.cd[k] = Math.max(0, p.cd[k] - dt);
@@ -409,7 +409,7 @@ window.AU = window.AU || {};
       const sk = AU.SKILLS[id];
       if ((p.cd[id] || 0) > 0 || p.gcd > 0) return;
       if (!AU.G.canSpend(id)) { AU.G.toast("피로도가 가득 차 스킬을 쓸 수 없습니다. 기본 공격은 가능하며, 휴식(스킬 창)이나 쉼 미션으로 줄일 수 있습니다.", "warn"); this.floater(p.x, p.y - 140, "피로도 가득", "#FF9AA2"); return; }
-      AU.G.spend(id); if (!S.flags.fatigueTip) { S.flags.fatigueTip = true; AU.G.toast("피로도가 쌓였습니다. 스킬을 쓸 때마다 쌓이며, 가득 차면 스킬을 쓸 수 없습니다(기본 공격은 가능). 휴식이나 쉼 미션으로 줄일 수 있습니다.", "info"); } p.cd[id] = sk.cd; p.gcd = C.combat.skillGlobalCooldown; p.atkT = 0.3; p.sk = { id, t: 0, dur: id === "spin" ? 0.45 : id === "focus" ? 0.6 : 0.34 };
+      AU.G.spend(id); if (!S.flags.fatigueTip) { S.flags.fatigueTip = true; AU.G.toast("피로도가 쌓였습니다. 스킬을 쓸 때마다 쌓이며, 가득 차면 스킬을 쓸 수 없습니다(기본 공격은 가능). 휴식이나 쉼 미션으로 줄일 수 있습니다.", "info"); } p.cd[id] = sk.cd; p.gcd = C.combat.skillGlobalCooldown; p.atkT = 0.3; p.sk = { id, t: 0, dur: id === "spin" ? 0.45 : id === "focus" ? 0.6 : id === "guard" ? 0.4 : 0.34 };
       if (id === "strike") {
         const x0 = p.dir > 0 ? p.x : p.x - sk.range, x1 = x0 + sk.range;
         this.fx.push({ kind: "slash", x: p.x + p.dir * 70, y: p.y - 64, dir: p.dir, t: 0, dur: 0.3, r: 90, color: "#FFD36B" });
@@ -428,6 +428,11 @@ window.AU = window.AU || {};
         this.fx.push({ kind: "motes", x: p.x, y: p.y, t: 0, dur: 0.9, n: 14, color: "#B9F0D3" });
         this.fx.push({ kind: "pillar", x: p.x, y: p.y, t: 0, dur: 0.6, color: "#A6E3C9" });
         this.floater(p.x, p.y - 140, "+" + v, "#6BCB77");
+      } else if (id === "guard") {   // 12-10 수호기사: 방패를 세워 sk.dur초 동안 받는 피해 감소 + 맞으면 반격
+        p.guardT = sk.dur;
+        this.fx.push({ kind: "ring", x: p.x, y: p.y - 60, t: 0, dur: 0.4, r: 80, color: "#9FC7FF" });
+        this.fx.push({ kind: "wave", x: p.x, y: p.y - 4, t: 0, dur: 0.4, r: 70, color: "#CFE2FF" });
+        this.floater(p.x, p.y - 140, "방패!", "#9FC7FF");
       }
       AU.G.changed();
     },
@@ -439,7 +444,9 @@ window.AU = window.AU || {};
       if (Math.random() * 100 < d.dodge) { this.floater(p.x, p.y - 130, "MISS", "#9FD6F5"); return; }
       let dmg = Math.max(1, Math.round(m.d.atk * (pm || 1) * rnd(0.9, 1.1) * this.defMult(d.def) * this.gapIn(m)));   // 11-30 내 방어력·레벨 차이 반영
       if (m.d.boss) dmg = Math.min(dmg, Math.round(d.maxHp * 0.1)); // 11-30 보스 한 방은 주인공 최대 HP의 10%까지(40% → 10%)
-      S.hp -= dmg; p.flash = 0.25; p.vx = sign(p.x - m.x) * C.combat.knockback; p.vy = -180; p.onGround = false; p.rope = null;
+      const gs = p.guardT > 0 && AU.SKILLS.guard;   // 방패 세우기: 피해를 줄이고 그 적에게 반격, 거의 밀려나지 않음
+      if (gs) { dmg = Math.max(1, Math.round(dmg * (1 - gs.reduce))); if (m && m.alive) this.hurtMonster(m, gs.counter, sign(m.x - p.x) || p.dir, 160); this.fx.push({ kind: "sparks", x: p.x + sign(m.x - p.x) * 40, y: p.y - 60, dir: sign(m.x - p.x) || p.dir, t: 0, dur: 0.3, n: 7, color: "#CFE2FF", spread: 50 }); }
+      S.hp -= dmg; p.flash = 0.25; p.vx = sign(p.x - m.x) * C.combat.knockback * (gs ? 0.25 : 1); p.vy = gs ? -60 : -180; p.onGround = false; p.rope = null;
       this.floater(p.x, p.y - 130, "-" + dmg, "#FF6B6B");
       if (S.hp <= 0) { S.hp = 0; p.dead = true; this.deadT = 0; AU.Ev.emit("dead"); }
     },
@@ -612,6 +619,7 @@ window.AU = window.AU || {};
       if (pro) PR.drawLayer(ctx, "mid");
       if (this.vis === "rim" && !pro) { ctx.save(); ctx.shadowColor = "rgba(255,244,214,.6)"; ctx.shadowBlur = 6; }
       this.drawPlayer(ctx, p);
+      if (p.guardT > 0 && !pro) this.drawGuard(ctx, p);
       if (this.vis === "rim" && !pro) ctx.restore();
       if (pro) PR.drawLayer(ctx, "front");
       for (const f of this.fx) this.drawFx(ctx, f);
@@ -887,6 +895,12 @@ window.AU = window.AU || {};
       }
       if (!p.onGround) { key = loco; fr = p.vy < 0 ? "jump_up" : "jump_down"; } else if (moving) { key = loco; fr = "walk" + (1 + (Math.floor(this.time * 9) % 4)); }
       return PA.spr(ctx, key, fr, p.x + lean, p.y, p.dir);
+    },
+    drawGuard(ctx, p) {   // 12-10 방패 세우기: 앞쪽에 반투명 빛 방패, 끝나기 1초 전부터 깜빡임
+      const T = p.guardT, a = T < 1 ? (Math.sin(T * 30) > 0 ? 0.55 : 0.2) : 0.55, cx = p.x + p.dir * 46, cy = p.y - 70;
+      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = "rgba(159,199,255,.35)"; ctx.strokeStyle = "#CFE2FF"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 22, 58, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.globalAlpha = a * 0.5; ctx.beginPath(); ctx.ellipse(p.x, p.y - 64, 62, 80, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
     },
     drawPlayer(ctx, p) {
       if (AU.Tint && AU.Tint.syncEquip && AU.G.S) AU.Tint.syncEquip(AU.G.S.equip);   // 11-30 장비가 바뀌면 외형 다시 칠함

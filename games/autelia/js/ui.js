@@ -64,6 +64,7 @@ window.AU = window.AU || {};
       AU.Ev.on("jobchange", () => { this.afterDialog.push("jobcard"); if (!this.dialog) this.flushAfter(); });
       const wantGuide = () => { if (AU.G.S.flags.fatigueGuideSeen) return; let n = 0; const run = () => { if ((this.dialog || this.modal || this.curName) && n++ < 40) { setTimeout(run, 700); return; } this.fatigueGuide(); }; setTimeout(run, 900); };
       AU.Ev.on("awaken", wantGuide); AU.Ev.on("jobchange", wantGuide);
+      AU.Ev.on("levelup", (d) => { const G = AU.G, S = G.S; if (d.level >= 30 && S.job === "warrior" && G.questStatus && G.questStatus("q_d6") === "done" && !S.quests.q_dj1 && !S.flags.job2Hint) { S.flags.job2Hint = true; G.toast("Lv.30! 거신의 모루의 흑철대장이 2차 전직 시험을 주려 합니다", "quest"); } });   // 12-10 2차 전직 안내(한 번)
       AU.Ev.on("saved", (d) => this.savedFlash(d.reason));
       AU.Ev.on("mapchange", (d) => { if (!AU.MAPS[d.id].prologue) this.mapBanner(AU.MAPS[d.id].name); });
       AU.Ev.on("dead", () => this.toast("쓰러졌습니다…", "warn"));
@@ -1447,6 +1448,15 @@ window.AU = window.AU || {};
 
   R.jobcard = function (b) {
     const S = AU.G.S;
+    if (S.job === "guardian") {   // 12-10 2차 전직 카드
+      const gk = S.skills.slots.indexOf("guard");
+      b.append(h("div", { class: "jobcard" }, h("h2", { text: "수호기사로 전직했습니다!" }), h("p", { text: "베는 검에서 지키는 검으로. 다음이 달라졌어요." }),
+        h("ul", null, h("li", { text: "새 스킬 '" + AU.SKILLS.guard.name + "'" + (gk >= 0 ? " (" + keyOf("skill" + (gk + 1)) + " 키)" : " (스킬창 " + keyOf("skills") + "에서 슬롯에 배치)") + ": 5초 동안 받는 피해 절반, 맞으면 그 적에게 반격" }),
+          h("li", { text: "직업 보너스: 최대 HP +10%, 방어력 +20" }),
+          h("li", { text: "스탯 포인트가 지급되었습니다. 지금 " + S.freePoints + "점, 스탯창(" + keyOf("stats") + ")에서 나눠 보세요." })),
+        h("div", { class: "choices" }, btn("스탯 분배하러 가기", "primary", () => UI.open("stats")), btn("계속 모험하기", "", () => UI.close()))));
+      return;
+    }
     b.append(h("div", { class: "jobcard" }, h("h2", { text: "전사로 전직했습니다!" }), h("p", { text: "견습 모험가에서 전사가 되었습니다. 다음 기능이 열렸어요." }),
       h("ul", null, h("li", { text: "스탯 분배: 포인트 " + S.freePoints + "점이 지급되었습니다. 스탯창(" + keyOf("stats") + ")에서 직접 나눠 보세요." }), h("li", { text: "스킬: 전사 스킬을 계속 배울 수 있습니다. 다음 스킬(" + AU.SKILLS.focus.name + ")은 Lv." + AU.SKILL_UNLOCK_LV.focus + "에 열립니다. 스킬창(" + keyOf("skills") + ")에서 바꿀 수 있습니다." }), h("li", { text: "피로도: 스킬을 쓸 때마다 쌓이며, 가득 차면 스킬을 쓸 수 없습니다(기본 공격은 가능). 휴식이나 쉼 미션으로 줄일 수 있고, 매주 월요일에 풀립니다." }),
         h("li", { text: "모험일지(" + keyOf("journal") + "): 일상 활동 미션이 열렸습니다. 선택 사항이며, 포르투 노바의 알렉시오스가 소개해 줍니다." }),
