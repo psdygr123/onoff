@@ -1008,6 +1008,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1F1A15; fon
 .dlgbox.narr .dtext { text-align: center; }
 .dlgbox.narr .dline { font-size: 30px; line-height: 1.5; font-weight: 700; letter-spacing: .02em; }
 .dlgbox.narr .dnext { justify-content: flex-end; }
+/* 12-11 지문: 대사 사이의 "누가 무엇을 한다" 문장. 초상화·이름 없이 차분한 기울임 글씨 */
+.dlgbox.stage { min-height: 150px; }
+.dlgbox.stage .dtext { padding-left: 18px; }
+.dlgbox.stage .dline { font-style: italic; color: #6b5a44; font-size: 19px; line-height: 1.6; }
 .stealthguide { width: 560px; } .stealthguide .sg-list { list-style: none; margin: 8px 0 14px; padding: 0; display: grid; gap: 9px; } .stealthguide .sg-list li { display: grid; grid-template-columns: 118px 1fr; gap: 10px; font-size: 14px; line-height: 1.55; } .stealthguide .sg-list b { color: #7A4A1E; }
 
 /* 11-30 하단 상태창(레벨·HP·경험치) 축소: 화면을 덜 가리게 (폭 560→400, 높이 약 2/3) */

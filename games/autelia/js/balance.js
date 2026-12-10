@@ -38,6 +38,6 @@ window.AU = window.AU || {};
     if (memo[type]) return memo[type]; const d = M[type];
     return memo[type] = Object.assign({}, d, { name: "정예 " + d.name, elite: true, hp: Math.round(d.hp * 3.5), atk: Math.round(d.atk * 1.45), exp: Math.round(d.exp * 4), silver: d.silver.map((v) => v * 4), silverRate: 1, drops: [["potion", 1, 1, 3], ["fatigue_tonic", 0.3]], sw: Math.round(d.sw * 1.3), w: Math.round(d.w * 1.2), h: Math.round(d.h * 1.3), chase: d.chase + 80, respawn: 75 });
   };
-  /* 퀘스트 경험치: 필요한 만큼만(3막은 24→29, 4막은 29→35, 5막은 35→41쯤 되도록). 처치 경험치와 합쳐 계산함 */
-  for (const [id, q] of Object.entries(AU.QUESTS)) { const k = /^q_ns?[0-9]/.test(id) ? 0.55 : /^q_ds?[0-9]/.test(id) ? 0.25 : /^q_os?[0-9]/.test(id) ? 0.15 : /^q_rs?[0-9]/.test(id) ? 0.12 : /^q_ts?[0-9]/.test(id) ? 0.1 : 0; if (k && q.reward && q.reward.exp) q.reward.exp = Math.round(q.reward.exp * k / 100) * 100; }
+  /* 퀘스트 경험치: 필요한 만큼만(3막은 24→29, 4막은 29→35, 5막은 35→41, 6막은 41→45, 7막은 45→50쯤 되도록). 처치 경험치와 합쳐 계산함 */
+  for (const [id, q] of Object.entries(AU.QUESTS)) { const k = /^q_ns?[0-9]/.test(id) ? 0.55 : /^q_ds?[0-9]/.test(id) ? 0.25 : /^q_os?[0-9]/.test(id) ? 0.15 : /^q_rs?[0-9]/.test(id) ? 0.12 : /^q_ts?[0-9]/.test(id) ? 0.2 : 0; if (k && q.reward && q.reward.exp) q.reward.exp = Math.round(q.reward.exp * k / 100) * 100; }
 })();

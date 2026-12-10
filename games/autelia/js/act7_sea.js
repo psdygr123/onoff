@@ -43,10 +43,12 @@ window.AU = window.AU || {};
   const door = (from, x, id, req, back = 50) => { AU.MAPS[from].portals.push(Object.assign({ x, to: id, toX: back < 200 ? 150 : back - 100, label: AU.MAPS[id].name }, req || {})); AU.MAPS[id].portals.push({ x: back, to: from, toX: x > AU.MAPS[from].width - 200 ? x - 100 : x, label: AU.MAPS[from].name }); AU.AREA_LINKS.push([from, id]); };
 
   const deck = add("t_deck", { name: "갈매기호 갑판", safe: true, area: { desc: "카시안의 배 갈매기호입니다. 돛은 낡았지만 밧줄 매듭 하나하나가 단단합니다." } }, 1500);
-  Object.defineProperty(deck, "npcs", { enumerable: true, get: () => (qs("q_t5") === "done" && !fl("a7_done") ? [] : [{ id: "porto_foreman", x: 760, patrol: [660, 900] }]).concat(fl("a7_done") ? [{ id: "pela", x: 420 }] : []) });
+  Object.defineProperty(deck, "npcs", { enumerable: true, get: () => (fl("a7_done") ? [{ id: "pela", x: 760, patrol: [660, 900] }] : qs("q_t5") === "done" ? [] : [{ id: "porto_foreman", x: 760, patrol: [660, 900] }]) });
   // 7막 동안(q_t2를 받은 뒤 ~ 7막 끝) 카시안은 길드에 없고 배에 있음. 동굴로 따라 들어간 뒤로는 동굴·등대에만 있음
   const GUILD_NPCS = AU.MAPS.guild_hall.npcs.slice(), atSea = () => !!(qs("q_t2") && !fl("a7_done"));
   Object.defineProperty(AU.MAPS.guild_hall, "npcs", { enumerable: true, configurable: true, get: () => (atSea() ? GUILD_NPCS.filter((n) => n.id !== "porto_foreman") : GUILD_NPCS) });
+  // 12-11: 바다에 나가 있는 동안 카시안은 7막 일만 맡김(갑판에서 1막 심부름을 건네지 않도록)
+  { const KQ = AU.NPCS.porto_foreman.quests; Object.defineProperty(AU.NPCS.porto_foreman, "quests", { enumerable: true, configurable: true, get: () => (atSea() ? KQ.filter((id) => /^q_t/.test(id)) : KQ), set: (v) => { KQ.length = 0; KQ.push(...v); } }); }
   add("t_reef", { name: "안개 산호초", spawns: all("coral_crab", "fog_jelly"), area: { desc: "삼십 년째 안개가 걷히지 않는 산호초입니다. 녹슨 부표가 띄엄띄엄 떠 있습니다." },
     spots: [{ id: "t_buoy1", x: 880, kind: "investigate", label: "닻 표식 부표", lines: ["녹슨 부표에 닻 그림이 새겨져 있습니다. 닻 아래에 작은 글씨가 있습니다. '바다제비호 — 돌아오는 길'.", "누군가 부표의 녹을 여러 번 긁어내고 다시 칠한 자국이 있습니다.", L(HERO, "(돌아오는 길... 누가 아직도 이 길을 손보고 있어.)")] },
       { id: "t_buoy2", x: 1672, kind: "investigate", label: "끊긴 부표 줄", lines: ["부표 줄이 칼로 끊겨 있습니다. 끊긴 줄 끝에 검은 물결무늬 불도장이 찍혀 있습니다.", L(HERO, "(부두 창고 상자에 찍혀 있던 그 물결무늬다. 밤물결... 누군가 등대로 가는 길을 지우고 있어.)")] }] });
@@ -79,7 +81,7 @@ window.AU = window.AU || {};
       done: [L(HERO, "부표가 아직 떠 있었어요. 누가 녹을 긁어내고 다시 칠해 뒀더라고요. '바다제비호 — 돌아오는 길'이라고."), L(KA, "...바다제비호."), L(HERO, "그리고 하나는 줄이 끊겨 있었어요. 물결무늬 불도장이 찍혀서."), L(KA, "밤물결이군. 등대로 가는 길을 지우고 있어. 삼십 년 전에도 그랬지.")], reward: { exp: 66000, silver: 1000, items: [["potion", 10]] } }),
     q_t3: main({ title: "[7막] 난파선 무덤", giver: "porto_foreman", pre: ["q_t2"], area: "t_wreck", desc: "산호초 너머 난파선 무덤에서 물에 잠긴 선원 6명과 안개 해파리 6마리를 물리치고, 바다제비호를 찾아 살핍니다.", objectives: [kill("drowned_sailor", 6), kill("fog_jelly", 6), look("t_plate", "t_log")],
       offer: [L(KA, "산호초 너머는 난파선 무덤일세. 이 바다에서 가라앉은 배들이 다 거기 모여 있어."), L(KA, "물에 잠긴 선원들은... 편히 보내 주게. 다들 집에 가고 싶었던 사람들이야."), L(KA, "바다제비호도 거기 있을 걸세. 내가... 거기서 내렸으니까.")], reminder: ["산호초 너머, 부서진 돛대들이 있는 곳일세."],
-      done: [L(HERO, "바다제비호를 찾았어요. 선장실에 항해일지가 있었어요. 펠라라는 항해사가 쓴."), L(KA, "...가지고 왔나. 줘 보게."), "카시안이 일지의 마지막 장을 오래 봅니다. 손가락이 '돌아오면 불을 켜 둘게'라는 글씨 위에서 멈춥니다.", L(KA, "갑판으로 가세. 여기선 말 못 하겠군.")], reward: { exp: 72000, silver: 1100, items: [["pela_log", 1], ["enh_stone_hi", 2]] } }),
+      done: [L(HERO, "바다제비호를 찾았어요. 선장실에 항해일지가 있었어요. 펠라라는 항해사가 쓴."), L(KA, "...가지고 왔나. 줘 보게."), "카시안이 일지의 마지막 장을 오래 봅니다. 손가락이 '돌아오면 불을 켜 둘게'라는 글씨 위에서 멈춥니다.", L(KA, "...잠깐 바람 좀 쐬겠네. 이따 다시 말을 걸어 주게. 할 얘기가 있어.")], reward: { exp: 72000, silver: 1100, items: [["pela_log", 1], ["enh_stone_hi", 2]] } }),
     q_t4: main({ title: "[7막] 선장의 고백", giver: "porto_foreman", pre: ["q_t3"], area: "t_deck", desc: "갈매기호 갑판에서 카시안과 이야기합니다.", objectives: [{ kind: "choice", id: "kassian", target: "porto_foreman" }], offer: [L(KA, "바람이 좋군. ...앉게.")], reminder: ["갑판일세."],
       choice: { prompt: [L(KA, "바다제비호 선장. 그게 내 옛 이름일세. 우리 집안은 해적이었고... 해적 영웅의 후손이었지."), "카시안이 소매를 걷습니다. 손목에 검은 고리가 있습니다. 소금물에 오래 절은 듯 고리 둘레가 거칠게 갈라져 있습니다.", L(KA, "우리 집안은 그 등대에 봉인을 지켰네. 등대 불이 봉인을 비추는 동안은 어둠이 바다를 건너지 못했어."), L(KA, "삼십 년 전 밤물결이 등대를 덮쳤네. 펠라가 나한테 배를 몰고 가라고 했어. 선장이 살아야 배가 산다고."), L(KA, "나는 갔네. 뒤도 안 돌아보고. 그날 밤 등대 불이 꺼졌고, 나는 바다를 떠나 장부나 넘기는 길드장이 됐지."), L(KA, "봉인도, 동료도 두고 도망친 거야. 그래서 자네가 처음 항구에 왔을 때 그 손목을 보고도... 아무 말 못 했네.")], options: [
         { label: "도망친 게 아니라 살아남은 거라고 말한다", flag: "survived", reply: [L(HERO, "도망친 게 아니라 살아남은 거예요. 펠라 씨도 그러라고 했잖아요."), L(KA, "...그렇게 말해 주는 사람이 있을 줄은 몰랐군."), L(HERO, "아버지는 백 일을 혼자 버텼어요. 버틴 것도, 살아남은 것도 다 같은 일이에요. 그다음에 뭘 하느냐가 다를 뿐이에요."), L(KA, "허... 젊은 사람한테 위로를 다 받는군. 그래, 그다음을 하러 가세.")] },
@@ -88,13 +90,13 @@ window.AU = window.AU || {};
     q_t5: main(Object.assign({ title: "[7막] 등대 아래 동굴", giver: "porto_foreman", turnIn: "pela", pre: ["q_t4"], area: "t_cave", desc: "난파선 무덤 끝 물길로 등대 아래 동굴에 들어가, 따개비 골렘 6기와 물에 잠긴 선원 6명을 물리치고 동굴 안을 살핍니다.", objectives: [kill("barnacle_golem", 6), kill("drowned_sailor", 6), look("t_oil", "t_lamp")],
       offer: [L(KA, "나는 배를 지키고 있겠네. ...아니, 그건 핑계지. 먼저 가 보게. 금방 따라가겠네.")], reminder: ["난파선 무덤 끝 물길일세."],
       done: [L(PE, "...누구냐. 밤물결 놈들은 노크를 안 하는데."), L(PE, "그 손목. 고리를 가진 아이로군. 전사 집안인가."), L(HERO, "펠라 씨죠? 바다제비호의 항해사. 카시안 씨가 배에 있어요."), L(PE, "...배가 왔어? 삼십 년 만에?"), "펠라가 작은 등불을 두 손으로 들어 올립니다. 손이 조금 떨리지만 불꽃은 흔들리지 않습니다.", L(PE, "선장이 길을 잃는 데 삼십 년이 걸릴 줄은 몰랐네.")], reward: { exp: 78000, silver: 1200, items: [["enh_stone_hi", 2]] } }, to)),
-    q_t6: main({ title: "[7막] 삼십 년의 등불", giver: "pela", pre: ["q_t5"], area: "t_cave", desc: "동굴로 따라 들어온 카시안과 펠라를 만나게 합니다.", objectives: [{ kind: "talk", target: "porto_foreman" }], offer: [L(PE, "선장을 불러 오게. ...아니, 저기 와 있군. 입구에서 서성거리는 저 늙은이.")], reminder: ["동굴 안쪽, 선장 말이야."],
+    q_t6: main({ title: "[7막] 삼십 년의 등불", giver: "pela", pre: ["q_t5"], area: "t_cave", desc: "동굴로 따라 들어온 카시안과 펠라를 만나게 합니다.", objectives: [{ kind: "talk", target: "porto_foreman", lines: [L(HERO, "카시안 씨. 펠라 씨가 안쪽에 있어요. 기다리고 있어요."), L(KA, "...알고 있네. 저 불빛, 입구에서부터 보였어. 삼십 년 전이랑 똑같군."), "카시안이 손목의 고리를 한참 내려다봅니다. 그러고는 동굴 안쪽으로 한 걸음을 내딛습니다.", L(KA, "가세. 이번엔 뒤돌아보지 않고.")] }], offer: [L(PE, "선장을 불러 오게. ...아니, 저기 와 있군. 입구에서 서성거리는 저 늙은이.")], reminder: ["동굴 안쪽, 선장 말이야."],
       done: [], reward: { exp: 70000, silver: 1000, items: [["potion", 10]] } }),
     q_t7: main({ title: "[7막] 꺼진 등대", giver: "pela", pre: ["q_t6"], area: "t_light", autoDone: true, next: "q_t8", noWhere: true, desc: "동굴 끝 계단으로 꺼진 등대에 올라, 등실에 앉은 밤물결 제독과 마주합니다.", objectives: [kill("phorkys", 1)],
       offer: [L(KA, "이번엔 내가 앞에 서지."), L(PE, "아니. 셋이 같이 서. 선장 혼자 앞에 서는 거, 이제 그만해.")], reminder: ["동굴 끝 계단이야. 위에 그놈이 있어."], done: [], reward: { exp: 130000, silver: 1800, items: [["potion", 10]] } }),
     q_t8: main({ title: "[7막] 다섯 번째 조각", giver: "porto_foreman", pre: ["q_t7"], area: "t_light", desc: "카시안, 펠라와 함께 꺼진 등불의 고리를 살펴봅니다.", objectives: [look("t_seal")], offer: [L(KA, "불을 켜세. 셋이서.")], reminder: ["렌즈 한가운데 고리일세."], done: [],
       reward: { exp: 140000, silver: 3000, items: [["seal_piece5", 1], ["enh_stone_hi", 4]] }, setFlags: { a7_done: true }, after: ["7막 '바다의 몫'이 끝났습니다. 다섯 봉인 조각이 모두 모였습니다. 마지막 이야기는 준비 중입니다."] }),
-    q_ts1: sub({ title: "갑판의 불청객", giver: "porto_foreman", pre: ["q_t2"], area: "t_reef", desc: "안개 산호초에서 산호 집게 10마리를 처치합니다.", objectives: [kill("coral_crab", 10)],
+    q_ts1: sub({ title: "갑판의 불청객", giver: "porto_foreman", pre: ["q_t2"], when: () => !(qs("q_t5") === "done" && !fl("a7_done")), area: "t_reef", desc: "안개 산호초에서 산호 집게 10마리를 처치합니다.", objectives: [kill("coral_crab", 10)],
       offer: ["산호 집게들이 밤마다 갑판에 기어올라 밧줄을 끊어 놓네.", "열 마리만 줄여 주게. 배는 밧줄 하나로도 가라앉을 수 있어."], reminder: ["산호초의 집게 열 마리일세."],
       done: ["이제 밤에 좀 자겠군. 삼십 년 만에 배에서 자려니 잠이 안 오던 참이었어.", "옛날 선원들 몫으로 남겨 둔 걸세. 받아 두게."], reward: { exp: 62000, silver: 1100, items: [["potion_wind", 3], ["elixir", 2]] } }),
     q_ts2: sub({ title: "등대지기의 부탁", giver: "pela", pre: ["q_t8"], area: "t_wreck", desc: "난파선 무덤에서 안개 해파리 10마리를 처치합니다.", objectives: [kill("fog_jelly", 10)],
@@ -108,7 +110,7 @@ window.AU = window.AU || {};
   Object.defineProperty(AU.QUESTS.q_t8, "done", { enumerable: true, configurable: true, get() {
     return [L(PE, "...보여? 바다 끝까지 닿았어."), L(KA, "삼십 년 동안 이 불을 내가 꺼뜨렸다고 생각했네. 그런데 자네가 꺼지지 않게 지키고 있었군. 작게라도."),
       ch("kassian") === "survived" ? L(KA, "살아남은 것도 지킨 거라고, 이 아이가 그러더군. 그 말이 이제야 믿기네.") : L(KA, "돌아오면 된다고, 이 아이가 그러더군. 늦어도 돌아오면 된다고."),
-      L(KA, "자, 해적 집안의 봉인 조각일세. 다섯째, 마지막이야."), "다섯 조각이 주머니 안에서 서로를 끌어당기듯 낮게 울립니다. 전사, 궁수, 마법사, 도적, 해적.",
+      L(KA, "자, 해적 집안의 봉인 조각일세. 다섯째, 마지막이야."), "전사, 궁수, 마법사, 도적, 해적. 다섯 조각이 주머니 안에서 서로를 끌어당기듯 낮게 울립니다.",
       L(HERO, "(아버지, 아탈란테, 우라니아, 바르샤 씨, 그리고 카시안 씨. 다섯이 다 모였어.)"), L(PE, "다섯이 모이면 뭘 해야 하는지, 너는 알아?"), L(HERO, "...아직 몰라요. 그래도 혼자 정하진 않을 거예요.")]; } });
 
   /* ---------- 보스 장면 ---------- */
