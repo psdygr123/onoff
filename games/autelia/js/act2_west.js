@@ -49,7 +49,7 @@ window.AU = window.AU || {};
 
   /* ---------- 사람들 ---------- */
   AU.NPCS.selene = { name: "감찰관 셀레네", title: "감찰관", sprite: "npc_selene", portrait: "pt_selene", quests: ["q_w2", "q_w3", "q_w4", "q_w5", "q_w7"], idle: ["해가 지기 전에는 돌아오세요. 이 마을의 규칙입니다.", "등불은 길을 밝히려고 드는 것이지, 사람을 가려내려고 드는 게 아닌데... 요즘은 헷갈리네요."] };
-  for (const k of ["hemera", "melissa", "theon", "brontes", "leandro"]) Object.assign(AU.ASSETS, { ["npc_" + k]: P("char/npc_" + k), ["pt_" + k]: P("portrait/" + k) });
+  for (const k of ["hemera", "melissa", "theon", "brontes", "leandro"]) Object.assign(AU.ASSETS, { ["npc_" + k]: P("char/npc_" + k), ["pt_" + k]: P("portrait/" + k), ["npc_" + k + "_walk"]: { path: "assets/char/walk/npc_" + k + ".webp", frames: 4, optional: true } });
   AU.NPCS.hemera = { name: "신관 헤메라", title: "신관", sprite: "npc_hemera", portrait: "pt_hemera", quests: [], idle: ["빛이 함께하기를. 기도에 답이 없는 것은 세상이 평화롭다는 뜻이랍니다.", "밤에는 덧문을 닫지요. 어두운 것은 보지 않는 편이 마음 편하니까요."] };
   AU.NPCS.melissa = { name: "멜리사", title: "여관 주인", sprite: "npc_melissa", portrait: "pt_melissa", quests: ["q_ws1"], idle: ["먼 길 오셨네요. 따뜻한 수프라도 들고 가요.", "울고 싶을 땐 우는 거죠. 이 마을에선 다들 문을 닫고 울지만요."] };
   AU.NPCS.theon = { name: "테온", title: "잡화상", sprite: "npc_theon", portrait: "pt_theon", shop: "general", quests: [], idle: ["장부에 적힌 물건이라면 다 있습니다. 회복약은 넉넉히 사 두세요.", "서부의 물건값은 정직합니다. 규칙이니까요."] };
@@ -72,7 +72,7 @@ window.AU = window.AU || {};
   AU.MAPS.west_town = {
     name: "빛의 마을 아글라이아", bg: "west_town", width: W, safe: true, platforms: floor(W), ropes: [], start: 2400,
     portals: [{ x: W - 60, to: "west_pass", toX: 140, label: "서부 고갯길" }, { x: 60, to: "west_quarry", toX: W - 140, label: "잿빛 채석장", reqQuest: "q_w4", reqIn: ["active", "ready", "done"], reqText: "감찰관 셀레네의 허락이 있어야 나갈 수 있는 문입니다." }],
-    npcs: [{ id: "selene", x: 2130 }, { id: "theon", x: 1760 }, { id: "brontes", x: 1040 }, { id: "hemera", x: 640 }, { id: "melissa", x: 250 }],
+    npcs: [{ id: "selene", x: 2130 }, { id: "theon", x: 1760, patrol: [1650, 1870] }, { id: "brontes", x: 1040, patrol: [930, 1150] }, { id: "hemera", x: 640, patrol: [530, 750] }, { id: "melissa", x: 250, patrol: [140, 360] }],
     spots: [], spawns: [],
     area: { x: 54, y: 72, desc: "흰 벽과 금빛 지붕의 마을입니다. 어디나 환하고 반듯하지만, 해가 지면 모두 덧문을 닫습니다. 잡화상과 대장간이 있습니다." }
   };
@@ -258,7 +258,7 @@ window.AU = window.AU || {};
     });
     const k = AU.World.killMonster; AU.World.killMonster = function (m) { const r = k.apply(this, arguments); if (m.type === "black_captain") A2.captainDown(); return r; };
     // 레안드로: 구출한 뒤에는 여관 앞에 서 있음
-    const T = AU.MAPS.west_town, sync = () => { const done = AU.G && AU.G.S && AU.G.questStatus("q_w5") === "done"; const has = T.npcs.some((n) => n.id === "leandro"); if (done && !has) T.npcs.push({ id: "leandro", x: 430 }); if (!done && has) T.npcs = T.npcs.filter((n) => n.id !== "leandro"); };
+    const T = AU.MAPS.west_town, sync = () => { const done = AU.G && AU.G.S && AU.G.questStatus("q_w5") === "done"; const has = T.npcs.some((n) => n.id === "leandro"); if (done && !has) T.npcs.push({ id: "leandro", x: 430, patrol: [320, 540] }); if (!done && has) T.npcs = T.npcs.filter((n) => n.id !== "leandro"); };
     setInterval(() => { sync(); if (!AU.UI.modal) A2.meetCaptain(); }, 1000);   // 이어하기로 바로 들어와도 장면이 나오도록 주기적으로 확인
   });
 

@@ -10,7 +10,7 @@ window.AU = window.AU || {};
   const HERO = { get name() { return AU.Profile.name(); }, get portrait() { return AU.Profile.portraitKey(); } };
   const UR = { name: "천문관 우라니아", portrait: "pt_urania" }, MA = { name: "석공장 아리스톤", portrait: "pt_ariston" }, SO = { name: "칼리스타", portrait: "pt_kallista" }, FA = { name: "아버지", portrait: "pt_father" }, FAS = { name: "아버지", portrait: "pt_father_smile" },
     EO = { name: "새벽의 사도 에오스", portrait: "pt_eos" }, SH = { name: "끝맺는 그림자", portrait: "pt_shadow" };
-  for (const k of ["father", "ariston", "kallista"]) AU.ASSETS["npc_" + k] = P("char/npc_" + k);
+  for (const k of ["father", "ariston", "kallista"]) { AU.ASSETS["npc_" + k] = P("char/npc_" + k); AU.ASSETS["npc_" + k + "_walk"] = { path: "assets/char/walk/npc_" + k + ".webp", frames: 4, optional: true }; }
   Object.assign(AU.ASSETS, { pt_father: P("portrait/father"), pt_father_smile: P("portrait/father"), pt_ariston: P("portrait/ariston"), pt_kallista: P("portrait/kallista"), pt_eos: P("portrait/eos"), pt_shadow: P("portrait/shadow") });
 
   /* ---------- 적(HP·공격력은 balance.js가 다시 정함) ---------- */
@@ -55,7 +55,7 @@ window.AU = window.AU || {};
   const XS = [420, 680, 940, 1200, 1460, 1720, 1980, 2240], all = (a, b) => XS.map((x, i) => ({ type: b && i >= 4 ? b : a, x })), rq = (q, t) => ({ reqQuest: q, reqIn: OPEN, reqText: t });
   const door = (from, x, id, req, back = 50) => { AU.MAPS[from].portals.push(Object.assign({ x, to: id, toX: back < 200 ? 150 : back - 100, label: AU.MAPS[id].name }, req || {})); AU.MAPS[id].portals.push({ x: back, to: from, toX: x > AU.MAPS[from].width - 200 ? x - 100 : x, label: AU.MAPS[from].name }); AU.AREA_LINKS.push([from, id]); };
   add("o_road", { name: "아르케아 계곡 길", spawns: all("shade_wolf"), area: { desc: "고향으로 가는 계곡 길입니다. 그날 밤 이후 그림자 늑대가 돌아다닙니다." } });
-  const town = add("o_arche", { name: "다시 짓는 아르케아", safe: true, npcs: [{ id: "manos", x: 700 }, { id: "sophia", x: 1400 }], area: { desc: "불탄 고향 마을입니다. 돌아온 사람들이 지붕을 다시 올리고 있습니다." },
+  const town = add("o_arche", { name: "다시 짓는 아르케아", safe: true, npcs: [{ id: "manos", x: 700, patrol: [590, 810] }, { id: "sophia", x: 1400, patrol: [1290, 1510] }], area: { desc: "불탄 고향 마을입니다. 돌아온 사람들이 지붕을 다시 올리고 있습니다." },
     spots: [{ id: "o_bench", x: 2050, kind: "investigate", label: "아버지의 작업대", lines: ["타다 남은 작업대 서랍에 도면 한 장이 접혀 있습니다. 신전 기초 도면입니다.", "지하에 둥근 방이 그려져 있고, 옆에 아버지의 글씨가 있습니다. '이유는 묻지 말 것. 다만 튼튼히.'", L(HERO, "(아버지는 이유를 몰랐던 게 아니야. 말하지 않았던 거야.)")] }] });
   Object.defineProperty(town, "town", { value: "o_arche", enumerable: true });
   add("o_orchard", { name: "불탄 과수원", spawns: all("shade_wolf", "zealot"), area: { desc: "타 버린 사과밭입니다. 검은 가지 끝에 새순이 돋았습니다." }, spots: [{ id: "o_oven", x: 2200, kind: "investigate", label: "무너진 돌 화덕", lines: ["과수원 끝 오두막의 돌 화덕입니다. 그날 밤 마을 아이들이 숨어 있던 곳입니다.", "벽에 아이들 키 높이로 숯 낙서가 있습니다. '무서워' '배고파' '여기 숨으면 안 무서움'."] }] });
@@ -65,7 +65,7 @@ window.AU = window.AU || {};
   add("o_crypt", { name: "신전 지하 기초", spawns: all("halo_guard", "root_worm"), area: { desc: "도면에만 있던 지하입니다. 기둥마다 목수의 표식이 있습니다." },
     spots: [{ id: "o_mark", x: 2250, kind: "investigate", label: "기둥의 칼자국", lines: ["기둥에 칼로 그은 짧은 줄이 빼곡합니다. 하루에 하나씩, 백 개가 넘습니다.", "맨 아래에 작은 글씨가 있습니다. '오늘도 버팀. 그 아이는 잘 지내고 있을까.'", L(HERO, "(아버지... 날마다 혼자, 여기서.)")] }] });
   add("o_roots", { name: "태초의 뿌리", spawns: all("root_worm"), area: { desc: "세상보다 오래된 나무뿌리가 땅속을 메운 동굴입니다." } });
-  add("o_spring", { name: "태초의 샘", safe: true, npcs: [{ id: "father", x: 1500 }], area: { desc: "맑은 샘가에 목수의 작은 야영지가 있습니다." } });
+  add("o_spring", { name: "태초의 샘", safe: true, npcs: [{ id: "father", x: 1500, patrol: [1390, 1610] }], area: { desc: "맑은 샘가에 목수의 작은 야영지가 있습니다." } });
   add("o_meadow", { name: "새벽 들판", spawns: all("dawn_wisp"), area: { desc: "땅속인데 하늘이 밝습니다. 천장의 수정이 새벽빛을 냅니다." } });
   add("o_sea", { name: "그림자 바다", spawns: all("ink_shade"), area: { desc: "먹물 같은 물이 고요히 출렁입니다. 봉인 틈에서 새어 나온 어둠이 고였습니다." } });
   add("o_ruins", { name: "첫 도시의 폐허", spawns: all("hero_ghost"), area: { desc: "태초의 신이 가장 먼저 세운 도시의 흔적입니다. 다섯 영웅의 석상이 있습니다." },

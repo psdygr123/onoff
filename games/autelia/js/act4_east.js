@@ -46,7 +46,7 @@ window.AU = window.AU || {};
   AU.NPCS.thales = { name: "집사장 탈레스", title: "집사장", sprite: "npc_thales", portrait: "pt_thales", quests: ["q_d1", "q_d2", "q_ds1"], idle: ["오늘의 별점은 '문을 세 번 두드릴 것'이라는군요. 왜인지는 아무도 모릅니다만.", "열쇠는 많은데, 요즘은 어느 문을 열지 스스로 정해 본 적이 없군요."] };
   AU.NPCS.urania = { name: "천문관 우라니아", title: "마법사의 후손", sprite: "npc_urania", portrait: "pt_urania", quests: ["q_d2", "q_d3", "q_d4", "q_d5", "q_d7", "q_d8", "q_d9"], idle: ["하품이 나오네요. ...하품이 나온 게 얼마 만이죠?", "내일을 다 알 수는 없어요. 그래도 오늘 밤하늘은 예쁘네요."] };
   AU.NPCS.kapitan = { name: "흑철대장", title: "떠난 기사", sprite: "npc_captain", portrait: "pt_captain", quests: ["q_d6"], idle: ["...용서를 바라고 남아 있는 건 아니다. 이 대장간의 불을 끄는 게 내 몫이지.", "그 검, 예전보다 흔들리지 않는군."] };
-  for (const k of ["zoe", "kadmos"]) Object.assign(AU.ASSETS, { ["npc_" + k]: P("char/npc_" + k), ["pt_" + k]: P("portrait/" + k) });
+  for (const k of ["zoe", "kadmos"]) Object.assign(AU.ASSETS, { ["npc_" + k]: P("char/npc_" + k), ["pt_" + k]: P("portrait/" + k), ["npc_" + k + "_walk"]: { path: "assets/char/walk/npc_" + k + ".webp", frames: 4, optional: true } });
   AU.NPCS.zoe = { name: "제논", title: "오아시스 상인", sprite: "npc_zoe", portrait: "pt_zoe", shop: "general", quests: ["q_ds2"], idle: ["물은 공짜, 그늘은 은화 한 닢! 농담이에요, 그늘도 공짜예요."] };
   AU.NPCS.kadmos = { name: "카드모스", title: "별쇠 장인", sprite: "npc_kadmos", portrait: "pt_kadmos", shop: "weapon", quests: ["q_ds3"], idle: ["떨어진 별을 주워 벼립니다. 30레벨쯤 되면 별빛 장비가 손에 맞을 거예요."] };
 
@@ -56,7 +56,7 @@ window.AU = window.AU || {};
   const door = (from, x, id, req, back = 50) => { AU.MAPS[from].portals.push(Object.assign({ x, to: id, toX: back < 200 ? 150 : back - 100, label: AU.MAPS[id].name }, req || {})); AU.MAPS[id].portals.push({ x: back, to: from, toX: x > AU.MAPS[from].width - 200 ? x - 100 : x, label: AU.MAPS[from].name }); AU.AREA_LINKS.push([from, id]); };
   add("east_pass", { name: "붉은 협곡", spawns: all("scorpion"), area: { desc: "동부 사막으로 들어가는 붉은 바위 협곡입니다. 머리 위로 돌이 굴러떨어집니다." } });
   add("east_dune", { name: "바람 사구", spawns: all("scarab"), area: { desc: "돌풍이 부는 모래 언덕입니다. 황금 갑충이 모래 속에서 튀어나옵니다." }, spots: [{ id: "d_statue", x: 2300, kind: "investigate", label: "모래에 묻힌 석상", lines: ["얼굴만 남은 석상입니다. 이마에 글이 있습니다. '모르는 길을 걸은 자만이 지도를 남긴다.'"] }] });
-  const town = add("east_town", { name: "별의 도시 아스트라", safe: true, npcs: [{ id: "thales", x: 380 }, { id: "zoe", x: 780 }, { id: "kadmos", x: 1560 }, { id: "urania", x: 2100 }], area: { desc: "오아시스에 세운 천문의 도시입니다. 사람들은 매일 아침 별점이 적힌 쪽지를 받아 그대로 삽니다." },
+  const town = add("east_town", { name: "별의 도시 아스트라", safe: true, npcs: [{ id: "thales", x: 380 }, { id: "zoe", x: 780, patrol: [670, 890] }, { id: "kadmos", x: 1560, patrol: [1450, 1670] }, { id: "urania", x: 2100 }], area: { desc: "오아시스에 세운 천문의 도시입니다. 사람들은 매일 아침 별점이 적힌 쪽지를 받아 그대로 삽니다." },
     spots: [{ id: "d_board", x: 1260, kind: "investigate", label: "별점 게시판", lines: ["쪽지가 빼곡합니다. '왼발부터 나설 것.' '오늘은 친구와 말하지 말 것.' '사랑한다고 말하지 말 것.'", "한 쪽지는 여러 번 접힌 자국이 있습니다. '어머니의 병문안을 가지 말 것.' 뒷면에 작은 글씨. '가고 싶었다.'", L(HERO, "(틀릴까 봐 아무것도 고르지 못하게 된 거야.)")] }] });
   Object.defineProperty(town, "town", { value: "east_town", enumerable: true });
   add("east_camp", { name: "버려진 대상 야영지", spawns: all("raider"), area: { desc: "대상들이 버리고 떠난 천막촌입니다. 도적들이 차지했습니다." }, spots: [{ id: "d_order", x: 2080, kind: "investigate", label: "밤물결의 명령서", lines: ["도적 두목의 천막에서 남색 물결 무늬가 찍힌 편지를 찾았습니다.", "'별점을 바꿔 적어 도시를 멈춰 세워라. 겁먹은 자는 묻지 않는다. 예언자 오네이로스.'", L(HERO, "(별점은 별이 쓴 게 아니었어.)")] }] });
