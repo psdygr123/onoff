@@ -21,6 +21,8 @@ window.AU = window.AU || {};
     o_road: { skin: "grass", p: STAIRS, chest: 2 }, o_orchard: { skin: "root", p: HALL, rope: [[580, 3]], chest: 4 }, o_temple: { skin: "marble", p: mirror(HALL), rope: [[1160, 3]], chest: 4 }, o_crypt: { skin: "marble", p: TOWERS, rope: [[1080, 4]], chest: 6, fall: "rock" }, o_roots: { skin: "root", p: STONES, chest: 3 },
     o_meadow: { skin: "grass", p: ISLES, up: [[720, 4.6], [1480, 4.6]], chest: 3 }, o_sea: { skin: "ice", p: mirror(STONES), chest: 3, ice: 1, wind: 1 }, o_ruins: { skin: "marble", p: mirror(TOWERS), rope: [[1260, 4]], chest: 6, fall: "rock" }, o_stair: { skin: "marble", p: ISLES.concat([[1980, 1, 220]]), up: [[720, 4.6], [1480, 4.6]], chest: 1, fall: "crystal" }, o_gate: { skin: "iron", p: mirror(STAIRS), chest: 2, fall: "bolt" }
   };
+  // 12-11 6막(포르투 노바 지하)
+  Object.assign(T, { r_sewer: { skin: "iron", p: STONES, chest: 3, fall: "rock" }, r_vault: { skin: "iron", p: HALL, rope: [[580, 3]], chest: 4 }, r_lab: { skin: "iron", p: mirror(TOWERS), rope: [[1260, 4]], chest: 6, fall: "crystal" } });
   for (const [id, t] of Object.entries(T)) {
     const map = AU.MAPS[id]; if (!map) continue; const k = map.width / 2560, plats = []; let n = 0; const types = [...new Set((map.spawns || []).map((s) => s.type))], XT = [];
     t.p.forEach(([x, tier, w, m], i) => { const pl = { x: Math.round(x * k), y: G0 - 70 * tier, w, thin: true, skin: "pf_" + t.skin }; plats.push(pl); if (m && types.length) XT.push({ type: types[n++ % types.length], x: pl.x + w / 2, y: pl.y, min: pl.x + 50, max: pl.x + w - 50 }); });

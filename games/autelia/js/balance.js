@@ -21,6 +21,8 @@ window.AU = window.AU || {};
     shade_wolf: ["fast", { patterns: ["lunge", "chain"] }], zealot: ["ranged", { kite: 180, chase: 450, patterns: ["wave"], proj: "#FFF2B0" }], halo_guard: ["tank", { patterns: ["slam", "lunge"], slamR: 150 }], root_worm: ["normal", { patterns: ["lunge", "wave"], proj: "#C9A15A" }], dawn_wisp: ["fast", { patterns: ["chain"], chargeT: 0.36 }],
     ink_shade: ["normal", { patterns: ["lunge", "chain"] }], hero_ghost: ["tank", { patterns: ["slam", "lunge"], slamR: 140 }], abyss_eye: ["ranged", { kite: 200, chase: 480, patterns: ["wave"], proj: "#7A5CC0" }], end_hound: ["fast", { patterns: ["lunge", "chain"], chargeT: 0.34 }], eos: ["boss", { hits: 110 }], shadow_end: ["boss", { hits: 125 }]
   };
+  // 12-11 6막
+  Object.assign(T, { canal_leech: ["normal", { patterns: ["lunge", "wave"] }], shadow_thief: ["fast", { patterns: ["lunge", "chain"] }], clock_guard: ["tank", { patterns: ["slam", "lunge"], slamR: 150 }], crystal_chimera: ["ranged", { kite: 170, chase: 460, patterns: ["wave"], proj: "#B48CFF" }], shadow_eater: ["boss", { hits: 115 }] });
   for (const [k, [role, o]] of Object.entries(T)) {
     const m = M[k]; if (!m) continue; const R = Object.assign({}, ROLE[role], o && o.hits ? { hits: o.hits } : {}), h = AU.refHero(m.lv);
     if (o) { const p = Object.assign({}, o); delete p.hits; Object.assign(m, p); }
@@ -35,5 +37,5 @@ window.AU = window.AU || {};
     return memo[type] = Object.assign({}, d, { name: "정예 " + d.name, elite: true, hp: Math.round(d.hp * 3.5), atk: Math.round(d.atk * 1.45), exp: Math.round(d.exp * 4), silver: d.silver.map((v) => v * 4), silverRate: 1, drops: [["potion", 1, 1, 3], ["fatigue_tonic", 0.3]], sw: Math.round(d.sw * 1.3), w: Math.round(d.w * 1.2), h: Math.round(d.h * 1.3), chase: d.chase + 80, respawn: 75 });
   };
   /* 퀘스트 경험치: 필요한 만큼만(3막은 24→29, 4막은 29→35, 5막은 35→41쯤 되도록). 처치 경험치와 합쳐 계산함 */
-  for (const [id, q] of Object.entries(AU.QUESTS)) { const k = /^q_ns?[0-9]/.test(id) ? 0.55 : /^q_ds?[0-9]/.test(id) ? 0.25 : /^q_os?[0-9]/.test(id) ? 0.15 : 0; if (k && q.reward && q.reward.exp) q.reward.exp = Math.round(q.reward.exp * k / 100) * 100; }
+  for (const [id, q] of Object.entries(AU.QUESTS)) { const k = /^q_ns?[0-9]/.test(id) ? 0.55 : /^q_ds?[0-9]/.test(id) ? 0.25 : /^q_os?[0-9]/.test(id) ? 0.15 : /^q_rs?[0-9]/.test(id) ? 0.12 : 0; if (k && q.reward && q.reward.exp) q.reward.exp = Math.round(q.reward.exp * k / 100) * 100; }
 })();

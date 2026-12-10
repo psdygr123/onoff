@@ -48,14 +48,14 @@ window.AU = window.AU || {};
   const FAR_DIM = 1;   // 12-11 뒤쪽 팔·다리 어둡게(깊이감) → 그림자처럼 보여 끔(사용자 피드백). 다시 켜려면 0.8
   /* 12-11 옷 디자인 시트: 원본 몸 시트와 같은 배치로 옷만 갈아입힌 시트(GPT로 그림). 조각마다 그 부위 장비의 세트 시트에서 가져옴
      몸통 = 상의 세트, 다리(허벅지·종아리·굽힌 다리, 장화 포함) = 하의 세트. 머리·팔은 늘 원본. 시트가 없는 장비는 원본 + 색 입히기(3단계) */
-  const RIG_SETS = { m: ["obsidian", "dawn", "wind", "star", "origin"], f: [] };
+  const RIG_SETS = { m: ["obsidian", "dawn", "wind", "star", "origin"], f: ["obsidian", "dawn", "wind", "star", "origin"] };
   for (const gd of ["m", "f"]) for (const s of RIG_SETS[gd]) AU.ASSETS["rig_" + gd + "_" + s] = { path: "assets/rig/" + gd + "_" + s + ".webp", optional: true };
   const SET_ID = { top_obsidian: "obsidian", pants_obsidian: "obsidian", top_dawn: "dawn", pants_dawn: "dawn", top_wind: "wind", pants_sylva: "wind", top_star: "star", pants_star: "star", top_origin: "origin", pants_origin: "origin" };
   const SET_OF = (id) => SET_ID[id] || null;   // pants_wind(바람결 바지)는 다른 물건이라 세트 아님
   const LEG_KEYS = { thighN: 1, thighF: 1, shinN: 1, shinF: 1, leg45: 1, leg90: 1 };
   let SRC = {};
   const imgOf = (k) => (k === "torso" ? SRC.torso : LEG_KEYS[k] ? SRC.legs : null) || IMG;
-  const padR = (k, r) => (imgOf(k) === IMG ? r : [r[0] - 6, r[1] - 6, r[2] + 12, r[3] + 12]);   // 옷 시트 조각은 원본보다 몇 픽셀 클 수 있어 여유
+  const padR = (k, r) => (imgOf(k) === IMG ? r : [r[0] - 10, r[1] - 10, r[2] + 20, r[3] + 20]);   // 옷 시트 조각은 원본보다 몇 픽셀 클 수 있어 여유
   function setSheets(gd, eq) {
     const sh = (id) => { const s = SET_OF(id); return s && RIG_SETS[gd].includes(s) && AU.Img.has("rig_" + gd + "_" + s) ? AU.Img.get("rig_" + gd + "_" + s) : null; };
     SRC = { torso: sh(eq.top), legs: sh(eq.bottom) };
@@ -172,7 +172,7 @@ window.AU = window.AU || {};
     const hF = tx(T.hipF); leg(g, "F", hF[0], hF[1], q.thF, q.kF);
     leg(g, "N", hip[0], hip[1], q.thN, q.kN);
     lean(() => {
-      const ti = imgOf("torso"), r = ti === IMG ? T.r : [T.r[0] - 4, T.r[1] - 4, T.r[2] + 28, T.r[3] + 8], o = tx([r[0], r[1]]); g.drawImage(ti, r[0], r[1], r[2], r[3], o[0], o[1], r[2], r[3]);   // 옷 시트는 흉갑이 앞으로 조금 더 나와서 여유를 둠
+      const ti = imgOf("torso"), r = ti === IMG ? T.r : [T.r[0] - 18, T.r[1] - 8, T.r[2] + 42, T.r[3] + 12], o = tx([r[0], r[1]]); g.drawImage(ti, r[0], r[1], r[2], r[3], o[0], o[1], r[2], r[3]);   // 옷 시트는 흉갑이 앞으로 조금 더 나와서 여유를 둠
       const n = tx(T.neck); piece(g, "head", n[0], n[1], q.head, HEAD_SC);
       const s = tx(T.shN); sword(g, si, s[0], s[1], q.uaN, q.eN, q.sw == null ? 50 : q.sw);   // 평소엔 칼끝이 앞아래를 향하게 느슨히 쥠
       arm(g, "N", s[0], s[1], q.uaN, q.eN);

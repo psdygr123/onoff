@@ -35,7 +35,10 @@ window.AU = window.AU || {};
     { mon: "shade_wolf", map: "o_road", item: null, where: "아르케아 계곡 길", req: "q_o1" },
     { mon: "zealot", map: "o_temple", item: null, where: "천 년 기념 신전", req: "q_o2" },
     { mon: "dawn_wisp", map: "o_meadow", item: null, where: "새벽 들판", req: "q_o7" },
-    { mon: "ink_shade", map: "o_sea", item: null, where: "그림자 바다", req: "q_o7" }
+    { mon: "ink_shade", map: "o_sea", item: null, where: "그림자 바다", req: "q_o7" },
+    { mon: "canal_leech", map: "r_sewer", item: null, where: "옛 수로", req: "q_r3" },
+    { mon: "shadow_thief", map: "r_vault", item: null, where: "잠긴 금고 길", req: "q_r4" },
+    { mon: "crystal_chimera", map: "r_lab", item: null, where: "파우스토스의 새 실험실", req: "q_r5" }
   ];
   const STREAK_GOALS = [{ n: 3, tokens: 2 }, { n: 7, tokens: 4 }, { n: 14, tokens: 6 }, { n: 28, tokens: 10 }];
 
