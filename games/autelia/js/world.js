@@ -878,6 +878,8 @@ window.AU = window.AU || {};
         const ck = "pc_player_" + g + "_climb"; if (!AU.Img.has(ck)) return false;
         return PA.spr(ctx, ck, ["up1", "up2", "up3", "up4"][Math.floor(p.anim * 0.6) % 4], p.x, p.y, 1);
       }
+      // 12-11 조각 주인공(서기·걷기·이동기·점프·전투, 검 표시). 켰을 때만(rigHero 또는 ?rig=1), 앉기·엿듣기는 아직 기존 그림
+      if (AU.Rig && AU.Rig.on() && !(this.crouchSpot && p.onGround) && !this.listen && AU.Rig.draw(ctx, p, moving, this.time)) return true;
       const cb = "pc_player_" + g + "_combat", hasCb = AU.Img.has(cb);
       if (hasCb) {
         const sk = p.sk && p.sk.id; let cf = null;
@@ -886,8 +888,6 @@ window.AU = window.AU || {};
         else if (p.atkT > 0) cf = p.atkT > 0.11 ? "attack1" : "attack2";
         if (cf) return PA.spr(ctx, cb, cf, p.x, p.y, p.dir);
       }
-      // 12-11 조각 주인공(1단계: 서기·걷기·이동기·점프). 켰을 때만(rigHero 또는 ?rig=1), 앉기·엿듣기는 아직 기존 그림
-      if (AU.Rig && AU.Rig.on() && !this.crouchSpot && !this.listen && AU.Rig.draw(ctx, p, moving, this.time)) return true;
       let key = act, fr = "idle";
       if (this.crouchSpot && p.onGround) return PA.spr(ctx, act, "kneel", p.x, p.y, p.dir);
       if (this.listen && p.onGround && !moving) {   // 엿듣기 자세: 손 떼면 무릎 꿇고 숙임(kneel), 누르고 있으면 절벽 쪽으로 몸을 기울여 귀 기울임(숨 쉬듯 살짝 흔들림)

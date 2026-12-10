@@ -1,4 +1,4 @@
-/* 12-11 조각(뼈대) 주인공 1단계: 서기·걷기·달리기(이동기)·점프.
+/* 12-11 조각(뼈대) 주인공. 1단계: 서기·걷기·달리기(이동기)·점프 / 2단계: 기본 공격·스킬 4종·맞음·쓰러짐 + 장착한 검.
    몸 조각 시트(assets/rig/m_body.webp, f_body.webp)를 관절로 이어 코드로 움직임. 장비가 필드 주인공에 보이도록 하기 위한 바탕.
    켜기: AU.CONFIG.rigHero = true 또는 주소에 ?rig=1 (기본 꺼짐 → 꺼 두면 지금 그림 그대로).
    시트 좌표는 원본 픽셀 기준. pv=붙는 관절, tp=다음 관절. 굽힌 한 덩어리 조각(leg45 등)은 hip·knee·end(또는 sh·el·end).
@@ -7,7 +7,8 @@ window.AU = window.AU || {};
 (function () {
   Object.assign(AU.ASSETS, {
     rig_m_body: { path: "assets/rig/m_body.webp", optional: true },
-    rig_f_body: { path: "assets/rig/f_body.webp", optional: true }
+    rig_f_body: { path: "assets/rig/f_body.webp", optional: true },
+    rig_swords: { path: "assets/rig/swords.webp", optional: true }
   });
 
   /* 남자 시트 좌표 */
@@ -90,12 +91,59 @@ window.AU = window.AU || {};
     const b = Math.sin(t * 2.2);
     return { bob: b * 1.5, head: b, lean: 0, thN: -2, kN: 3, thF: 3, kF: 2, uaN: 2 + b * 1.5, eN: -8, uaF: -3 - b * 1.5, eF: -8 };
   }
+  /* 2단계 전투 자세. k=동작 진행(0~1). sw=검 각도 보정(0이면 팔뚝과 직각으로 쥠) */
+  const ez = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+  const mix = (a, b, k) => a + (b - a) * ez(k);
+  // 구간 보간: keys=[[시점, 값], ...]
+  const seq = (keys, k) => { for (let i = 1; i < keys.length; i++) if (k <= keys[i][0]) return mix(keys[i - 1][1], keys[i][1], (k - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0])); return keys[keys.length - 1][1]; };
+  const STANCE = { thN: -24, kN: 26, thF: 20, kF: 10 };
+  function combatPose(st, k, alt) {
+    if (st === "attack") {   // 기본 공격: 뒤로 넘겼다 머리 위를 지나 앞으로 벰. 연속 공격은 아래에서 위로 올려 벰
+      if (alt) return Object.assign({ bob: 8, head: 0, lean: seq([[0, 6], [0.45, -6], [1, 0]], k), uaN: seq([[0, 340], [0.2, 345], [0.55, 200], [1, 170]], k), eN: seq([[0, -20], [0.55, -10], [1, -40]], k), uaF: -25, eF: -60, sw: 0 }, STANCE);
+      return Object.assign({ bob: 10, head: 0, lean: seq([[0, 0], [0.3, -4], [0.55, 8], [1, 2]], k), uaN: seq([[0, -10], [0.3, 150], [0.55, 320], [1, 345]], k), eN: seq([[0, -20], [0.3, -70], [0.55, -5], [1, -20]], k), uaF: -25, eF: -60, sw: 0 }, STANCE);
+    }
+    if (st === "strike") {   // 스매시 크러셔: 높이 들었다가 몸을 숙이며 내려찍기
+      return { bob: seq([[0, 0], [0.35, -4], [0.6, 30], [1, 24]], k), head: seq([[0, -4], [0.6, 6], [1, 4]], k), lean: seq([[0, -6], [0.35, -10], [0.6, 14], [1, 10]], k),
+        thN: seq([[0, -24], [0.6, -48], [1, -44]], k), kN: seq([[0, 26], [0.6, 52], [1, 48]], k), thF: seq([[0, 20], [0.6, 34], [1, 32]], k), kF: seq([[0, 10], [0.6, 18], [1, 16]], k),
+        uaN: seq([[0, 60], [0.35, 175], [0.6, 300], [1, 300]], k), eN: seq([[0, -40], [0.35, -30], [0.6, 0], [1, -5]], k), uaF: seq([[0, 40], [0.35, 150], [0.6, 300], [1, 300]], k), eF: -20, sw: 0 };
+    }
+    if (st === "spin") {   // 크로스 슬래시: 옆모습이라 돌리는 대신 팔을 크게 펴 휘두르고, 중간에 좌우를 뒤집음(draw에서)
+      const kk = k < 0.5 ? k * 2 : (k - 0.5) * 2;
+      return Object.assign({ bob: 18, head: 0, lean: 8, uaN: seq([[0, 20], [0.5, -90], [1, -150]], kk), eN: -6, uaF: 40, eF: -50, sw: 90 }, { thN: -35, kN: 45, thF: 30, kF: 20 });
+    }
+    if (st === "focus") {   // 버스트: 검을 세워 들고 숨 고르기
+      const b = Math.sin(k * Math.PI);
+      return { bob: 6 + b * 8, head: 6 * b, lean: 4 * b, thN: -6, kN: 12 + b * 10, thF: 6, kF: 10 + b * 8, uaN: -30, eN: -100, uaF: -10, eF: -90, sw: 40 };
+    }
+    if (st === "hurt") return { bob: 6, head: -10, lean: -14, thN: -10, kN: 20, thF: 20, kF: 25, uaN: 40, eN: -30, uaF: 50, eF: -40, sw: 40 };
+    if (st === "down") return { bob: mix(0, 140, k * 2), head: mix(0, 14, k), lean: mix(0, 20, k), thN: mix(0, -80, k * 2), kN: mix(0, 120, k * 2), thF: mix(0, -60, k * 2), kF: mix(0, 100, k * 2), uaN: 20, eN: -20, uaF: 25, eF: -20, sw: 60 };
+    return null;
+  }
+  // 방패 세우기(guard): 이동 자세 위에 팔만 덮어씀 → 검을 앞에 세워 막는 자세
+  const GUARD_ARMS = { uaN: -55, eN: -95, uaF: -40, eF: -100, sw: 60 };
+
+  /* 검: 시트 assets/rig/swords.webp. [x, y, w, h, 손잡이 y] (손잡이 x=상자 가운데) */
+  const SW = [[117, 95, 133, 563, 545], [394, 58, 178, 616, 545], [703, 49, 183, 629, 560], [1008, 49, 168, 629, 548], [1298, 49, 158, 629, 555], [1592, 7, 198, 675, 565], [1910, 48, 174, 629, 552]];
+  const SWORD_OF = { sword_a: 0, sword_obsidian: 1, sword_dawn: 2, sword_wind: 3, sword_star: 4, sword_origin: 5 };
+  const SW_SC = 0.5;
+  const dirv = (a) => [-Math.sin(rad(a)), Math.cos(rad(a))];
+  // 주먹 위치: 곧은 조각·굽힌 조각 모두 어깨→주먹 선을 맞추므로 같은 식
+  function fistOf(x, y, ua, flex) {
+    const o = pick(flex, 22, [{ k: "arm45", f: flexOf(S.arm45, "sh", "el", "end") }, { k: "arm90", f: flexOf(S.arm90, "sh", "el", "end") }]);
+    const L1 = o ? len(S[o.k].sh, S[o.k].el) : len(S.uarmN.pv, S.uarmN.tp), L2 = o ? len(S[o.k].el, S[o.k].end) : len(S.farmN.pv, S.farmN.tp);
+    const d1 = dirv(ua), d2 = dirv(ua + flex); return [x + d1[0] * L1 + d2[0] * L2, y + d1[1] * L1 + d2[1] * L2];
+  }
+  function sword(g, si, x, y, ua, flex, sw) {
+    const SIMG = AU.Img.get("rig_swords"); if (si == null || !SIMG) return;
+    const s = SW[si], f = fistOf(x, y, ua, flex), v = dirv(ua + flex - 90 + (sw || 0)), cx = s[0] + s[2] / 2;
+    g.save(); g.translate(f[0], f[1]); g.rotate(Math.PI - Math.atan2(v[0], v[1])); g.scale(SW_SC, SW_SC); g.drawImage(SIMG, s[0], s[1], s[2], s[3], s[0] - cx, s[1] - s[4], s[2], s[3]); g.restore();
+  }
   // 발바닥~머리끝 높이(시트 px): 화면 키를 맞추는 배율에 씀
   function bodyH() {
     const T = S.torso, H = S.head;
     return len(S.thighN.pv, S.thighN.tp) + (S.shinN.r[1] + S.shinN.r[3] - S.shinN.pv[1]) + (T.hipN[1] - T.neck[1]) + (H.pv[1] - H.r[1]) * HEAD_SC;
   }
-  function drawBody(g, q) {
+  function drawBody(g, q, si) {
     const T = S.torso, thighL = len(S.thighN.pv, S.thighN.tp), shinL = S.shinN.r[1] + S.shinN.r[3] - S.shinN.pv[1];
     const hip = [0, -(thighL + shinL) + q.bob];
     const tx = (p) => [hip[0] + (p[0] - T.hipN[0]), hip[1] + (p[1] - T.hipN[1])];
@@ -106,7 +154,8 @@ window.AU = window.AU || {};
     lean(() => {
       const r = T.r, o = tx([r[0], r[1]]); g.drawImage(IMG, r[0], r[1], r[2], r[3], o[0], o[1], r[2], r[3]);
       const n = tx(T.neck); piece(g, "head", n[0], n[1], q.head, HEAD_SC);
-      const s = tx(T.shN); arm(g, "N", s[0], s[1], q.uaN, q.eN);
+      const s = tx(T.shN); sword(g, si, s[0], s[1], q.uaN, q.eN, q.sw == null ? 50 : q.sw);   // 평소엔 칼끝이 앞아래를 향하게 느슨히 쥠
+      arm(g, "N", s[0], s[1], q.uaN, q.eN);
     });
   }
 
@@ -120,9 +169,20 @@ window.AU = window.AU || {};
       let st = "idle";
       if (p.dashT > 0) st = "run"; else if (!p.onGround) st = p.vy < 0 ? "jump_up" : "jump_down"; else if (moving) st = "walk";
       const ph = (st === "run" ? time * 14 : (p.anim || 0) * 1.06);   // 걷기: 22px 이동마다 anim +1 → 약 130px에 한 걸음 주기(발 미끄러짐 적게)
+      let q = pose(st, ph, time), dir = p.dir < 0 ? -1 : 1;
+      // 2단계 전투: 쓰러짐 > 맞음 > 스킬 > 기본 공격 순
+      if (p.dead) { if (p._rigDeadAt == null) p._rigDeadAt = time; } else p._rigDeadAt = null;
+      if (p.atkT > 0 && !p._rigAtk) { p._rigAtk = true; p._rigAlt = !p._rigAlt && time - (p._rigAtkAt || -9) < 0.9; p._rigAtkAt = time; } else if (!(p.atkT > 0)) p._rigAtk = false;   // 0.9초 안에 다시 누르면 올려 베기
+      const sk = p.sk && p.sk.id; let cq = null;
+      if (p.dead) cq = combatPose("down", Math.min(1, (time - p._rigDeadAt) / 0.8));
+      else if (p.flash > 0) cq = combatPose("hurt", 0);
+      else if (sk === "strike" || sk === "spin" || sk === "focus") { cq = combatPose(sk, p.sk.t / p.sk.dur); if (sk === "spin" && p.sk.t / p.sk.dur >= 0.5) dir = -dir; }
+      else if (p.atkT > 0) cq = combatPose("attack", 1 - p.atkT / 0.22, p._rigAlt);
+      if (cq) q = cq; else if (p.guardT > 0 || sk === "guard") q = Object.assign({}, q, GUARD_ARMS);
+      const w = AU.G && AU.G.S && AU.G.S.equip && AU.G.S.equip.weapon, si = w != null && SWORD_OF[w] != null ? SWORD_OF[w] : (w ? 0 : null);   // 그림 없는 새 검은 견습용 검 모양
       const sc = STAND_H / bodyH();
-      ctx.save(); ctx.translate(p.x, p.y); ctx.scale((p.dir < 0 ? -1 : 1) * sc, sc);
-      drawBody(ctx, pose(st, ph, time)); ctx.restore();
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(dir * sc, sc);
+      drawBody(ctx, q, si); ctx.restore();
       return true;
     }
   };
