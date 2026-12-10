@@ -13,15 +13,19 @@ window.AU = window.AU || {};
     west_pass: [88, 79], west_vine: [73, 60], west_town: [50, 59], west_lake: [37, 85], west_quarry: [17, 68], west_mine: [13, 41], west_core: [20, 22], west_pilgrim: [64, 41], west_cathedral: [49, 28], west_altar: [50, 8], west_ruins: [84, 23], west_cliff: [92, 44],
     north_forest: [9, 85], north_flower: [33, 81], north_fall: [23, 57], north_coast: [17, 34], north_snow: [31, 14], north_town: [45, 61], north_ruin: [63, 82], north_swamp: [87, 70], north_cave: [92, 43], north_root: [69, 46], north_shrine: [61, 23], north_grave: [84, 19],
     east_pass: [9, 46], east_dune: [13, 16], east_town: [40, 46], east_camp: [17, 69], east_mirage: [50, 74], east_sky: [41, 14], east_library: [80, 82], east_ash: [74, 40], east_forge: [84, 56], east_anvil: [94, 66], east_glass: [86, 25], east_obs: [70, 13], east_altar: [93, 10],
-    o_road: [15, 82], o_arche: [13, 36], o_orchard: [17, 57], o_temple: [31, 17], o_sanctum: [38, 7], o_crypt: [45, 78], o_roots: [33, 62], o_spring: [48, 52], o_meadow: [76, 64], o_sea: [84, 88], o_ruins: [74, 32], o_stair: [82, 20], o_gate: [91, 7], o_core: [97, 21]
+    o_road: [15, 82], o_arche: [13, 36], o_orchard: [17, 57], o_temple: [31, 17], o_sanctum: [38, 7], o_crypt: [45, 78], o_roots: [33, 62], o_spring: [48, 52], o_meadow: [76, 64], o_sea: [84, 88], o_ruins: [74, 32], o_stair: [82, 20], o_gate: [91, 7], o_core: [97, 21],
+    // 12-11 6막 지하·7막 바다(각각 한 자리로 묶음)
+    r_market: [70, 45], t_deck: [76, 88]
   };
   const WORLD = { south: [57, 68], west: [21, 28], north: [51, 15], east: [82, 46], origin: [62, 49] };
   const EXIT = { south: { west: [7, 36], origin: [27, 24] }, west: { south: [92, 94], north: [70, 12] }, north: { west: [7, 71], east: [94, 57] }, east: { north: [8, 33] }, origin: { south: [6, 94] } };   // 다른 권역으로 나가는 길 표지
-  const HIDE = "hide_outer", nodeOf = (id) => { const m = AU.MAPS[id]; if (!m) return id; if (/^hide_/.test(id)) return HIDE; return m.parent ? nodeOf(m.parent) : id; };   // 아지트 안쪽 구역은 한 자리로
+  const HIDE = "hide_outer", GROUP = { hide_outer: [/^hide_/, "검은 아지트"], r_market: [/^r_/, "포르투 노바 지하"], t_deck: [/^t_/, "남쪽 바다"] };   // 여러 구역을 한 자리로(아지트 안쪽, 12-11 6막 지하·7막 바다)
+  const groupOf = (id) => Object.keys(GROUP).find((g) => GROUP[g][0].test(id)), subsOf = (id) => GROUP[id] ? Object.keys(AU.MAPS).filter((k) => GROUP[id][0].test(k)) : [id];
+  const nodeOf = (id) => { const m = AU.MAPS[id]; if (!m) return id; const g = groupOf(id); if (g) return g; return m.parent ? nodeOf(m.parent) : id; };
   const regions = () => AU.WORLD_REGIONS, regionOf = (id) => (regions().find((r) => (r.maps || []).includes(id)) || { id: "south" }).id;
-  const seenMap = (id) => id === HIDE ? Object.keys(AU.G.S.visited).some((k) => /^hide_/.test(k) && AU.G.S.visited[k]) : !!AU.G.S.visited[id];
+  const seenMap = (id) => subsOf(id).some((k) => AU.G.S.visited[k]);
   const seenRegion = (id) => Object.keys(POS).some((m) => AU.MAPS[m] && regionOf(m) === id && seenMap(m));
-  const nameOf = (id) => id === HIDE ? "검은 아지트" : AU.MAPS[id].name.replace(" (임시 명칭)", "");
+  const nameOf = (id) => GROUP[id] ? GROUP[id][1] : AU.MAPS[id].name.replace(" (임시 명칭)", "");
   const shown = (id) => { const m = AU.MAPS[id]; return m && POS[id] && !m.prologue && !m.interior && (!m.hidden || seenMap(id)); };
   const bossArea = (m) => !!(m.boss && m.boss.type);
   const links = () => { const o = [], k = new Set(); for (const [a, b] of AU.AREA_LINKS) { const x = nodeOf(a), y = nodeOf(b), s = [x, y].sort().join("|"); if (x === y || !shown(x) || !shown(y) || k.has(s)) continue; k.add(s); o.push([x, y]); } return o; };
@@ -95,19 +99,19 @@ window.AU = window.AU || {};
       for (const [rid, P] of Object.entries(exits)) { const ok = seenRegion(rid);
         map.append(h("button", { type: "button", class: "wm-exit" + (P[0] < 50 ? " l" : ""), style: "left:" + P[0] + "%;top:" + P[1] + "%", disabled: ok ? null : "", onclick: () => go(rid) }, (P[0] < 50 ? "◀ " : "") + (ok ? regions().find((r) => r.id === rid).name : "미지의 땅") + (P[0] < 50 ? "" : " ▶"), badge(regionKind(rid)))); }
       for (const id of ids) {
-        const m = AU.MAPS[id], seen = seenMap(id), P = POS[id], kind = !seen ? "?" : m.safe ? "◎" : bossArea(m) ? "☠" : "⚔";
-        map.append(h("button", { type: "button", "data-map": id, class: "node wm-pin" + (id === cur ? " here" : "") + (seen ? m.safe ? " town" : bossArea(m) ? " boss" : "" : " unseen") + (id === sel ? " sel" : "") + (P[1] < 16 ? " low" : ""), style: "left:" + P[0] + "%;top:" + P[1] + "%", onclick: () => { t.wmSel = id; UI.renderWin(); } },
+        const m = AU.MAPS[id], seen = seenMap(id), P = POS[id], safe = subsOf(id).every((k) => AU.MAPS[k].safe), kind = !seen ? "?" : safe ? "◎" : bossArea(m) ? "☠" : "⚔";   // 12-11 묶은 자리는 안쪽 구역이 모두 안전할 때만 마을 표시
+        map.append(h("button", { type: "button", "data-map": id, class: "node wm-pin" + (id === cur ? " here" : "") + (seen ? safe ? " town" : bossArea(m) ? " boss" : "" : " unseen") + (id === sel ? " sel" : "") + (P[1] < 16 ? " low" : ""), style: "left:" + P[0] + "%;top:" + P[1] + "%", onclick: () => { t.wmSel = id; UI.renderWin(); } },
           h("i", { text: kind }), h("span", { text: seen ? nameOf(id) : "미발견" }), badge(D[id] && D[id].kind), id === cur ? h("em", { class: "wm-me" }, h("img", { src: (AU.ASSETS[AU.Profile.portraitKey()] || {}).path || "", alt: "현재 위치" })) : null));
       }
       drawInfo(way);
     }
 
     function drawInfo(way) {
-      if (!sel) return; const m = AU.MAPS[sel], seen = seenMap(sel), subs = sel === HIDE ? Object.keys(AU.MAPS).filter((k) => /^hide_/.test(k) && AU.G.S.visited[k]) : [sel], bg = m.bg && AU.ASSETS[m.bg];
+      if (!sel) return; const m = AU.MAPS[sel], seen = seenMap(sel), subs = GROUP[sel] ? subsOf(sel).filter((k) => AU.G.S.visited[k]) : [sel], bg = m.bg && AU.ASSETS[m.bg];
       const mons = [...new Set(subs.flatMap((k) => [...(AU.MAPS[k].spawns || []).map((s) => s.type), ...(AU.MAPS[k].boss ? [AU.MAPS[k].boss.type] : [])]))].map((k) => AU.MONSTERS[k]).filter(Boolean);
       const lv = mons.map((x) => x.lv).filter(Boolean);
       info.append(h("div", { class: "wm-pic" + (seen ? "" : " unknown") }, seen && bg ? h("img", { src: bg.path, alt: "" }) : h("b", { text: "?" }), h("h3", { text: seen ? nameOf(sel) : "미발견 지역" })),
-        h("div", { class: "tags" }, h("span", { class: "tag", text: sel === cur ? "현재 위치" : seen ? "방문함" : "미발견" }), seen ? h("span", { class: "tag", text: m.safe ? "안전 지역" : "전투 지역" + (lv.length ? " · Lv." + Math.min(...lv) + (Math.max(...lv) > Math.min(...lv) ? "~" + Math.max(...lv) : "") : "") }) : null),
+        h("div", { class: "tags" }, h("span", { class: "tag", text: sel === cur ? "현재 위치" : seen ? "방문함" : "미발견" }), seen ? h("span", { class: "tag", text: subs.every((k) => AU.MAPS[k].safe) ? "안전 지역" : "전투 지역" + (lv.length ? " · Lv." + Math.min(...lv) + (Math.max(...lv) > Math.min(...lv) ? "~" + Math.max(...lv) : "") : "") }) : null),
         h("p", { text: seen ? m.area.desc : "아직 가 보지 않은 지역입니다. 길을 따라 이동하면 발견됩니다." }));
       if (D[sel]) info.append(h("h4", { text: "이곳의 퀘스트" }), ...D[sel].qs.map(([k, title]) => h("p", { class: "wm-q" }, h("span", { class: "tag dk-" + k, text: AU.QKIND[k].icon + " " + AU.QKIND[k].label }), " " + title)));
       if (way.length > 1) info.append(h("h4", { text: "가는 길" }), h("p", { class: "note", text: way.map((n) => seenMap(n) ? nameOf(n) : "미발견").join(" → ") }));
