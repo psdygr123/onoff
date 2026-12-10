@@ -204,6 +204,7 @@ window.AU = window.AU || {};
       if (rec) return rec.state;
       if (q.pre.some((p) => this.questStatus(p) !== "done")) return "locked";
       if (this.S.level < q.minLevel) return "locked";
+      if (q.when && !q.when()) return "locked"; // 12-11: 때·장소 조건(예: 결전 직전엔 잔심부름을 건네지 않음)
       return "available";
     },
     objectiveDone(q, rec, i) {
@@ -256,13 +257,15 @@ window.AU = window.AU || {};
       this.changed();
     },
     onTalk(npcId) {
+      let said = null; // 12-11: 말 걸기 목표에 lines가 있으면 처음 이룰 때 그 대화를 돌려줌(UI가 먼저 보여 줌)
       for (const [id, rec] of Object.entries(this.S.quests)) {
         if (rec.state !== "active") continue;
         const q = AU.QUESTS[id];
-        q.objectives.forEach((o, i) => { if (o.kind === "talk" && o.target === npcId) rec.prog[i] = 1; });
+        q.objectives.forEach((o, i) => { if (o.kind === "talk" && o.target === npcId) { if (!rec.prog[i] && o.lines && !said) said = typeof o.lines === "function" ? o.lines() : o.lines; rec.prog[i] = 1; } });
         this.refreshQuest(id);
       }
       this.changed();
+      return said;
     },
     /* ---------- 퀘스트 종류 확장: 조사·수리 지점 / 전달 / 선택 ---------- */
     // 지점(spot)에 진행 중인 목표가 있으면 그 목표 정보를 돌려줌(없으면 null). 지점 표시·상호작용 가능 여부 판단에 씀

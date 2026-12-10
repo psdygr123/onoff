@@ -236,7 +236,7 @@ window.AU = window.AU || {};
       // 11-30 세 번 이상 이어지면 "~가면 ~가면 ~가면" 대신 첫 길만 자세히, 나머지는 순서대로
       if (seen.length >= 3) { const i0 = parts.findIndex((s) => / '[^']*' 쪽으로 가면$/.test(s)); const head = parts.slice(0, i0 + 1).join(" ").replace(/ 가면$/, " 가서,");
         return jo(this.areaName(toMap), "은", "는") + " " + head + " 계속 '" + seen.slice(1).join("' → '") + "' 순서로 가면 있어요."; }
-      return jo(this.areaName(toMap), "은", "는") + " " + parts.join(" ") + " 있어요.";
+      return jo(this.areaName(toMap), "은", "는") + " " + parts.map((s, i) => (i < parts.length - 1 ? s.replace(/ 가면$/, " 가서,") : s)).join(" ") + " 있어요."; // 12-11: "~가면 ~가면" 대신 "~가서, ~가면"
     },
     /* 11-30 길 안내 끝맺음을 인물 말투에 맞춤: 하게체(~네·~게·~세) → "있다네", 하오체(~오·~소) → "있소", 그 밖은 "있어요" */
     toneWhere(wh, npcId, q) {
@@ -408,11 +408,12 @@ window.AU = window.AU || {};
 
     /* ============ 대화 ============ */
     talkNpc(npcId) {
-      const npc = AU.NPCS[npcId], S = AU.G.S; AU.G.onTalk(npcId);
+      const npc = AU.NPCS[npcId], S = AU.G.S, said = AU.G.onTalk(npcId); if (said && said.length) return this.say(npc, said); // 12-11 말 걸기 목표의 대화
       const dl = AU.G.tryDeliver(npcId); if (dl) return this.say(npc, dl);                       // 전달 퀘스트: 물건을 내미는 대화
       const pc = AU.G.pendingChoice(npcId);                                                        // 선택 퀘스트: 정답 없는 갈림길
       if (pc) return this.say(npc, pc.o.prompt || pc.q.choice.prompt, { choices: pc.q.choice.options.map((op) => ({ label: op.label, key: null, fn: () => { AU.G.applyChoice(pc.qid, pc.i, op); this.say(npc, op.reply, { end: () => { if (AU.QUESTS[pc.qid].giver === npcId && AU.G.questStatus(pc.qid) === "ready") this.say(npc, AU.QUESTS[pc.qid].done, { end: () => AU.G.turnIn(pc.qid) }); } }); } })), noCancel: true });
-      let qid = (npc.quests || []).find((id) => AU.G.questStatus(id) === "ready" && (AU.QUESTS[id].turnIn || AU.QUESTS[id].giver) === npcId);
+      const mf = (a) => a.filter((id) => AU.questKind(id) === "main").concat(a.filter((id) => AU.questKind(id) !== "main")), nq = mf(npc.quests || []); // 12-11: 머리 위 표시처럼 메인 먼저
+      let qid = nq.find((id) => AU.G.questStatus(id) === "ready" && (AU.QUESTS[id].turnIn || AU.QUESTS[id].giver) === npcId);
       if (!qid) { // 의뢰인과 보고할 사람이 다른 퀘스트: 의뢰인이 어디로 가야 하는지 알려 줌
         const rid = Object.keys(AU.QUESTS).find((id) => AU.G.questStatus(id) === "ready" && AU.QUESTS[id].giver === npcId && AU.QUESTS[id].turnIn && AU.QUESTS[id].turnIn !== npcId);
         if (rid) { const tn = AU.QUESTS[rid].turnIn, mp = this.npcMap(tn); return this.say(npc, ["일은 끝났나? 그럼 보고는 " + AU.NPCS[tn].name.replace(" (임시)", "") + "에게 하게." + (mp ? " " + this.dirText(mp, tn) : "")]); }
@@ -421,13 +422,13 @@ window.AU = window.AU || {};
         const q = AU.QUESTS[qid];
         return this.say(npc, q.done, { end: () => { AU.G.turnIn(qid); } });
       }
-      qid = (npc.quests || []).find((id) => AU.G.questStatus(id) === "available" && AU.QUESTS[id].giver === npcId);
+      qid = nq.find((id) => AU.G.questStatus(id) === "available" && AU.QUESTS[id].giver === npcId);
       if (qid) {
         const q = AU.QUESTS[qid];
         if (q.fee && S.silver < q.fee) { this.toast("은화가 필요합니다. (" + q.fee + ")", "warn"); return this.say(npc, q.feeShort || ["은화가 모자랍니다."]); }
-        { let wh = q.area && !q.noWhere && !/왼쪽|오른쪽|끝으로/.test(q.offer.join(" ")) ? this.whereText(AU.World.mapId, (AU.World.nearNpc || {}).x, q.area) : "";  if (wh) wh = this.toneWhere(wh, npcId, q); /* 11-30 말투 맞춤: 인물의 평소 대사(의뢰·혼잣말) 말투로 끝맺음 */ return this.say(npc, wh ? q.offer.concat([wh]) : q.offer, { accept: true, choices: [{ label: "수락 (Enter)", key: "enter", primary: true, fn: () => AU.G.startQuest(qid) }, { label: "나중에", key: "menu", fn: () => {} }] }); }
+        { let wh = q.area && !q.noWhere && !/왼쪽|오른쪽|끝으로/.test(q.offer.join(" ")) ? this.whereText(AU.World.mapId, (AU.World.nearNpc || {}).x, q.area) : "";  if (wh) wh = this.toneWhere(wh, npcId, q); /* 11-30 말투 맞춤: 인물의 평소 대사(의뢰·혼잣말) 말투로 끝맺음 */ return this.say(npc, wh ? q.offer.concat([{ npc, t: wh }]) : q.offer, { accept: true, choices: [{ label: "수락 (Enter)", key: "enter", primary: true, fn: () => AU.G.startQuest(qid) }, { label: "나중에", key: "menu", fn: () => {} }] }); }
       }
-      const act = (npc.quests || []).find((id) => AU.G.questStatus(id) === "active" && AU.QUESTS[id].giver === npcId);
+      const act = nq.find((id) => AU.G.questStatus(id) === "active" && AU.QUESTS[id].giver === npcId);
       if (act) return this.say(npc, ["아직 진행 중이에요. (" + AU.QUESTS[act].title.replace(" (임시)", "") + ")"]);   // 11-25: 수락 뒤 다시 말을 걸면 이 한 줄만
       if (npc.shop) {
         const gen = npc.shop === "general", lines = [npc.idle[Math.floor(Math.random() * npc.idle.length)]];
@@ -464,6 +465,7 @@ window.AU = window.AU || {};
       const d = this.dialog; if (!d) return;
       this.applyCut(d);
       const cap = !!(d.opt.narr && typeof d.lines[d.i] === "string" && /^\(.*\)$/.test(d.lines[d.i])); // 해설 문장: 초상화·이름표 없이 큰 글씨로만 표시
+      const stage = !cap && typeof d.lines[d.i] === "string" && /니다[.!…]?$/.test(d.lines[d.i]) && d.lines.some((l) => l && typeof l === "object"); // 12-11: 대사(L)와 섞인 맨 문장은 지문(누가 무엇을 하는지) — 초상화·이름 없이 차분한 글씨로
       const last = d.i >= d.lines.length - 1, cur = d.lines[d.i], isObj = cur && typeof cur === "object", np = isObj ? cur.npc : d.npc, text = AU.Profile.fmt(isObj ? cur.t : cur).replace(/\{(attack|jump|interact|skills)\}/g, (m, k) => keyOf(k));
       if (np.portrait && !AU.Img.has(np.portrait) && !(d.waitPt && d.waitPt[np.portrait])) { // 본래 초상화가 아직 도착 전이면 도착하는 즉시 다시 그림(11-24: 대체 주민 그림으로 굳던 문제)
         (d.waitPt = d.waitPt || {})[np.portrait] = true; AU.Img.onReady(np.portrait, () => { if (this.dialog === d) this.renderDialog(); });
@@ -473,9 +475,9 @@ window.AU = window.AU || {};
       const back = d.i > 0 ? btn("◀ 이전 (" + AU.keyLabel(AU.Input.bindings.left) + ")", "dback", () => this.backDialog()) : null;
       // 11-30 선택지: Space를 눌러도 바로 고르지 않음. ↑↓·숫자키로 고르고(테두리 표시) Space/Enter로 결정, 또는 클릭
       const multi = last && this.isPick(d);
-      const choices = last && d.opt.choices ? h("div", { class: "choices" + (multi ? " pick" : "") }, back, d.opt.choices.map((c, i) => btn((multi ? (i + 1) + ". " : "") + c.label + (!multi && keyOf(c.key) ? "  (" + keyOf(c.key) + ")" : ""), (c.key === "interact" || c.primary) && !multi ? "primary" : multi && d.sel === i ? "csel" : "", () => this.finishDialog(c)))) : null;
+      const choices = last && d.opt.choices ? h("div", { class: "choices" + (multi ? " pick" : "") }, back, d.opt.choices.map((c, i) => btn((multi ? (i + 1) + ". " : "") + c.label + (!multi && c.key && AU.Input.bindings[c.key] ? "  (" + keyOf(c.key) + ")" : ""), (c.key === "interact" || c.primary) && !multi ? "primary" : multi && d.sel === i ? "csel" : "", () => this.finishDialog(c)))) : null;
       const pickTip = multi ? h("div", { class: "dtip pick", text: d.sel == null ? "↑↓ 또는 숫자키(1·2…)로 고른 뒤 " + keyOf("interact") + "로 결정하세요. 클릭해도 됩니다." : "[" + (d.sel + 1) + ". " + d.opt.choices[d.sel].label + "] 선택 중 — " + keyOf("interact") + "를 한 번 더 누르면 결정해요." }) : null;
-      this.dlgEl.innerHTML = ""; this.dlgEl.append(h("div", { class: "panel dlgbox" + (cap ? " narr" : "") }, cap ? null : h("div", { class: "pt" }, pt), h("div", { class: "dtext" }, cap ? null : h("div", { class: "dname", text: AU.Profile.fmt(np.name) }), h("div", { class: "dline", text: cap ? text.replace(/^\(|\)$/g, "") : text }), pickTip, AU.G.S.flags.tipDlg || pickTip ? null : h("div", { class: "dtip", text: keyOf("interact") + " : 다음 대사 · " + AU.keyLabel(AU.Input.bindings.left) + " : 이전 대사 (아래 버튼을 눌러도 됩니다)" }),
+      this.dlgEl.innerHTML = ""; this.dlgEl.append(h("div", { class: "panel dlgbox" + (cap ? " narr" : stage ? " stage" : "") }, cap || stage ? null : h("div", { class: "pt" }, pt), h("div", { class: "dtext" }, cap || stage ? null : h("div", { class: "dname", text: AU.Profile.fmt(np.name) }), h("div", { class: "dline", text: cap ? text.replace(/^\(|\)$/g, "") : text }), pickTip, AU.G.S.flags.tipDlg || pickTip ? null : h("div", { class: "dtip", text: keyOf("interact") + " : 다음 대사 · " + AU.keyLabel(AU.Input.bindings.left) + " : 이전 대사 (아래 버튼을 눌러도 됩니다)" }),
         choices || h("div", { class: "dnext" }, back, btn(last ? "닫기 (" + keyOf("interact") + ")" : "다음 ▶ (" + keyOf("interact") + ")", "", () => this.advanceDialog())))));
     },
     backDialog() { const d = this.dialog; if (!d || d.i <= 0) return; d.i--; this.renderDialog(); },
