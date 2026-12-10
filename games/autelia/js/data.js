@@ -445,6 +445,8 @@ AU.QKIND = {
 AU.questKind = (id) => { const q = AU.QUESTS[id]; return q && q.type === "sub" ? "sub" : "main"; };
 // NPC 머리 위 표시(11-24 통일): 새 의뢰 = 메인 노란 ? / 서브 파란 ?, 완료·보고·대화 대상 = 주황 ▼. 반환: { mark, kind, color } 또는 null (보고 대기가 새 의뢰보다, 메인이 서브보다 먼저 보임)
 AU.QMARK = { offer: { main: "#E8B52E", sub: "#4C8DC6" }, offerOld: "#9AA3AD", turnin: "#E8772E" };
+/* 12-11 "지난 의뢰"(회색 ?·목록 맨 뒤): 레벨보다 10 넘게 낮은 서브. 일일·주간과 전직 퀘스트는 빼서 늦게 와도 눈에 띄게 */
+AU.isOldSub = (id) => { const q = AU.QUESTS[id]; return !!(q && AU.G && AU.G.S && !/^[dw]q_/.test(id) && !q.jobAdvance && !q.jobChange && (q.minLevel || 1) < AU.G.S.level - 10); };
 AU.npcQuestMark = (npcId) => {
   const d = AU.NPCS[npcId]; if (!d) return null;
   let ready = null, avail = null;
@@ -454,7 +456,7 @@ AU.npcQuestMark = (npcId) => {
     if (s === "ready" && (q.turnIn || q.giver) === npcId && better(ready, k)) ready = { mark: "▼", kind: k, color: AU.QMARK.turnin };
     if (s === "available" && q.giver === npcId) {
       // 12-11 내 레벨보다 10 넘게 낮은 서브는 회색 ?(있다는 것만 알림). 레벨에 맞는 의뢰가 있으면 그쪽 색이 먼저
-      const old = k === "sub" && !/^[dw]q_/.test(id) && AU.G.S && (q.minLevel || 1) < AU.G.S.level - 10;
+      const old = k === "sub" && AU.isOldSub(id);
       if (better(avail, k) || (avail && avail.old && !old && k === avail.kind)) avail = { mark: "?", kind: k, color: old ? AU.QMARK.offerOld : AU.QMARK.offer[k], old };
     }
   }
