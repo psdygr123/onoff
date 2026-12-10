@@ -30,7 +30,9 @@ window.AU = window.AU || {};
     // 5막 중부
     shade_wolf: D("#6E5A9E", "shadow", "claw"), zealot: D("#FFF2B0", "wisp", "bash", null, "holy"), halo_guard: D("#FFE9A8", "wisp", "bash", "holy"), root_worm: D("#C9A15A", "dust", "fang", null, "dirt"),
     dawn_wisp: D("#FFD9A0", "wisp", "bash"), ink_shade: D("#5B5470", "shadow", "claw"), hero_ghost: D("#BFD9FF", "mist", "blade", "ghost"), abyss_eye: D("#7A5CC0", "shadow", "bash", null, "shadow"),
-    end_hound: D("#5A3F99", "shadow", "claw"), eos: D("#FFD27A", "wisp", "blade", "holy", "holy"), shadow_end: D("#5A3F99", "shadow", "claw", "shadow", "shadow")
+    end_hound: D("#5A3F99", "shadow", "claw"), eos: D("#FFD27A", "wisp", "blade", "holy", "holy"), shadow_end: D("#5A3F99", "shadow", "claw", "shadow", "shadow"),
+    // 6막 포르투 노바 지하
+    canal_leech: D("#8E6BC9", "dust", "fang", null, "dirt"), shadow_thief: D("#4E4A66", "shadow", "blade"), clock_guard: D("#C9A15A", "dust", "bash", "rock"), crystal_chimera: D("#B48CFF", "wisp", "claw", null, "shadow"), shadow_eater: D("#3A3550", "shadow", "claw", "shadow", "shadow")
   };
   const DEF = D("#D9C79A", "dust", "bash", "rock", null);
   const fxOf = (m) => {
