@@ -46,7 +46,7 @@ window.AU = window.AU || {};
   Object.defineProperty(deck, "npcs", { enumerable: true, get: () => (fl("a7_done") ? [{ id: "pela", x: 760, patrol: [660, 900] }] : qs("q_t5") === "done" || !qs("q_t2") ? [] : [{ id: "porto_foreman", x: 760, patrol: [660, 900] }]) });
   // 7막 동안(q_t2를 받은 뒤 ~ 7막 끝) 카시안은 길드에 없고 배에 있음. 동굴로 따라 들어간 뒤로는 동굴·등대에만 있음
   const GUILD_NPCS = AU.MAPS.guild_hall.npcs.slice(), atSea = () => !!(qs("q_t2") && !fl("a7_done"));
-  Object.defineProperty(AU.MAPS.guild_hall, "npcs", { enumerable: true, configurable: true, get: () => (atSea() && AU.World.mapId !== "guild_hall" ? GUILD_NPCS.filter((n) => n.id !== "porto_foreman") : GUILD_NPCS) });   // 12-11 배를 띄우러 나간 건 플레이어가 길드를 나간 뒤(눈앞에서 사라지지 않게)
+  Object.defineProperty(AU.MAPS.guild_hall, "npcs", { enumerable: true, configurable: true, get: () => (atSea() && !AU.lingerHere("guild_hall", (s) => !!s.q.q_t2 && !s.flags.a7_done) ? GUILD_NPCS.filter((n) => n.id !== "porto_foreman") : GUILD_NPCS) });   // 12-11 배를 띄우러 나간 건 플레이어가 길드를 나간 뒤(눈앞에서 사라지지 않게)
   // 12-11: 바다에 나가 있는 동안 카시안은 7막 일만 맡김(갑판에서 1막 심부름을 건네지 않도록)
   { const KQ = AU.NPCS.porto_foreman.quests; Object.defineProperty(AU.NPCS.porto_foreman, "quests", { enumerable: true, configurable: true, get: () => (atSea() ? KQ.filter((id) => /^q_t/.test(id)) : KQ), set: (v) => { KQ.length = 0; KQ.push(...v); } }); }
   // 12-11 평소 대사(idle)도 진행에 맞게: 7막 동안·7막 뒤 카시안, 6막 뒤 바르샤
@@ -62,7 +62,7 @@ window.AU = window.AU || {};
   const cave = add("t_cave", { name: "등대 아래 동굴", spawns: [380, 560, 740, 920, 1100, 1280, 1460].map((x, i) => ({ type: i % 2 ? "drowned_sailor" : "barnacle_golem", x })), area: { desc: "등대 섬 밑으로 파도가 깎아 낸 동굴입니다. 안쪽에서 아주 작은 불빛이 흔들리지 않고 빛납니다." },
     spots: [{ id: "t_oil", x: 620, kind: "investigate", label: "기름 통 더미", lines: ["빈 기름 통이 벽을 따라 천장까지 쌓여 있습니다. 통마다 날짜가 적혀 있습니다.", "날짜는 하루도 빠지지 않았습니다. 맨 아래 통은 글씨가 바래 거의 읽히지 않습니다.", L(HERO, "(하루에 한 통... 몇 년이나 된 거지?)")] },
       { id: "t_lamp", x: 1787, kind: "investigate", label: "작은 등불", lines: ["바위틈에 손바닥만 한 등불이 켜져 있습니다. 불꽃은 작지만 흔들리지 않습니다.", "등불 옆에 접힌 담요와 낡은 망원경, 바다 쪽 구멍을 향해 놓인 의자 하나.", L(HERO, "(누가 여기서 바다를 보고 있었어. 매일.)")] }] });
-  const t7Gone = () => !!qs("q_t7") && AU.World.mapId !== "t_cave";   // 12-11 등대로 같이 올라간 뒤엔 동굴에 없음(플레이어가 동굴을 나간 뒤)
+  const t7Gone = () => !!qs("q_t7") && !AU.lingerHere("t_cave", (s) => !!s.q.q_t7);   // 12-11 등대로 같이 올라간 뒤엔 동굴에 없음(플레이어가 동굴을 나간 뒤)
   Object.defineProperty(cave, "npcs", { enumerable: true, get: () => (qs("q_t4") === "done" && !fl("a7_done") && !t7Gone() ? [{ id: "pela", x: 1900 }] : []).concat(qs("q_t5") === "done" && !fl("phorkys_met") && !t7Gone() ? [{ id: "porto_foreman", x: 1620 }] : []) });
   const light = add("t_light", { name: "꺼진 등대", boss: { type: "phorkys", x: 860, quest: "q_t7", afterFlag: "phorkys_met" }, area: { desc: "등대 꼭대기 등실입니다. 커다란 렌즈 한가운데 다섯 고리 중 하나가 새겨져 있습니다. 삼십 년째 불이 꺼져 있습니다." },
     spots: [{ id: "t_seal", x: 480, kind: "investigate", label: "꺼진 등불의 고리", lines: ["렌즈 한가운데 고리 하나가 소금에 덮여 흐려져 있습니다. 고리 아래 심지 받침이 말라 있습니다.", "펠라가 작은 등불의 불씨를 심지에 옮깁니다. 카시안이 손목의 소매를 걷습니다. 검은 고리가 드러납니다. 주인공도 옆에 손을 얹습니다.", "렌즈가 천천히 돌기 시작합니다. 삼십 년 만에 등대 불빛이 안개를 가르고 바다 끝까지 뻗어 나갑니다.", "손목이 묵직해집니다. 이번에는 오래 떠나 있던 사람이 돌아올 때의 무게, 그리고 그 사람을 기다린 무게입니다."] }] }, 1280);

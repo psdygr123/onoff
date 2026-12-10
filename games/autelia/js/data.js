@@ -1895,3 +1895,9 @@ AU.idlePhase = function (id, phases) {
     get() { const S = AU.G && AU.G.S; if (S) for (const [c, lines] of phases) if (typeof c === "function" ? c(S) : (S.quests[c] && S.quests[c].state === "done")) return lines; return base; },
     set(v) { base.length = 0; base.push(...v); } });
 };
+
+/* 12-11 떠나는 NPC가 눈앞에서 사라지지 않게: test(입장할 때의 상태)가 아직 거짓이었다면, 플레이어가 그 맵을 나갈 때까지 머묾.
+   다시 들어오면(입장 상태에서 이미 참) 머물지 않음. 입장 상태는 world.js enterMap에서 World.enterSnap에 기록 */
+AU.lingerHere = function (mapId, test) {
+  const W = AU.World; return !!(W && W.mapId === mapId && W.enterSnap && !test(W.enterSnap));
+};
