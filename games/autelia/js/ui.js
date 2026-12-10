@@ -1272,7 +1272,53 @@ window.AU = window.AU || {};
   };
 
   const PRO_CARDS = [["stele_read", "마을길 끝의 기념비", "축제를 앞둔 아침, 마을길 끝 기념비에서 다섯 용사의 이야기를 읽었다.", "road"], ["temple_work_complete", "신전을 짓는 아버지 곁에서", "신전 건축 현장에서 목수인 아버지를 도왔다. 평범하고 따뜻한 하루였다.", "temple"], ["banners_done", "축제 깃발", "축제 깃대에 깃발을 달아 마을을 꾸몄다.", "road"], ["festival_interaction_complete", "빛의 축제", "축제 광장에서 이웃들과 이야기를 나눴다.", "plaza"], ["attack_triggered", "갑작스러운 습격", "축제가 열리던 광장에 검은 무리가 들이닥쳤다.", "plaza_atk"], ["father_final_words_seen", "아버지의 마지막 말", "아버지는 낯선 금속 조각과 도구 가방을 맡기고 도망치라고 했다.", "house_atk"], ["arkea_escape_complete", "아르케아를 떠나며", "불타는 마을을 뒤로하고 길을 달렸다.", "escape"], ["porto_nova_reached", "포르투 노바 도착", "낯선 항구도시에 닿았다. 이곳에서 새로운 모험이 시작된다.", "port"]];
-  const ACT1_CARDS = []; // 1막 핵심 장면은 본편 구현에 맞춰 추가
+  /* 12-11 1~5막 장면 카드: 메인 퀘스트를 마치면 그 장면이 한 장씩 쌓임(마치기 전엔 보이지 않아 스포일러 없음). 그림은 그 퀘스트 지역의 배경 */
+  const ACT_CARDS = {
+    a1: [["q_s1_silver", "항구도시의 첫걸음", "부두 안쪽 선창 길드에서 길드장 카시안을 만났다."],
+      ["q_guild_talk", "정식 등록", "입단 시험을 마치고 선창 길드 장부에 이름을 올렸다."],
+      ["q_a1_variant", "변형의 흔적", "부두 쥐에게서 검은 결정이 나왔다. 누군가 일부러 몬스터를 변형시키고 있었다."],
+      ["q_a1_traces", "창고의 흔적", "부두 창고에 남은 이상한 흔적을 조사해 길드장에게 알렸다."],
+      ["q_a2_secret", "바르샤의 전언", "잔다리 골목의 정보상 바르샤에게서 길드가 모르는 이야기를 들었다."],
+      ["q_a3_recon", "하차장 잠입", "검은 골짜기의 용병 하차장에 숨어들어 불도장 궤짝과 하차 장부를 살폈다."],
+      ["q_a3_scout", "천막의 밀담", "중계소 천막의 이야기를 엿듣다 들켰다. 도망치던 끝에 누군가의 도움을 받았다."],
+      ["q_a3_jepeto", "제페토의 부탁", "새로 깨어난 힘으로 협곡의 변형된 늑대들을 물리쳤다."],
+      ["q_h1d", "파우스토스의 실험", "검은 아지트의 연구실에서 실험 책임자 파우스토스와 마주했다."],
+      ["q_h1f", "어둠의 그릇", "달아난 파우스토스를 쫓아 아지트 심부에서 움브라를 쓰러뜨렸다."]],
+    a2: [["q_w1", "서쪽으로 가는 채비", "카시안의 추천서를 들고, 서쪽으로 떠날 채비를 마쳤다."],
+      ["q_w2", "서부 고갯길", "서부 고갯길에서 버려진 수송 우리를 보고, 아글라이아에 닿았다."],
+      ["q_w3", "빛의 감찰관", "감찰관 셀레네 앞에서 손목의 낙인을 어떻게 할지 정했다."],
+      ["q_w5", "갱도의 포로들", "흑철 갱도에 갇혀 있던 세 사람을 구했다."],
+      ["q_w6", "다시 만난 검", "갱도 안쪽 봉인의 방에서 흑철대장과 다시 마주했다."],
+      ["q_w7", "깎인 비문", "봉인의 방 비석에서 우리가 배운 이야기와 다른 글을 보았다."],
+      ["q_x1", "지워지는 이름", "순례자의 길에서 이름이 덧칠된 비석을 보았다."],
+      ["q_x3", "헤메라의 고백", "신관 헤메라의 곁에 앉아 그녀의 이야기를 들었다."],
+      ["q_x5", "정화의 심판", "태양의 제단에서 대주교 클레온과 마주했다."],
+      ["q_x6", "다시 걸린 이름", "제단의 벽화를 보고, 지워졌던 이름들을 다시 떠올렸다."]],
+    a3: [["q_n1", "북쪽 숲의 바람", "북쪽 숲을 지나 실바나의 장로 필론을 만났다."],
+      ["q_n2", "쏘지 않은 화살", "안개 늪에서 물에 잠긴 궁수상을 보고, 아탈란테를 만났다."],
+      ["q_n3", "궁수의 후손", "아탈란테와 마주 앉아 오래 이야기를 나눴다."],
+      ["q_n4", "세계수의 뿌리", "세계수의 뿌리 깊은 곳에서 나무 벽화 두 점을 보았다."],
+      ["q_n5", "달 아래의 사제", "바람의 제단에서 밤의 사제와 마주했다."],
+      ["q_n6", "나누어 진 무게", "금이 간 바람의 봉인에 손을 댔다. 혼자 지는 무게가 아니었다."]],
+    a4: [["q_d2", "별이 시키는 대로", "별점 게시판을 살피다 수상한 편지를 찾아 우라니아를 만났다."],
+      ["q_d3", "잠들지 못하는 천문관", "천문관 우라니아와 이야기를 나눴다."],
+      ["q_d4", "이기지 못했다는 기록", "묻힌 도서관에서 옛 전쟁의 기록 두 점을 읽었다."],
+      ["q_d6", "벤 사람의 고백", "거신의 모루에서 흑철대장의 이야기를 들었다."],
+      ["q_d8", "정해진 밤의 예언자", "별의 제단에서 밤의 예언자 오네이로스와 마주했다."],
+      ["q_d9", "끝나는 날의 다음 날", "별의 봉인에 손을 대고, 우라니아에게 돌아갔다."]],
+    a5: [["q_o1", "집으로 가는 길", "옛길을 따라 고향 아르케아로 돌아가 재건단장 아리스톤을 만났다."],
+      ["q_o2", "흰 천으로 덮인 신전", "아버지의 작업대를 살피고, 천 년 기념 신전의 갈라진 바닥을 찾았다."],
+      ["q_o3", "빵 냄새", "구호소 요리사 칼리스타와 이야기를 나눴다."],
+      ["q_o4", "새벽의 사도", "신전 지성소에서 백광을 이끄는 자와 마주했다."],
+      ["q_o5", "백 개의 칼자국", "갈라진 바닥 아래 기둥의 표식을 보고, 뿌리 끝의 샘에 닿았다."],
+      ["q_o6", "혼자 든 짐", "샘에서 아버지와 이야기를 나눴다."],
+      ["q_o7", "깎이지 않은 비문", "첫 도시의 폐허에서 오래된 비문을 읽었다."],
+      ["q_o9", "끝맺는 그림자", "봉인의 심장에서 고리를 갉는 그림자와 마주했다."],
+      ["q_o10", "함께 드는 짐", "아버지와 함께 흔들리는 전사의 고리를 붙들었다."]]
+  };
+  const ACT_NAMES = { a1: "1막 · 항구도시 포르투 노바", a2: "2막 · 서부 아글라이아", a3: "3막 · 북부 실바나", a4: "4막 · 동부 아스트라", a5: "5막 · 고향 아르케아" };
+  const qDone = (id) => { const q = AU.G.S.quests && AU.G.S.quests[id]; return !!(q && q.state === "done"); };
+  const cardImg = (qid) => { const q = AU.QUESTS[qid], m = q && AU.MAPS[q.area], a = m && AU.ASSETS[m.bg]; return a ? a.path : null; };
   const PRO_STEPS = [["stele_read", "마을길 끝의 기념비를 읽었다"], ["banners_done", "축제 깃발을 깃대에 달았다"], ["temple_work_complete", "신전 건축 현장에서 아버지를 도왔다"], ["festival_interaction_complete", "축제 광장에서 주민들과 이야기를 나눴다"], ["father_final_conversation_complete", "아버지와 마지막 이야기를 나눴다"], ["metal_fragment_acquired", "의문의 금속 조각을 손에 넣었다"], ["carpenter_bag_acquired", "목수 도구 가방을 챙겼다"], ["arkea_escape_complete", "아르케아를 탈출했다"], ["porto_nova_reached", "포르투 노바에 도착했다"]];
   const REAL_TABS = [["missions", "내 활동"], ["record", "마음 기록"], ["rest", "쉼"]];
   const REAL_HIDDEN = { today: "missions", reco: "missions", fav: "missions", mlog: "record", plan: "record" }; // 옛 탭 이름(저장·다른 화면의 이동 버튼)은 새 탭으로 연결
@@ -1282,8 +1328,11 @@ window.AU = window.AU || {};
     b.append(h("div", { class: "jgroup" }, [["game", "모험 이야기"], ["real", un ? "일상 활동" : "🔒 일상 활동"]].map(([k, l]) => h("button", { type: "button", class: "jg " + k + (grp === k ? " on" : ""), onclick: () => { UI.tab.jg = k; UI.renderWin(); } }, l))));
     let tab;
     if (grp === "game") {
-      tab = ["pro", "a1", "log"].includes(UI.tab.j) ? UI.tab.j : "a1";
-      b.append(h("div", { class: "tabs" }, [["pro", "프롤로그"], ["a1", "1막 · 항구도시"], ["log", "전체 기록"]].map(([k, l]) => btn(l, tab === k ? "on" : "", () => { UI.tab.j = k; UI.renderWin(); }))));
+      // 12-11 막 탭: 1막은 늘, 2~5막은 그 막 장면을 하나라도 지났을 때만(스포일러 방지)
+      const acts = ["a1", "a2", "a3", "a4", "a5"].filter((a) => a === "a1" || ACT_CARDS[a].some(([q]) => qDone(q)));
+      const last = acts[acts.length - 1];
+      tab = ["pro", "log"].concat(acts).includes(UI.tab.j) ? UI.tab.j : last;
+      b.append(h("div", { class: "tabs" }, [["pro", "프롤로그"]].concat(acts.map((a) => [a, ACT_NAMES[a].split(" · ")[0]]), [["log", "전체 기록"]]).map(([k, l]) => btn(l, tab === k ? "on" : "", () => { UI.tab.j = k; UI.renderWin(); }))));
     } else {
       tab = REAL_TABS.some(([k]) => k === UI.tab.j) ? UI.tab.j : (REAL_HIDDEN[UI.tab.j] || "missions");
       if (!un) b.append(h("div", { class: "lockbox lockband" }, h("b", { text: "🔒 아직 열리지 않았습니다" }), h("p", { text: "프롤로그를 마치면 열립니다." })));
@@ -1300,10 +1349,10 @@ window.AU = window.AU || {};
       const F = (S.prologue && S.prologue.flags) || {}, leg = !!(S.prologue && S.prologue.legacy), seen = PRO_CARDS.filter(([k]) => F[k] || leg).length;
       b.append(h("div", { class: "chaphead" }, h("b", { text: "프롤로그 · 아르케아" }), h("span", { class: "tag", text: seen + " / " + PRO_CARDS.length })), h("p", { class: "note", text: "마음에 남은 장면만 간추렸습니다. 아래 칸에 그때의 기분을 적어 두세요. 완료한 의뢰는 퀘스트창(" + keyOf("quests") + ")에서 볼 수 있습니다." }),
         seen ? cards(PRO_CARDS, F, leg) : h("p", { class: "empty", text: "아직 정리된 이야기가 없습니다." }));
-    } else if (tab === "a1") {
-      const F = S.flags, list = ACT1_CARDS.filter(([k]) => F[k]);
-      b.append(h("div", { class: "chaphead" }, h("b", { text: "1막 · 항구도시 포르투 노바" })), h("p", { class: "note", text: "1막의 핵심 이야기는 진행하면서 이곳에 정리됩니다. 받은 의뢰는 퀘스트창(" + keyOf("quests") + ")에서 확인하세요." }),
-        list.length ? h("div", { class: "mcards" }, list.map(([k, t, sum, img]) => h("div", { class: "mcard" }, img ? h("img", { src: "assets/bg/" + img + ".webp", alt: "" }) : null, h("div", { class: "mtxt" }, h("b", { text: t }), h("p", { text: sum }), memo("a1_" + k))))) : h("p", { class: "empty", text: "아직 정리된 이야기가 없습니다." }));
+    } else if (ACT_CARDS[tab]) {
+      const all = ACT_CARDS[tab], list = all.filter(([q]) => qDone(q));
+      b.append(h("div", { class: "chaphead" }, h("b", { text: ACT_NAMES[tab] }), h("span", { class: "tag", text: list.length + " / " + all.length })), h("p", { class: "note", text: "이야기를 진행하면 장면이 한 장씩 쌓입니다. 아래 칸에 그때의 기분을 적어 두세요. 받은 의뢰는 퀘스트창(" + keyOf("quests") + ")에서 확인하세요." }),
+        list.length ? h("div", { class: "mcards" }, list.map(([k, t, sum]) => { const img = cardImg(k); return h("div", { class: "mcard" }, img ? h("img", { src: img, alt: "" }) : null, h("div", { class: "mtxt" }, h("b", { text: t }), h("p", { text: sum }), memo(tab + "_" + k))); })) : h("p", { class: "empty", text: "아직 정리된 이야기가 없습니다. 포르투 노바의 선창 길드부터 찾아가 보세요." }));
     } else if (tab === "log") {
       b.append(logBox(logOf(null)));
     } else if (tab === "missions" || tab === "record") {
