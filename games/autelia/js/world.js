@@ -898,8 +898,6 @@ window.AU = window.AU || {};
         const ck = "pc_player_" + g + "_climb"; if (!AU.Img.has(ck)) return false;
         return PA.spr(ctx, ck, ["up1", "up2", "up3", "up4"][Math.floor(p.anim * 0.6) % 4], p.x, p.y, 1);
       }
-      // 12-11 조각 주인공(서기·걷기·이동기·점프·전투, 검 표시). 켰을 때만(rigHero 또는 ?rig=1), 앉기·엿듣기는 아직 기존 그림
-      if (AU.Rig && AU.Rig.on() && !(this.crouchSpot && p.onGround) && !this.listen && AU.Rig.draw(ctx, p, moving, this.time)) return true;
       const cb = "pc_player_" + g + "_combat", hasCb = AU.Img.has(cb);
       if (hasCb) {
         const sk = p.sk && p.sk.id; let cf = null;
