@@ -92,6 +92,7 @@ window.AU = window.AU || {};
   const PS_F = { uarmN: [0.7, 0.55], farmN: [0.7, 0.65], arm45: [0.852, 0.6], arm90: [0.942, 0.6], torso: [1, 1.05], thighN: [1.1, 0.72], shinN: [1.05, 0.85] };
   let PS = PS_M;
   let devPS = false;
+  let NECK_D = [0, 8];   // 머리 붙는 자리를 시트 px로 조금 내림: 목이 프롤로그처럼 짧게 옷깃 안으로 들어감
   let BEND_MAX = [999, 22];   // 다리는 늘 곧은 조각 2개로 굽힘(새 시트의 굽힌 다리 그림은 허벅지가 짧게 그려져 늘이면 부풀어 보임), 팔은 22도 넘으면 굽힌 그림(곧은 팔 2개는 팔꿈치 이음새가 보임)
   const psL = (k) => (PS[k] ? PS[k][0] : 1), psW = (k) => (PS[k] ? PS[k][1] : 1);
   // 시트 좌표의 방향 u(관절→관절) 쪽으로 sy배, 그와 직각(굵기)으로 sx배
@@ -193,8 +194,8 @@ window.AU = window.AU || {};
     const hF = tx(T.hipF); leg(g, "F", hF[0], hF[1], q.thF, q.kF);
     leg(g, "N", hip[0], hip[1], q.thN, q.kN);
     lean(() => {
+      const n = tx(T.neck); piece(g, "head", n[0] + NECK_D[0], n[1] + NECK_D[1], q.head, HEAD_SC);   // 12-11 머리를 몸통 뒤에: 머리 조각 밑단(옷깃)이 몸통 옷깃 위로 일자로 잘려 보였음(사용자 피드백) → 몸통 옷깃이 목 밑단을 덮게
       const ti = imgOf("torso"), r = ti === IMG ? T.r : [T.r[0] - 18, T.r[1] - 8, T.r[2] + 42, T.r[3] + 12]; g.save(); g.translate(hip[0], hip[1]); g.scale(TORSO_W * tw, th); g.drawImage(ti, r[0], r[1], r[2], r[3], r[0] - T.hipN[0], r[1] - T.hipN[1], r[2], r[3]); g.restore();   // 옷 시트는 흉갑이 앞으로 조금 더 나와서 여유를 둠
-      const n = tx(T.neck); piece(g, "head", n[0], n[1], q.head, HEAD_SC);
       const s = tx(T.shN); sword(g, si, s[0], s[1], q.uaN, q.eN, q.sw == null ? 50 : q.sw);   // 평소엔 칼끝이 앞아래를 향하게 느슨히 쥠
       arm(g, "N", s[0], s[1], q.uaN, q.eN);
     });
@@ -244,6 +245,7 @@ window.AU = window.AU || {};
     armLen(v, w) { if (v) ARM_LEN = v; if (w) ARM_W = w; return [ARM_LEN, ARM_W]; },
     sheetOf(gd) { return gd === "f" ? SF : SM; },
     partScale(o) { if (o) { PS = o; devPS = true; } return PS; },   /* 개발용 */
+    neck(dx, dy) { if (dx != null) NECK_D = [dx, dy]; return NECK_D; },   /* 개발용 */
     bendMax(l, a) { if (l != null) BEND_MAX = [l, a]; return BEND_MAX; },   /* 개발용: 새 조각 시트 시험 */
     bodyW(leg, torso) { if (leg) LEG_W = leg; if (torso) TORSO_W = torso; return [LEG_W, TORSO_W]; },   /* 개발용 */   /* 개발용: 팔 길이 맞춰 보기 */
     on() { if (this._on == null) { let u = false; try { u = new URLSearchParams(location.search).get("rig") === "1"; } catch (e) { /* 무시 */ } this._on = u || !!(AU.CONFIG && AU.CONFIG.rigHero); } return this._on; },
