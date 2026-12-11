@@ -39,7 +39,8 @@ window.AU = window.AU || {};
     SF[k] = o;
   }
   const HEAD_SC = 0.78;           // GPT 머리 조각이 몸에 비해 커서 줄임
-  const STAND_H = 150;            // 화면 키(px): 기존 주인공 그림(300px 원본 × 0.5)과 같게
+  let ARM_LEN = 0.65, ARM_W = 0.65;   // 12-11 팔 크기: GPT 몸 시트의 팔이 주먹·굵기·길이 모두 프롤로그 그림보다 1.5배쯤 커서 통째로 줄임(남녀 같음). ARM_W=굵기, ARM_LEN=길이
+  const STAND_H = 150;           // 화면 키(px): 기존 주인공 그림(300px 원본 × 0.5)과 같게
   const rad = (d) => d * Math.PI / 180, deg = (r) => r * 180 / Math.PI;
   const ang = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);   // 세로 아래 기준 각도
   const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -61,20 +62,22 @@ window.AU = window.AU || {};
     SRC = { torso: sh(eq.top), legs: sh(eq.bottom) };
   }
 
-  function piece(g, k, x, y, a, sc) {
+  function piece(g, k, x, y, a, sc, sy) {   // sy: 뼈 방향(길이)만 따로 줄이는 배율(팔)
     const p = S[k], r = padR(k, p.r), base = ang(p.pv, p.tp || [p.pv[0], p.pv[1] + 10]);
-    g.save(); g.translate(x, y); g.rotate(rad(a) + base); if (sc) g.scale(sc, sc);
+    g.save(); g.translate(x, y); g.rotate(rad(a) + base); if (sc) g.scale(sc, sc); if (sy && p.tp) axial(g, [p.tp[0] - p.pv[0], p.tp[1] - p.pv[1]], sy);
     g.drawImage(imgOf(k), r[0], r[1], r[2], r[3], r[0] - p.pv[0], r[1] - p.pv[1], r[2], r[3]); g.restore();
-    if (!p.tp) return null; const L = len(p.pv, p.tp) * (sc || 1), A = rad(a);
+    if (!p.tp) return null; const L = len(p.pv, p.tp) * (sy || sc || 1), A = rad(a);
     return [x - Math.sin(A) * L, y + Math.cos(A) * L];
   }
   // 굽힌 한 덩어리 조각: 원하는 각도로 계산한 '시작 관절→끝' 선에 조각의 같은 선을 맞춰 돌림(발·주먹 위치가 맞게)
-  function bent(g, k, j0, j1, j2, x, y, a, flex) {
+  function bent(g, k, j0, j1, j2, x, y, a, flex, sy) {
     const p = S[k], r = padR(k, p.r), L1 = len(p[j0], p[j1]), L2 = len(p[j1], p[j2]);
     const A = rad(a), B = rad(a + flex), v = [-Math.sin(A) * L1 - Math.sin(B) * L2, Math.cos(A) * L1 + Math.cos(B) * L2];
-    g.save(); g.translate(x, y); g.rotate(ang(p[j0], p[j2]) - Math.atan2(v[0], v[1]));
+    g.save(); g.translate(x, y); g.rotate(ang(p[j0], p[j2]) - Math.atan2(v[0], v[1])); if (sy) axial(g, [p[j2][0] - p[j0][0], p[j2][1] - p[j0][1]], sy);
     g.drawImage(imgOf(k), r[0], r[1], r[2], r[3], r[0] - p[j0][0], r[1] - p[j0][1], r[2], r[3]); g.restore();
   }
+  // 시트 좌표의 방향 u(관절→관절) 쪽으로만 sy배 (굵기는 그대로)
+  function axial(g, u, sy) { const ph = Math.atan2(u[1], u[0]); g.rotate(ph); g.scale(sy, ARM_W); g.rotate(-ph); }
   const flexOf = (p, j0, j1, j2) => -deg(ang(p[j1], p[j2]) - ang(p[j0], p[j1]));
   // 굽힌 정도와 가장 가까운 그림: 곧은 조각 2개(straightMax 이하) 또는 굽힌 그림 2종
   function pick(flex, straightMax, opts) { let best = null, d = Math.abs(flex) <= straightMax ? 0 : 1e9; for (const o of opts) { const e = Math.abs(flex - o.f); if (e < d) { d = e; best = o; } } return best; }
@@ -88,8 +91,8 @@ window.AU = window.AU || {};
   function arm(g, sd, x, y, ua, flex) {
     if (sd === "F" && FAR_DIM < 1) { g.save(); g.filter = "brightness(" + FAR_DIM + ")"; }
     const o = pick(flex, 22, [{ k: "arm45", f: flexOf(S.arm45, "sh", "el", "end") }, { k: "arm90", f: flexOf(S.arm90, "sh", "el", "end") }]);
-    if (o) bent(g, o.k, "sh", "el", "end", x, y, ua, flex);
-    else { const e = piece(g, "uarm" + sd, x, y, ua); piece(g, "farm" + sd, e[0], e[1], ua + flex); piece(g, "uarm" + sd, x, y, ua); }
+    if (o) bent(g, o.k, "sh", "el", "end", x, y, ua, flex, ARM_LEN);
+    else { const e = piece(g, "uarm" + sd, x, y, ua, 0, ARM_LEN); piece(g, "farm" + sd, e[0], e[1], ua + flex, 0, ARM_LEN); piece(g, "uarm" + sd, x, y, ua, 0, ARM_LEN); }
     if (sd === "F" && FAR_DIM < 1) g.restore();
   }
 
@@ -151,7 +154,7 @@ window.AU = window.AU || {};
   function fistOf(x, y, ua, flex) {
     const o = pick(flex, 22, [{ k: "arm45", f: flexOf(S.arm45, "sh", "el", "end") }, { k: "arm90", f: flexOf(S.arm90, "sh", "el", "end") }]);
     const L1 = o ? len(S[o.k].sh, S[o.k].el) : len(S.uarmN.pv, S.uarmN.tp), L2 = o ? len(S[o.k].el, S[o.k].end) : len(S.farmN.pv, S.farmN.tp);
-    const d1 = dirv(ua), d2 = dirv(ua + flex); return [x + d1[0] * L1 + d2[0] * L2, y + d1[1] * L1 + d2[1] * L2];
+    const d1 = dirv(ua), d2 = dirv(ua + flex), q = ARM_LEN; return [x + d1[0] * L1 * q + d2[0] * L2 * q, y + d1[1] * L1 * q + d2[1] * L2 * q];
   }
   function sword(g, si, x, y, ua, flex, sw) {
     const SIMG = AU.Img.get("rig_swords"); if (si == null || !SIMG) return;
@@ -219,6 +222,7 @@ window.AU = window.AU || {};
   }
 
   AU.Rig = {
+    armLen(v, w) { if (v) ARM_LEN = v; if (w) ARM_W = w; return [ARM_LEN, ARM_W]; },   /* 개발용: 팔 길이 맞춰 보기 */
     on() { if (this._on == null) { let u = false; try { u = new URLSearchParams(location.search).get("rig") === "1"; } catch (e) { /* 무시 */ } this._on = u || !!(AU.CONFIG && AU.CONFIG.rigHero); } return this._on; },
     ready(gender) { return AU.Img.has(gender === "f" ? "rig_f_body" : "rig_m_body"); },
     /* 필드 주인공 그리기(서기·걷기·이동기·점프). 그릴 수 없으면 false → 기존 그림 */
