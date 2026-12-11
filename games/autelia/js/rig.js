@@ -11,45 +11,54 @@ window.AU = window.AU || {};
     rig_swords: { path: "assets/rig/swords.webp", optional: true }
   });
 
-  /* 남자 시트 좌표 */
+  /* 12-11 새 몸 시트: 프롤로그 그림처럼 몸이 살짝 앞을 향한 3/4 각도(GPT로 다시 그림). 좌표는 원본 픽셀, 관절은 격자에 대고 하나씩 잼 */
   const SM = {
-    head:  { r: [585, 57, 195, 205], pv: [668, 240] },
-    torso: { r: [904, 17, 157, 287], neck: [990, 40], shN: [975, 85], shF: [1000, 82], hipN: [978, 272], hipF: [1000, 272] },
-    thighN: { r: [116, 330, 110, 262], pv: [171, 378], tp: [160, 548] },
-    thighF: { r: [302, 334, 104, 258], pv: [354, 380], tp: [345, 548] },
-    shinN:  { r: [503, 331, 128, 271], pv: [562, 372], tp: [560, 590] },
-    shinF:  { r: [703, 332, 129, 264], pv: [762, 372], tp: [760, 585] },
-    uarmN:  { r: [903, 346, 100, 223], pv: [953, 388], tp: [950, 528] },
-    uarmF:  { r: [1091, 346, 95, 223], pv: [1140, 388], tp: [1137, 528] },
-    farmN:  { r: [1275, 346, 95, 257], pv: [1315, 382], tp: [1330, 570] },
-    farmF:  { r: [1455, 346, 89, 253], pv: [1495, 382], tp: [1508, 565] },
-    leg90:  { r: [178, 654, 208, 265], hip: [222, 700], knee: [322, 725], end: [310, 805] },
-    leg45:  { r: [524, 651, 210, 270], hip: [628, 690], knee: [668, 762], end: [612, 845] },
-    arm90:  { r: [900, 673, 191, 178], sh: [938, 704], el: [938, 800], end: [1067, 779] },
-    arm45:  { r: [1201, 664, 245, 212], sh: [1238, 695], el: [1310, 790], end: [1420, 840] }
+    head:  { r: [548, 48, 196, 228], pv: [631, 252] },
+    torso: { r: [900, 12, 176, 280], neck: [1012, 30], shN: [940, 82], shF: [1012, 112], hipN: [962, 266], hipF: [1032, 266] },
+    thighN: { r: [96, 332, 144, 260], pv: [168, 380], tp: [154, 548] },
+    thighF: { r: [292, 324, 124, 256], pv: [354, 370], tp: [343, 536] },
+    shinN:  { r: [500, 324, 120, 272], pv: [555, 365], tp: [553, 584] },
+    shinF:  { r: [716, 324, 120, 260], pv: [771, 363], tp: [769, 573] },
+    uarmN:  { r: [896, 336, 116, 212], pv: [954, 376], tp: [951, 509] },
+    uarmF:  { r: [1092, 336, 120, 212], pv: [1154, 376], tp: [1150, 509] },
+    farmN:  { r: [1280, 340, 124, 252], pv: [1332, 375], tp: [1352, 560] },
+    farmF:  { r: [1456, 336, 120, 256], pv: [1510, 372], tp: [1527, 558] },
+    leg90:  { r: [544, 648, 216, 280], hip: [580, 687], knee: [700, 733], end: [690, 862] },
+    leg45:  { r: [232, 632, 188, 300], hip: [340, 668], knee: [375, 760], end: [282, 868] },
+    arm90:  { r: [892, 668, 204, 184], sh: [937, 693], el: [930, 813], end: [1063, 790] },
+    arm45:  { r: [1216, 676, 208, 216], sh: [1287, 707], el: [1240, 795], end: [1390, 857] }
   };
-  /* 여자 시트: 같은 배치로 그려져 조각 상자만 다름 → 남자 관절점을 상자 위치만큼 옮김(머리는 얼굴 쪽 오른끝·아래끝 기준) */
-  const FBOX = { torso: [920, 15, 150, 280], head: [551, 55, 231, 210], thighN: [124, 331, 97, 260], thighF: [302, 334, 103, 257], shinN: [504, 332, 120, 271], shinF: [706, 334, 118, 267],
-    uarmN: [907, 346, 91, 220], uarmF: [1091, 346, 90, 220], farmN: [1274, 344, 93, 261], farmF: [1452, 344, 93, 256], leg45: [525, 650, 211, 272], leg90: [177, 654, 209, 267], arm45: [1202, 666, 244, 209], arm90: [894, 674, 197, 169] };
-  const SF = {};
-  for (const k in SM) {
-    const m = SM[k], f = FBOX[k], o = {}, head = k === "head";
-    const dx = head ? (f[0] + f[2]) - (m.r[0] + m.r[2]) : (f[0] + f[2] / 2) - (m.r[0] + m.r[2] / 2), dy = head ? (f[1] + f[3]) - (m.r[1] + m.r[3]) : f[1] - m.r[1];
-    for (const j in m) o[j] = j === "r" ? f.slice() : [m[j][0] + dx, m[j][1] + dy];
-    SF[k] = o;
-  }
+  /* 여자 시트(같은 배치, 그림 크기만 다름) */
+  const SF = {
+    head:  { r: [404, 44, 260, 240], pv: [578, 262] },
+    torso: { r: [816, 20, 176, 284], neck: [928, 38], shN: [856, 91], shF: [928, 121], hipN: [878, 278], hipF: [948, 278] },
+    thighN: { r: [56, 348, 136, 296], pv: [124, 403], tp: [111, 594] },
+    thighF: { r: [232, 348, 124, 288], pv: [294, 400], tp: [283, 587] },
+    shinN:  { r: [416, 344, 128, 308], pv: [475, 390], tp: [473, 638] },
+    shinF:  { r: [604, 344, 136, 300], pv: [666, 389], tp: [664, 631] },
+    uarmN:  { r: [776, 364, 108, 220], pv: [830, 406], tp: [827, 544] },
+    uarmF:  { r: [944, 364, 120, 220], pv: [1006, 406], tp: [1002, 544] },
+    farmN:  { r: [1112, 364, 128, 288], pv: [1166, 404], tp: [1186, 615] },
+    farmF:  { r: [1272, 364, 124, 284], pv: [1328, 404], tp: [1345, 610] },
+    leg90:  { r: [416, 724, 232, 324], hip: [455, 769], knee: [584, 822], end: [573, 972] },
+    leg45:  { r: [116, 704, 204, 352], hip: [233, 746], knee: [271, 854], end: [170, 981] },
+    arm90:  { r: [744, 756, 216, 192], sh: [792, 782], el: [784, 907], end: [925, 883] },
+    arm45:  { r: [1056, 756, 224, 244], sh: [1132, 791], el: [1082, 890], end: [1243, 960] }
+  };
   const HEAD_SC = 0.78;           // GPT 머리 조각이 몸에 비해 커서 줄임
-  let ARM_LEN = 0.65, ARM_W = 0.65, LEG_W = 0.85, TORSO_W = 0.85;   // 다리 굵기·몸통 폭: 옆모습 몸통·통바지가 프롤로그 그림보다 커 보여 둘 다 줄임(사용자 피드백). 근본 해결은 몸 시트를 같은 각도로 다시 그리기   // 12-11 팔 크기: GPT 몸 시트의 팔이 주먹·굵기·길이 모두 프롤로그 그림보다 1.5배쯤 커서 통째로 줄임(남녀 같음). ARM_W=굵기, ARM_LEN=길이
+  let ARM_LEN = 1, ARM_W = 1, LEG_W = 1, TORSO_W = 1;   // 시트 전체 배율(개발용 조절값). 부위별 크기는 아래 PS_M·PS_F
   const STAND_H = 150;           // 화면 키(px): 기존 주인공 그림(300px 원본 × 0.5)과 같게
   const rad = (d) => d * Math.PI / 180, deg = (r) => r * 180 / Math.PI;
   const ang = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);   // 세로 아래 기준 각도
   const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
   /* 화면 각도 약속: 0=아래, 양수=뒤쪽(시계 방향). 무릎 굽힘은 양수, 팔꿈치 굽힘은 음수 */
   let S = SM, IMG = null;
+  const fs = (sd) => "N";   // 12-11 뒤쪽 팔·다리도 앞쪽 조각을 씀: GPT가 뒤쪽 짝을 더 짙게 그려 손발이 어두워 보였음(사용자 피드백)
   const FAR_DIM = 1;   // 12-11 뒤쪽 팔·다리 어둡게(깊이감) → 그림자처럼 보여 끔(사용자 피드백). 다시 켜려면 0.8
   /* 12-11 옷 디자인 시트: 원본 몸 시트와 같은 배치로 옷만 갈아입힌 시트(GPT로 그림). 조각마다 그 부위 장비의 세트 시트에서 가져옴
      몸통 = 상의 세트, 다리(허벅지·종아리·굽힌 다리, 장화 포함) = 하의 세트. 머리·팔은 늘 원본. 시트가 없는 장비는 원본 + 색 입히기(3단계) */
-  const RIG_SETS = { m: ["obsidian", "dawn", "wind", "star", "origin"], f: ["obsidian", "dawn", "wind", "star", "origin"] };
+  /* 12-11 세트 옷 시트(obsidian·dawn·wind·star·origin)는 예전 옆모습 몸 시트 기준이라 새 3/4 몸과 맞지 않음 → 새로 그릴 때까지 끔(세트 옷도 기본 옷 + 장비 색). 다시 그리면 여기에 이름을 넣음 */
+  const RIG_SETS = { m: [], f: [] };
   for (const gd of ["m", "f"]) for (const s of RIG_SETS[gd]) AU.ASSETS["rig_" + gd + "_" + s] = { path: "assets/rig/" + gd + "_" + s + ".webp", optional: true };
   const SET_ID = { top_obsidian: "obsidian", pants_obsidian: "obsidian", top_dawn: "dawn", pants_dawn: "dawn", top_wind: "wind", pants_sylva: "wind", top_star: "star", pants_star: "star", top_origin: "origin", pants_origin: "origin" };
   const SET_OF = (id) => SET_ID[id] || null;   // pants_wind(바람결 바지)는 다른 물건이라 세트 아님
@@ -64,18 +73,27 @@ window.AU = window.AU || {};
 
   function piece(g, k, x, y, a, sc, sy, sx) {   // sy·sx: 뼈 방향(길이)·굵기 배율(팔·다리)
     const p = S[k], r = padR(k, p.r), base = ang(p.pv, p.tp || [p.pv[0], p.pv[1] + 10]);
-    g.save(); g.translate(x, y); g.rotate(rad(a) + base); if (sc) g.scale(sc, sc); if (sy && p.tp) axial(g, [p.tp[0] - p.pv[0], p.tp[1] - p.pv[1]], sy, sx);
+    const ly = (sy || 1) * psL(k), wx = (sx || 1) * psW(k);
+    g.save(); g.translate(x, y); g.rotate(rad(a) + base); if (sc) g.scale(sc, sc); if (p.tp) { if (ly !== 1 || wx !== 1) axial(g, [p.tp[0] - p.pv[0], p.tp[1] - p.pv[1]], ly, wx); } else if (PS[k]) g.scale(wx, ly);
     g.drawImage(imgOf(k), r[0], r[1], r[2], r[3], r[0] - p.pv[0], r[1] - p.pv[1], r[2], r[3]); g.restore();
-    if (!p.tp) return null; const L = len(p.pv, p.tp) * (sy || sc || 1), A = rad(a);
+    if (!p.tp) return null; const L = len(p.pv, p.tp) * (sc || 1) * ly, A = rad(a);
     return [x - Math.sin(A) * L, y + Math.cos(A) * L];
   }
   // 굽힌 한 덩어리 조각: 원하는 각도로 계산한 '시작 관절→끝' 선에 조각의 같은 선을 맞춰 돌림(발·주먹 위치가 맞게)
   function bent(g, k, j0, j1, j2, x, y, a, flex, sy, sx) {
     const p = S[k], r = padR(k, p.r), L1 = len(p[j0], p[j1]), L2 = len(p[j1], p[j2]);
     const A = rad(a), B = rad(a + flex), v = [-Math.sin(A) * L1 - Math.sin(B) * L2, Math.cos(A) * L1 + Math.cos(B) * L2];
-    g.save(); g.translate(x, y); g.rotate(ang(p[j0], p[j2]) - Math.atan2(v[0], v[1])); if (sy) axial(g, [p[j2][0] - p[j0][0], p[j2][1] - p[j0][1]], sy, sx);
+    g.save(); g.translate(x, y); g.rotate(ang(p[j0], p[j2]) - Math.atan2(v[0], v[1])); const ly = (sy || 1) * psL(k), wx = (sx || 1) * psW(k); if (ly !== 1 || wx !== 1) axial(g, [p[j2][0] - p[j0][0], p[j2][1] - p[j0][1]], ly, wx);
     g.drawImage(imgOf(k), r[0], r[1], r[2], r[3], r[0] - p[j0][0], r[1] - p[j0][1], r[2], r[3]); g.restore();
   }
+  /* 부위별 [길이, 굵기] 배율: GPT 시트는 부위마다 크기가 제각각이라 프롤로그 그림에 맞춰 하나씩 맞춤(머리는 [세로, 가로]) */
+  /* 12-11 부위별 [길이, 굵기] 배율: 프롤로그 그림(서기·걷기)에 겹쳐 보며 맞춤. 굽힌 팔(arm45·90)은 곧은 팔과 길이가 같아지도록 계산한 값 */
+  const PS_M = { uarmN: [0.7, 0.55], farmN: [0.7, 0.65], arm45: [0.838, 0.6], arm90: [0.892, 0.6], torso: [1, 1.15], thighN: [1.1, 0.8], shinN: [1.05, 0.9] };
+  const PS_F = { uarmN: [0.7, 0.55], farmN: [0.7, 0.65], arm45: [0.852, 0.6], arm90: [0.942, 0.6], torso: [1, 1.05], thighN: [1.1, 0.72], shinN: [1.05, 0.85] };
+  let PS = PS_M;
+  let devPS = false;
+  let BEND_MAX = [999, 22];   // 다리는 늘 곧은 조각 2개로 굽힘(새 시트의 굽힌 다리 그림은 허벅지가 짧게 그려져 늘이면 부풀어 보임), 팔은 22도 넘으면 굽힌 그림(곧은 팔 2개는 팔꿈치 이음새가 보임)
+  const psL = (k) => (PS[k] ? PS[k][0] : 1), psW = (k) => (PS[k] ? PS[k][1] : 1);
   // 시트 좌표의 방향 u(관절→관절) 쪽으로 sy배, 그와 직각(굵기)으로 sx배
   function axial(g, u, sy, sx) { const ph = Math.atan2(u[1], u[0]); g.rotate(ph); g.scale(sy, sx || 1); g.rotate(-ph); }
   const flexOf = (p, j0, j1, j2) => -deg(ang(p[j1], p[j2]) - ang(p[j0], p[j1]));
@@ -83,16 +101,16 @@ window.AU = window.AU || {};
   function pick(flex, straightMax, opts) { let best = null, d = Math.abs(flex) <= straightMax ? 0 : 1e9; for (const o of opts) { const e = Math.abs(flex - o.f); if (e < d) { d = e; best = o; } } return best; }
   function leg(g, sd, x, y, th, flex) {
     if (sd === "F" && FAR_DIM < 1) { g.save(); g.filter = "brightness(" + FAR_DIM + ")"; }
-    const o = pick(flex, 44, [{ k: "leg45", f: flexOf(S.leg45, "hip", "knee", "end") }, { k: "leg90", f: flexOf(S.leg90, "hip", "knee", "end") }]);
+    const o = pick(flex, BEND_MAX[0], [{ k: "leg45", f: flexOf(S.leg45, "hip", "knee", "end") }, { k: "leg90", f: flexOf(S.leg90, "hip", "knee", "end") }]);
     if (o) bent(g, o.k, "hip", "knee", "end", x, y, th, flex, 1, LEG_W);
-    else { const k = piece(g, "thigh" + sd, x, y, th, 0, 1, LEG_W); piece(g, "shin" + sd, k[0], k[1], th + flex, 0, 1, LEG_W); piece(g, "thigh" + sd, x, y, th, 0, 1, LEG_W); }   // 허벅지를 위에 한 번 더: 둥근 무릎이 종아리 접힌 단 위로
+    else { const k = piece(g, "thigh" + fs(sd), x, y, th, 0, 1, LEG_W); piece(g, "shin" + fs(sd), k[0], k[1], th + flex, 0, 1, LEG_W); piece(g, "thigh" + fs(sd), x, y, th, 0, 1, LEG_W); }   // 허벅지를 위에 한 번 더: 둥근 무릎이 종아리 접힌 단 위로
     if (sd === "F" && FAR_DIM < 1) g.restore();
   }
   function arm(g, sd, x, y, ua, flex) {
     if (sd === "F" && FAR_DIM < 1) { g.save(); g.filter = "brightness(" + FAR_DIM + ")"; }
-    const o = pick(flex, 22, [{ k: "arm45", f: flexOf(S.arm45, "sh", "el", "end") }, { k: "arm90", f: flexOf(S.arm90, "sh", "el", "end") }]);
+    const o = pick(flex, BEND_MAX[1], [{ k: "arm45", f: flexOf(S.arm45, "sh", "el", "end") }, { k: "arm90", f: flexOf(S.arm90, "sh", "el", "end") }]);
     if (o) bent(g, o.k, "sh", "el", "end", x, y, ua, flex, ARM_LEN, ARM_W);
-    else { const e = piece(g, "uarm" + sd, x, y, ua, 0, ARM_LEN, ARM_W); piece(g, "farm" + sd, e[0], e[1], ua + flex, 0, ARM_LEN, ARM_W); piece(g, "uarm" + sd, x, y, ua, 0, ARM_LEN, ARM_W); }
+    else { const e = piece(g, "uarm" + fs(sd), x, y, ua, 0, ARM_LEN, ARM_W); piece(g, "farm" + fs(sd), e[0], e[1], ua + flex, 0, ARM_LEN, ARM_W); piece(g, "uarm" + fs(sd), x, y, ua, 0, ARM_LEN, ARM_W); }
     if (sd === "F" && FAR_DIM < 1) g.restore();
   }
 
@@ -108,7 +126,7 @@ window.AU = window.AU || {};
     if (st === "jump_up") return { bob: 0, head: -2, lean: 2, thN: -38, kN: 62, thF: 6, kF: 38, uaN: -18, eN: -55, uaF: 18, eF: -50 };   // 무릎 당겨 오름, 팔은 가볍게 굽힘
     if (st === "jump_down") return { bob: 0, head: 2, lean: -1, thN: -16, kN: 18, thF: 10, kF: 26, uaN: -32, eN: -35, uaF: 28, eF: -40 };   // 내릴 땐 다리를 펴고 팔을 살짝 벌려 균형(머리 위로 들지 않음)
     const b = Math.sin(t * 2.2);
-    return { bob: b * 1.2, head: b * 0.6, lean: 0, thN: -2, kN: 3, thF: 3, kF: 2, uaN: 3 + b * 1, eN: -16, uaF: 4 - b * 1, eF: -18 };
+    return { bob: b * 1.2, head: b * 0.6, lean: 0, thN: 6, kN: 3, thF: -6, kF: 2, uaN: 3 + b * 1, eN: -16, uaF: 4 - b * 1, eF: -18 };
   }
   /* 2단계 전투 자세. k=동작 진행(0~1). sw=검 각도 보정(0이면 팔뚝과 직각으로 쥠) */
   const ez = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
@@ -152,8 +170,8 @@ window.AU = window.AU || {};
   const dirv = (a) => [-Math.sin(rad(a)), Math.cos(rad(a))];
   // 주먹 위치: 곧은 조각·굽힌 조각 모두 어깨→주먹 선을 맞추므로 같은 식
   function fistOf(x, y, ua, flex) {
-    const o = pick(flex, 22, [{ k: "arm45", f: flexOf(S.arm45, "sh", "el", "end") }, { k: "arm90", f: flexOf(S.arm90, "sh", "el", "end") }]);
-    const L1 = o ? len(S[o.k].sh, S[o.k].el) : len(S.uarmN.pv, S.uarmN.tp), L2 = o ? len(S[o.k].el, S[o.k].end) : len(S.farmN.pv, S.farmN.tp);
+    const o = pick(flex, BEND_MAX[1], [{ k: "arm45", f: flexOf(S.arm45, "sh", "el", "end") }, { k: "arm90", f: flexOf(S.arm90, "sh", "el", "end") }]);
+    const L1 = o ? len(S[o.k].sh, S[o.k].el) * psL(o.k) : len(S.uarmN.pv, S.uarmN.tp) * psL("uarmN"), L2 = o ? len(S[o.k].el, S[o.k].end) * psL(o.k) : len(S.farmN.pv, S.farmN.tp) * psL("farmN");
     const d1 = dirv(ua), d2 = dirv(ua + flex), q = ARM_LEN; return [x + d1[0] * L1 * q + d2[0] * L2 * q, y + d1[1] * L1 * q + d2[1] * L2 * q];
   }
   function sword(g, si, x, y, ua, flex, sw) {
@@ -164,18 +182,18 @@ window.AU = window.AU || {};
   // 발바닥~머리끝 높이(시트 px): 화면 키를 맞추는 배율에 씀
   function bodyH() {
     const T = S.torso, H = S.head;
-    return len(S.thighN.pv, S.thighN.tp) + (S.shinN.r[1] + S.shinN.r[3] - S.shinN.pv[1]) + (T.hipN[1] - T.neck[1]) + (H.pv[1] - H.r[1]) * HEAD_SC;
+    return len(S.thighN.pv, S.thighN.tp) * psL("thighN") + (S.shinN.r[1] + S.shinN.r[3] - S.shinN.pv[1]) * psL("shinN") + (T.hipN[1] - T.neck[1]) * psL("torso") + (H.pv[1] - H.r[1]) * HEAD_SC * psL("head");
   }
   function drawBody(g, q, si) {
-    const T = S.torso, thighL = len(S.thighN.pv, S.thighN.tp), shinL = S.shinN.r[1] + S.shinN.r[3] - S.shinN.pv[1];
+    const T = S.torso, thighL = len(S.thighN.pv, S.thighN.tp) * psL("thighN"), shinL = (S.shinN.r[1] + S.shinN.r[3] - S.shinN.pv[1]) * psL("shinN"), tw = psW("torso"), th = psL("torso");
     const hip = [0, -(thighL + shinL) + q.bob];
-    const tx = (p) => [hip[0] + (p[0] - T.hipN[0]), hip[1] + (p[1] - T.hipN[1])];
+    const tx = (p) => [hip[0] + (p[0] - T.hipN[0]) * tw, hip[1] + (p[1] - T.hipN[1]) * th];
     const lean = (f) => { g.save(); g.translate(hip[0], hip[1]); g.rotate(rad(q.lean)); g.translate(-hip[0], -hip[1]); f(); g.restore(); };
     lean(() => { const s = tx(T.shF); arm(g, "F", s[0], s[1], q.uaF, q.eF); });
     const hF = tx(T.hipF); leg(g, "F", hF[0], hF[1], q.thF, q.kF);
     leg(g, "N", hip[0], hip[1], q.thN, q.kN);
     lean(() => {
-      const ti = imgOf("torso"), r = ti === IMG ? T.r : [T.r[0] - 18, T.r[1] - 8, T.r[2] + 42, T.r[3] + 12], o = tx([r[0], r[1]]); g.save(); g.translate(hip[0], 0); g.scale(TORSO_W, 1); g.translate(-hip[0], 0); g.drawImage(ti, r[0], r[1], r[2], r[3], o[0], o[1], r[2], r[3]); g.restore();   // 옷 시트는 흉갑이 앞으로 조금 더 나와서 여유를 둠
+      const ti = imgOf("torso"), r = ti === IMG ? T.r : [T.r[0] - 18, T.r[1] - 8, T.r[2] + 42, T.r[3] + 12]; g.save(); g.translate(hip[0], hip[1]); g.scale(TORSO_W * tw, th); g.drawImage(ti, r[0], r[1], r[2], r[3], r[0] - T.hipN[0], r[1] - T.hipN[1], r[2], r[3]); g.restore();   // 옷 시트는 흉갑이 앞으로 조금 더 나와서 여유를 둠
       const n = tx(T.neck); piece(g, "head", n[0], n[1], q.head, HEAD_SC);
       const s = tx(T.shN); sword(g, si, s[0], s[1], q.uaN, q.eN, q.sw == null ? 50 : q.sw);   // 평소엔 칼끝이 앞아래를 향하게 느슨히 쥠
       arm(g, "N", s[0], s[1], q.uaN, q.eN);
@@ -185,7 +203,7 @@ window.AU = window.AU || {};
   /* 3단계(12-11): 입은 상의·하의·신발 색을 조각 시트에 입힘. 색은 기존 주인공과 같은 장비 look {h,s,v}(AU.Tint.eqLook).
      조각 시트엔 부위 마스크가 없어서 '조각 상자 + 색'으로 가름: 몸통의 청록(조끼), 허벅지 전체·종아리 윗부분의 갈색(바지), 종아리 아랫부분의 갈색(장화).
      흰 셔츠·붕대·피부·머리는 색이 달라 그대로 둠. 시트당 장비 조합마다 한 번만 칠해 둠 */
-  const CUT = { shinN: 0.30, shinF: 0.30, leg90: 0.37, leg45: 0.43 };   // 이 높이(조각 위에서부터 비율)까지가 바지, 아래는 장화
+  const CUT = { shinN: 0.36, shinF: 0.36, leg90: 0.37, leg45: 0.43 };   // 이 높이(조각 위에서부터 비율)까지가 바지, 아래는 장화. 새 시트 종아리: 바지단 0~27%, 맨살 띠 29~40%, 장화 41%~ (남녀 같음)
   const tcache = {};
   function hsv(r, g, b) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d > 0) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, mx ? d / mx : 0, mx]; }
   function rgb(h, s, v) { h = ((h % 360) + 360) % 360 / 60; const i = Math.floor(h) % 6, f = h - Math.floor(h), p = v * (1 - s), q = v * (1 - s * f), t = v * (1 - s * (1 - f)); return [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][i]; }
@@ -203,8 +221,9 @@ window.AU = window.AU || {};
         for (let y = r[1]; y < r[1] + r[3]; y++) for (let xx = r[0]; xx < r[0] + r[2]; xx++) {
           const i = (y * W + xx) * 4; if (d[i + 3] < 8) continue;
           const [h, s, v] = hsv(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255);
-          if (torso) { if (h >= 150 && h <= 245 && s > 0.08 && v > 0.12) sel.vest.push(i); continue; }
+          if (torso) { if (h >= 125 && h <= 250 && s > 0.06 && v > 0.1) sel.vest.push(i); else if (y > r[1] + r[3] * 0.85 && h <= 34 && s >= 0.3 && v < 0.5) sel.pants.push(i); continue; }   // 조끼 자락 아래로 보이는 바지(벨트보다 아래)
           if (h > 50 || s < 0.25) continue;   // 갈색만(붕대·피부는 채도가 낮거나 색이 달라 빠짐)
+          if (v > 0.78 && s < 0.5) continue;   // 바지단과 장화 사이 맨살 띠(밝고 채도 낮음)
           (y < cut ? sel.pants : sel.shoes).push(i);
         }
       }
@@ -223,13 +242,16 @@ window.AU = window.AU || {};
 
   AU.Rig = {
     armLen(v, w) { if (v) ARM_LEN = v; if (w) ARM_W = w; return [ARM_LEN, ARM_W]; },
+    sheetOf(gd) { return gd === "f" ? SF : SM; },
+    partScale(o) { if (o) { PS = o; devPS = true; } return PS; },   /* 개발용 */
+    bendMax(l, a) { if (l != null) BEND_MAX = [l, a]; return BEND_MAX; },   /* 개발용: 새 조각 시트 시험 */
     bodyW(leg, torso) { if (leg) LEG_W = leg; if (torso) TORSO_W = torso; return [LEG_W, TORSO_W]; },   /* 개발용 */   /* 개발용: 팔 길이 맞춰 보기 */
     on() { if (this._on == null) { let u = false; try { u = new URLSearchParams(location.search).get("rig") === "1"; } catch (e) { /* 무시 */ } this._on = u || !!(AU.CONFIG && AU.CONFIG.rigHero); } return this._on; },
     ready(gender) { return AU.Img.has(gender === "f" ? "rig_f_body" : "rig_m_body"); },
     /* 필드 주인공 그리기(서기·걷기·이동기·점프). 그릴 수 없으면 false → 기존 그림 */
     draw(ctx, p, moving, time) {
       const gd = AU.Profile.gender() === "f" ? "f" : "m"; if (!this.ready(gd)) return false;
-      S = gd === "f" ? SF : SM; IMG = AU.Img.get(gd === "f" ? "rig_f_body" : "rig_m_body");
+      S = gd === "f" ? SF : SM; IMG = AU.Img.get(gd === "f" ? "rig_f_body" : "rig_m_body"); if (!devPS) PS = gd === "f" ? PS_F : PS_M;
       if (!(AU.CONFIG && AU.CONFIG.rigTint === false)) IMG = tinted(gd, IMG, S);   // 3단계: 장비 색
       setSheets(gd, (AU.G && AU.G.S && AU.G.S.equip) || {});   // 12-11 옷 디자인 시트
       let st = "idle";
