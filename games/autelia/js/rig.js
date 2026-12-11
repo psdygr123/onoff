@@ -57,8 +57,8 @@ window.AU = window.AU || {};
   const FAR_DIM = 1;   // 12-11 뒤쪽 팔·다리 어둡게(깊이감) → 그림자처럼 보여 끔(사용자 피드백). 다시 켜려면 0.8
   /* 12-11 옷 디자인 시트: 원본 몸 시트와 같은 배치로 옷만 갈아입힌 시트(GPT로 그림). 조각마다 그 부위 장비의 세트 시트에서 가져옴
      몸통 = 상의 세트, 다리(허벅지·종아리·굽힌 다리, 장화 포함) = 하의 세트. 머리·팔은 늘 원본. 시트가 없는 장비는 원본 + 색 입히기(3단계) */
-  /* 12-11 세트 옷 시트(obsidian·dawn·wind·star·origin)는 예전 옆모습 몸 시트 기준이라 새 3/4 몸과 맞지 않음 → 새로 그릴 때까지 끔(세트 옷도 기본 옷 + 장비 색). 다시 그리면 여기에 이름을 넣음 */
-  const RIG_SETS = { m: [], f: [] };
+  /* 12-11 세트 옷 시트 5종(obsidian·dawn·wind·star·origin)을 새 3/4 몸 시트 배치로 다시 그림(GPT). 조각마다 몸 시트 윤곽에 위치·배율을 맞춰 붙임(.tmp_ref/setfit.js) */
+  const RIG_SETS = { m: ["obsidian", "dawn", "wind", "star", "origin"], f: ["obsidian", "dawn", "wind", "star", "origin"] };
   for (const gd of ["m", "f"]) for (const s of RIG_SETS[gd]) AU.ASSETS["rig_" + gd + "_" + s] = { path: "assets/rig/" + gd + "_" + s + ".webp", optional: true };
   const SET_ID = { top_obsidian: "obsidian", pants_obsidian: "obsidian", top_dawn: "dawn", pants_dawn: "dawn", top_wind: "wind", pants_sylva: "wind", top_star: "star", pants_star: "star", top_origin: "origin", pants_origin: "origin" };
   const SET_OF = (id) => SET_ID[id] || null;   // pants_wind(바람결 바지)는 다른 물건이라 세트 아님
