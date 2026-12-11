@@ -14,7 +14,7 @@ window.AU = window.AU || {};
   /* 12-11 새 몸 시트: 프롤로그 그림처럼 몸이 살짝 앞을 향한 3/4 각도(GPT로 다시 그림). 좌표는 원본 픽셀, 관절은 격자에 대고 하나씩 잼 */
   const SM = {
     head:  { r: [548, 48, 196, 228], pv: [631, 252] },
-    torso: { r: [900, 12, 176, 280], neck: [1012, 30], shN: [940, 82], shF: [1012, 112], hipN: [962, 266], hipF: [1032, 266] },
+    torso: { r: [900, 12, 176, 280], neck: [1012, 30], shN: [940, 82], shF: [1052, 98], hipN: [962, 266], hipF: [1032, 266] },
     thighN: { r: [96, 332, 144, 260], pv: [168, 380], tp: [154, 548] },
     thighF: { r: [292, 324, 124, 256], pv: [354, 370], tp: [343, 536] },
     shinN:  { r: [500, 324, 120, 272], pv: [555, 365], tp: [553, 584] },
@@ -31,7 +31,7 @@ window.AU = window.AU || {};
   /* 여자 시트(같은 배치, 그림 크기만 다름) */
   const SF = {
     head:  { r: [404, 44, 260, 240], pv: [578, 262] },
-    torso: { r: [816, 20, 176, 284], neck: [928, 38], shN: [856, 91], shF: [928, 121], hipN: [878, 278], hipF: [948, 278] },
+    torso: { r: [816, 20, 176, 284], neck: [928, 38], shN: [856, 91], shF: [968, 107], hipN: [878, 278], hipF: [948, 278] },
     thighN: { r: [56, 348, 136, 296], pv: [124, 403], tp: [111, 594] },
     thighF: { r: [232, 348, 124, 288], pv: [294, 400], tp: [283, 587] },
     shinN:  { r: [416, 344, 128, 308], pv: [475, 390], tp: [473, 638] },
@@ -92,7 +92,7 @@ window.AU = window.AU || {};
   const PS_F = { uarmN: [0.7, 0.55], farmN: [0.7, 0.65], arm45: [0.852, 0.6], arm90: [0.942, 0.6], torso: [1, 1.05], thighN: [1.1, 0.72], shinN: [1.05, 0.85] };
   let PS = PS_M;
   let devPS = false;
-  let NECK_D = [0, 8];   // 머리 붙는 자리를 시트 px로 조금 내림: 목이 프롤로그처럼 짧게 옷깃 안으로 들어감
+  const NECK_D = { m: [-30, 8], f: [6, 8] };   // 12-11 머리 붙는 자리(시트 px): 원래 프레임에 몸통을 맞춰 겹쳐 보고 정함(남자는 뒤로, 여자는 살짝 앞으로)
   let BEND_MAX = [999, 22];   // 다리는 늘 곧은 조각 2개로 굽힘(새 시트의 굽힌 다리 그림은 허벅지가 짧게 그려져 늘이면 부풀어 보임), 팔은 22도 넘으면 굽힌 그림(곧은 팔 2개는 팔꿈치 이음새가 보임)
   const psL = (k) => (PS[k] ? PS[k][0] : 1), psW = (k) => (PS[k] ? PS[k][1] : 1);
   // 시트 좌표의 방향 u(관절→관절) 쪽으로 sy배, 그와 직각(굵기)으로 sx배
@@ -115,40 +115,26 @@ window.AU = window.AU || {};
     if (sd === "F" && FAR_DIM < 1) g.restore();
   }
 
-  /* 자세: th·k=허벅지 각도·무릎 굽힘, ua·e=윗팔 각도·팔꿈치 굽힘, bob=몸 위아래(시트 px, 양수=아래), lean=몸 기울기
-     12-11 사용자 피드백 반영: 기존 그림 걸음(보폭 작고 상체 곧음, 팔꿈치 굽힌 채 허리 높이에서 작게 흔듦)에 맞춤. 뒤 팔은 몸 뒤에 머물도록 앞으로 덜 나옴 */
-  function pose(st, ph, t) {
-    if (st === "walk") { const s = Math.sin(ph), c = Math.cos(ph), knee = (q) => { const v = Math.sin(q); return v > 0 ? 6 + v * 26 : 6; };
-      return { bob: -Math.abs(c) * 3, head: s * 0.5, lean: 1, thN: -s * 17, kN: knee(ph + 1.9), thF: s * 17, kF: knee(ph + 1.9 + Math.PI),
-        uaN: 4 + s * 12, eN: -38 - Math.max(0, -s) * 18, uaF: 6 - s * 9, eF: -48 - Math.max(0, s) * 14 }; }
-    if (st === "run") { const s = Math.sin(ph * 1.6), c = Math.cos(ph * 1.6), knee = (q) => { const v = Math.sin(q); return v > 0 ? 10 + v * 60 : 10; };
-      return { bob: 8 - Math.abs(c) * 6, head: 2, lean: 7, thN: -s * 30, kN: knee(ph * 1.6 + 1.6), thF: s * 30, kF: knee(ph * 1.6 + 1.6 + Math.PI),
-        uaN: 8 + s * 22, eN: -70, uaF: 10 - s * 16, eF: -75 }; }
-    if (st === "jump_up") return { bob: 0, head: -2, lean: 2, thN: -38, kN: 62, thF: 6, kF: 38, uaN: -18, eN: -55, uaF: 18, eF: -50 };   // 무릎 당겨 오름, 팔은 가볍게 굽힘
-    if (st === "jump_down") return { bob: 0, head: 2, lean: -1, thN: -16, kN: 18, thF: 10, kF: 26, uaN: -32, eN: -35, uaF: 28, eF: -40 };   // 내릴 땐 다리를 펴고 팔을 살짝 벌려 균형(머리 위로 들지 않음)
+  /* 12-11 자세 = 원래 프레임(프롤로그 주인공 그림) 그대로: 프레임마다 원래 그림과 조각을 겹쳐 픽셀 차이가 가장 작아지는 관절 각도를 찾아 둔 값(사용자 피드백: 원래랑 맞는 게 없음)
+     th·k=허벅지 각도·무릎 굽힘, ua·e=윗팔 각도·팔꿈치 굽힘, bob=몸 위아래(시트 px), lean=몸 기울기, dx=좌우 이동, zs=몸 크기, rot=몸 전체 기울기, swH=검 쥔 손(N 앞·F 뒤), sw=검 각도
+     원래처럼 서기·걷기·점프 땐 검을 들지 않고, 공격·스킬·맞음·쓰러짐 때만 듦 */
+  const KEY = {m:{idle:{dx:-25.5,bob:-4.5,lean:-8.2,head:11.3,thN:9,kN:4,thF:1,kF:0,uaN:18,eN:-12,uaF:88.5,eF:-34.5},walk:[{dx:-27,bob:7.5,lean:0,head:0.8,thN:-30,kN:5,thF:36,kF:2,uaN:24,eN:-5,uaF:90,eF:-33.5},{dx:-30.7,bob:0,lean:3,head:-2.2,thN:-14,kN:25,thF:4,kF:32,uaN:4.5,eN:6.5,uaF:87,eF:-30},{dx:-33,bob:24,lean:5.3,head:0.8,thN:19,kN:19,thF:-22,kF:4,uaN:22.5,eN:-8,uaF:19.5,eF:-8},{dx:-3,bob:-15,lean:0,head:-1.5,thN:16,kN:2,thF:0,kF:17,uaN:24,eN:10,uaF:49.5,eF:-6.5}],jump_up:{dx:-39.7,bob:88.5,lean:0.8,head:3,thN:-60,kN:92,thF:-2,kF:67,uaN:75,eN:-71.5,uaF:-61,eF:-31},jump_down:{dx:-39.7,bob:36,lean:4.5,head:7.5,thN:-27,kN:4,thF:-11,kF:58,uaN:18,eN:7.5,uaF:-25,eF:-37},attack1:{dx:12,bob:15,lean:24,head:-5.2,thN:24,kN:18,thF:-41,kF:52,uaN:-58.5,eN:-13,uaF:100.5,eF:-36.5,sw:52,zs:1.07,swH:"F"},attack2:{dx:-39.7,bob:3,lean:12,head:8.3,thN:22,kN:28,thF:-43,kF:19,uaN:-100.5,eN:-2,uaF:-108,eF:4,sw:68,zs:1.01,swH:"F"},strike:{dx:-27,bob:-9,lean:3.8,head:19.5,thN:24,kN:21,thF:-43,kF:29,uaN:180.5,eN:8,uaF:200,eF:-10,sw:26,swH:"F"},spin:{dx:-39.7,bob:-9,lean:10.5,head:15,thN:-13,kN:2,thF:-14,kF:58,uaN:73.5,eN:-11.5,uaF:-78,eF:-6.5,sw:86,zs:1.08,swH:"F"},hurt:{dx:13.5,bob:34.5,lean:-35.2,head:2.3,thN:-1,kN:41,thF:-30,kF:60,uaN:69.5,eN:-23,uaF:150,eF:6,sw:14,zs:1.1,swH:"N"},down:{dx:-121.5,bob:198,lean:24,head:39,thN:14,kN:2,thF:9,kF:23,uaN:-42.5,eN:-109.5,uaF:44,eF:-6,sw:56,zs:0.89,rot:62,swH:"F"}},f:{idle:{dx:-14.2,bob:9,lean:-12,head:17.3,thN:12,kN:1,thF:0,kF:0,uaN:15,eN:1,uaF:28.5,eF:10},walk:[{dx:-28.5,bob:25.5,lean:-4.5,head:6.8,thN:-30,kN:5,thF:36,kF:0,uaN:39,eN:-12.5,uaF:3,eF:7},{dx:-24.7,bob:1.5,lean:-6,head:1.5,thN:0,kN:1,thF:15,kF:6,uaN:24,eN:2.5,uaF:46.5,eF:-18.5},{dx:-39,bob:39,lean:-1.5,head:12,thN:-40,kN:14,thF:37,kF:2,uaN:22.5,eN:-2,uaF:-6,eF:10},{dx:-36,bob:3,lean:1.5,head:-2.2,thN:-12,kN:19,thF:2,kF:50,uaN:24,eN:4,uaF:-4.5,eF:10}],jump_up:{dx:-39.5,bob:88,lean:0,head:5.3,thN:-35,kN:92,thF:-39,kF:105,uaN:61,eN:-45.5,uaF:-72.5,eF:-39.5},jump_down:{dx:-38,bob:42,lean:0,head:9,thN:-17,kN:58,thF:-5,kF:47,uaN:16,eN:-23,uaF:-32,eF:-23},attack1:{dx:15.8,bob:39,lean:9,head:30,thN:26,kN:19,thF:-44,kF:54,uaN:-61.5,eN:-7,uaF:124.5,eF:-60.5,sw:60,zs:1.03,swH:"F"},attack2:{dx:-39,bob:43.5,lean:0,head:23.3,thN:27,kN:24,thF:-45,kF:23,uaN:76.5,eN:-29,uaF:-90,eF:-10,sw:80,zs:1.01,swH:"F"},strike:{dx:-39,bob:39,lean:3,head:39.8,thN:27,kN:16,thF:-46,kF:30,uaN:209,eN:-7,uaF:138.5,eF:-1,sw:22,zs:1.03,swH:"N"},spin:{dx:-39,bob:-4.5,lean:1.5,head:21,thN:-11,kN:5,thF:-14,kF:60,uaN:97.5,eN:-22,uaF:-78,eF:7,sw:80,zs:1.01,swH:"F"},hurt:{dx:-13.5,bob:46.5,lean:-35.2,head:0.8,thN:-6,kN:45,thF:-39,kF:62,uaN:71,eN:-23,uaF:141,eF:-3,sw:14,zs:1.1,swH:"N"},down:{dx:-132,bob:198,lean:24,head:39.8,thN:7,kN:1,thF:-2,kF:28,uaN:29.5,eN:-9,uaF:35,eF:-3,sw:52,zs:0.92,rot:68,swH:"F"}}};
+  let K = KEY.m;
+  const lerpQ = (a, b, k) => { const o = {}; for (const n of new Set(Object.keys(a).concat(Object.keys(b)))) { const x = a[n], y = b[n]; o[n] = typeof x === "number" && typeof y === "number" ? x + (y - x) * k : (k < 0.5 ? (x !== undefined ? x : y) : (y !== undefined ? y : x)); } return o; };
+  // 걷기: 원래 4프레임 사이를 이어서 그림(원래는 4장이 뚝뚝 바뀜). u=프레임 위치(0~4)
+  const walkAt = (u) => { const W = K.walk, i = Math.floor(((u % 4) + 4) % 4), f = (((u % 4) + 4) % 4) - i; return lerpQ(W[i], W[(i + 1) % 4], f); };
+  function pose(st, ph, t, vy) {
+    if (st === "walk") return walkAt(ph);
+    if (st === "run") return Object.assign(walkAt(ph), { lean: K.walk[0].lean + 5 });
+    if (st === "jump") return lerpQ(K.jump_up, K.jump_down, Math.max(0, Math.min(1, (vy + 150) / 300)));   // 오를 때→내릴 때 자세로 부드럽게
     const b = Math.sin(t * 2.2);
-    return { bob: b * 1.2, head: b * 0.6, lean: 0, thN: 6, kN: 3, thF: -6, kF: 2, uaN: 3 + b * 1, eN: -16, uaF: 4 - b * 1, eF: -18 };
+    return Object.assign({}, K.idle, { bob: K.idle.bob + b * 1.2, head: K.idle.head + b * 0.6 });
   }
-  /* 2단계 전투 자세. k=동작 진행(0~1). sw=검 각도 보정(0이면 팔뚝과 직각으로 쥠) */
   const ez = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
   const mix = (a, b, k) => a + (b - a) * ez(k);
   // 구간 보간: keys=[[시점, 값], ...]
   const seq = (keys, k) => { for (let i = 1; i < keys.length; i++) if (k <= keys[i][0]) return mix(keys[i - 1][1], keys[i][1], (k - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0])); return keys[keys.length - 1][1]; };
-  const STANCE = { thN: -24, kN: 26, thF: 20, kF: 10 };
-  function combatPose(st, k, alt) {
-    if (st === "attack") {   // 기본 공격: 뒤로 넘겼다 머리 위를 지나 앞으로 벰. 연속 공격은 아래에서 위로 올려 벰
-      if (alt) return Object.assign({ bob: 8, head: 0, lean: seq([[0, 6], [0.45, -6], [1, 0]], k), uaN: seq([[0, 340], [0.2, 345], [0.55, 200], [1, 170]], k), eN: seq([[0, -20], [0.55, -10], [1, -40]], k), uaF: -25, eF: -60, sw: 0 }, STANCE);
-      return Object.assign({ bob: 10, head: 0, lean: seq([[0, 0], [0.3, -4], [0.55, 8], [1, 2]], k), uaN: seq([[0, -10], [0.3, 150], [0.55, 320], [1, 345]], k), eN: seq([[0, -20], [0.3, -70], [0.55, -5], [1, -20]], k), uaF: -25, eF: -60, sw: 0 }, STANCE);
-    }
-    if (st === "strike") {   // 스매시 크러셔: 높이 들었다가 몸을 숙이며 내려찍기
-      return { bob: seq([[0, 0], [0.35, -4], [0.6, 30], [1, 24]], k), head: seq([[0, -4], [0.6, 6], [1, 4]], k), lean: seq([[0, -6], [0.35, -10], [0.6, 14], [1, 10]], k),
-        thN: seq([[0, -24], [0.6, -48], [1, -44]], k), kN: seq([[0, 26], [0.6, 52], [1, 48]], k), thF: seq([[0, 20], [0.6, 34], [1, 32]], k), kF: seq([[0, 10], [0.6, 18], [1, 16]], k),
-        uaN: seq([[0, 60], [0.35, 175], [0.6, 300], [1, 300]], k), eN: seq([[0, -40], [0.35, -30], [0.6, 0], [1, -5]], k), uaF: seq([[0, 40], [0.35, 150], [0.6, 300], [1, 300]], k), eF: -20, sw: 0 };
-    }
-    if (st === "spin") {   // 크로스 슬래시: 옆모습이라 돌리는 대신 팔을 크게 펴 휘두르고, 중간에 좌우를 뒤집음(draw에서)
-      const kk = k < 0.5 ? k * 2 : (k - 0.5) * 2;
-      return Object.assign({ bob: 18, head: 0, lean: 8, uaN: seq([[0, 20], [0.5, -90], [1, -150]], kk), eN: -6, uaF: 40, eF: -50, sw: 90 }, { thN: -35, kN: 45, thF: 30, kF: 20 });
-    }
+  function oldSkill(st, k) {   // 원래 그림이 없는 스킬(버스트·돌진 베기)은 예전 자세
     if (st === "focus") {   // 버스트: 검을 세워 들고 숨 고르기
       const b = Math.sin(k * Math.PI);
       return { bob: 6 + b * 8, head: 6 * b, lean: 4 * b, thN: -6, kN: 12 + b * 10, thF: 6, kF: 10 + b * 8, uaN: -30, eN: -100, uaF: -10, eF: -90, sw: 40 };
@@ -157,12 +143,16 @@ window.AU = window.AU || {};
       return { bob: seq([[0, 6], [0.4, 22], [1, 16]], k), head: 4, lean: seq([[0, 6], [0.4, 18], [1, 10]], k), thN: -55, kN: 40, thF: 45, kF: 25,
         uaN: seq([[0, 70], [0.35, 85], [0.7, 280], [1, 290]], k), eN: seq([[0, -10], [0.7, -5], [1, -15]], k), uaF: seq([[0, -30], [0.7, 40], [1, 30]], k), eF: -50, sw: 0 };
     }
-    if (st === "hurt") return { bob: 6, head: -10, lean: -14, thN: -10, kN: 20, thF: 20, kF: 25, uaN: 40, eN: -30, uaF: 50, eF: -40, sw: 40 };
-    if (st === "down") return { bob: mix(0, 140, k * 2), head: mix(0, 14, k), lean: mix(0, 20, k), thN: mix(0, -80, k * 2), kN: mix(0, 120, k * 2), thF: mix(0, -60, k * 2), kF: mix(0, 100, k * 2), uaN: 20, eN: -20, uaF: 25, eF: -20, sw: 60 };
     return null;
   }
+  function combatPose(st, k) {
+    if (st === "attack") return lerpQ(K.attack1, K.attack2, ez((k - 0.42) / 0.16));   // 원래처럼 앞 절반은 1번, 뒤 절반은 2번 그림(사이만 이어 줌)
+    if (st === "strike" || st === "spin" || st === "hurt") return K[st];
+    if (st === "down") return lerpQ(K.hurt, K.down, ez(k));
+    const o = oldSkill(st, k); return o ? Object.assign({ dx: K.idle.dx, swH: "N" }, o) : null;
+  }
   // 방패 세우기(guard): 이동 자세 위에 팔만 덮어씀 → 검을 앞에 세워 막는 자세
-  const GUARD_ARMS = { uaN: -55, eN: -95, uaF: -40, eF: -100, sw: 60 };
+  const GUARD_ARMS = { uaN: -55, eN: -95, uaF: -40, eF: -100, sw: 60, swH: "N" };
 
   /* 검: 시트 assets/rig/swords.webp. [x, y, w, h, 손잡이 y] (손잡이 x=상자 가운데) */
   const SW = [[117, 95, 133, 563, 545], [394, 58, 178, 616, 545], [703, 49, 183, 629, 560], [1008, 49, 168, 629, 548], [1298, 49, 158, 629, 555], [1592, 7, 198, 675, 565], [1910, 48, 174, 629, 552]];
@@ -187,16 +177,16 @@ window.AU = window.AU || {};
   }
   function drawBody(g, q, si) {
     const T = S.torso, thighL = len(S.thighN.pv, S.thighN.tp) * psL("thighN"), shinL = (S.shinN.r[1] + S.shinN.r[3] - S.shinN.pv[1]) * psL("shinN"), tw = psW("torso"), th = psL("torso");
-    const hip = [0, -(thighL + shinL) + q.bob];
+    const hip = [q.dx || 0, -(thighL + shinL) + q.bob];   // dx: 몸 전체 좌우 이동(원래 프레임 맞추기)
     const tx = (p) => [hip[0] + (p[0] - T.hipN[0]) * tw, hip[1] + (p[1] - T.hipN[1]) * th];
     const lean = (f) => { g.save(); g.translate(hip[0], hip[1]); g.rotate(rad(q.lean)); g.translate(-hip[0], -hip[1]); f(); g.restore(); };
-    lean(() => { const s = tx(T.shF); arm(g, "F", s[0], s[1], q.uaF, q.eF); });
+    lean(() => { const s = tx(T.shF); if (q.swH === "F") sword(g, si, s[0], s[1], q.uaF, q.eF, q.sw || 0); arm(g, "F", s[0], s[1], q.uaF, q.eF); });   // swH: 검 쥔 손(N 앞·F 뒤·없음=안 그림)
     const hF = tx(T.hipF); leg(g, "F", hF[0], hF[1], q.thF, q.kF);
     leg(g, "N", hip[0], hip[1], q.thN, q.kN);
     lean(() => {
-      const n = tx(T.neck); piece(g, "head", n[0] + NECK_D[0], n[1] + NECK_D[1], q.head, HEAD_SC);   // 12-11 머리를 몸통 뒤에: 머리 조각 밑단(옷깃)이 몸통 옷깃 위로 일자로 잘려 보였음(사용자 피드백) → 몸통 옷깃이 목 밑단을 덮게
+      const n = tx(T.neck); const nd = NECK_D[S === SF ? "f" : "m"]; piece(g, "head", n[0] + nd[0], n[1] + nd[1], q.head, HEAD_SC);   // 12-11 머리를 몸통 뒤에: 머리 조각 밑단(옷깃)이 몸통 옷깃 위로 일자로 잘려 보였음(사용자 피드백) → 몸통 옷깃이 목 밑단을 덮게
       const ti = imgOf("torso"), r = ti === IMG ? T.r : [T.r[0] - 18, T.r[1] - 8, T.r[2] + 42, T.r[3] + 12]; g.save(); g.translate(hip[0], hip[1]); g.scale(TORSO_W * tw, th); g.drawImage(ti, r[0], r[1], r[2], r[3], r[0] - T.hipN[0], r[1] - T.hipN[1], r[2], r[3]); g.restore();   // 옷 시트는 흉갑이 앞으로 조금 더 나와서 여유를 둠
-      const s = tx(T.shN); sword(g, si, s[0], s[1], q.uaN, q.eN, q.sw == null ? 50 : q.sw);   // 평소엔 칼끝이 앞아래를 향하게 느슨히 쥠
+      const s = tx(T.shN); if (q.swH === "N") sword(g, si, s[0], s[1], q.uaN, q.eN, q.sw || 0);
       arm(g, "N", s[0], s[1], q.uaN, q.eN);
     });
   }
@@ -245,10 +235,15 @@ window.AU = window.AU || {};
     armLen(v, w) { if (v) ARM_LEN = v; if (w) ARM_W = w; return [ARM_LEN, ARM_W]; },
     sheetOf(gd) { return gd === "f" ? SF : SM; },
     partScale(o) { if (o) { PS = o; devPS = true; } return PS; },   /* 개발용 */
-    neck(dx, dy) { if (dx != null) NECK_D = [dx, dy]; return NECK_D; },   /* 개발용 */
+    neck(gd, dx, dy) { if (dx != null) NECK_D[gd] = [dx, dy]; return NECK_D; },   /* 개발용 */
     bendMax(l, a) { if (l != null) BEND_MAX = [l, a]; return BEND_MAX; },   /* 개발용: 새 조각 시트 시험 */
     bodyW(leg, torso) { if (leg) LEG_W = leg; if (torso) TORSO_W = torso; return [LEG_W, TORSO_W]; },   /* 개발용 */   /* 개발용: 팔 길이 맞춰 보기 */
     on() { if (this._on == null) { let u = false; try { u = new URLSearchParams(location.search).get("rig") === "1"; } catch (e) { /* 무시 */ } this._on = u || !!(AU.CONFIG && AU.CONFIG.rigHero); } return this._on; },
+    drawPose(ctx, x, y, dir, q, si, gd) {   /* 개발용: 주어진 자세 그대로 그림(원래 프레임 맞추기) */
+      S = gd === "f" ? SF : SM; IMG = AU.Img.get(gd === "f" ? "rig_f_body" : "rig_m_body"); if (!devPS) PS = gd === "f" ? PS_F : PS_M;
+      const sc = STAND_H / bodyH() * (q.zs || 1); ctx.save(); ctx.translate(x, y); ctx.scale(dir * sc, sc); if (q.rot) ctx.rotate(rad(q.rot)); drawBody(ctx, q, si); ctx.restore();
+    },
+    poseOf(st, ph, t) { return pose(st, ph, t); }, combatOf(st, k, alt) { return combatPose(st, k, alt); },
     ready(gender) { return AU.Img.has(gender === "f" ? "rig_f_body" : "rig_m_body"); },
     /* 필드 주인공 그리기(서기·걷기·이동기·점프). 그릴 수 없으면 false → 기존 그림 */
     draw(ctx, p, moving, time) {
@@ -257,21 +252,21 @@ window.AU = window.AU || {};
       if (!(AU.CONFIG && AU.CONFIG.rigTint === false)) IMG = tinted(gd, IMG, S);   // 3단계: 장비 색
       setSheets(gd, (AU.G && AU.G.S && AU.G.S.equip) || {});   // 12-11 옷 디자인 시트
       let st = "idle";
-      if (p.dashT > 0) st = "run"; else if (!p.onGround) st = p.vy < 0 ? "jump_up" : "jump_down"; else if (moving) st = "walk";
-      const ph = (st === "run" ? time * 14 : (p.anim || 0) * 1.06);   // 걷기: 22px 이동마다 anim +1 → 약 130px에 한 걸음 주기(발 미끄러짐 적게)
-      let q = pose(st, ph, time), dir = p.dir < 0 ? -1 : 1;
+      K = KEY[gd]; if (p.dashT > 0) st = "run"; else if (!p.onGround) st = "jump"; else if (moving) st = "walk";
+      const ph = (st === "run" ? time * 14 : (p.anim || 0) * 1.1);   // 걷기 프레임 위치: 원래는 1초에 9장, 걷는 속도에선 anim이 1초에 약 8.2 늘어남 → ×1.1
+      let q = pose(st, ph, time, p.vy || 0), dir = p.dir < 0 ? -1 : 1;
       // 2단계 전투: 쓰러짐 > 맞음 > 스킬 > 기본 공격 순
       if (p.dead) { if (p._rigDeadAt == null) p._rigDeadAt = time; } else p._rigDeadAt = null;
-      if (p.atkT > 0 && !p._rigAtk) { p._rigAtk = true; p._rigAlt = !p._rigAlt && time - (p._rigAtkAt || -9) < 0.9; p._rigAtkAt = time; } else if (!(p.atkT > 0)) p._rigAtk = false;   // 0.9초 안에 다시 누르면 올려 베기
+
       const sk = p.sk && p.sk.id; let cq = null;
       if (p.dead) cq = combatPose("down", Math.min(1, (time - p._rigDeadAt) / 0.8));
       else if (p.flash > 0) cq = combatPose("hurt", 0);
-      else if (sk === "strike" || sk === "spin" || sk === "focus" || sk === "rush") { cq = combatPose(sk, p.sk.t / p.sk.dur); if (sk === "spin" && p.sk.t / p.sk.dur >= 0.5) dir = -dir; }
-      else if (p.atkT > 0) cq = combatPose("attack", 1 - p.atkT / 0.22, p._rigAlt);
+      else if (sk === "strike" || sk === "spin" || sk === "focus" || sk === "rush") cq = combatPose(sk, p.sk.t / p.sk.dur);   // 원래처럼 크로스도 뒤집지 않음
+      else if (p.atkT > 0) cq = combatPose("attack", 1 - p.atkT / 0.22);
       if (cq) q = cq; else if (p.guardT > 0 || sk === "guard") q = Object.assign({}, q, GUARD_ARMS);
       const w = AU.G && AU.G.S && AU.G.S.equip && AU.G.S.equip.weapon, si = w != null && SWORD_OF[w] != null ? SWORD_OF[w] : (w ? 0 : null);   // 그림 없는 새 검은 견습용 검 모양
-      const sc = STAND_H / bodyH();
-      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(dir * sc, sc);
+      const sc = STAND_H / bodyH() * (q.zs || 1);   // zs: 원래 전투 그림은 몸이 조금 더 크게 그려져 있어 그 크기에 맞춤
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(dir * sc, sc); if (q.rot) ctx.rotate(rad(q.rot));   // rot: 몸 전체 기울기(쓰러짐)
       drawBody(ctx, q, si); ctx.restore();
       return true;
     }
