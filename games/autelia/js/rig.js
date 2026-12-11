@@ -39,7 +39,7 @@ window.AU = window.AU || {};
     SF[k] = o;
   }
   const HEAD_SC = 0.78;           // GPT 머리 조각이 몸에 비해 커서 줄임
-  let ARM_LEN = 0.77;             // 12-11 팔 길이(굵기는 그대로): GPT 몸 시트 팔이 길어 서 있을 때 주먹이 허벅지 중간까지 내려옴 → 프롤로그 그림처럼 허리띠 아래에서 끝나게
+  let ARM_LEN = 0.65, ARM_W = 0.65;   // 12-11 팔 크기: GPT 몸 시트의 팔이 주먹·굵기·길이 모두 프롤로그 그림보다 1.5배쯤 커서 통째로 줄임(남녀 같음). ARM_W=굵기, ARM_LEN=길이
   const STAND_H = 150;           // 화면 키(px): 기존 주인공 그림(300px 원본 × 0.5)과 같게
   const rad = (d) => d * Math.PI / 180, deg = (r) => r * 180 / Math.PI;
   const ang = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);   // 세로 아래 기준 각도
@@ -77,7 +77,7 @@ window.AU = window.AU || {};
     g.drawImage(imgOf(k), r[0], r[1], r[2], r[3], r[0] - p[j0][0], r[1] - p[j0][1], r[2], r[3]); g.restore();
   }
   // 시트 좌표의 방향 u(관절→관절) 쪽으로만 sy배 (굵기는 그대로)
-  function axial(g, u, sy) { const ph = Math.atan2(u[1], u[0]); g.rotate(ph); g.scale(sy, 1); g.rotate(-ph); }
+  function axial(g, u, sy) { const ph = Math.atan2(u[1], u[0]); g.rotate(ph); g.scale(sy, ARM_W); g.rotate(-ph); }
   const flexOf = (p, j0, j1, j2) => -deg(ang(p[j1], p[j2]) - ang(p[j0], p[j1]));
   // 굽힌 정도와 가장 가까운 그림: 곧은 조각 2개(straightMax 이하) 또는 굽힌 그림 2종
   function pick(flex, straightMax, opts) { let best = null, d = Math.abs(flex) <= straightMax ? 0 : 1e9; for (const o of opts) { const e = Math.abs(flex - o.f); if (e < d) { d = e; best = o; } } return best; }
@@ -222,7 +222,7 @@ window.AU = window.AU || {};
   }
 
   AU.Rig = {
-    armLen(v) { if (v) ARM_LEN = v; return ARM_LEN; },   /* 개발용: 팔 길이 맞춰 보기 */
+    armLen(v, w) { if (v) ARM_LEN = v; if (w) ARM_W = w; return [ARM_LEN, ARM_W]; },   /* 개발용: 팔 길이 맞춰 보기 */
     on() { if (this._on == null) { let u = false; try { u = new URLSearchParams(location.search).get("rig") === "1"; } catch (e) { /* 무시 */ } this._on = u || !!(AU.CONFIG && AU.CONFIG.rigHero); } return this._on; },
     ready(gender) { return AU.Img.has(gender === "f" ? "rig_f_body" : "rig_m_body"); },
     /* 필드 주인공 그리기(서기·걷기·이동기·점프). 그릴 수 없으면 false → 기존 그림 */
