@@ -39,7 +39,7 @@ window.AU = window.AU || {};
     SF[k] = o;
   }
   const HEAD_SC = 0.78;           // GPT 머리 조각이 몸에 비해 커서 줄임
-  let ARM_LEN = 0.65, ARM_W = 0.65;   // 12-11 팔 크기: GPT 몸 시트의 팔이 주먹·굵기·길이 모두 프롤로그 그림보다 1.5배쯤 커서 통째로 줄임(남녀 같음). ARM_W=굵기, ARM_LEN=길이
+  let ARM_LEN = 0.65, ARM_W = 0.65, LEG_W = 0.88, TORSO_W = 1.1;   // 다리 굵기·몸통 폭: 옆모습 통바지가 프롤로그(살짝 앞을 본 그림)보다 굵고 몸통은 좁아 맞춤. 근본 해결은 몸 시트를 같은 각도로 다시 그리기   // 12-11 팔 크기: GPT 몸 시트의 팔이 주먹·굵기·길이 모두 프롤로그 그림보다 1.5배쯤 커서 통째로 줄임(남녀 같음). ARM_W=굵기, ARM_LEN=길이
   const STAND_H = 150;           // 화면 키(px): 기존 주인공 그림(300px 원본 × 0.5)과 같게
   const rad = (d) => d * Math.PI / 180, deg = (r) => r * 180 / Math.PI;
   const ang = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);   // 세로 아래 기준 각도
@@ -62,37 +62,37 @@ window.AU = window.AU || {};
     SRC = { torso: sh(eq.top), legs: sh(eq.bottom) };
   }
 
-  function piece(g, k, x, y, a, sc, sy) {   // sy: 뼈 방향(길이)만 따로 줄이는 배율(팔)
+  function piece(g, k, x, y, a, sc, sy, sx) {   // sy·sx: 뼈 방향(길이)·굵기 배율(팔·다리)
     const p = S[k], r = padR(k, p.r), base = ang(p.pv, p.tp || [p.pv[0], p.pv[1] + 10]);
-    g.save(); g.translate(x, y); g.rotate(rad(a) + base); if (sc) g.scale(sc, sc); if (sy && p.tp) axial(g, [p.tp[0] - p.pv[0], p.tp[1] - p.pv[1]], sy);
+    g.save(); g.translate(x, y); g.rotate(rad(a) + base); if (sc) g.scale(sc, sc); if (sy && p.tp) axial(g, [p.tp[0] - p.pv[0], p.tp[1] - p.pv[1]], sy, sx);
     g.drawImage(imgOf(k), r[0], r[1], r[2], r[3], r[0] - p.pv[0], r[1] - p.pv[1], r[2], r[3]); g.restore();
     if (!p.tp) return null; const L = len(p.pv, p.tp) * (sy || sc || 1), A = rad(a);
     return [x - Math.sin(A) * L, y + Math.cos(A) * L];
   }
   // 굽힌 한 덩어리 조각: 원하는 각도로 계산한 '시작 관절→끝' 선에 조각의 같은 선을 맞춰 돌림(발·주먹 위치가 맞게)
-  function bent(g, k, j0, j1, j2, x, y, a, flex, sy) {
+  function bent(g, k, j0, j1, j2, x, y, a, flex, sy, sx) {
     const p = S[k], r = padR(k, p.r), L1 = len(p[j0], p[j1]), L2 = len(p[j1], p[j2]);
     const A = rad(a), B = rad(a + flex), v = [-Math.sin(A) * L1 - Math.sin(B) * L2, Math.cos(A) * L1 + Math.cos(B) * L2];
-    g.save(); g.translate(x, y); g.rotate(ang(p[j0], p[j2]) - Math.atan2(v[0], v[1])); if (sy) axial(g, [p[j2][0] - p[j0][0], p[j2][1] - p[j0][1]], sy);
+    g.save(); g.translate(x, y); g.rotate(ang(p[j0], p[j2]) - Math.atan2(v[0], v[1])); if (sy) axial(g, [p[j2][0] - p[j0][0], p[j2][1] - p[j0][1]], sy, sx);
     g.drawImage(imgOf(k), r[0], r[1], r[2], r[3], r[0] - p[j0][0], r[1] - p[j0][1], r[2], r[3]); g.restore();
   }
-  // 시트 좌표의 방향 u(관절→관절) 쪽으로만 sy배 (굵기는 그대로)
-  function axial(g, u, sy) { const ph = Math.atan2(u[1], u[0]); g.rotate(ph); g.scale(sy, ARM_W); g.rotate(-ph); }
+  // 시트 좌표의 방향 u(관절→관절) 쪽으로 sy배, 그와 직각(굵기)으로 sx배
+  function axial(g, u, sy, sx) { const ph = Math.atan2(u[1], u[0]); g.rotate(ph); g.scale(sy, sx || 1); g.rotate(-ph); }
   const flexOf = (p, j0, j1, j2) => -deg(ang(p[j1], p[j2]) - ang(p[j0], p[j1]));
   // 굽힌 정도와 가장 가까운 그림: 곧은 조각 2개(straightMax 이하) 또는 굽힌 그림 2종
   function pick(flex, straightMax, opts) { let best = null, d = Math.abs(flex) <= straightMax ? 0 : 1e9; for (const o of opts) { const e = Math.abs(flex - o.f); if (e < d) { d = e; best = o; } } return best; }
   function leg(g, sd, x, y, th, flex) {
     if (sd === "F" && FAR_DIM < 1) { g.save(); g.filter = "brightness(" + FAR_DIM + ")"; }
     const o = pick(flex, 44, [{ k: "leg45", f: flexOf(S.leg45, "hip", "knee", "end") }, { k: "leg90", f: flexOf(S.leg90, "hip", "knee", "end") }]);
-    if (o) bent(g, o.k, "hip", "knee", "end", x, y, th, flex);
-    else { const k = piece(g, "thigh" + sd, x, y, th); piece(g, "shin" + sd, k[0], k[1], th + flex); piece(g, "thigh" + sd, x, y, th); }   // 허벅지를 위에 한 번 더: 둥근 무릎이 종아리 접힌 단 위로
+    if (o) bent(g, o.k, "hip", "knee", "end", x, y, th, flex, 1, LEG_W);
+    else { const k = piece(g, "thigh" + sd, x, y, th, 0, 1, LEG_W); piece(g, "shin" + sd, k[0], k[1], th + flex, 0, 1, LEG_W); piece(g, "thigh" + sd, x, y, th, 0, 1, LEG_W); }   // 허벅지를 위에 한 번 더: 둥근 무릎이 종아리 접힌 단 위로
     if (sd === "F" && FAR_DIM < 1) g.restore();
   }
   function arm(g, sd, x, y, ua, flex) {
     if (sd === "F" && FAR_DIM < 1) { g.save(); g.filter = "brightness(" + FAR_DIM + ")"; }
     const o = pick(flex, 22, [{ k: "arm45", f: flexOf(S.arm45, "sh", "el", "end") }, { k: "arm90", f: flexOf(S.arm90, "sh", "el", "end") }]);
-    if (o) bent(g, o.k, "sh", "el", "end", x, y, ua, flex, ARM_LEN);
-    else { const e = piece(g, "uarm" + sd, x, y, ua, 0, ARM_LEN); piece(g, "farm" + sd, e[0], e[1], ua + flex, 0, ARM_LEN); piece(g, "uarm" + sd, x, y, ua, 0, ARM_LEN); }
+    if (o) bent(g, o.k, "sh", "el", "end", x, y, ua, flex, ARM_LEN, ARM_W);
+    else { const e = piece(g, "uarm" + sd, x, y, ua, 0, ARM_LEN, ARM_W); piece(g, "farm" + sd, e[0], e[1], ua + flex, 0, ARM_LEN, ARM_W); piece(g, "uarm" + sd, x, y, ua, 0, ARM_LEN, ARM_W); }
     if (sd === "F" && FAR_DIM < 1) g.restore();
   }
 
@@ -175,7 +175,7 @@ window.AU = window.AU || {};
     const hF = tx(T.hipF); leg(g, "F", hF[0], hF[1], q.thF, q.kF);
     leg(g, "N", hip[0], hip[1], q.thN, q.kN);
     lean(() => {
-      const ti = imgOf("torso"), r = ti === IMG ? T.r : [T.r[0] - 18, T.r[1] - 8, T.r[2] + 42, T.r[3] + 12], o = tx([r[0], r[1]]); g.drawImage(ti, r[0], r[1], r[2], r[3], o[0], o[1], r[2], r[3]);   // 옷 시트는 흉갑이 앞으로 조금 더 나와서 여유를 둠
+      const ti = imgOf("torso"), r = ti === IMG ? T.r : [T.r[0] - 18, T.r[1] - 8, T.r[2] + 42, T.r[3] + 12], o = tx([r[0], r[1]]); g.save(); g.translate(hip[0], 0); g.scale(TORSO_W, 1); g.translate(-hip[0], 0); g.drawImage(ti, r[0], r[1], r[2], r[3], o[0], o[1], r[2], r[3]); g.restore();   // 옷 시트는 흉갑이 앞으로 조금 더 나와서 여유를 둠
       const n = tx(T.neck); piece(g, "head", n[0], n[1], q.head, HEAD_SC);
       const s = tx(T.shN); sword(g, si, s[0], s[1], q.uaN, q.eN, q.sw == null ? 50 : q.sw);   // 평소엔 칼끝이 앞아래를 향하게 느슨히 쥠
       arm(g, "N", s[0], s[1], q.uaN, q.eN);
@@ -222,7 +222,8 @@ window.AU = window.AU || {};
   }
 
   AU.Rig = {
-    armLen(v, w) { if (v) ARM_LEN = v; if (w) ARM_W = w; return [ARM_LEN, ARM_W]; },   /* 개발용: 팔 길이 맞춰 보기 */
+    armLen(v, w) { if (v) ARM_LEN = v; if (w) ARM_W = w; return [ARM_LEN, ARM_W]; },
+    bodyW(leg, torso) { if (leg) LEG_W = leg; if (torso) TORSO_W = torso; return [LEG_W, TORSO_W]; },   /* 개발용 */   /* 개발용: 팔 길이 맞춰 보기 */
     on() { if (this._on == null) { let u = false; try { u = new URLSearchParams(location.search).get("rig") === "1"; } catch (e) { /* 무시 */ } this._on = u || !!(AU.CONFIG && AU.CONFIG.rigHero); } return this._on; },
     ready(gender) { return AU.Img.has(gender === "f" ? "rig_f_body" : "rig_m_body"); },
     /* 필드 주인공 그리기(서기·걷기·이동기·점프). 그릴 수 없으면 false → 기존 그림 */
