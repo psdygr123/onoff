@@ -287,6 +287,7 @@ window.AU = window.AU || {};
     /* 12-11 새 의뢰 안내 순서: 메인 > 내 레벨에 맞는 서브 > 레벨이 한참 낮은 서브(그중 최근 것 먼저). 전엔 Lv.50에게 1막 '부두 쥐 소탕'을 먼저 권했음 */
     availRank(id) {
       if (AU.questKind(id) === "main") return 0;
+      if (AU.questKind(id) === "daily") return 1.5;   // 12-12 반복 의뢰는 서브 이야기 다음
       const q = AU.QUESTS[id], lv = (q && q.minLevel) || 1;
       return !AU.isOldSub(id) ? 1 : 2 + (100 - Math.min(lv, 99)) / 1000;
     },
@@ -298,7 +299,7 @@ window.AU = window.AU || {};
         if (av) { const q = AU.QUESTS[av], mp = this.npcMap(q.giver), dir = mp ? this.dirText(mp, q.giver) : "";
           out.push(AU.QKIND[AU.questKind(av)].icon + " 새 의뢰: " + q.title.replace(" (임시)", "") + " — " + AU.NPCS[q.giver].name.replace(" (임시)", "") + (mp ? " (" + this.areaName(mp) + ")" : "") + (dir ? "\n" + dir : "")); } }
       if (out.length < 2) { const lockedLv = Object.keys(AU.QUESTS).map((id) => [id, AU.QUESTS[id]]).filter(([id, q]) => !S.quests[id] && q.pre.every((x) => AU.G.questStatus(x) === "done") && S.level < q.minLevel && id !== "q_job").sort((a, b) => a[1].minLevel - b[1].minLevel)[0];
-        if (lockedLv) out.push("Lv." + lockedLv[1].minLevel + "이 되면 새 의뢰: " + lockedLv[1].title.replace(" (임시)", "")); }
+        if (lockedLv) { const lk = AU.QKIND[AU.questKind(lockedLv[0])]; out.push(lk.icon + " Lv." + lockedLv[1].minLevel + "이 되면 새 " + lk.label + ": " + lockedLv[1].title.replace(" (임시)", "")); } }
       if (out.length < 2 && !AU.G.awakened() && S.level < 10) out.push("Lv.10까지 레벨을 올리세요 (지금 Lv." + S.level + ") — 사냥터: 뱀길·멧돼지 숲·선창 외곽");
       return out.slice(0, 2);
     },
@@ -368,7 +369,7 @@ window.AU = window.AU || {};
       (UI._toastLog = UI._toastLog || []).push({ text: String(text || ""), kind: String(kind || "info"), t: new Date() }); if (UI._toastLog.length > 30) UI._toastLog.shift();   // [Q] 창 "최근 알림"에서 다시 볼 수 있음
       /* 11-24: 오른쪽 위 알림은 최대 3개. 메인 스토리·레벨업·경고가 먼저, 서브·일상 미션과 획득 알림은 뒤(자리가 모자라면 낮은 것·오래된 것부터 밀려남). 진행 중 퀘스트는 [Q] 창에서 확인 */
       const k = String(kind || ""), tx = String(text || "");
-      const pr = /qk-main/.test(k) || /메인 퀘스트|메인 스토리|★/.test(tx) ? 5 : /레벨 업|배웠습니다|전직|각성/.test(tx) ? 5 : k === "warn" ? 4 : /qk-sub/.test(k) ? 3 : /qk-real/.test(k) ? 2 : 1;
+      const pr = /qk-main/.test(k) || /메인 퀘스트|메인 스토리|★/.test(tx) ? 5 : /레벨 업|배웠습니다|전직|각성/.test(tx) ? 5 : k === "warn" ? 4 : /qk-sub/.test(k) ? 3 : /qk-real|qk-daily/.test(k) ? 2 : 1;
       t.dataset.pr = pr;
       this.hud.toasts.append(t);
       while (this.hud.toasts.children.length > 3) { const kids = [...this.hud.toasts.children].filter((e) => !e.classList.contains("out")); if (!kids.length) break; const low = Math.min(...kids.map((e) => +e.dataset.pr || 1)); const drop = kids.find((e) => (+e.dataset.pr || 1) === low); if (!drop) break; drop.remove(); }
@@ -1272,9 +1273,9 @@ window.AU = window.AU || {};
   };
 
   R.quests = function (b) {
-    const S = AU.G.S, tab = UI.tab.q || "active"; const TYPE = { main: AU.QKIND.main.label, sub: AU.QKIND.sub.label, real: AU.QKIND.real.label }; const QORD = { main: 0, sub: 1, real: 2 }; const tagText = (t) => AU.QKIND[t].icon + " " + TYPE[t];
+    const S = AU.G.S, tab = UI.tab.q || "active"; const TYPE = { main: AU.QKIND.main.label, sub: AU.QKIND.sub.label, daily: "길드 " + AU.QKIND.daily.label, real: AU.QKIND.real.label }; const QORD = AU.QRANK; const tagText = (t) => AU.QKIND[t].icon + " " + TYPE[t];
     const rows = [];
-    for (const [id, rec] of Object.entries(S.quests)) { const q = AU.QUESTS[id]; rows.push({ key: id, title: q.title, type: q.type, done: rec.state === "done", q, rec }); }
+    for (const [id, rec] of Object.entries(S.quests)) { const q = AU.QUESTS[id]; rows.push({ key: id, title: q.title, type: AU.questKind(id), done: rec.state === "done", q, rec }); }
     if (S.flags.missionsUnlocked && S.flags.guideMet) for (const m of AU.MISSIONS) { const r = S.missions.states[m.id]; if (r && ["accepted", "attempted", "partial", "done"].includes(r.state)) rows.push({ key: m.id, title: m.title, type: "real", done: r.state === "done", m, r }); }
     const list = rows.filter((r) => (tab === "done") === r.done).sort((a, b) => QORD[a.type] - QORD[b.type]); // 메인 → 서브 → 일상 순으로 묶어 보여 줌
     const sel = list.find((r) => r.key === UI.selected.q) || list[0];
@@ -1287,7 +1288,7 @@ window.AU = window.AU || {};
     }
     const ul = h("div", { class: "qlist" }); if (!list.length) ul.append(h("p", { class: "empty", text: tab === "done" ? "완료한 퀘스트가 아직 없습니다." : "진행 중인 퀘스트가 없습니다. NPC에게 말을 걸어 보세요." }));
     let lastType = null;
-    list.forEach((r) => { if (r.type !== lastType) { lastType = r.type; ul.append(h("div", { class: "qsec qk-" + r.type }, h("span", { class: "qki", text: AU.QKIND[r.type].icon }), TYPE[r.type] + (r.type === "real" ? " 미션" : " 퀘스트") + " (" + list.filter((x) => x.type === r.type).length + ")")); }
+    list.forEach((r) => { if (r.type !== lastType) { lastType = r.type; ul.append(h("div", { class: "qsec qk-" + r.type }, h("span", { class: "qki", text: AU.QKIND[r.type].icon }), TYPE[r.type] + (r.type === "real" ? " 미션" : r.type === "daily" ? "" : " 퀘스트") + " (" + list.filter((x) => x.type === r.type).length + ")")); }
     ul.append(h("button", { type: "button", class: "qitem qk-" + r.type + (sel && sel.key === r.key ? " sel" : ""), onclick: () => { UI.selected.q = r.key; UI.renderWin(); } }, h("span", { class: "tag t-" + r.type, text: tagText(r.type) }), h("span", { text: r.title.replace(" (임시)", "") }), r.rec && r.rec.state === "ready" ? h("em", { text: "완료 가능" }) : null)); });
     const det = h("div", { class: "detail" });
     if (sel && sel.q) {

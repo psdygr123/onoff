@@ -872,7 +872,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1F1A15; fon
 .jt-nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; }
 .jt-again-row { display: flex; justify-content: flex-end; margin: 2px 0 6px; } .jt-again { font-size: 12px; padding: 2px 10px; }
 
-/* ---------- 메인(금색 ★) / 서브(파란 !) 퀘스트 구분 — 색 변수(--qk-*)는 data.js의 AU.QKIND가 원본(실행 시 주입) ---------- */
+/* ---------- 메인(금색 ★) / 서브(파란 ✦) / 길드 의뢰(청록 ◆) 퀘스트 구분 — 색 변수(--qk-*)는 data.js의 AU.QKIND가 원본(실행 시 주입) ---------- */
 .tag.t-main, .window .tag.t-main { background: var(--qk-main-bg); color: var(--qk-main-d); font-weight: 700; }
 .tag.t-sub, .window .tag.t-sub { background: var(--qk-sub-bg); color: var(--qk-sub-d); font-weight: 700; }
 .tag.t-real, .window .tag.t-real { background: var(--qk-real-bg); color: var(--qk-real-d); font-weight: 700; }
@@ -890,6 +890,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1F1A15; fon
 .tracker .tq.qk-main .tt { color: var(--qk-main-l); } .tracker .tq.qk-sub .tt { color: var(--qk-sub-l); }
 .tracker .tq.qk-main { border-left: 3px solid var(--qk-main); padding-left: 7px; } .tracker .tq.qk-sub { border-left: 3px solid var(--qk-sub); padding-left: 7px; }
 .toast.qk-main { border-left-color: var(--qk-main); } .toast.qk-sub { border-left-color: var(--qk-sub); }
+/* 12-12 길드 의뢰(청록 ◆): 오늘·이번 주 반복 의뢰를 서브 이야기(파란 ✦)와 따로 */
+.tag.t-daily, .window .tag.t-daily, .tag.dk-daily { background: var(--qk-daily-bg); color: var(--qk-daily-d); font-weight: 700; }
+.node u.dk-daily { right: -9px; top: -10px; width: 20px; height: 20px; line-height: 20px; border-radius: 50%; text-align: center; font-size: 13px; font-weight: 900; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); text-shadow: none; background: var(--qk-daily); }
+.wm-exit u.dk-daily, .wm-tab u.dk-daily { background: var(--qk-daily); }
+.window .qitem.sel.qk-daily { border-left-color: var(--qk-daily); } .qsec.qk-daily { color: var(--qk-daily-d); } .qitem.qk-daily { border-left: 4px solid var(--qk-daily); }
+.tracker .tq.qk-daily .tt { color: var(--qk-daily-l); } .tracker .tq.qk-daily { border-left: 3px solid var(--qk-daily); padding-left: 7px; }
+.toast.qk-daily { border-left-color: var(--qk-daily); }
 .modal.restnote .rb-em { color: #2F7D6B; font-weight: 800; background: rgba(47,125,107,.12); padding: 1px 6px; border-radius: 6px; }
 .jt-body .rb-em { color: #2F7D6B; font-weight: 800; background: rgba(47,125,107,.12); padding: 1px 6px; border-radius: 6px; }
 

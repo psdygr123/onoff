@@ -434,26 +434,28 @@ AU.QUESTS = {
 
 /* ---------- 퀘스트 구분: 메인(금색 ★) / 서브(파란 !) ----------
    화면 표시(NPC 머리 위 표시·미니맵·월드맵·퀘스트 창·목표창·알림)는 모두 이 표를 기준으로 합니다.
-   종류를 바꾸려면 위 퀘스트의 type 값("main" 또는 "sub")만 바꾸면 됩니다. */
+   종류를 바꾸려면 위 퀘스트의 type 값("main" 또는 "sub")만 바꾸면 됩니다. 길드 오늘·이번 주 의뢰(dq_·wq_)는 자동으로 "daily". */
 AU.QKIND = {
   main: { label: "메인", icon: "★", color: "#B98B45", colorDark: "#946B2C", colorLight: "#FFD978", bg: "#F6E8C6" },
-  sub: { label: "서브", icon: "!", color: "#4C8DC6", colorDark: "#2F6A9C", colorLight: "#8EC5F2", bg: "#DCEAF6" },
+  sub: { label: "서브", icon: "✦", color: "#4C8DC6", colorDark: "#2F6A9C", colorLight: "#8EC5F2", bg: "#DCEAF6" },
+  daily: { label: "의뢰", icon: "◆", color: "#2E9C86", colorDark: "#1E6F5F", colorLight: "#8FE0CD", bg: "#DDF2EC" },   // 12-12 길드 오늘·이번 주 의뢰(반복)를 서브 이야기와 따로
   real: { label: "일상", icon: "♥", color: "#8A78B0", colorDark: "#6B5A92", colorLight: "#C9BBE6", bg: "#ECE7F5" }
 };
 // 색의 원본은 위 표 한 곳: CSS 변수(--qk-종류, -d, -l, -bg)로 내보내 화면 스타일이 같은 값을 씁니다.
 (() => { const r = document.documentElement.style; for (const [k, v] of Object.entries(AU.QKIND)) { r.setProperty("--qk-" + k, v.color); r.setProperty("--qk-" + k + "-d", v.colorDark); r.setProperty("--qk-" + k + "-l", v.colorLight); r.setProperty("--qk-" + k + "-bg", v.bg); } })();
-AU.questKind = (id) => { const q = AU.QUESTS[id]; return q && q.type === "sub" ? "sub" : "main"; };
-// NPC 머리 위 표시(11-24 통일): 새 의뢰 = 메인 노란 ? / 서브 파란 ?, 완료·보고·대화 대상 = 주황 ▼. 반환: { mark, kind, color } 또는 null (보고 대기가 새 의뢰보다, 메인이 서브보다 먼저 보임)
-AU.QMARK = { offer: { main: "#E8B52E", sub: "#4C8DC6" }, offerOld: "#9AA3AD", turnin: "#E8772E" };
+AU.questKind = (id) => { const q = AU.QUESTS[id]; if (!q) return "main"; if (/^[dw]q_/.test(id) || q.bounty) return "daily"; return q.type === "sub" ? "sub" : "main"; };
+AU.QRANK = { main: 0, sub: 1, daily: 2, real: 3 };   // 같은 NPC·목록에서 먼저 보이는 순서
+// NPC 머리 위 표시(11-24 모양 통일, 12-12 색도 종류별): 새 의뢰 = ?, 완료·보고·대화 대상 = ▼. 색은 종류(메인 금색·서브 파랑·의뢰 청록). 반환: { mark, kind, color } 또는 null (보고 대기가 새 의뢰보다, 메인 > 서브 > 의뢰 순으로 먼저 보임)
+AU.QMARK = { offer: { main: "#E8B52E", sub: "#4C8DC6", daily: "#2E9C86" }, offerOld: "#9AA3AD", turnin: { main: "#E8952E", sub: "#3A78B8", daily: "#23836F" } };
 /* 12-11 "지난 의뢰"(회색 ?·목록 맨 뒤): 레벨보다 10 넘게 낮은 서브. 일일·주간과 전직 퀘스트는 빼서 늦게 와도 눈에 띄게 */
 AU.isOldSub = (id) => { const q = AU.QUESTS[id]; return !!(q && AU.G && AU.G.S && !/^[dw]q_/.test(id) && !q.jobAdvance && !q.jobChange && (q.minLevel || 1) < AU.G.S.level - 10); };
 AU.npcQuestMark = (npcId) => {
   const d = AU.NPCS[npcId]; if (!d) return null;
   let ready = null, avail = null;
-  const better = (cur, k) => !cur || (k === "main" && cur.kind !== "main");
+  const better = (cur, k) => !cur || AU.QRANK[k] < AU.QRANK[cur.kind];
   for (const id of d.quests || []) {
     const s = AU.G.questStatus(id), k = AU.questKind(id), q = AU.QUESTS[id];
-    if (s === "ready" && (q.turnIn || q.giver) === npcId && better(ready, k)) ready = { mark: "▼", kind: k, color: AU.QMARK.turnin };
+    if (s === "ready" && (q.turnIn || q.giver) === npcId && better(ready, k)) ready = { mark: "▼", kind: k, color: AU.QMARK.turnin[k] };
     if (s === "available" && q.giver === npcId) {
       // 12-11 내 레벨보다 10 넘게 낮은 서브는 회색 ?(있다는 것만 알림). 레벨에 맞는 의뢰가 있으면 그쪽 색이 먼저
       const old = k === "sub" && AU.isOldSub(id);
@@ -465,7 +467,7 @@ AU.npcQuestMark = (npcId) => {
   if (!ready && !avail && AU.G && AU.G.S) for (const id of Object.keys(AU.G.S.quests || {})) {
     const rec = AU.G.S.quests[id], q = AU.QUESTS[id]; if (!q || !rec || rec.state !== "active") continue;
     const others = q.objectives.every((o, i) => o.kind === "talk" || o.kind === "choice" || AU.G.objectiveDone(q, rec, i));
-    if (q.objectives.some((o, i) => o.target === npcId && (o.kind === "talk" || (o.kind === "choice" && others)) && !AU.G.objectiveDone(q, rec, i))) { const k = AU.questKind(id); if (better(talk, k)) talk = { mark: "▼", kind: k, color: AU.QMARK.turnin }; }
+    if (q.objectives.some((o, i) => o.target === npcId && (o.kind === "talk" || (o.kind === "choice" && others)) && !AU.G.objectiveDone(q, rec, i))) { const k = AU.questKind(id); if (better(talk, k)) talk = { mark: "▼", kind: k, color: AU.QMARK.turnin[k] }; }
   }
   return ready || avail || talk;
 };

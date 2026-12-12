@@ -882,8 +882,8 @@ window.AU = window.AU || {};
         else this.nameTag(ctx, d.name, n.x, y + 17);
       }
       if (st === "B" && role) { const by = y - 172; ctx.font = "700 13px 'Noto Sans KR', sans-serif"; const w = ctx.measureText(role.t).width + 16; ctx.save(); ctx.fillStyle = role.c; ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; this.rr(ctx, n.x - w / 2, by - 11, w, 22, 6); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#FFFFFF"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(role.t, n.x, by + 1); ctx.restore(); }
-      // 퀘스트 표시: 받을 수 있으면 !, 완료 가능하면 ?
-      const qm = AU.npcQuestMark(n.id); let mark = qm ? qm.mark : "", kind = qm ? qm.kind : "main"; // 새 의뢰: 메인 노란 ?·서브 파란 ?, 완료·보고 대상: 주황 ▼
+      // 퀘스트 표시(12-12): 받을 수 있으면 ?, 보고·대화 대상이면 ▼. 색은 종류별(메인 금색·서브 파랑·길드 의뢰 청록), 규칙은 data.js AU.npcQuestMark
+      const qm = AU.npcQuestMark(n.id); let mark = qm ? qm.mark : "", kind = qm ? qm.kind : "main";
       if (!mark && d.special === "missionGuide" && AU.G.S.flags.missionsUnlocked && !AU.G.S.flags.guideMet) { mark = AU.QKIND.real.icon; kind = "real"; }
       if (mark) { // 둥근 배지: 배경이 복잡해도 눈에 띄게
         const by = y - 200 + Math.sin(this.time * 4) * 3;

@@ -45,7 +45,7 @@ window.AU = window.AU || {};
         if (o.kind === "talk" || o.kind === "deliver" || o.kind === "choice") spots.add(npc(o.target));
         if (o.targets) for (const [k, m] of Object.entries(AU.MAPS)) if ((m.spots || []).some((s) => o.targets.includes(s.id))) spots.add(k); });
       const ns = new Set([...spots].filter(Boolean).map(nodeOf));
-      for (const n of ns) { const d = D[n] = D[n] || { kind, qs: [] }; if (kind === "main") d.kind = "main"; d.qs.push([kind, q.title.replace(" (임시)", "")]); }
+      for (const n of ns) { const d = D[n] = D[n] || { kind, qs: [] }; if (AU.QRANK[kind] < AU.QRANK[d.kind]) d.kind = kind; d.qs.push([kind, q.title.replace(" (임시)", "")]); }
     }
     return D;
   }
