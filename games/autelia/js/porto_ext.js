@@ -83,5 +83,7 @@
       n.patrol = [Math.min(lo, n.x), Math.max(hi, n.x)]; }); })();
   /* 12-12 레오(니코스의 동생, story_hideout.js): 1막 4장에서 구출되어 항구로 돌아온 뒤(q_h1g를 받은 때부터) 니코스 곁에 서 있음 */
   { const nik = P.npcs.find((n) => n.id === "porto_dock"), leo = { id: "leo", x: (nik ? nik.x : 600) + 150 }, base = P.npcs;
-    Object.defineProperty(P, "npcs", { configurable: true, enumerable: true, get() { const S = AU.G && AU.G.S; return S && S.quests && S.quests.q_h1g ? base.concat([leo]) : base; } }); }
+    Object.defineProperty(P, "npcs", { configurable: true, enumerable: true, get() { const S = AU.G && AU.G.S; let a = S && S.quests && S.quests.q_h1g ? base.concat([leo]) : base;
+      if (AU.inCaravan && AU.inCaravan()) a = a.filter((n) => n.id !== "npc_spicer");   // 12-12 파블로스가 상단을 이끌고 타마리스로 간 동안(act2_desert.js)
+      return a; } }); }
 })();
