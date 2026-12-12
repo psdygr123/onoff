@@ -69,7 +69,7 @@ window.AU = window.AU || {};
     const map = h("div", { class: "wm-map v-" + view + (faded.has(view) ? "" : " opening") }, h("img", { class: "wm-art", src: "assets/map/wm_" + view + ".webp", alt: "", draggable: "false" })); faded.add(view);
     const info = h("div", { class: "wm-info" });
     if (world) drawWorld(); else drawRegion();
-    map.append(h("p", { class: "note wm-legend", text: world ? "권역을 누르면 설명이 나오고, 한 번 더 누르면 들어갑니다." : "◎ 마을 · ⚔ 전투 지역 · ☠ 강적 · ? 미발견 · ★ 메인 퀘스트 목적지 · ! 서브 퀘스트 목적지" }));
+    map.append(h("p", { class: "note wm-legend", text: world ? "지역을 누르면 설명이 나오고, 한 번 더 누르면 들어갑니다." : "◎ 마을 · ⚔ 전투 지역 · ☠ 강적 · ? 미발견 · ★ 메인 퀘스트 목적지 · ! 서브 퀘스트 목적지" }));
     b.append(h("div", { class: "wm" }, h("div", { class: "wm-left" }, bar, map), info));
 
     function drawWorld() {
@@ -80,9 +80,9 @@ window.AU = window.AU || {};
           h("span", { text: seen ? r.name : "미발견" }), r.id === here ? h("em", { class: "wm-me", text: "현재 위치" }) : null, seen ? badge(regionKind(r.id)) : null));
       }
       const r = regions().find((x) => x.id === pick), seen = r.id === here || seenRegion(r.id), all = Object.keys(POS).filter((m) => shown(m) && regionOf(m) === r.id), vis = all.filter(seenMap);
-      info.append(h("h3", { text: seen ? r.name : "아직 가 보지 않은 땅" }), h("div", { class: "tags" }, h("span", { class: "tag", text: r.id === here ? "현재 권역" : seen ? "방문함" : "미발견" })), h("p", { text: seen ? r.desc : "안개에 가려 보이지 않습니다. 이야기가 진행되면 길이 열립니다." }));
+      info.append(h("h3", { text: seen ? r.name : "아직 가 보지 않은 땅" }), h("div", { class: "tags" }, h("span", { class: "tag", text: r.id === here ? "현재 지역" : seen ? "방문함" : "미발견" })), h("p", { text: seen ? r.desc : "안개에 가려 보이지 않습니다. 이야기가 진행되면 길이 열립니다." }));
       if (!seen) return;
-      info.append(h("h4", { text: "탐험한 지역 " + vis.length + " / " + all.length }), h("div", { class: "wm-prog" }, h("i", { style: "width:" + Math.round(vis.length / Math.max(1, all.length) * 100) + "%" })), h("p", { class: "note", text: vis.map(nameOf).join(" · ") }), h("button", { type: "button", class: "btn primary", text: "이 권역 지도 보기", onclick: () => go(r.id) }));
+      info.append(h("h4", { text: "탐험한 지역 " + vis.length + " / " + all.length }), h("div", { class: "wm-prog" }, h("i", { style: "width:" + Math.round(vis.length / Math.max(1, all.length) * 100) + "%" })), h("p", { class: "note", text: vis.map(nameOf).join(" · ") }), h("button", { type: "button", class: "btn primary", text: "이 지역 지도 보기", onclick: () => go(r.id) }));
     }
 
     function drawRegion() {
@@ -115,8 +115,8 @@ window.AU = window.AU || {};
         h("p", { text: seen ? m.area.desc : "아직 가 보지 않은 지역입니다. 길을 따라 이동하면 발견됩니다." }));
       if (D[sel]) info.append(h("h4", { text: "이곳의 퀘스트" }), ...D[sel].qs.map(([k, title]) => h("p", { class: "wm-q" }, h("span", { class: "tag dk-" + k, text: AU.QKIND[k].icon + " " + AU.QKIND[k].label }), " " + title)));
       if (way.length > 1) info.append(h("h4", { text: "가는 길" }), h("p", { class: "note", text: way.map((n) => seenMap(n) ? nameOf(n) : "미발견").join(" → ") }));
-      if (seen && mons.length) info.append(h("h4", { text: "출현하는 적" }), ...mons.map((x) => { const im = x.sprite && AU.ASSETS[x.sprite];
-        const drops = [...(x.silver ? ["은화 " + Math.round((x.silverRate == null ? 0.5 : x.silverRate) * 100) + "%"] : []), ...(x.drops || []).map(([id, rate]) => (AU.ITEMS[id] ? AU.ITEMS[id].name.replace(" (임시)", "") : id) + " " + +(rate * 100).toFixed(1) + "%")].join(" · ");
+      if (seen && mons.length) info.append(h("h4", { text: "출현하는 몬스터" }), ...mons.map((x) => { const im = x.sprite && AU.ASSETS[x.sprite];
+        const drops = [...new Set([...(x.silver ? ["은화"] : []), ...(x.drops || []).map(([id]) => (AU.ITEMS[id] ? AU.ITEMS[id].name.replace(" (임시)", "") : id))])].join(" · ");   // 12-12 드롭 확률은 보여 주지 않음(사용자 요청)
         return h("div", { class: "wm-mon" }, h("div", { class: "wm-mimg" }, im ? h("img", { src: im.path, alt: "" }) : null), h("div", null, h("b", { text: x.name }), h("span", { text: " Lv." + x.lv }), h("small", { text: drops }))); }));
     }
   };
