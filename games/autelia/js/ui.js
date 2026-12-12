@@ -460,7 +460,7 @@ window.AU = window.AU || {};
       if (qid) {
         const q = AU.QUESTS[qid];
         if (q.fee && S.silver < q.fee) { this.toast("은화가 필요합니다. (" + q.fee + ")", "warn"); return this.say(npc, q.feeShort || ["은화가 모자랍니다."]); }
-        { let wh = q.area && !q.noWhere && !/왼쪽|오른쪽|끝으로/.test(q.offer.join(" ")) ? this.whereText(AU.World.mapId, (AU.World.nearNpc || {}).x, q.area) : "";  if (wh) wh = this.toneWhere(wh, npcId, q); /* 11-30 말투 맞춤: 인물의 평소 대사(의뢰·혼잣말) 말투로 끝맺음 */ return this.say(npc, wh ? q.offer.concat([{ npc, t: wh }]) : q.offer, { accept: true, choices: [{ label: "수락 (Enter)", key: "enter", primary: true, fn: () => AU.G.startQuest(qid) }, { label: "나중에", key: "menu", fn: () => {} }] }); }
+        { let wh = q.area && !q.noWhere && !/왼쪽|오른쪽|끝으로/.test(q.offer.join(" ")) ? this.whereText(AU.World.mapId, (AU.World.nearNpc || {}).x, q.area) : "";  if (wh) wh = this.toneWhere(wh, npcId, q); /* 11-30 말투 맞춤: 인물의 평소 대사(의뢰·혼잣말) 말투로 끝맺음 */ return this.say(npc, wh ? q.offer.concat([{ npc, t: wh, where: true }]) : q.offer, { accept: true, choices: [{ label: "수락 (Enter)", key: "enter", primary: true, fn: () => AU.G.startQuest(qid) }, { label: "나중에", key: "menu", fn: () => {} }] }); }
       }
       const act = nq.find((id) => AU.G.questStatus(id) === "active" && AU.QUESTS[id].giver === npcId);
       if (act) { const t = this.toneOf(npcId, AU.QUESTS[act]), ing = { hage: "아직 진행 중일세.", hao: "아직 진행 중이오.", ban: "아직 진행 중이야.", hae: "아직 다 못 끝냈구나." }[t] || "아직 진행 중이에요."; return this.say(npc, [ing + " (" + AU.QUESTS[act].title.replace(" (임시)", "") + ")"]); } // 12-11 말투 맞춤   // 11-25: 수락 뒤 다시 말을 걸면 이 한 줄만
@@ -499,7 +499,7 @@ window.AU = window.AU || {};
       const d = this.dialog; if (!d) return;
       this.applyCut(d);
       const cap = !!(d.opt.narr && typeof d.lines[d.i] === "string" && /^\(.*\)$/.test(d.lines[d.i])); // 해설 문장: 초상화·이름표 없이 큰 글씨로만 표시
-      const stage = !cap && typeof d.lines[d.i] === "string" && /니다[.!…]?$/.test(d.lines[d.i]) && d.lines.some((l) => l && typeof l === "object"); // 12-11: 대사(L)와 섞인 맨 문장은 지문(누가 무엇을 하는지) — 초상화·이름 없이 차분한 글씨로
+      const stage = !cap && typeof d.lines[d.i] === "string" && /니다[.!…]?$/.test(d.lines[d.i]) && d.lines.some((l) => l && typeof l === "object" && !l.where); // 12-12: 자동으로 붙는 길 안내 줄(where)은 셈하지 않음(의뢰 대사가 지문으로 보이던 문제). 12-11: 대사(L)와 섞인 맨 문장은 지문(누가 무엇을 하는지) — 초상화·이름 없이 차분한 글씨로
       const last = d.i >= d.lines.length - 1, cur = d.lines[d.i], isObj = cur && typeof cur === "object", np = isObj ? cur.npc : d.npc, text = AU.Profile.fmt(isObj ? cur.t : cur).replace(/\{(attack|jump|interact|skills)\}/g, (m, k) => keyOf(k));
       if (np.portrait && !AU.Img.has(np.portrait) && !(d.waitPt && d.waitPt[np.portrait])) { // 본래 초상화가 아직 도착 전이면 도착하는 즉시 다시 그림(11-24: 대체 주민 그림으로 굳던 문제)
         (d.waitPt = d.waitPt || {})[np.portrait] = true; AU.Img.onReady(np.portrait, () => { if (this.dialog === d) this.renderDialog(); });
