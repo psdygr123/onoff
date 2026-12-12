@@ -370,7 +370,8 @@ window.AU = window.AU || {};
         this.drops.push({ id, n, x: m.x + (k - 1) * 6, y: m.y - m.d.h * 0.5, vx: dir * (50 + Math.random() * 70), vy: -(260 + Math.random() * 120), gy: m.y, age: 0, onGround: false });
       }
       // 12-11 강화석: 모든 몬스터 3%(보스는 확정 2~3개). 30레벨 이상 몬스터는 빛나는 강화석도 1%
-      if (AU.ITEMS.enh_stone) { const boss = !!m.d.boss, rolls = [["enh_stone", boss ? 1 : 0.03, boss ? 2 : 1, boss ? 3 : 1]]; if ((m.d.lv || 0) >= 30) rolls.push(["enh_stone_hi", boss ? 1 : 0.01, 1, 1]);
+      const act1Done = !!(AU.G.S.quests.q_h1g && AU.G.S.quests.q_h1g.state === "done");   // 12-12 1막(마지막 q_h1g)을 마치기 전에는 강화석이 나오지 않음: 1막에선 아직 강화를 소개하지 않음(사용자 요청)
+      if (AU.ITEMS.enh_stone && act1Done) { const boss = !!m.d.boss, rolls = [["enh_stone", boss ? 1 : 0.03, boss ? 2 : 1, boss ? 3 : 1]]; if ((m.d.lv || 0) >= 30) rolls.push(["enh_stone_hi", boss ? 1 : 0.01, 1, 1]);
         for (const [id, rate, lo, hi] of rolls) { if (Math.random() >= rate) continue; k++; this.drops.push({ id, n: lo + Math.floor(Math.random() * (hi - lo + 1)), x: m.x + k * 6, y: m.y - m.d.h * 0.5, vx: (k % 2 ? -1 : 1) * (60 + Math.random() * 60), vy: -(280 + Math.random() * 100), gy: m.y, age: 0, onGround: false }); } }
       if (this.drops.length && AU.Sfx) { try { AU.Sfx.play("drop"); } catch (e) { /* 무시 */ } }
     },
