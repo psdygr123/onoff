@@ -1,9 +1,12 @@
-/* 12-12 2막 1장 '서쪽 큰길'(사막 교역 도시로 가는 길) — 1막→2막 연결 개편 B안
-   흐름: 레오의 증언(초록 밀랍·서쪽 큰길 카라반) → 카시안의 길드 특별 파견(다프네 파견 기록·바르샤 연락책·제페토 1차 전직)
-        → 향신료 상인 파블로스의 상단 호위로 서쪽 큰길(모래 도적) → 모래 위의 교역 도시 타마리스 도착, 길드 지부장 사바에게 파견증 → 녹스 상회의 이름을 처음 들음
+/* 12-12 2막 1장 '모래 대상로'(동쪽 사막의 교역 도시로 가는 길) — 1막→2막 연결 개편 B안
+   흐름: 레오의 증언(초록 밀랍·동쪽 사막에서 온 카라반) → 카시안의 길드 특별 파견(다프네 파견 기록·바르샤 연락책·제페토 1차 전직)
+        → 향신료 상인 파블로스의 상단 호위: 포르투 동쪽 절벽길 끝 무너진 다리 → 협곡 아랫길로 돌아 모래 대상로(모래 도적)
+        → 모래 위의 교역 도시 타마리스 도착, 길드 지부장 사바에게 파견증 → 녹스 상회의 이름을 처음 들음
+   - 12-12 사용자 결정: 4막(동부 사막)의 사막 무대를 2막으로 옮김. 4막 이야기(아스트라·흑철대장 고백)는 옮기지 않고, 4막은 나중에 다른 테마로 새로 잡음.
+     그래서 길은 서쪽(멧돼지 숲)이 아니라 동쪽(포르투 동쪽 절벽길)으로 나가고, 배경·적 그림은 4막 사막 것을 빌려 씀(대상로: east_pass·east_camp, 도시: east_town)
    - 예전 2막(서부 아글라이아, act2_west.js·act3_north.js 2막 2장)은 코드만 남기고 길에서 뺌: 이미 q_w1을 받은 저장만 그쪽으로 이어짐
    - 2막 2장(상회 창고·원석 채굴장·레안드로 구출·상회 지배인·깎인 비문)은 다음 작업
-   - 이름(타마리스·사바·아딜)·수치는 임시. 사막 도시 배경·지부장 그림이 생기기 전까지 기존 그림을 빌려 씀(도시: east_town, 큰길: west_pass, 지부장: 멜리사) */
+   - 이름(타마리스·사바·아딜)·수치는 임시. 지부장 그림은 멜리사를 빌려 씀 */
 window.AU = window.AU || {};
 (function () {
   const L = (npc, t) => ({ npc, t });
@@ -17,10 +20,10 @@ window.AU = window.AU || {};
   if (!AU.ASSETS.npc_melissa) AU.ASSETS.npc_melissa = { path: "assets/char/npc_melissa.webp", optional: true };
   if (!AU.ASSETS.pt_melissa) AU.ASSETS.pt_melissa = { path: "assets/portrait/melissa.webp", optional: true };
 
-  /* ---------- 적: 서쪽 큰길(그림은 서부 밀수꾼·고갯길 늑대를 빌려 씀) ---------- */
+  /* ---------- 적: 모래 대상로(그림은 4막 사막 도적·전갈을 빌려 씀, 세기는 Lv15) ---------- */
   const M = AU.MONSTERS;
-  M.d_bandit = Object.assign({}, M.west_smuggler, { name: "모래 도적", lv: 15, hp: 470, atk: 55, exp: 820, silver: [10, 22], drops: [["potion", 0.08]] });
-  M.d_jackal = Object.assign({}, M.west_wolf, { name: "모래 들개", lv: 15, hp: 420, atk: 52, exp: 700, silver: [8, 16], drops: [["wolf_pelt", 0.2, 1, 1], ["potion", 0.06]] });
+  M.d_bandit = Object.assign({}, M.raider, { name: "모래 도적", lv: 15, hp: 470, atk: 55, exp: 820, silver: [10, 22], drops: [["potion", 0.08]] });
+  M.d_scorpion = Object.assign({}, M.scorpion, { name: "모래 전갈", lv: 15, hp: 420, atk: 52, exp: 700, silver: [8, 16], drops: [["potion", 0.06]] });
 
   /* ---------- 아이템 ---------- */
   AU.ITEMS.guild_writ = { name: "길드 파견증", type: "quest", img: "assets/item/teodoros_letter.webp", desc: "선창 길드장 카시안의 도장이 찍힌 파견증입니다. 타마리스의 길드 지부에 보이면 길드의 이름으로 조사할 수 있습니다." };
@@ -34,45 +37,49 @@ window.AU = window.AU || {};
 
   /* ---------- 맵 ---------- */
   const W = 2560, floor = (w) => [{ x: 0, y: 590, w }];
-  // 파블로스(향신료 상인): 호위를 맡은 동안(q_v2~q_v3) 항구를 떠나 큰길 → 도시로. 큰길에선 도적을 다 쫓기 전엔 들머리, 다 쫓으면 고개 끝에서 기다림
+  // 파블로스(향신료 상인): 호위를 맡은 동안(q_v2~q_v3) 항구를 떠나 대상로 → 도시로. 대상로에선 도적을 다 쫓기 전엔 들머리, 다 쫓으면 고개 끝에서 기다림
   AU.inCaravan = () => { const a = qs("q_v2"); return !!a && qs("q_v3") !== "done"; };
   AU.MAPS.d_road = {
-    name: "서쪽 큰길", bg: "west_pass", width: W, safe: false, platforms: floor(W), ropes: [], start: W - 140,
-    portals: [{ x: W - 50, to: "forest", toX: 140, label: "멧돼지 숲" },
-              { x: 60, to: "d_city", toX: W - 160, label: "타마리스", reqQuest: "q_v2", reqIn: ["done"], reqText: "먼저 큰길의 모래 도적을 쫓아내고, 고개 끝에서 상단과 만나야 합니다." }],
+    name: "모래 대상로", bg: "east_pass", bgs: ["east_pass", "east_camp"], width: W * 2, safe: false, platforms: floor(W * 2), ropes: [], start: 160,
+    portals: [{ x: 50, to: "east_road", toX: W - 160, label: "동쪽 해안 절벽길" },
+              { x: W * 2 - 60, to: "d_city", toX: 160, label: "타마리스", reqQuest: "q_v2", reqIn: ["done"], reqText: "먼저 대상로의 모래 도적을 쫓아내고, 고개 끝에서 상단과 만나야 합니다." }],
     spots: [],
-    spawns: [2180, 1900, 1180, 900].map((x) => ({ type: "d_jackal", x })).concat([1660, 1440, 700, 480, 300].map((x) => ({ type: "d_bandit", x }))),
-    area: { x: 14, y: 70, desc: "멧돼지 숲 서쪽에서 사막의 교역 도시 타마리스로 이어지는 큰길입니다. 요즘 모래 도적이 길목을 막고 있습니다." }
+    spawns: [700, 1000, 1300, 1700, 2100].map((x) => ({ type: "d_scorpion", x })).concat([2700, 3000, 3300, 3700, 4100, 4500].map((x) => ({ type: "d_bandit", x }))),
+    area: { desc: "무너진 다리 아래 협곡을 돌아 사막의 교역 도시 타마리스로 이어지는 대상로입니다. 요즘 모래 도적이 길목을 막고 있습니다." }
   };
   Object.defineProperty(AU.MAPS.d_road, "npcs", { enumerable: true, configurable: true, get() {
-    const s = qs("q_v2"); return s === "active" ? [{ id: "npc_spicer", x: W - 330 }] : s === "ready" ? [{ id: "npc_spicer", x: 260 }] : [];
+    const s = qs("q_v2"); return s === "active" ? [{ id: "npc_spicer", x: 360 }] : s === "ready" ? [{ id: "npc_spicer", x: W * 2 - 300 }] : [];
   } });
   AU.MAPS.d_city = {
-    name: "교역 도시 타마리스", bg: "east_town", width: W, safe: true, platforms: floor(W), ropes: [], start: W - 160,
-    portals: [{ x: W - 50, to: "d_road", toX: 160, label: "서쪽 큰길" }],
+    name: "교역 도시 타마리스", bg: "east_town", width: W, safe: true, platforms: floor(W), ropes: [], start: 160,
+    portals: [{ x: 50, to: "d_road", toX: W * 2 - 160, label: "모래 대상로" }],
     spots: [], spawns: [],
-    area: { x: 8, y: 64, desc: "모래 언덕 너머 동서의 짐이 모이는 교역 도시입니다. 성벽 위에는 초록 깃발이 가장 높이 걸려 있습니다." }
+    area: { desc: "모래 언덕 너머 동서의 짐이 모이는 교역 도시입니다. 성벽 위에는 초록 깃발이 가장 높이 걸려 있습니다." }
   };
   Object.defineProperty(AU.MAPS.d_city, "npcs", { enumerable: true, configurable: true, get() {
-    const n = [{ id: "d_branch", x: W - 520 }]; if (qs("q_v3") === "active") n.push({ id: "npc_spicer", x: W - 860 }); return n;
+    const n = [{ id: "d_branch", x: 560 }]; if (qs("q_v3") === "active") n.push({ id: "npc_spicer", x: 900 }); return n;
   } });
-  AU.AREA_LINKS.push(["forest", "d_road"], ["d_road", "d_city"]);
-  // 월드맵: 서부 지역 안에서 길에 따라 다른 곳을 보여 줌(예전 2막을 시작한 저장은 아글라이아 쪽)
-  const west = AU.WORLD_REGIONS.find((r) => r.id === "west");
-  if (west) {
-    const oldMaps = west.maps, oldDesc = west.desc, oldOpen = Object.getOwnPropertyDescriptor(west, "open");
-    Object.defineProperty(west, "maps", { configurable: true, enumerable: true, get() { return legacy() ? oldMaps : ["d_road", "d_city"]; } });
-    Object.defineProperty(west, "desc", { configurable: true, enumerable: true, get() { return legacy() ? oldDesc : "모래 언덕 너머의 땅입니다. 서쪽 큰길 끝에 교역 도시 타마리스가 있습니다."; } });
-    Object.defineProperty(west, "open", { configurable: true, enumerable: true, get() { const S = S_(); return legacy() ? !!(oldOpen && (oldOpen.get ? oldOpen.get() : oldOpen.value)) : !!(S && S.visited && S.visited.d_road); } });
+  AU.AREA_LINKS.push(["east_road", "d_road"], ["d_road", "d_city"]);
+  // 동쪽 해안 절벽길 끝 '무너진 다리': 파블로스의 호위를 맡으면 상단이 쓰는 협곡 아랫길로 이어짐(예전 2막 저장은 그대로 막힘)
+  const br = AU.MAPS.east_road && AU.MAPS.east_road.portals.find((p) => p.label === "무너진 다리");
+  if (br) {
+    const oldLock = br.lock, open = () => !legacy() && ["active", "ready", "done"].includes(qs("q_v2"));
+    const pick = (a, b) => ({ enumerable: true, configurable: true, get: () => (open() ? b : a) });
+    delete br.lock;
+    Object.defineProperties(br, { lock: pick(oldLock, undefined), to: pick("east_road", "d_road"), toX: pick(br.toX, 160), label: pick("무너진 다리", "협곡 아랫길(모래 대상로)") });
   }
-  // 멧돼지 숲 서쪽 끝 문: 예전 2막 저장은 서부 고갯길, 그 밖에는 서쪽 큰길
+  // 월드맵: 동부 지역에 대상로·타마리스를 넣음(4막 지역 목록은 act4_east.js가 정함)
+  const east = AU.WORLD_REGIONS.find((r) => r.id === "east");
+  if (east) {
+    const oldMaps = east.maps || [], oldDesc = east.desc, oldOpen = Object.getOwnPropertyDescriptor(east, "open");
+    const was = () => !!(oldOpen && (oldOpen.get ? oldOpen.get.call(east) : oldOpen.value));
+    Object.defineProperty(east, "maps", { configurable: true, enumerable: true, get() { return ["d_road", "d_city"].concat(oldMaps); } });
+    Object.defineProperty(east, "desc", { configurable: true, enumerable: true, get() { return was() ? oldDesc : "모래의 땅입니다. 대상로 끝에 교역 도시 타마리스가 있습니다."; } });
+    Object.defineProperty(east, "open", { configurable: true, enumerable: true, get() { const S = S_(); return was() || !!(S && S.visited && S.visited.d_road); } });
+  }
+  // 멧돼지 숲 서쪽 끝 문(예전 2막의 서부 고갯길): 새 길에서는 갈 일이 없다는 안내만 바꿈
   const fp = AU.MAPS.forest.portals.find((p) => p.to === "west_pass");
-  if (fp) {
-    const old = Object.assign({}, fp);
-    const pick = (a, b) => ({ enumerable: true, configurable: true, get: () => (legacy() ? a : b) });
-    Object.defineProperties(fp, { to: pick(old.to, "d_road"), label: pick(old.label, "서쪽 큰길"), reqQuest: pick(old.reqQuest, "q_v2"),
-      reqIn: pick(old.reqIn, ["active", "ready", "done"]), reqText: pick(old.reqText, "서쪽 큰길로 가는 들머리입니다. 항구의 향신료 상인 파블로스의 호위를 맡아야 지나갈 수 있습니다.") });
-  }
+  if (fp) { const t = fp.reqText; Object.defineProperty(fp, "reqText", { enumerable: true, configurable: true, get: () => (legacy() ? t : "서쪽 고갯길입니다. 지금은 그쪽으로 갈 일이 없습니다.") }); }
 
   /* ---------- 퀘스트 ---------- */
   // 예전 서부 2막 첫 퀘스트는 더 이상 주지 않음(이미 받은 저장은 그대로 이어감)
@@ -96,8 +103,8 @@ window.AU = window.AU || {};
           L(BAR, "타마리스는 모래 위의 교역 도시야. 동서의 짐이 다 모이는 곳이라, 돈 냄새를 맡은 상회들이 성처럼 들어서 있지."),
           L(BAR, "초록 밀랍은 내 장부에도 없어. 포르투 노바에선 한 번도 쓰인 적 없는 도장이란 뜻이야. 그쪽 동네에서 찾아봐야겠지."),
           L(BAR, "시장 우물가의 물장수 아딜을 찾아. 내 이름을 대면 귀를 빌려줄 거야. 공짜는 아니겠지만.")] }],
-      offer: ["레오에게서 들었네. 초록 밀랍, 서쪽 큰길로 들어온 카라반이라.",
-              "석 달 전, 길드에서 모험가 셋을 그 큰길로 보냈네. 사막의 교역 도시 타마리스로 가는 상단 호위였지. 그 뒤로 소식이 끊겼어. 그중 레안드로는 내 오랜 친구라네.",
+      offer: ["레오에게서 들었네. 초록 밀랍, 동쪽 사막에서 들어온 카라반이라.",
+              "석 달 전, 길드에서 모험가 셋을 그 길로 보냈네. 사막의 교역 도시 타마리스로 가는 상단 호위였지. 그 뒤로 소식이 끊겼어. 그중 레안드로는 내 오랜 친구라네.",
               "우연이라기엔 길이 너무 겹치는군. 자네를 길드의 이름으로 파견하겠네. 이건 파견증일세.",
               "타마리스에는 길드 지부가 있네. 가서 그 초록 도장이 누구 것인지, 레안드로 일행이 어디까지 갔는지 직접 확인해 보게.",
               "떠나기 전에 다프네에게 파견 기록을 남기고, 바르샤에게도 들르게. 그리고 제페토 영감이 자네를 보자더군."],
@@ -112,14 +119,14 @@ window.AU = window.AU || {};
       reward: { exp: 8000, silver: 300, items: [["potion", 10], ["town_scroll", 2]] }
     }),
     q_v2: main({
-      title: "서쪽 큰길의 카라반", giver: "npc_spicer", turnIn: "npc_spicer", pre: ["q_v1"], area: "d_road",
-      desc: "향신료 상인 파블로스의 상단을 호위합니다. 멧돼지 숲 서쪽 끝에서 서쪽 큰길로 나가 모래 도적을 쫓아내고, 고개 끝에서 상단과 만나세요.",
+      title: "모래 대상로의 카라반", giver: "npc_spicer", turnIn: "npc_spicer", pre: ["q_v1"], area: "d_road",
+      desc: "향신료 상인 파블로스의 상단을 호위합니다. 포르투 노바 동쪽 절벽길 끝의 무너진 다리에서 협곡 아랫길로 내려가, 모래 대상로의 도적을 쫓아내고 고개 끝에서 상단과 만나세요.",
       objectives: [{ kind: "kill", target: "d_bandit", count: 5 }],
       offer: ["당신이 카시안 님이 말한 호위로군요. 향신료 상인 파블로스요.",
-              "타마리스까지는 서쪽 큰길로 닷새. 요즘 그 길목에 모래 도적이 들끓어서, 호위 없이는 수레를 못 내보내요.",
-              "상단은 멧돼지 숲 서쪽 끝, 큰길 들머리에서 기다리겠소. 길을 막는 도적들을 쫓아 주면 수레를 끌고 뒤따라가지요.",
+              "타마리스까지는 동쪽 모래 대상로로 닷새. 요즘 그 길목에 모래 도적이 들끓어서, 호위 없이는 수레를 못 내보내요.",
+              "동쪽 절벽길의 다리가 무너진 뒤로 상단은 협곡 아랫길로 돌아가오. 무너진 다리 아래 들머리에서 기다리겠소. 길을 막는 도적들을 쫓아 주면 수레를 끌고 뒤따라가지요.",
               "아, 초록 밀랍 말이오? 타마리스에 가 보면 압니다. 거기선 그 색을 모르는 사람이 없으니까."],
-      reminder: ["큰길의 모래 도적을 쫓아 주시오. 길이 트이면 고개 끝에서 만납시다."],
+      reminder: ["대상로의 모래 도적을 쫓아 주시오. 길이 트이면 고개 끝에서 만납시다."],
       done: ["덕분에 수레 한 대도 안 잃었소! 자, 저기를 보시오.",
              "고개 끝에 서자 모래 언덕이 끝없이 펼쳐집니다. 그 너머로 하얀 성벽과 수많은 천막 지붕이 햇빛을 받아 반짝입니다.",
              "모래 위의 교역 도시, 타마리스요. 동서의 짐이 모두 저기 모이지요.",
@@ -142,14 +149,14 @@ window.AU = window.AU || {};
         "조심하시오. 이 도시에선 녹스 상회를 나쁘게 말하는 쪽이 오히려 쫓겨나오.",
         L(HERO, "(초록 밀랍, 사라진 모험가들, 그리고 녹스 상회. 여기서부터는 직접 확인해야 한다.)")] },
       reward: { exp: 9000, silver: 150, items: [] },
-      after: ["2막 1장 '서쪽 큰길'이 끝났습니다. 2막 2장은 준비 중입니다."]
+      after: ["2막 1장 '모래 대상로'가 끝났습니다. 2막 2장은 준비 중입니다."]
     })
   });
-  AU.CHAPTERS.push({ act: 2, ch: 1, title: "서쪽 큰길", ids: ["q_v1", "q_v2", "q_v3"] });
+  AU.CHAPTERS.push({ act: 2, ch: 1, title: "모래 대상로", ids: ["q_v1", "q_v2", "q_v3"] });
 
   /* 큰길: 도적을 다 쫓으면 상단이 고개 끝으로 먼저 감(알림) */
   const onEv = (fn) => { if (AU.Ev && AU.Ev.on) fn(); else setTimeout(() => onEv(fn), 200); };
   onEv(() => AU.Ev.on("mapchange", ({ id }) => {
-    if (id === "d_road" && qs("q_v2") === "active" && AU.G.S.flags.d_road_hint !== true) { AU.G.S.flags.d_road_hint = true; setTimeout(() => AU.UI.toast("모래 도적을 쫓아내면 상단이 고개 끝(왼쪽)으로 먼저 갑니다.", "info"), 1000); }
+    if (id === "d_road" && qs("q_v2") === "active" && AU.G.S.flags.d_road_hint !== true) { AU.G.S.flags.d_road_hint = true; setTimeout(() => AU.UI.toast("모래 도적을 쫓아내면 상단이 고개 끝(오른쪽)으로 먼저 갑니다.", "info"), 1000); }
   }));
 })();
