@@ -146,7 +146,7 @@ AU.MAPS = {
     portals: [{ x: 100, to: "porto", toX: 2080, label: "나가기" }],
     npcs: [],
     spots: [
-      { id: "trace_stain", img: "ob_trace_stain", x: 560, w: 270 /* 바위가 하단 상태 막대에 가려 보이지 않아 크게 그림 */, kind: "investigate", label: "바위틈의 검은 얼룩", lines: ["바위틈에 말라붙은 검은 얼룩이 있습니다. 바닷물에도 씻기지 않은 듯 끈적하게 굳어 있습니다.", "짐승이 지나간 자리마다 이 얼룩이 남아 있습니다. 어둠의 기운이 짐승의 몸을 거쳐 흘러나온 흔적처럼 보입니다."] },
+      { id: "trace_stain", img: "ob_trace_stain", x: 560, w: 270 /* 바위가 하단 상태 막대에 가려 보이지 않아 크게 그림 */, kind: "investigate", label: "바위틈의 검은 얼룩", lines: ["바위틈에 말라붙은 검은 얼룩이 있습니다. 바닷물에도 씻기지 않은 듯 끈적하게 굳어 있습니다.", "짐승이 지나간 자리마다 이 얼룩이 남아 있습니다. 어둠의 기운이 짐승의 몸을 거쳐 흘러나온 흔적처럼 보입니다.", "얼룩은 창고 뒷문을 지나 뱀길 쪽으로 점점이 이어져 있습니다."] },
       { id: "trace_crate", img: "ob_trace_crystal_crate", x: 1140, kind: "investigate", label: "검은 결정이 든 상자", lines: ["상자의 옆면에 불도장이 찍혀 있습니다. 파도 같은 물결무늬입니다. 어디선가 본 듯한 모양입니다.", "열린 상자 안에 검은 결정이 가득합니다. 결정에 닿은 나무 판자가 검게 부식되어 있습니다."] }
     ],
     spawns: [], start: 220,
@@ -191,7 +191,7 @@ AU.AREA_LINKS = [["forest", "harbor_road"], ["harbor_road", "porto"], ["porto", 
 // 이전 아스텔리아 기획의 사냥터 구성(들짐승→부두 쥐→게→거대 적)을 규칙으로만 재사용. 모두 임시 수치.
 AU.MONSTERS = {
   fox:   { motion: "pounce", name: "들여우", lv: 3, hp: 88, atk: 15, speed: 85, chase: 150, w: 72, h: 50, exp: 100, silver: [2, 7], silverRate: 0.12, drops: [["fur", 0.15, 1, 2], ["fox_tail", 0.07], ["potion", 0.04], ["fox_scarf", 0.012]], color: "#F5A25D", ear: true, sprite: "mon_fox", walk: ["mon_fox_w1", "mon_fox_w2", "mon_fox_w3", "mon_fox_w4"], walkIdle: "mon_fox", pWind: "mon_fox_a1", pLunge: "mon_fox_a2", walkRefW: 480, frameLen: 26, sw: 92 },
-  wild_boar: { motion: "leap", name: "굶주린 멧돼지", lv: 7, hp: 230, atk: 33, speed: 95, windT: 0.75, chargeT: 0.5, chargeSpd: 3.4, recoverT: 1.2, chase: 200, w: 96, h: 58, exp: 260, silver: [4, 12], silverRate: 0.14, drops: [["boar_tusk", 0.15], ["potion", 0.05]], color: "#7A5C45", sprite: "mon_boar", walk: ["mon_boar_w1", "mon_boar_w2", "mon_boar_w3", "mon_boar_w4"], walkIdle: "mon_boar", pWind: "mon_boar_a1", pLunge: "mon_boar_a2", walkRefW: 480, frameLen: 26, sw: 150 },
+  wild_boar: { motion: "leap", name: "굶주린 멧돼지", lv: 7, hp: 230, atk: 33, speed: 95, windT: 0.75, chargeT: 0.5, chargeSpd: 3.4, recoverT: 1.2, chase: 200, w: 96, h: 58, exp: 260, silver: [4, 12], silverRate: 0.14, drops: [["boar_tusk", 0.15], ["black_shard", 0.4, 1, 1, "q_a1_boars"], ["potion", 0.05]], color: "#7A5C45", sprite: "mon_boar", walk: ["mon_boar_w1", "mon_boar_w2", "mon_boar_w3", "mon_boar_w4"], walkIdle: "mon_boar", pWind: "mon_boar_a1", pLunge: "mon_boar_a2", walkRefW: 480, frameLen: 26, sw: 150 },
   snake: { motion: "coil", name: "뱀", lv: 1, hp: 51, atk: 8, speed: 70, chase: 130, w: 90, h: 34, exp: 50, silver: [1, 4], silverRate: 0.1, drops: [["snake_skin", 0.15], ["snake_fang", 0.07], ["potion", 0.05], ["snake_ring", 0.012]], color: "#7DBE6B", snake: true, sprite: "mon_snake", walk: ["mon_snake_w1", "mon_snake_w2", "mon_snake_w3", "mon_snake_w4"], walkIdle: "mon_snake", walkRefW: 250, pWind: "mon_snake_w5", pLunge: "mon_snake_w6", frameLen: 24, sw: 128 },
   rat:   { motion: "scurry", name: "부두 쥐", lv: 5, hp: 144, atk: 22, speed: 100, chase: 160, w: 70, h: 46, exp: 170, silver: [3, 10], silverRate: 0.14, drops: [["rat_tooth", 0.15, 1, 2], ["black_crystal", 0.25, 1, 1, "q_a1_variant"], ["potion", 0.05]], color: "#A79C94", ear: true, sprite: "mon_rat", walk: ["mon_rat_w1", "mon_rat_w2", "mon_rat_w3", "mon_rat_w4"], walkIdle: "mon_rat", walkRefW: 190, pWind: "mon_rat_w5", pLunge: "mon_rat_w6", frameLen: 24, sw: 88 },
   crab:  { motion: "sidestep", name: "집게 게", lv: 6, hp: 185, atk: 26, speed: 60, chase: 150, w: 92, h: 56, exp: 190, silver: [5, 14], silverRate: 0.16, drops: [["crab_claw", 0.15, 1, 2], ["crab_shell", 0.07], ["potion", 0.06], ["crab_vest", 0.01]], color: "#E9777A", crab: true, sprite: "mon_crab", walk: ["mon_crab_w1", "mon_crab_w2", "mon_crab_w3", "mon_crab_w4"], walkIdle: "mon_crab", walkRefW: 250, pWind: "mon_crab_w5", pLunge: "mon_crab_w6", frameLen: 24, sw: 116 },
@@ -264,7 +264,8 @@ AU.ITEMS = {
   teodoros_letter: { name: "카시안의 서신과 보고서", type: "quest", desc: "창고에서 본 일을 정리한 보고서와, 정보상 바르샤에게 의뢰를 맡긴다는 카시안의 서신입니다. 봉인되어 있습니다." },
   guild_token: { name: "선창 길드 증표", type: "quest", desc: "선창 길드의 의뢰를 받았다는 표시입니다." },
   guild_parcel: { name: "길드 짐 꾸러미", type: "quest", desc: "선창 길드가 전해 달라고 맡긴 작은 꾸러미입니다." },
-  black_crystal: { name: "검은 결정", type: "quest", desc: "변형된 몬스터의 몸에서 나온 각진 검은 돌입니다. 안쪽에 붉은 줄이 희미하게 비칩니다." }
+  black_crystal: { name: "검은 결정", type: "quest", desc: "변형된 몬스터의 몸에서 나온 각진 검은 돌입니다. 안쪽에 붉은 줄이 희미하게 비칩니다." },
+  black_shard: { name: "검은 결정 부스러기", type: "quest", img: "assets/item/crystal_dust.webp", desc: "멧돼지 몸에서 나온 잘게 부서진 검은 결정입니다. 이빨 자국이 나 있습니다." }   // 12-12 멧돼지 숲 사냥의 단서
 };
 // 상점: 잡화상인은 재료를 사고 소비 아이템을 팔며, 무기상인은 기본 장비를 팔고, 장비 제작은 2막부터 마을마다 있는 대장간의 대장장이가 함
 AU.SHOP = { general: { buy: ["potion", "potion_big", "fatigue_tonic", "town_scroll", "potion_power", "potion_iron", "potion_keen", "potion_wind", "elixir"] }, weapon: { buy: ["enh_stone", "enh_stone_hi", "sword_a", "hat_leather", "hat_hood", "top_quilt", "top_leather", "pants_cotton", "pants_leather", "shoes_leather", "boots_travel", "neck_pebble", "neck_fang", "hat_iron", "hat_feather", "top_chain", "top_ranger", "pants_plate", "pants_wind", "boots_iron", "boots_feather", "neck_jade", "neck_moon", "sword_obsidian", "hat_obsidian", "top_obsidian", "pants_obsidian", "boots_obsidian", "neck_obsidian"] } };   // 12-01 Lv.15 검은 결정 세공 세트 추가   // 11-30 착용 제한 장비로 교체(Lv.5 → Lv.10 순)
@@ -344,7 +345,7 @@ AU.QUESTS = {
     area: "harbor_road",
     offer: ["두 번째 시험일세. 요즘 뱀길에 뱀이 늘어서 짐수레가 다니질 못하네.", "이번엔 뱀 세 마리를 쫓아내 주게. 한 마리보다 정신없을 걸세."],
     reminder: ["공격은 {attack}, 점프는 {jump}, 말 걸기·줍기는 {interact}라네.", "마을 왼쪽 끝으로 나가 뱀길을 따라 걸으면 되네. 뱀에게 가까이 가 공격 키를 눌러 보게."],
-    done: ["벌써 해냈나. 수고했네. 이건 보수일세.", "마지막 시험이 남았네. 준비되면 말을 걸게."],
+    done: ["벌써 해냈나. 수고했네. 이건 보수일세.", "...그나저나 뱀길에 뱀이 이렇게 불어난 건 처음 보는군. 짐승들이 요즘 영 이상해.", "마지막 시험이 남았네. 준비되면 말을 걸게."],
     reward: { exp: 100, silver: 30, items: [] }
   },
   q_forest: {
@@ -360,15 +361,15 @@ AU.QUESTS = {
     title: "정식 등록", type: "main", giver: "porto_foreman", turnIn: "porto_guild", minLevel: 3, pre: ["q_forest"],
     area: "guild_hall", desc: "접수의 다프네에게 가서 길드 장부에 이름을 올립니다.", objectives: [{ kind: "talk", target: "porto_guild" }],
     offer: ["이제 자네도 선창 길드의 일원일세. 접수의 다프네에게 가서 장부에 정식으로 이름을 올리게."],
-    done: ["어서 오세요. 카시안 님께 이야기 들었어요. 정식 등록을 도와드릴게요.", "이 장부에 이름이 올라가면 길드 의뢰를 받을 수 있어요. 의뢰를 마치면 은화로 보수가 나가요. 은화는 포르투 노바에서 장비와 물건을 사고파는 데 쓰는 돈이에요.", "그리고 모험가들은 모험일지에 마음에 남은 일을 적어 둔답니다. 일지에는 몸과 마음을 돌보는 작은 활동도 소개돼 있어요. 한번 해 보면 어때요?", "길드 의뢰는 제가 맡고 있어요. 레벨이 4가 되면 첫 의뢰를 드릴게요. 짐 심부름 같은 일은 카시안 님께 여쭤 보세요.", "등록을 축하해요. 이제 정식 모험가세요!"],
-    reward: { exp: 250, silver: 50 }
+    done: ["어서 오세요. 카시안 님께 이야기 들었어요. 정식 등록을 도와드릴게요.", "이 장부에 이름이 올라가면 길드 의뢰를 받을 수 있어요. 의뢰를 마치면 은화로 보수가 나가요. 은화는 포르투 노바에서 장비와 물건을 사고파는 데 쓰는 돈이에요.", "그리고 모험가들은 모험일지에 마음에 남은 일을 적어 둔답니다. 일지에는 몸과 마음을 돌보는 작은 활동도 소개돼 있어요. 한번 해 보면 어때요?", "등록을 축하해요. 이제 정식 모험가세요!", "...아, 그런데 요즘 선창 외곽 쥐들이 이상하게 사나워졌대요. 카시안 님도 그 일로 고민이 많으시던데, 인사드리러 가 보세요."],
+    reward: { exp: 250, silver: 50, levelTo: 4 }   // 12-12 등록을 마치면 Lv.4: 다음 메인(변형의 흔적)이 레벨 때문에 막히지 않게
   },
   q_guild_rats: {
     title: "부두 쥐 소탕", type: "sub", giver: "porto_guild", minLevel: 4, pre: ["q_guild_talk"],
     area: "docks", desc: "선창 외곽의 부두 쥐를 8마리 처치합니다.", objectives: [{ kind: "kill", target: "rat", count: 8 }],
     offer: ["선창 길드의 첫 의뢰예요. 선창 외곽에 부두 쥐가 꼬여 곡식 자루를 갉아서 골치예요. 오른쪽 끝 통로 너머에는 집게 게도 있지만, 지금은 쥐만 상대해 주세요.", "쥐를 8마리만 줄여 주세요."],
     reminder: ["선창 외곽의 부두 쥐 8마리예요. 안쪽 통로 너머의 집게 게는 더 세니 조심하세요."],
-    done: ["확인했어요. 수고하셨어요. 보수와 길드 증표예요.", "참, 카시안 님이 일이 있다고 하셨어요. 레벨이 5쯤 되면 들러 보세요."],
+    done: ["확인했어요. 수고하셨어요. 보수와 길드 증표예요.", "곡식 자루가 무사해서 상인들이 한시름 놓겠어요. 레벨이 7쯤 되면 선창 안쪽 일도 맡길게요."],
     reward: { exp: 800, silver: 120, items: [["charm_a", 1], ["guild_token", 1]] }
   },
   q_guild_crabs: {
@@ -399,23 +400,23 @@ AU.QUESTS = {
     reward: { exp: 450, silver: 60, items: [["potion", 3]] }
   },
   q_a1_variant: {
-    title: "변형의 흔적", type: "main", giver: "porto_foreman", minLevel: 5, pre: ["q_guild_talk"],
+    title: "변형의 흔적", type: "main", giver: "porto_foreman", minLevel: 4, pre: ["q_guild_talk"],
     area: "docks", desc: "선창 외곽의 부두 쥐에게서 검은 결정 3개를 구해 길드장에게 가져갑니다.", objectives: [{ kind: "collect", item: "black_crystal", count: 3 }],
     offer: ["이제 제법 자랐으니, 자네에게도 어려운 의뢰를 맡겨 봐야겠군.", "최근 이 일대 몬스터들이 이상하게 변하고 있네. 몇 가지 확인할 것이 있어.", "변형된 놈들의 몸에서 검은 결정이 나온다는 말이 있네. 그 결정 세 개를 구해 와 주게. 선창 쪽에서 본 놈들이 유독 수상하네. 특히 선창 외곽의 부두 쥐를 눈여겨보게."],
     reminder: ["검은 결정은 선창 외곽의 부두 쥐를 쓰러뜨리면 나올 걸세. 세 개를 모아 오게."],
-    done: ["...이게 검은 결정인가. 만져 보니 차갑고, 안쪽에 붉은 줄이 비치는군.", "자연히 생기는 물건이 아니야. 누군가 일부러 몬스터를 변형시키고 있다는 뜻이지.", "길드가 따로 알아보겠네. 레벨이 6이 되면 다시 오게. 자네에게 맡길 일이 또 있을 걸세."],
+    done: ["...이게 검은 결정인가. 만져 보니 차갑고, 안쪽에 붉은 줄이 비치는군.", "자연히 생기는 물건이 아니야. 누군가 일부러 몬스터를 변형시키고 있다는 뜻이지.", "이게 어디서 흘러드는지 알아야겠군. 마침 부두 창고에 짐승이 지나간 듯한 이상한 흔적이 남는다는 말이 돌고 있네.", "숨 좀 돌리고 다시 오게. 그 창고부터 살펴봐야겠어."],
     reward: { exp: 1000, silver: 80, items: [] }
   },
   q_a1_boars: {
     title: "멧돼지 숲 사냥", type: "main", giver: "porto_foreman", minLevel: 6, pre: ["q_a1_traces"],
-    area: "forest", desc: "뱀길 너머 멧돼지 숲에서 굶주린 멧돼지를 6마리 처치합니다. 정보상을 만나기 전에 실력을 보이는 일입니다.", objectives: [{ kind: "kill", target: "wild_boar", count: 6 }],
-    offer: ["서신은 잘 보관하게. 바르샤를 만나기 전에 할 일이 하나 있네.", "뱀길을 지나 더 안쪽 멧돼지 숲에 굶주린 멧돼지가 늘어 밭과 길을 헤집고 있네. 들이받으면 여우와는 비교가 안 되니 여섯 마리만 줄여 주게.", "물약은 넉넉히 챙기고, 위험하면 물러나게."],
-    reminder: ["뱀길 너머 멧돼지 숲일세. 멧돼지 여섯 마리를 줄이고 오게. 돌진이 사나우니 물약을 아끼지 말게."],
-    done: ["돌아왔군. 멧돼지를 여섯 마리나 상대하고도 멀쩡하다니 이제 믿고 보낼 수 있겠네.", "이제 바르샤에게 가도 좋네. 서신과 보고서를 잊지 말게.", "길은 이렇다네. 이 길드 앞에서 서쪽(왼쪽)으로 쭉 가면 광장 끝에 '잔다리 골목'으로 드는 길이 있네. 눈에 띄게 금빛으로 표시될 걸세.", "골목에 들어서면 오른쪽 막다른 곳에 아치문이 있네. 그게 바르샤의 공방일세. 문 앞에서 '↑' 키를 누르면 들어갈 수 있네."],
-    reward: { exp: 1500, silver: 90, items: [["potion", 3]] }
+    area: "forest", desc: "창고의 흔적이 이어진 멧돼지 숲에서 사나워진 멧돼지를 6마리 처치하고, 그 몸에서 나오는 결정 부스러기 2개를 찾아 길드장에게 가져갑니다.", objectives: [{ kind: "kill", target: "wild_boar", count: 6 }, { kind: "collect", item: "black_shard", count: 2 }],
+    offer: ["서신은 잘 보관하게. 그 전에 흔적이 이어진 곳부터 확인해야겠네.", "뱀길을 지나 더 안쪽 멧돼지 숲일세. 요즘 거기 멧돼지들이 밭과 길을 헤집을 만큼 사나워졌다더군. 쥐처럼 무언가를 먹은 건지도 모르지.", "여섯 마리쯤 상대해 보고, 몸에서 이상한 게 나오면 챙겨 오게. 들이받으면 여우와는 비교가 안 되니 물약을 넉넉히 챙기게."],
+    reminder: ["뱀길 너머 멧돼지 숲일세. 멧돼지를 상대하며 몸에서 나오는 결정 부스러기 두 개를 챙겨 오게. 돌진이 사나우니 물약을 아끼지 말게."],
+    done: ["...결정 부스러기로군. 쥐에게서 나온 것보다 잘고, 이빨 자국이 나 있어.", "멧돼지들이 어딘가에서 이걸 주워 먹었다는 뜻이야. 누군가 숲 너머에서 결정을 흘리고 다니는 게지.", "이제 길드 손을 떠난 일일세. 부스러기는 내가 보고서에 붙여 두겠네. 서신과 함께 바르샤에게 전해 주게. 증거를 보면 그 사람도 입을 열 걸세.", "길은 이렇다네. 이 길드 앞에서 서쪽(왼쪽)으로 쭉 가면 광장 끝에 '잔다리 골목'으로 드는 길이 있네. 눈에 띄게 금빛으로 표시될 걸세.", "골목에 들어서면 오른쪽 막다른 곳에 아치문이 있네. 그게 바르샤의 공방일세. 문 앞에서 '↑' 키를 누르면 들어갈 수 있네."],
+    reward: { exp: 2100, silver: 90, items: [["potion", 3]] }   // 12-12 1500→2100: 메인만 따라가도 Lv.7(바르샤의 전언)에 닿게
   },
   q_a1_traces: {
-    title: "창고의 흔적", type: "main", giver: "porto_foreman", minLevel: 6, pre: ["q_a1_variant"],
+    title: "창고의 흔적", type: "main", giver: "porto_foreman", minLevel: 5, pre: ["q_a1_variant"],
     area: "warehouse", desc: "부두 창고 안에 남은 이상한 흔적 두 곳을 조사하고, 길드장에게 알립니다.",
     objectives: [{ kind: "investigate", targets: ["trace_stain", "trace_crate"] }, { kind: "choice", id: "traces", target: "porto_foreman" }],
     offer: ["요즘 부두 창고에 이상한 흔적이 남는다는 말이 돌아. 짐승이 지나간 자리라는데, 직접 보고 와 주겠나?", "창고 안쪽 구석과 부서진 짐 상자 쪽일세. 부두의 큰 목조 창고 말일세."],
@@ -427,7 +428,7 @@ AU.QUESTS = {
         { label: "일단 혼자 알아본다", flag: "alone", reply: ["혼자서 말인가. 위험한 일일세. 그래도 먼저 확인해 보겠다면 말리진 않겠네.", "다만 무슨 일이든 알게 되면 귀띔은 해 주게."] }
       ]
     },
-    done: ["수고했네. 자네 덕에 창고 일이 한결 분명해졌어.", "이건 길드가 풀 수 있는 일이 아닌 것 같네. 길드 뒷일을 맡는 자가 있으니 그쪽에 넘겨야겠어.", "자네가 본 것을 내 장부에 옮겨 보고서로 정리했네. 내 서신과 함께 봉해 두었으니 직접 전해 주게.", "(카시안이 봉인된 서신과 보고서를 건넸다.)", "상대는 바르샤라는 정보상일세. 포르투 노바 왼쪽 잔다리 골목, 그 안쪽 공방에 있네. 낯을 가리는 사람이니 서신부터 보여 주게.", "다만 그 사람은 위험한 일을 맡기는 터라, 그 전에 실력부터 보여야 하네. 뱀길 너머 멧돼지 숲에 굶주린 멧돼지가 늘었다니 먼저 그쪽을 정리하고 오게."],
+    done: ["수고했네. 자네 덕에 창고 일이 한결 분명해졌어.", "이건 길드가 풀 수 있는 일이 아닌 것 같네. 길드 뒷일을 맡는 자가 있으니 그쪽에 넘겨야겠어.", "자네가 본 것을 내 장부에 옮겨 보고서로 정리했네. 내 서신과 함께 봉해 두었으니 직접 전해 주게.", "(카시안이 봉인된 서신과 보고서를 건넸다.)", "상대는 바르샤라는 정보상일세. 포르투 노바 왼쪽 잔다리 골목, 그 안쪽 공방에 있네. 낯을 가리는 사람이니 서신부터 보여 주게.", "그런데 자네 보고에 걸리는 게 있네. 흔적이 창고 뒷문에서 뱀길 너머 멧돼지 숲 쪽으로 이어졌다고 했지?", "바르샤에게 가기 전에 그 숲에서 무슨 일이 벌어지는지부터 확인하세. 빈손으로 가는 것보다 낫지."],
     reward: { exp: 1600, silver: 100, items: [["teodoros_letter", 1]] }
   }
 };
@@ -445,6 +446,17 @@ AU.QKIND = {
 (() => { const r = document.documentElement.style; for (const [k, v] of Object.entries(AU.QKIND)) { r.setProperty("--qk-" + k, v.color); r.setProperty("--qk-" + k + "-d", v.colorDark); r.setProperty("--qk-" + k + "-l", v.colorLight); r.setProperty("--qk-" + k + "-bg", v.bg); } })();
 AU.questKind = (id) => { const q = AU.QUESTS[id]; if (!q) return "main"; if (/^[dw]q_/.test(id) || q.bounty) return "daily"; return q.type === "sub" ? "sub" : "main"; };
 AU.QRANK = { main: 0, sub: 1, daily: 2, real: 3 };   // 같은 NPC·목록에서 먼저 보이는 순서
+/* 12-12 메인 이야기의 장(章): 막 → 장 → 몇 번째. 목표창·퀘스트 창·알림에 "1막 2장 · 제목 (2/3)"으로, 장의 첫 퀘스트를 받으면 화면에 장 제목 카드.
+   다른 막도 여기에 줄만 더하면 같은 방식으로 보입니다. (q_h1e는 쓰지 않는 옛 단계라 뺌) */
+AU.CHAPTERS = [
+  { act: 1, ch: 1, title: "항구의 신입", ids: ["q_s1_silver", "q_s1_test", "q_first", "q_forest", "q_guild_talk"] },
+  { act: 1, ch: 2, title: "검은 결정", ids: ["q_a1_variant", "q_a1_traces", "q_a1_boars"] },
+  { act: 1, ch: 3, title: "정보상과 골짜기", ids: ["q_a2_secret", "q_a3_recon", "q_a3_crystal", "q_a3_scout", "q_a3_jepeto"] },
+  { act: 1, ch: 4, title: "그림자 아지트", ids: ["q_h1a", "q_h1b", "q_h1c", "q_h1d", "q_h1f"] }
+];
+AU.chapterOf = (id) => { for (const c of AU.CHAPTERS) { const i = c.ids.indexOf(id); if (i >= 0) return { act: c.act, ch: c.ch, title: c.title, n: i + 1, total: c.ids.length }; } return null; };
+AU.chapterTag = (id) => { const c = AU.chapterOf(id); return c ? c.act + "막 " + c.ch + "장 · " + c.n + "/" + c.total : ""; };
+AU.questTitle = (id) => { const q = AU.QUESTS[id], c = AU.chapterOf(id); const t = q ? q.title.replace(" (임시)", "") : id; return c ? c.act + "막 " + c.ch + "장 · " + t : t; };
 // NPC 머리 위 표시(11-24 모양 통일, 12-12 색도 종류별): 새 의뢰 = ?, 완료·보고·대화 대상 = ▼. 색은 종류(메인 금색·서브 파랑·의뢰 청록). 반환: { mark, kind, color } 또는 null (보고 대기가 새 의뢰보다, 메인 > 서브 > 의뢰 순으로 먼저 보임)
 AU.QMARK = { offer: { main: "#E8B52E", sub: "#4C8DC6", daily: "#2E9C86" }, offerOld: "#9AA3AD", turnin: { main: "#E8952E", sub: "#3A78B8", daily: "#23836F" } };
 /* 12-11 "지난 의뢰"(회색 ?·목록 맨 뒤): 레벨보다 10 넘게 낮은 서브. 일일·주간과 전직 퀘스트는 빼서 늦게 와도 눈에 띄게 */

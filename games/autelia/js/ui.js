@@ -62,6 +62,8 @@ window.AU = window.AU || {};
       AU.Ev.on("fatigue", (e) => this.fatigueDelta(e)); // 피로도가 바뀔 때 막대 옆에 +N / −N 표시
       AU.Ev.on("changed", () => { this.updateHud(true); if (this.cur && this.curName !== "keysettings" && this.curName !== "dev") this.renderWin(); });
       AU.Ev.on("levelup", (d) => this.levelBanner(d.level));
+      // 12-12 장의 첫 퀘스트를 받으면 대화가 끝난 뒤 화면 가운데 장 제목 카드("1막 2장 / 검은 결정")
+      AU.Ev.on("questStart", (d) => { const c = AU.chapterOf(d.id); if (!c || c.n !== 1) return; let n = 0; const run = () => { if ((this.dialog || this.modal) && n++ < 75) { setTimeout(run, 400); return; } this.chapterBanner(c); }; setTimeout(run, 300); });
       AU.Ev.on("jobchange", () => { this.afterDialog.push("jobcard"); if (!this.dialog) this.flushAfter(); });
       const wantGuide = () => { if (AU.G.S.flags.fatigueGuideSeen) return; let n = 0; const run = () => { if ((this.dialog || this.modal || this.curName) && n++ < 40) { setTimeout(run, 700); return; } this.fatigueGuide(); }; setTimeout(run, 900); };
       AU.Ev.on("awaken", wantGuide); AU.Ev.on("jobchange", wantGuide);
@@ -316,7 +318,7 @@ window.AU = window.AU || {};
       if (this.hud.cache.trk !== key) {
         this.hud.cache.trk = key; t.innerHTML = ""; this._trkDirs = []; for (const k of Object.keys(this.hud.cache)) if (k.indexOf("trkd") === 0) delete this.hud.cache[k];
         picks.forEach(([id, rec]) => {
-          const q = AU.QUESTS[id], qk = AU.questKind(id); const box = h("div", { class: "tq qk-" + qk }); box.append(h("div", { class: "tt" }, h("span", { class: "qki", text: AU.QKIND[qk].icon }), h("span", { class: "qkl", text: AU.QKIND[qk].label }), q.title.replace(" (임시)", "")));
+          const q = AU.QUESTS[id], qk = AU.questKind(id); const box = h("div", { class: "tq qk-" + qk }); box.append(h("div", { class: "tt" }, h("span", { class: "qki", text: AU.QKIND[qk].icon }), h("span", { class: "qkl", text: AU.chapterTag(id) || AU.QKIND[qk].label }), q.title.replace(" (임시)", "")));
           if (rec.state === "ready") box.append(h("div", { class: "to ok" }, ((q.turnIn && q.turnIn !== q.giver) ? (q.turnInLabel || "보고하러 가기: ") : "의뢰인에게 돌아가기: ") + AU.NPCS[q.turnIn || q.giver].name.replace(" (임시)", "")));
           else q.objectives.forEach((o, i) => box.append(h("div", { class: "to" + (AU.G.objectiveDone(q, rec, i) ? " ok" : "") }, this.objText(o, rec, i))));
           const dir = h("div", { class: "td" }); box.append(dir); this._trkDirs.push({ el: dir, id }); t.append(box);
@@ -379,6 +381,11 @@ window.AU = window.AU || {};
       const b = this.hud.banner; b.className = "banner show lv"; b.innerHTML = "";
       b.append(h("div", { class: "big" }, "LEVEL UP!"), h("div", { class: "sub" }, "Lv." + lv + " 달성 · HP 전부 회복"));
       clearTimeout(this._bt); this._bt = setTimeout(() => b.classList.remove("show"), 2200);
+    },
+    chapterBanner(c) {
+      const b = this.hud.banner; b.className = "banner show ch"; b.innerHTML = "";
+      b.append(h("div", { class: "big" }, c.act + "막 " + c.ch + "장"), h("div", { class: "sub" }, c.title));
+      clearTimeout(this._bt); this._bt = setTimeout(() => b.classList.remove("show"), 3000);
     },
     mapBanner(name) {
       const m = this.hud.mapName; m.textContent = name; m.classList.remove("show"); void m.offsetWidth; m.classList.add("show");
@@ -1293,7 +1300,8 @@ window.AU = window.AU || {};
     const det = h("div", { class: "detail" });
     if (sel && sel.q) {
       const q = sel.q, rec = sel.rec;
-      det.append(h("h3", { text: q.title }), h("div", { class: "tags" }, h("span", { class: "tag t-" + q.type, text: tagText(q.type) }), h("span", { class: "tag", text: rec.state === "done" ? "완료" : rec.state === "ready" ? "의뢰인에게 돌아가기" : "진행 중" })), h("p", { text: q.desc }),
+      const ch = AU.chapterOf(sel.key);
+      det.append(h("h3", { text: q.title }), h("div", { class: "tags" }, h("span", { class: "tag t-" + sel.type, text: tagText(sel.type) }), ch ? h("span", { class: "tag t-" + sel.type, text: ch.act + "막 " + ch.ch + "장 " + ch.title + " (" + ch.n + "/" + ch.total + ")" }) : null, h("span", { class: "tag", text: rec.state === "done" ? "완료" : rec.state === "ready" ? "의뢰인에게 돌아가기" : "진행 중" })), h("p", { text: q.desc }),
         h("h4", { text: "수행 조건" }), ...q.objectives.map((o, i) => h("div", { class: "obj" + (AU.G.objectiveDone(q, rec, i) ? " ok" : "") }, (AU.G.objectiveDone(q, rec, i) ? "✔ " : "□ ") + UI.objText(o, rec, i))),
         h("h4", { text: "보상" }), h("p", { class: "rwline" }, ...rewardNodes(q.reward)), h("p", { class: "note", text: "의뢰인: " + AU.NPCS[q.giver].name }));
     } else if (sel && sel.m) {
