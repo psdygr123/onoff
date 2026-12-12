@@ -13,9 +13,9 @@ window.AU = window.AU || {};
   const RES = { name: "연구원 비렌", portrait: "pt_researcher" }, LEDGER = { name: "연구원의 기록장", portrait: "ob_spot_hide_gate" };   // 11-30 외곽 중간 간부(파우스토스의 조수)
   /* 12-12 개편(B안): 니코스의 동생 레오(부두 짐꾼, 가칭)가 밤 짐 일을 따라갔다가 아지트에 붙잡힘 → 실험 구역에서 구출.
      비렌은 포로에게 몰래 물·빵을 넣어 주다 파우스토스에게 들켜 실험대에 오름. 끝에 초록 밀랍 원석 장부 + 레오 증언(사막 카라반 짐)으로 다음 막의 이유.
-     레오 초상화는 아직 없음: assets/portrait/leo.webp 를 넣으면 바로 쓰이고, 그 전엔 부두 짐꾼 그림으로 대신함 */
-  Object.assign(AU.ASSETS, { pt_leo: { path: "assets/portrait/leo.webp", optional: true } });
-  const LEO = { name: "레오", portrait: "pt_leo", alt: "pt_npc_porter_b" }, NIK = { name: "니코스", portrait: "pt_nikos" };
+     레오 그림: assets/portrait/leo.webp(초상화), assets/char/leo.webp(서 있는 그림) */
+  Object.assign(AU.ASSETS, { pt_leo: { path: "assets/portrait/leo.webp" }, leo: { path: "assets/char/leo.webp" } });   // 12-12 레오 그림(C안: 납작 모자·반창고)
+  const LEO = { name: "레오", portrait: "pt_leo" }, NIK = { name: "니코스", portrait: "pt_nikos" };
 
   /* ---------- 적 ---------- */
   Object.assign(AU.MONSTERS, {
@@ -260,7 +260,7 @@ window.AU = window.AU || {};
     after: ["1막이 끝났습니다. 2막은 Lv.15부터, 길드장 카시안에게 말을 걸면 시작됩니다."]
   });
   AU.NPCS.porto_dock.quests.push("q_h1g");   // 보고(만나기)는 부두의 니코스에게: 받는 사람 목록에 있어야 보고 대화가 열림
-  AU.NPCS.leo = { name: "레오", title: "부두 짐꾼", sprite: "npc_porter_b", portrait: "pt_leo", alt: "pt_npc_porter_b",   // 12-12 그림이 생기기 전까지 부두 짐꾼 그림으로 대신함
+  AU.NPCS.leo = { name: "레오", title: "부두 짐꾼", sprite: "leo", portrait: "pt_leo",
     idle: ["형한테 엄청 혼났어요. 이제 밤 일은 절대 안 해요.", "비렌이라는 사람... 무사했으면 좋겠어요.", "초록 밀랍 상자, 다시 보면 바로 알아볼 수 있어요."] };
   /* 12-12 q_h1f는 그 자리에서 완료(autoDone)라 보고 대사를 쓰지 않음: 예전의 서쪽 예고 대사는 지움. 마무리 대화는 H.umbraDown·boss_ledger·q_h1g */
   AU.NPCS.jepeto.quests.push("q_h1a", "q_h1b", "q_h1c", "q_h1f", "q_h1g");   // 11-30 갱도 보고(q_h1b)·실험 구역 의뢰(q_h1c)도 제페토가 맡음
