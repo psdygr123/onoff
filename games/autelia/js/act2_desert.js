@@ -6,7 +6,7 @@
      그래서 길은 서쪽(멧돼지 숲)이 아니라 동쪽(포르투 동쪽 절벽길)으로 나가고, 배경·적 그림은 4막 사막 것을 빌려 씀(대상로: east_pass·east_camp, 도시: 새 그림 tamaris.webp)
    - 예전 2막(서부 아글라이아, act2_west.js·act3_north.js 2막 2장)은 코드만 남기고 길에서 뺌: 이미 q_w1을 받은 저장만 그쪽으로 이어짐
    - 2막 2장(상회 창고·원석 채굴장·레안드로 구출·상회 지배인·깎인 비문)은 다음 작업
-   - 이름(타마리스·사바·아딜)·수치는 임시. 지부장 그림은 멜리사를 빌려 씀 */
+   - 이름(타마리스·사바·아딜)·수치는 임시 */
 window.AU = window.AU || {};
 (function () {
   const L = (npc, t) => ({ npc, t });
@@ -17,8 +17,7 @@ window.AU = window.AU || {};
   const qs = (id) => { const S = S_(); return S && S.quests[id] ? S.quests[id].state : null; };
   const legacy = () => { const S = S_(); return !!(S && S.quests.q_w1); };   // 예전 서부 2막을 이미 시작한 저장
 
-  if (!AU.ASSETS.npc_melissa) AU.ASSETS.npc_melissa = { path: "assets/char/npc_melissa.webp", optional: true };
-  if (!AU.ASSETS.pt_melissa) AU.ASSETS.pt_melissa = { path: "assets/portrait/melissa.webp", optional: true };
+  Object.assign(AU.ASSETS, { saba: { path: "assets/char/saba.webp" }, pt_saba: { path: "assets/portrait/saba.webp" } });   // 12-12 지부장 사바 그림(A안: 30~40대 여성, 남색 터번·모래색 로브·놋쇠 길드 배지)
 
   /* ---------- 적: 모래 대상로(그림은 4막 사막 도적·전갈을 빌려 씀, 세기는 Lv15) ---------- */
   const M = AU.MONSTERS;
@@ -29,7 +28,7 @@ window.AU = window.AU || {};
   AU.ITEMS.guild_writ = { name: "길드 파견증", type: "quest", img: "assets/item/teodoros_letter.webp", desc: "선창 길드장 카시안의 도장이 찍힌 파견증입니다. 타마리스의 길드 지부에 보이면 길드의 이름으로 조사할 수 있습니다." };
 
   /* ---------- NPC ---------- */
-  AU.NPCS.d_branch = { name: "사바", title: "길드 지부장", sprite: "npc_melissa", portrait: "pt_melissa", quests: ["q_v3"],
+  AU.NPCS.d_branch = { name: "사바", title: "길드 지부장", sprite: "saba", portrait: "pt_saba", quests: ["q_v3"],
     idle: ["녹스 상회 이야기는 지부 안에서만 하시오. 밖에선 귀가 너무 많소.", "타마리스에선 물 한 통이 은화보다 귀하오. 그 물길을 쥔 게 누군지 생각해 보시오."] };
   AU.NPCS.npc_spicer.quests = (AU.NPCS.npc_spicer.quests || []).concat(["q_v2"]);
   AU.NPCS.porto_foreman.quests.push("q_v1");
