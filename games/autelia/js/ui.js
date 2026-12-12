@@ -255,7 +255,8 @@ window.AU = window.AU || {};
       return t === "hage" ? wh.replace(/있어요.$/, "있다네.") : t === "hao" ? wh.replace(/있어요.$/, "있소.") : t === "ban" ? wh.replace(/있어요.$/, "있어.") : t === "hae" ? wh.replace(/있어요.$/, "있단다.") : wh; // 12-11 반말(ban)·해라(hae) 추가
     },
     questGuide(id) {
-      const q = AU.QUESTS[id], rec = AU.G.S.quests[id]; if (!q || !rec) return "";
+      const q = AU.QUESTS[id], rec = AU.G.S.quests[id]; if (!q) return "";
+      if (!rec) { const mp = this.npcMap(q.giver); return mp && AU.G.questStatus(id) === "available" ? this.dirText(mp, q.giver) : ""; }   // 12-12 받기 전: 의뢰인 쪽 방향
       if (rec.state === "ready") { const tn = q.turnIn || q.giver, mp = this.npcMap(tn); return mp ? this.dirText(mp, tn) : ""; }
       const o = q.objectives.find((x, i) => !AU.G.objectiveDone(q, rec, i)); if (!o) return "";
       if (o.kind === "talk" || o.kind === "deliver" || o.kind === "choice") { const mp = this.npcMap(o.target); return this.dirText(mp, o.target); }
@@ -293,16 +294,15 @@ window.AU = window.AU || {};
       const q = AU.QUESTS[id], lv = (q && q.minLevel) || 1;
       return !AU.isOldSub(id) ? 1 : 2 + (100 - Math.min(lv, 99)) / 1000;
     },
-    nextGoals() { // 진행 중인 퀘스트가 모자랄 때 알려 주는 다음 목표(최대 2줄)
+    nextGoals() { // 진행 중인 퀘스트가 모자랄 때 알려 주는 다음 목표(최대 2개). 12-12: 문장 대신 {id, kind} 객체로 돌려주어 목표창에서 진행 중 퀘스트와 같은 모양(장 표시·제목·할 일·방향)으로 그림
       const S = AU.G.S, out = [];
       // 12-11 7막까지 끝났고 남은 메인이 없으면, 막힌 게 아니라 다음 이야기를 기다리는 중임을 알림
-      if (S.flags.a7_done && !Object.keys(AU.QUESTS).some((id) => AU.questKind(id) === "main" && ["available", "active", "ready"].includes(AU.G.questStatus(id)))) out.push("📖 7막까지의 이야기가 끝났습니다. 다음 이야기는 준비 중이에요.");
+      if (S.flags.a7_done && !Object.keys(AU.QUESTS).some((id) => AU.questKind(id) === "main" && ["available", "active", "ready"].includes(AU.G.questStatus(id)))) out.push({ text: "📖 7막까지의 이야기가 끝났습니다. 다음 이야기는 준비 중이에요." });
       { const av = Object.keys(AU.QUESTS).filter((id) => AU.G.questStatus(id) === "available").sort((x, y) => this.availRank(x) - this.availRank(y))[0];
-        if (av) { const q = AU.QUESTS[av], mp = this.npcMap(q.giver), dir = mp ? this.dirText(mp, q.giver) : "";
-          out.push(AU.QKIND[AU.questKind(av)].icon + " 새 의뢰: " + q.title.replace(" (임시)", "") + " — " + AU.NPCS[q.giver].name.replace(" (임시)", "") + (mp ? " (" + this.areaName(mp) + ")" : "") + (dir ? "\n" + dir : "")); } }
+        if (av) out.push({ id: av, kind: "avail" }); }
       if (out.length < 2) { const lockedLv = Object.keys(AU.QUESTS).map((id) => [id, AU.QUESTS[id]]).filter(([id, q]) => !S.quests[id] && q.pre.every((x) => AU.G.questStatus(x) === "done") && S.level < q.minLevel && id !== "q_job").sort((a, b) => a[1].minLevel - b[1].minLevel)[0];
-        if (lockedLv) { const lk = AU.QKIND[AU.questKind(lockedLv[0])]; out.push(lk.icon + " Lv." + lockedLv[1].minLevel + "이 되면 새 " + lk.label + ": " + lockedLv[1].title.replace(" (임시)", "")); } }
-      if (out.length < 2 && !AU.G.awakened() && S.level < 10) out.push("Lv.10까지 레벨을 올리세요 (지금 Lv." + S.level + ") — 사냥터: 뱀길·멧돼지 숲·선창 외곽");
+        if (lockedLv) out.push({ id: lockedLv[0], kind: "locked" }); }
+      // 12-12 'Lv.10까지 레벨을 올리세요' 줄은 뺌: 예전에 각성(Lv.10)을 따로 안내하던 흔적. 지금은 메인 퀘스트만 따라가도 레벨이 맞춰지고, 레벨이 모자라면 위의 locked 안내가 나옴(사용자 지적)
       return out.slice(0, 2);
     },
     updateTracker() {
@@ -314,7 +314,7 @@ window.AU = window.AU || {};
       const goals = picks.length < 1 && !this.anyOpen() && !(PR && PR.on) ? this.nextGoals() : [];
       const reals = !this.anyOpen() && !(PR && PR.on) && S.flags.missionsUnlocked ? AU.G.activeMissionsByDue() : [];
       if (!picks.length && !goals.length && !reals.length) { T.style.display = "none"; this.hud.cache.trk = null; this._trkDirs = []; return; }
-      const key = picks.map(([id, r]) => id + AU.questKind(id) + r.state + JSON.stringify(r.prog)).join("|") + "|" + AU.G.count("fur") + "|" + goals.join("/") + "|" + reals.map((m) => m.id + AU.G.ms(m.id).dueDate + AU.G.ms(m.id).state).join(",") + AU.dateStr();
+      const key = picks.map(([id, r]) => id + AU.questKind(id) + r.state + JSON.stringify(r.prog)).join("|") + "|" + AU.G.count("fur") + "|" + JSON.stringify(goals) + "|" + reals.map((m) => m.id + AU.G.ms(m.id).dueDate + AU.G.ms(m.id).state).join(",") + AU.dateStr();
       if (this.hud.cache.trk !== key) {
         this.hud.cache.trk = key; t.innerHTML = ""; this._trkDirs = []; for (const k of Object.keys(this.hud.cache)) if (k.indexOf("trkd") === 0) delete this.hud.cache[k];
         picks.forEach(([id, rec]) => {
@@ -332,7 +332,15 @@ window.AU = window.AU || {};
           t.append(box);
         }
         const gRoom = picks.length ? 0 : 2;   // '지금 할 일'은 진행 중인 의뢰가 없을 때만
-        if (goals.length && gRoom > 0) { const box = h("div", { class: "tq tnext" }, h("div", { class: "tt" }, "지금 할 일")); goals.slice(0, gRoom).forEach((g) => box.append(h("div", { class: "to", style: "white-space:pre-line" }, g))); t.append(box); }
+        if (goals.length && gRoom > 0) goals.slice(0, gRoom).forEach((g) => {   // 12-12 받기 전 퀘스트도 진행 중 퀘스트와 같은 모양으로(장 표시·제목 / 할 일 / 방향)
+          if (!g.id) { t.append(h("div", { class: "tq tnext" }, h("div", { class: "to", style: "white-space:pre-line" }, g.text))); return; }
+          const q = AU.QUESTS[g.id], qk = AU.questKind(g.id), box = h("div", { class: "tq qk-" + qk });
+          box.append(h("div", { class: "tt" }, h("span", { class: "qki", text: AU.QKIND[qk].icon }), h("span", { class: "qkl", text: AU.chapterTag(g.id) || AU.QKIND[qk].label }), q.title.replace(" (임시)", "")));
+          if (g.kind === "avail") { const mp = this.npcMap(q.giver); box.append(h("div", { class: "to" }, "의뢰 받기: " + AU.NPCS[q.giver].name.replace(" (임시)", "") + (mp ? " (" + this.areaName(mp) + ")" : "")));
+            const dir = h("div", { class: "td" }); box.append(dir); this._trkDirs.push({ el: dir, id: g.id }); }
+          else box.append(h("div", { class: "to" }, "Lv." + q.minLevel + "부터 받을 수 있어요 (지금 Lv." + S.level + ")"));
+          t.append(box);
+        });
       }
       for (const d of this._trkDirs || []) { const txt = this.questGuide(d.id); this.setText(d.el, "trkd" + d.id, txt); d.el.style.display = txt ? "block" : "none"; }
       T.style.display = "block";
