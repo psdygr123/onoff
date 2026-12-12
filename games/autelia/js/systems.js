@@ -920,14 +920,17 @@ window.AU = window.AU || {};
         for (const sl of Object.keys(merged.equip)) { const id = merged.equip[sl]; if (id && !AU.ITEMS[id]) { bad.push(id); merged.equip[sl] = null; } }
         if (bad.length) console.warn("[autelia] 알 수 없는 아이템 정리:", bad.join(", ")); }
       if (merged.quests.q_h1) AU.migrateHideout(merged);
+      { const f = merged.quests.q_h1f, g = merged.quests.q_h1g;   // 12-12 아지트 개편: 4장 마무리(q_h1g)가 생기기 전 저장
+        if (f && f.state === "done" && !g) merged.quests.q_h1g = merged.quests.q_w1 ? { state: "done", prog: [1], spots: {}, doneAt: f.doneAt || "" } : { state: "active", prog: [0], spots: {} };
+        }
       { const a = merged.quests.q_h1a; if (a && a.state === "active" && (a.prog || []).length < 2) a.prog = [a.spots && a.spots.hide_cargo ? 1 : 0, 0];
         const b = merged.quests.q_h1b; if (b && b.state !== "done" && (b.prog || []).length !== 1) merged.quests.q_h1b = { state: "active", prog: [0], spots: {} };
         // 11-30 실험 구역·심부 개편: 예전 3단계(감시병2·기록대), 4단계(파우스토스 대면·선택), 5단계(늑대 습격), 6단계(움브라·철수 확인) 저장 정리
         const Q = merged.quests, c = Q.q_h1c, d = Q.q_h1d, e = Q.q_h1e, f = Q.q_h1f;
         if (c && c.state !== "done" && (c.prog || []).length !== 4) Q.q_h1c = { state: "active", prog: [0, 0, 0, 0], spots: {} };
         if (d && d.state !== "done" && (d.prog || []).length !== 1) Q.q_h1d = { state: "active", prog: [0], spots: {} };
-        if (e && e.state !== "done") { e.state = "done"; e.prog = [6]; if (!f) Q.q_h1f = { state: "active", prog: [0], spots: {} }; }   // 늑대 습격 중이던 저장 → 바로 움브라 단계로
-        if (f && f.state !== "done" && (f.prog || []).length !== 1) Q.q_h1f = { state: f.prog && f.prog[0] >= 1 ? "ready" : "active", prog: [f.prog && f.prog[0] >= 1 ? 1 : 0], spots: {} }; }   // 11-30 갱도 단계 변경(조사·늑대 처치 → 갱도 확인 후 제페토 보고)   // 11-30 외곽 1단계 목표 변경(장부 조사 → 연구원 처치): 진행 중이던 저장 정리   // 아지트 퀘스트 6단계 분할: 이전 저장의 q_h1을 단계별 기록으로 옮김   // 전직 시험 폐지: 이전 저장의 기록 제거
+        if (e && e.state !== "done") { e.state = "done"; e.prog = [6]; if (!f) Q.q_h1f = { state: "active", prog: [0, 0], spots: {} }; }   // 늑대 습격 중이던 저장 → 바로 움브라 단계로
+        if (f && f.state !== "done" && (f.prog || []).length !== 2) Q.q_h1f = { state: "active", prog: [f.prog && f.prog[0] >= 1 ? 1 : 0, 0], spots: {} }; }   // 12-12 목표 2개(움브라 처치 + 초록 밀랍 장부 조사)   // 11-30 갱도 단계 변경(조사·늑대 처치 → 갱도 확인 후 제페토 보고)   // 11-30 외곽 1단계 목표 변경(장부 조사 → 연구원 처치): 진행 중이던 저장 정리   // 아지트 퀘스트 6단계 분할: 이전 저장의 q_h1을 단계별 기록으로 옮김   // 전직 시험 폐지: 이전 저장의 기록 제거
       // 12-01 지금 게임에 없는 퀘스트(삭제·이름 변경된 예전 퀘스트) 기록이 남아 있으면 퀘스트창·추적창이 멈춤 → 정리. 길드 반복 의뢰(dq_/wq_)는 bounty.js가 따로 정리
       { const gone = Object.keys(merged.quests).filter((id) => !AU.QUESTS[id] && !/^(dq|wq)_/.test(id)); for (const id of gone) delete merged.quests[id]; if (gone.length) console.warn("[autelia] 없는 퀘스트 기록 정리:", gone.join(", ")); }
       // 프롤로그 추가 전(v1) 저장: 이미 시작한 본편 진행을 그대로 유지하고 프롤로그는 '완료'로 간주(필요하면 제목 화면에서 다시 볼 수 있음)

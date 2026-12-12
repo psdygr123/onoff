@@ -452,7 +452,7 @@ AU.CHAPTERS = [
   { act: 1, ch: 1, title: "항구의 신입", ids: ["q_s1_silver", "q_s1_test", "q_first", "q_forest", "q_guild_talk"] },
   { act: 1, ch: 2, title: "검은 결정", ids: ["q_a1_variant", "q_a1_traces", "q_a1_boars"] },
   { act: 1, ch: 3, title: "정보상과 골짜기", ids: ["q_a2_secret", "q_a3_recon", "q_a3_crystal", "q_a3_scout", "q_a3_jepeto"] },
-  { act: 1, ch: 4, title: "그림자 아지트", ids: ["q_h1a", "q_h1b", "q_h1c", "q_h1d", "q_h1f"] }
+  { act: 1, ch: 4, title: "그림자 아지트", ids: ["q_h1a", "q_h1b", "q_h1c", "q_h1d", "q_h1f", "q_h1g"] }
 ];
 AU.chapterOf = (id) => { for (const c of AU.CHAPTERS) { const i = c.ids.indexOf(id); if (i >= 0) return { act: c.act, ch: c.ch, title: c.title, n: i + 1, total: c.ids.length }; } return null; };
 AU.chapterTag = (id) => { const c = AU.chapterOf(id); return c ? c.act + "막 " + c.ch + "장 · " + c.n + "/" + c.total : ""; };

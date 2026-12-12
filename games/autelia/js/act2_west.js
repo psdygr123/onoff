@@ -131,7 +131,7 @@ window.AU = window.AU || {};
   const ch = (id) => AU.G.S.flags["choice_" + id];
   Object.assign(AU.QUESTS, {
     q_w1: main({
-      title: "[2막] 서쪽으로 가는 채비", giver: "porto_foreman", turnIn: "jepeto", turnInLabel: "대화하러 가기: ", pre: ["q_h1f"], area: "jandari", jobChange: "warrior",
+      title: "[2막] 서쪽으로 가는 채비", giver: "porto_foreman", turnIn: "jepeto", turnInLabel: "대화하러 가기: ", pre: ["q_h1g"], area: "jandari", jobChange: "warrior",
       desc: "카시안의 추천서를 정보상 바르샤에게 전하고, 협곡의 제페토를 찾아가 길 떠날 준비를 마칩니다.",
       startItems: [["west_letter", 1]], objectives: [{ kind: "deliver", item: "west_letter", target: "barsha" }],
       offer: ["몸은 좀 추슬렀나. 서부로 갈 길을 알아봤네.", "길드에서 먼저 보낸 모험가는 셋. 석 달째 소식이 없어. 그중 레안드로는 내 오랜 친구라네.", "이 추천서를 바르샤에게 보이고, 제페토 영감에게도 들르게. 자네에게 줄 것이 있다더군."],
