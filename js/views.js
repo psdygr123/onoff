@@ -8,7 +8,7 @@ OnOff.Views = (function () {
   const first = () => GAMES.find((g) => g.status !== "soon" && OnOff.Device.canPlay(g)) || GAMES.find((g) => g.status !== "soon");
   const go = (to) => { location.hash = to; };
   // 개발용 표시(게임 연결 기록·연결 규격)는 내 컴퓨터(localhost)·주소에 ?dev=1·관리자 계정에서만 보임(체험·일반 계정은 숨김)
-  const DEV_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]dev=1\b/.test(location.search);
+  const DEV_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);   // 12-27 주소의 ?dev=1로는 열리지 않음(관리자 계정만)
   const devOn = () => DEV_HOST || !!(S.user && S.user.admin);
 
   /* ---------- 공통 조각 ---------- */
@@ -420,7 +420,7 @@ OnOff.Views = (function () {
         <div class="stack">
           <h1 style="font-family:var(--font-display);font-size:var(--fs-2xl)">마이페이지</h1>
           ${u.demo ? '<div class="note"><strong>체험 계정</strong> 화면 구성을 보여 주기 위한 예시 데이터입니다. 실제 이용 기록이 아닙니다. 게임은 일부만 체험할 수 있어요(인내의 미로 1~3단계, 마율 호흡 정원, 아우텔리아 프롤로그). 가입하면 모두 이용할 수 있어요.</div>' : ""}
-          ${u.admin ? '<div class="note"><strong>관리자 계정</strong> 전체 데이터는 상단 메뉴의 <a href="#admin">관리자 대시보드</a>에서 볼 수 있어요. 게임 안에서는 F2(개발 창)를 쓸 수 있어요.</div>' : ""}
+          ${u.admin ? '<div class="note"><strong>관리자 계정</strong> 전체 데이터는 상단 메뉴의 <a href="#admin">관리자 대시보드</a>에서 볼 수 있어요. 아우텔리아에서는 시작 화면의 ‘장면 이동’과 F2(개발 창)를 쓸 수 있어요.</div>' : ""}
 
           <section class="panel" id="sec-account" aria-labelledby="h-account"><h2 id="h-account">계정 정보</h2>
             <dl class="kv"><dt>이메일</dt><dd>${esc(u.email)}</dd><dt>이름</dt><dd>${esc(u.name)}</dd><dt>성별</dt><dd>${esc(gname)}</dd><dt>가입일</dt><dd>${esc(u.joined)}</dd></dl>
@@ -938,6 +938,7 @@ OnOff.Views = (function () {
     const card = (label, value, sub) => `<div class="adm-card"><span>${esc(label)}</span><b>${esc(value)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div>`;
     const bars = (items, max) => `<div class="adm-bars">${items.map(([k, v, note]) => `<div class="adm-bar"><span>${esc(k)}</span><i style="width:${max && v ? Math.max(2, Math.round((v / max) * 100)) : 0}%"></i><b>${esc(note != null ? note : v)}</b></div>`).join("")}</div>`;
     const GOAL = { happiness: "행복", stress: "스트레스", growth: "성장", relation: "관계", self: "자기이해", fun: "재미" };
+    const days = (l) => (Array.isArray(l && l.days) ? l.days.length : 0);   // 12-27 이용자가 보낸 기록의 모양을 믿지 않음: 배열일 때만 셈(글자가 화면에 그대로 섞여 들어가던 틈)
     const maze = (r) => r.gameData.maze || null, maul = (r) => r.gameData.maul || null;
     const csvq = (v) => { let s = String(v == null ? "" : v); if (typeof v !== "number" && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 
@@ -949,13 +950,13 @@ OnOff.Views = (function () {
       // 인내의 미로: 단계별로 완주한 사람 수(연구 동의자)
       const MZ = R.map(maze).filter(Boolean), stageClear = Array.from({ length: 20 }, (_, i) => MZ.filter((m) => m.best && m.best[i] && m.best[i].clears > 0).length);
       const mzT = MZ.reduce((a, m) => { const t = m.totals || {}; a.tries += t.tries || 0; a.clears += t.clears || 0; a.crashes += t.crashes || 0; a.ms += t.playMs || 0; return a; }, { tries: 0, clears: 0, crashes: 0, ms: 0 });
-      const ML = R.map(maul).filter(Boolean), mlT = ML.reduce((a, m) => { a.br += m.breaths || 0; a.rel += m.released || 0; a.zen += m.zenTaps || 0; a.days += (m.days || []).length; return a; }, { br: 0, rel: 0, zen: 0, days: 0 });
+      const ML = R.map(maul).filter(Boolean), mlT = ML.reduce((a, m) => { a.br += m.breaths || 0; a.rel += m.released || 0; a.zen += m.zenTaps || 0; a.days += days(m); return a; }, { br: 0, rel: 0, zen: 0, days: 0 });
       const AU = R.filter((r) => r.saves.autelia), auAvg = AU.length ? Math.round(AU.reduce((a, r) => a + (r.saves.autelia.percent || 0), 0) / AU.length) : 0;
       const table = R.map((r) => { const m = maze(r) || {}, t = m.totals || {}, l = maul(r) || {}, a = r.saves.autelia;
         return `<tr><td><code>${pid[r.uid]}</code></td><td>${esc(r.joined)}</td><td>${esc(r.gender || "-")}</td><td>${r.sensitive ? "동의" : "-"}</td>
           <td>${a ? esc(a.label) + " · " + (a.percent | 0) + "%" : "-"}</td>
           <td>${maze(r) ? `${(m.unlocked | 0) + 1}단계 · 완주 ${t.clears | 0} · 실패 ${t.crashes | 0} · ${mins(t.playMs)}` : "-"}</td>
-          <td>${maul(r) ? `호흡 ${l.breaths | 0} · 풍선 ${l.released | 0} · ${(l.days || []).length}일` : "-"}</td></tr>`; }).join("");
+          <td>${maul(r) ? `호흡 ${l.breaths | 0} · 풍선 ${l.released | 0} · ${days(l)}일` : "-"}</td></tr>`; }).join("");
       return `
         <section class="adm-grid">${card("가입자", N + "명", "최근 7일 +" + recent)}${card("연구 활용 동의", R.length + "명", pct(R.length, N) + "%")}${card("민감정보 동의", all.filter((r) => r.sensitive).length + "명", pct(all.filter((r) => r.sensitive).length, N) + "%")}${card("연구 미동의", (N - R.length) + "명", "개인 기록은 보지 않음")}</section>
         <section class="panel adm-sec"><h2>이용 목표 (전체 가입자)</h2>${Object.keys(goals).length ? bars(Object.entries(goals).sort((a, b) => b[1] - a[1]).map(([k, v]) => [GOAL[k] || k, v, v + "명"]), gMax) : "<p>아직 없습니다.</p>"}</section>
@@ -1034,15 +1035,16 @@ OnOff.Views = (function () {
           <div class="adm-grid">${card("프롤로그 완료", proStart.size ? Math.round((proDone.size / proStart.size) * 100) + "%" : "-", proDone.size + " / " + proStart.size + "명")}${card("퀘스트 완료", au.filter((e) => e.type === "quest_done").length + "회", "수락 " + au.filter((e) => e.type === "quest_start").length + "회")}${card("쓰러짐", au.filter((e) => e.type === "died").length + "회")}${card("일상 미션 완료", msc("done") + "회", "일부 " + msc("partial") + " · 건너뜀 " + msc("skip") + (eff.length ? " · 효능감 평균 " + r1(avg(eff)) : ""))}</div>
           <h3>도달한 최고 레벨</h3>${bars(lvRows.map(([k, v]) => [k, v, v + "명"]), Math.max(1, ...lvRows.map((x) => x[1])))}</section>`;
     }
+    const isoOf = (t) => { const d = new Date(t); return isNaN(d) ? "" : d.toISOString(); };   // 엉뚱한 시각 한 건 때문에 내려받기 전체가 멈추지 않게
     function eventsCsv() {
       const head = ["번호", "게임", "종류", "시각", "회기", "내용(JSON)"], lines = [];
-      rows.filter((r) => r.research && r.events).forEach((r) => r.events.forEach((e) => lines.push([pid[r.uid], e.game, e.type, new Date(e.t).toISOString(), e.sid, JSON.stringify(e.data)].map(csvq).join(","))));
+      rows.filter((r) => r.research && r.events).forEach((r) => r.events.forEach((e) => lines.push([pid[r.uid], e.game, e.type, isoOf(e.t), e.sid, JSON.stringify(e.data)].map(csvq).join(","))));
       return "﻿" + [head.join(",")].concat(lines).join("\r\n");
     }
     function csv() {
       const head = ["번호", "가입일", "성별", "민감정보동의", "아우텔리아_진행", "아우텔리아_퍼센트", "미로_열린단계", "미로_시도", "미로_완주", "미로_실패", "미로_플레이분", "미로_전체완주", "마율_호흡", "마율_풍선", "마율_명상탭", "마율_방문일수"];
       const lines = rows.filter((r) => r.research).map((r) => { const m = maze(r) || {}, t = m.totals || {}, l = maul(r) || {}, a = r.saves.autelia || {};
-        return [pid[r.uid], r.joined, r.gender, r.sensitive ? "Y" : "N", a.label || "", a.percent == null ? "" : a.percent, maze(r) ? (m.unlocked | 0) + 1 : "", t.tries || 0, t.clears || 0, t.crashes || 0, Math.round((t.playMs || 0) / 60000), t.allClears || 0, l.breaths || 0, l.released || 0, l.zenTaps || 0, (l.days || []).length].map(csvq).join(","); });
+        return [pid[r.uid], r.joined, r.gender, r.sensitive ? "Y" : "N", a.label || "", a.percent == null ? "" : a.percent, maze(r) ? (m.unlocked | 0) + 1 : "", t.tries || 0, t.clears || 0, t.crashes || 0, Math.round((t.playMs || 0) / 60000), t.allClears || 0, l.breaths || 0, l.released || 0, l.zenTaps || 0, days(l)].map(csvq).join(","); });
       return "﻿" + [head.join(",")].concat(lines).join("\r\n");
     }
     return {
