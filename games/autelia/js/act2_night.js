@@ -24,7 +24,7 @@ window.AU = window.AU || {};
   Object.assign(AU.NPCS, {
     camp_spicer: { name: "파블로스", title: "향신료 상인", sprite: "npc_spicer", portrait: "pt_npc_spicer", idle: ["물은 한 모금 머금고, 셋을 세고, 삼키시오.", "짐은 잃어도 다시 사면 되오. 사람은 못 사지."] },
     camp_old: { name: "늙은 마부", title: "마부", sprite: "npc_driver_old", portrait: "pt_npc_driver_old", idle: ["사막의 밤은 소리로 보는 거라네.", "나는 마부가 되기 전에 우물을 파던 사람이야."] },
-    camp_boy: { name: "어린 마부", title: "마부", sprite: "npc_driver_boy", portrait: "pt_npc_driver_boy", idle: ["후추가 오늘은 기분이 좋아요. 귀를 보면 알아요.", "타마리스에 가면 물을 배부르게 마실 거예요."] }
+    camp_boy: { name: "어린 마부", title: "마부", sprite: "npc_driver_boy", scale: 0.86, portrait: "pt_npc_driver_boy", idle: ["후추가 오늘은 기분이 좋아요. 귀를 보면 알아요.", "타마리스에 가면 물을 배부르게 마실 거예요."] }
   });
   const at = (a, b, c) => [{ id: "camp_spicer", x: a }, { id: "camp_old", x: b }, { id: "camp_boy", x: c }];
   const PEOPLE = { eve: at(960, 1380, 1210), fire: at(600, 850, 950), box: at(600, 850, 950), raid: at(120, 205, 290) }; PEOPLE.chase = PEOPLE.raid;
