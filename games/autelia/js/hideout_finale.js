@@ -25,7 +25,7 @@ window.AU = window.AU || {};
       async hero(x) { const p = W.player; if (p.x < x - 6) { W.virt = { dir: 1 }; const t = W.time + 3; await until(() => p.x >= x || W.time > t); } W.virt = null; p.vx = 0; p.dir = 1; }
     };
     const done = () => { if (W.cut === tok) W.cut = null; W.virt = null; };
-    return until(() => !W.trans).then(() => fn(X)).then(done, (e) => { done(); console.error(e); });
+    return until(() => !W.trans).then(() => { W.prompt = ""; return fn(X); }).then(done, (e) => { done(); console.error(e); });
   };
 
   /* ---------- 배우: 맵 위에 서 있는 인물(적·주민이 아님) ---------- */
@@ -247,5 +247,5 @@ window.AU = window.AU || {};
       W.fx.push({ kind: "ring", x: BX, y: 586, t: 0, dur: 0.7, r: 200, color: "#9B7FD1" }); G.save("umbra");
     });
   };
-  H.glasses = (W, x) => { stage(W).glasses = { x: clamp(x, 120, 940) }; };
+  H.glasses = (W, x) => { stage(W).glasses = { x: clamp(x + 64, 120, 900) }; };
 })();
