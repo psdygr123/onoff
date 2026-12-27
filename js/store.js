@@ -66,6 +66,8 @@ OnOff.State = (function () {
   const authError = (e) => {
     const c = e && e.code || "";
     if (c === "auth/email-already-in-use") return "email-taken";
+    if (c === "onoff/id-taken") return "id-taken";
+    if (c === "auth/expired-action-code" || c === "auth/invalid-action-code") return "bad-link";
     if (c === "auth/invalid-credential" || c === "auth/wrong-password" || c === "auth/user-not-found" || c === "auth/invalid-login-credentials") return "mismatch";
     if (c === "auth/too-many-requests") return "too-many";
     if (c === "auth/network-request-failed") return "network";
@@ -83,6 +85,8 @@ OnOff.State = (function () {
     /* 서버 연결 시 로그인 상태가 바뀔 때(새로고침 후 복원 포함) 불립니다. */
     _fromCloud(user, saves, gameData) { s.user = user; if (user) { s.saves[user.id] = saves || {}; s.gameData[user.id] = gameData || {}; setTimeout(() => flushEvents(user.id), 3000); } emit(); },   // 지난번에 못 보낸 기록이 있으면 보냄
 
+    /* 아이디 중복 확인. 서버에 묻지 못하면(연결 문제 등) false로 두고, 가입할 때 서버가 다시 막습니다. */
+    idTaken(id) { const c = cloud(); return c ? c.idTaken(id).catch((e) => { console.warn(e); return false; }) : Promise.resolve(s.accounts.some((a) => a.loginId === id)); },
     emailTaken(email) { return s.accounts.some((a) => a.email.toLowerCase() === email.toLowerCase()); },
 
     register(profile, password) {
@@ -91,21 +95,22 @@ OnOff.State = (function () {
         return c.register(profile, password).then((r) => { s.user = r.user; s.saves[r.user.id] = r.saves; s.gameData[r.user.id] = r.gameData || {}; emit(); return { ok: true }; })
           .catch((e) => { console.warn(e); return { ok: false, error: authError(e) }; });
       }
+      if (s.accounts.some((a) => a.loginId === profile.loginId)) return { ok: false, error: "id-taken" };
       if (this.emailTaken(profile.email)) return { ok: false, error: "email-taken" };
-      const acc = { ...profile, id: uid(), password, demo: false, joined: today() };
+      const acc = { ...profile, name: profile.loginId, gender: "", goals: [], goalsFree: "", id: uid(), password, demo: false, joined: today() };
       s.accounts.push(acc);
       s.user = pub(acc);
       emit();
       return { ok: true };
     },
 
-    login(email, password) {
+    login(idOrEmail, password) {
       const c = cloud();
       if (c) {
-        return c.login(email, password).then((r) => { s.user = r.user; s.saves[r.user.id] = r.saves; s.gameData[r.user.id] = r.gameData || {}; emit(); return { ok: true }; })
+        return c.login(idOrEmail, password).then((r) => { s.user = r.user; s.saves[r.user.id] = r.saves; s.gameData[r.user.id] = r.gameData || {}; emit(); return { ok: true }; })
           .catch((e) => { console.warn(e); return { ok: false, error: authError(e) }; });
       }
-      const acc = s.accounts.find((a) => a.email.toLowerCase() === email.toLowerCase());
+      const key = idOrEmail.toLowerCase(), acc = s.accounts.find((a) => a.email.toLowerCase() === key || a.loginId === key);
       if (!acc || acc.password !== password) return { ok: false, error: "mismatch" };
       s.user = pub(acc);
       emit();
@@ -143,13 +148,27 @@ OnOff.State = (function () {
     get researchConsent() { return !!(s.user && s.user.consents && s.user.consents.research); },
     get sensitiveConsent() { return !!(s.user && s.user.consents && s.user.consents.sensitive); },
     /* 계정 탈퇴: 서버 기록과 로그인 계정을 지우고, 이 기기에 남은 기록과 화면의 기록도 지웁니다. */
-    deleteAccount() {
+    deleteAccount(password) {
       if (!s.user) return Promise.resolve({ ok: false });
       const u = s.user, c = cloud();
-      Object.keys(gdTimers).forEach((k) => { if (k.indexOf(u.id + ":") === 0) { clearTimeout(gdTimers[k]); gdTimers[k] = null; } });   // 지운 뒤 다시 저장되지 않게
-      const wipe = () => { clearDeviceData(u.id, true); delete s.saves[u.id]; delete s.records[u.id]; delete s.gameData[u.id]; s.accounts = s.accounts.filter((a) => a.id !== u.id); s.user = null; s.pending = null; emit(); return { ok: true }; };
+      const stopTimers = () => Object.keys(gdTimers).forEach((k) => { if (k.indexOf(u.id + ":") === 0) { clearTimeout(gdTimers[k]); gdTimers[k] = null; } });   // 지운 뒤 다시 저장되지 않게
+      const wipe = () => { stopTimers(); clearDeviceData(u.id, true); delete s.saves[u.id]; delete s.records[u.id]; delete s.gameData[u.id]; s.accounts = s.accounts.filter((a) => a.id !== u.id); s.user = null; s.pending = null; emit(); return { ok: true }; };
       if (!c || u.demo) return Promise.resolve(wipe());
-      return c.deleteAccount(u.id).then(wipe).catch((e) => { console.warn(e); return { ok: false, error: e && e.code === "auth/requires-recent-login" ? "recent-login" : "server" }; });
+      stopTimers();
+      return c.deleteAccount(u.id, password).then(wipe).catch((e) => { console.warn(e); return { ok: false, error: authError(e) }; });
+    },
+    /* 가입 이메일 확인(새 회원) */
+    resendVerify() { const c = cloud(); return c ? c.resendVerify().then(() => ({ ok: true })).catch((e) => ({ ok: false, error: authError(e) })) : Promise.resolve({ ok: true }); },
+    checkVerified() {
+      const c = cloud(); if (!c || !s.user) return Promise.resolve(false);
+      return c.checkVerified().then((v) => { if (v && s.user) { s.user = { ...s.user, emailVerified: true, needVerify: false }; emit(); } return v; }).catch((e) => { console.warn(e); return false; });
+    },
+    /* 메일 링크 처리 */
+    applyVerify(code) { const c = cloud(); return c ? c.applyVerify(code).then(() => ({ ok: true })).catch((e) => ({ ok: false, error: authError(e) })) : Promise.resolve({ ok: false, error: "server" }); },
+    checkResetCode(code) { const c = cloud(); return c ? c.checkResetCode(code).then((email) => ({ ok: true, email })).catch((e) => ({ ok: false, error: authError(e) })) : Promise.resolve({ ok: false, error: "server" }); },
+    confirmReset(code, email, password) {
+      return cloud().confirmReset(code, email, password).then((r) => { s.user = r.user; s.saves[r.user.id] = r.saves; s.gameData[r.user.id] = r.gameData || {}; emit(); return { ok: true }; })
+        .catch((e) => { console.warn(e); return { ok: false, error: authError(e) }; });
     },
     sendReset(email) { const c = cloud(); return c ? c.sendReset(email).then(() => ({ ok: true })).catch((e) => ({ ok: false, error: authError(e) })) : Promise.resolve({ ok: true, local: true }); },
 

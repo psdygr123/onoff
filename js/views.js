@@ -1,7 +1,7 @@
 /* 화면별 구조. 각 화면은 { title, render(ctx) -> html, mount(root, ctx) } 형태입니다. */
 window.OnOff = window.OnOff || {};
 OnOff.Views = (function () {
-  const { esc, field, checks, V, setError, toast, val, vals, icons } = OnOff.UI;
+  const { esc, field, checks, V, setError, toast, val, icons } = OnOff.UI;
   const S = OnOff.State;
   const GAMES = OnOff.GAMES;
   const CLOUD = () => !!(OnOff.Cloud && OnOff.Cloud.enabled);
@@ -39,8 +39,8 @@ OnOff.Views = (function () {
   const RESEARCH_REQUIRED = false;
   const TAG = RESEARCH_REQUIRED ? "[필수]" : "[선택]";
   const CONSENT = {
-    privacy: ["수집 항목", "[필수] 이메일, 비밀번호, 이름(닉네임), 성인 여부, 게임 진행·기록, 토큰 내역 / [선택] 성별, 이용 목표"],
-    purpose: ["이용 목적", RESEARCH_REQUIRED ? "회원 가입·로그인, 게임 제공·이어하기, 문의 응대, 서비스 개선, 아래 '연구 목적 활용'" : "회원 가입·로그인, 게임 제공·이어하기, 문의 응대, 서비스 개선 (연구 활용은 아래 선택 동의에서 따로 받습니다)"],
+    privacy: ["수집 항목", "[필수] 아이디, 이메일, 비밀번호, 성인 여부, 게임 진행·기록, 토큰 내역"],
+    purpose: ["이용 목적", RESEARCH_REQUIRED ? "회원 가입·로그인, 아이디·비밀번호 찾기, 게임 제공·이어하기, 문의 응대, 서비스 개선, 아래 '연구 목적 활용'" : "회원 가입·로그인, 아이디·비밀번호 찾기, 게임 제공·이어하기, 문의 응대, 서비스 개선 (연구 활용은 아래 선택 동의에서 따로 받습니다)"],
     keep: ["보관 기간", "회원 탈퇴 시까지 보관하며, 탈퇴하면 지체 없이(탈퇴 화면에서 즉시) 파기합니다."],
     refuse: ["거부할 권리", "동의를 거부할 수 있습니다. 다만 필수 항목 없이는 가입과 서비스 이용이 어렵습니다. 회원 인증 정보는 Google LLC(미국 등)에서 처리될 수 있습니다(개인정보 처리방침 6항)."]
   };
@@ -216,6 +216,13 @@ OnOff.Views = (function () {
     }
   };
 
+  // 메일 보내기 버튼: 잇달아 누르지 못하게 잠시 막고 남은 초를 보여 줌(무료 서버의 하루 발송 한도 보호)
+  function cooldown(btn, label, sec) {
+    btn.disabled = true;
+    const tick = () => { if (!btn.isConnected) return; if (sec <= 0) { btn.disabled = false; btn.textContent = label; return; } btn.textContent = label + " (" + sec-- + "초 뒤)"; setTimeout(tick, 1000); };
+    tick();
+  }
+
   /* ---------- 로그인 ---------- */
   const login = {
     render() {
@@ -224,10 +231,10 @@ OnOff.Views = (function () {
         <form class="panel" id="login-form" novalidate>
           <h1>로그인</h1>${why}
           <div class="note err summary-err" id="login-summary" role="alert" tabindex="-1"></div>
-          ${field({ id: "li-email", name: "email", label: "이메일", type: "email", auto: "email", required: true })}
+          ${field({ id: "li-id", name: "loginId", label: "아이디 또는 이메일", auto: "username", required: true })}
           ${field({ id: "li-pw", name: "password", label: "비밀번호", type: "password", auto: "current-password", required: true })}
           <button class="btn block" type="submit">로그인</button>
-          <div class="link-row"><button type="button" data-action="go" data-to="reset">비밀번호를 잊으셨나요?</button><button type="button" data-action="go" data-to="signup">회원가입</button></div>
+          <div class="link-row"><button type="button" data-action="go" data-to="reset">아이디·비밀번호 찾기</button><button type="button" data-action="go" data-to="signup">회원가입</button></div>
           <hr style="border:0;border-top:1px solid var(--line);width:100%">
           ${CLOUD() ? `` : `<div class="note"><strong>시제품 안내</strong> 실제 인증은 아직 없습니다. 이 화면에서 가입한 계정으로만 로그인되며, 새로고침하면 사라집니다. 화면 구성을 보려면 체험 계정을 쓰세요.</div>`}
           <button class="btn ghost block" type="button" data-action="demo">체험 계정으로 둘러보기</button>
@@ -239,34 +246,36 @@ OnOff.Views = (function () {
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (busy) return;
-        const email = val(form, "email").trim(), pw = val(form, "password");
-        const e1 = V.email(email), e2 = pw ? "" : "비밀번호를 입력해 주세요.";
-        setError(form, "li-email", e1); setError(form, "li-pw", e2);
+        const id = val(form, "loginId").trim(), pw = val(form, "password");
+        const e1 = !id ? "아이디나 이메일을 입력해 주세요." : id.includes("@") ? V.email(id) : "", e2 = pw ? "" : "비밀번호를 입력해 주세요.";
+        setError(form, "li-id", e1); setError(form, "li-pw", e2);
         sum.classList.remove("show");
-        if (e1 || e2) { form.querySelector(e1 ? "#li-email" : "#li-pw").focus(); return; }
+        if (e1 || e2) { form.querySelector(e1 ? "#li-id" : "#li-pw").focus(); return; }
         busy = true; const sb = form.querySelector('[type="submit"]'); if (sb) sb.disabled = true;
-        const r = await S.login(email, pw);
+        const r = await S.login(id, pw);
         busy = false; if (sb) sb.disabled = false;
         if (!r.ok) {
           const m = { "too-many": "로그인 시도가 너무 많습니다. 잠시 뒤에 다시 시도해 주세요.", network: "서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.", server: "로그인 중 문제가 생겼습니다. 잠시 뒤에 다시 시도해 주세요." }[r.error];
-          sum.textContent = m || (CLOUD() ? "이메일 또는 비밀번호가 맞지 않습니다." : "이메일 또는 비밀번호가 맞지 않습니다. 시제품에서는 이 화면에서 가입한 계정만 쓸 수 있습니다.");
+          sum.textContent = m || (CLOUD() ? "아이디(이메일) 또는 비밀번호가 맞지 않습니다." + (id.includes("@") ? "" : " 메일로 비밀번호를 새로 정하신 뒤라면, 이번 한 번만 이메일로 로그인해 주세요.") : "아이디(이메일) 또는 비밀번호가 맞지 않습니다. 시제품에서는 이 화면에서 가입한 계정만 쓸 수 있습니다.");
           sum.classList.add("show"); sum.focus(); return;
         }
+        if (S.user.needVerify) { go("verify"); return; }
         toast("로그인했습니다.");
         const p = S.pending; S.pending = null; go(p || "games");
       });
     }
   };
 
-  /* ---------- 비밀번호 재설정 ---------- */
+  /* ---------- 아이디·비밀번호 찾기 ----------
+     메일 한 통에 아이디와 비밀번호 재설정 링크를 함께 보냅니다(Firebase 콘솔의 재설정 메일 양식에 %DISPLAY_NAME% = 아이디). */
   const reset = {
     render() {
       return `<div class="wrap page"><div class="page-narrow">
         <form class="panel" id="reset-form" novalidate>
-          <h1>비밀번호 재설정</h1>
-          <p style="color:var(--ink-2)">가입한 이메일을 입력하면 재설정 안내를 받는 화면입니다.</p>
+          <h1>아이디·비밀번호 찾기</h1>
+          <p style="color:var(--ink-2)">가입할 때 적은 이메일로 <b>아이디</b>와 <b>비밀번호를 새로 정하는 링크</b>를 함께 보내 드려요. 비밀번호 자체는 운영자도 볼 수 없어 알려 드릴 수 없습니다.</p>
           ${field({ id: "rs-email", name: "email", label: "이메일", type: "email", auto: "email", required: true })}
-          <button class="btn block" type="submit">재설정 안내 요청</button>
+          <button class="btn block" type="submit">메일 받기</button>
           <div id="reset-result" role="status"></div>
           <div class="link-row"><button type="button" data-action="go" data-to="login">로그인으로 돌아가기</button></div>
         </form></div></div>`;
@@ -279,9 +288,11 @@ OnOff.Views = (function () {
         setError(form, "rs-email", err);
         if (err) { out.innerHTML = ""; form.querySelector("#rs-email").focus(); return; }
         if (CLOUD()) {
+          const sb = form.querySelector('[type="submit"]'); if (sb.disabled) return; sb.disabled = true;
           const r = await S.sendReset(em);
+          cooldown(sb, "메일 다시 받기", r.ok || r.error === "mismatch" ? 60 : 3);
           out.innerHTML = r.ok || r.error === "mismatch"
-            ? `<div class="note"><strong>안내</strong> 가입된 이메일이라면 비밀번호 재설정 메일이 발송됩니다. 몇 분 안에 오지 않으면 스팸함을 확인해 주세요.</div>`
+            ? `<div class="note"><strong>안내</strong> 가입된 이메일이라면 아이디와 재설정 링크가 담긴 메일이 발송됩니다. 몇 분 안에 오지 않으면 스팸함을 확인해 주세요.</div>`
             : `<div class="note err">${r.error === "network" ? "서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요." : r.error === "too-many" ? "요청이 너무 많습니다. 잠시 뒤에 다시 시도해 주세요." : "요청을 처리하지 못했습니다. 잠시 뒤에 다시 시도해 주세요."}</div>`;
           return;
         }
@@ -290,8 +301,8 @@ OnOff.Views = (function () {
     }
   };
 
-  /* ---------- 회원가입 (4단계) ---------- */
-  const STEPS = ["계정", "기본정보", "이용 목표", "동의"];
+  /* ---------- 회원가입 (2단계) ---------- */
+  const STEPS = ["계정 만들기", "약관 동의"];
   const signup = {
     render() {
       return `<div class="wrap page"><div class="page-narrow">
@@ -301,23 +312,14 @@ OnOff.Views = (function () {
           <div class="note err summary-err" id="su-summary" role="alert" tabindex="-1"></div>
 
           <fieldset data-pane="0" style="border:0;padding:0;margin:0;display:grid;gap:20px;min-width:0"><legend class="sr-only">계정 만들기</legend>
-            ${field({ id: "su-email", name: "email", label: "이메일", type: "email", auto: "email", required: true })}
+            ${field({ id: "su-id", name: "loginId", label: "아이디", auto: "username", required: true, hint: "영문 소문자로 시작하는 4~20자(영문 소문자·숫자·밑줄). 이름·전화번호·학번은 넣지 마세요." })}
             ${field({ id: "su-pw", name: "password", label: "비밀번호", type: "password", auto: "new-password", required: true, hint: "8자 이상, 영문 소문자와 숫자를 함께 넣어 주세요." })}
             ${field({ id: "su-pw2", name: "password2", label: "비밀번호 확인", type: "password", auto: "new-password", required: true })}
+            ${field({ id: "su-email", name: "email", label: "이메일", type: "email", auto: "email", required: true, hint: "확인 메일을 보내 드려요. 아이디나 비밀번호를 잊었을 때 이 메일로 찾습니다." })}
           </fieldset>
 
-          <fieldset data-pane="1" hidden style="border:0;padding:0;margin:0;display:grid;gap:20px;min-width:0"><legend class="sr-only">기본정보</legend>
-            ${field({ id: "su-name", name: "name", label: "이름", auto: "name", required: true })}
-            <div class="field" data-field="su-gender" id="su-gender" tabindex="-1"><span class="legend" id="su-gender-l">성별</span>${checks("gender", OnOff.GENDERS, [], "radio", true)}<div class="err-msg" id="su-gender-err" role="alert"></div></div>
-            <div class="field" data-field="su-adult"><label class="choice"><input type="checkbox" id="su-adult" name="adult"><span>만 19세 이상 성인입니다.</span></label><div class="err-msg" id="su-adult-err" role="alert"></div></div>
-          </fieldset>
-
-          <fieldset data-pane="2" hidden style="border:0;padding:0;margin:0;display:grid;gap:20px;min-width:0"><legend class="sr-only">이용 목표</legend>
-            <div class="field"><span class="legend">온앤오프를 통해 얻고 싶은 점 <span class="hint">(여러 개 선택, 건너뛰어도 됩니다)</span></span>${checks("goals", OnOff.GOALS, [], "checkbox", true)}</div>
-            ${field({ id: "su-goal-free", name: "goalsFree", label: "직접 적기", area: true, max: 200 })}
-          </fieldset>
-
-          <fieldset data-pane="3" hidden style="border:0;padding:0;margin:0;display:grid;gap:16px;min-width:0"><legend class="sr-only">약관 동의</legend>
+          <fieldset data-pane="1" hidden style="border:0;padding:0;margin:0;display:grid;gap:16px;min-width:0"><legend class="sr-only">약관 동의</legend>
+            <div class="field" data-field="su-adult"><label class="choice"><input type="checkbox" id="su-adult" name="adult"><span><b>[필수]</b> 만 19세 이상 성인입니다.</span></label><div class="err-msg" id="su-adult-err" role="alert"></div></div>
             <div class="field" data-field="su-terms"><label class="choice"><input type="checkbox" id="su-terms" name="terms"><span><b>[필수]</b> 서비스 이용약관에 동의합니다. <a href="#terms" target="_blank" rel="noopener">내용 보기</a></span></label><div class="err-msg" id="su-terms-err" role="alert"></div></div>
             <div class="field" data-field="su-privacy"><label class="choice"><input type="checkbox" id="su-privacy" name="privacy"><span><b>[필수]</b> 개인정보 수집·이용에 동의합니다. <a href="#privacy" target="_blank" rel="noopener">처리방침 보기</a></span></label>${privacyDetail()}<div class="err-msg" id="su-privacy-err" role="alert"></div></div>
             <div class="field" data-field="su-sensitive"><label class="choice"><input type="checkbox" id="su-sensitive" name="sensitive"><span><b>[선택]</b> 마음 상태와 관련될 수 있는 응답과 글(<b>민감정보</b>)의 처리에 동의합니다. 동의하지 않아도 이용에 제한이 없습니다.</span></label>${sensitiveDetail()}</div>
@@ -339,21 +341,29 @@ OnOff.Views = (function () {
       const prev = form.querySelector('[data-su="prev"]'), next = form.querySelector('[data-su="next"]'), done = form.querySelector('[data-su="done"]');
       let step = 0;
 
+      const idIn = form.querySelector("#su-id"), idHint = form.querySelector("#su-id-hint"), idHint0 = idHint.textContent;
+      const readId = () => (idIn.value = idIn.value.trim().toLowerCase());
+      idIn.addEventListener("input", () => { idHint.textContent = idHint0; idHint.classList.remove("ok"); });
+      idIn.addEventListener("change", async () => {   // 칸을 벗어나면 바로 중복 확인
+        const id = readId(), e0 = V.loginId(id); setError(form, "su-id", e0); if (e0) return;
+        const taken = await S.idTaken(id); if (idIn.value !== id) return;
+        setError(form, "su-id", taken ? "이미 쓰고 있는 아이디입니다. 다른 아이디를 적어 주세요." : "");
+        if (!taken) { idHint.textContent = "쓸 수 있는 아이디입니다."; idHint.classList.add("ok"); }
+      });
+
       const validate = (n) => {
         let first = null;
         const set = (id, msg) => { setError(form, id, msg); if (msg && !first) first = form.querySelector("#" + id); };
         if (n === 0) {
           const em = val(form, "email").trim(), pw = val(form, "password"), p2 = val(form, "password2");
+          set("su-id", V.loginId(readId()));
           let e1 = V.email(em); if (!e1 && S.emailTaken(em)) e1 = "이미 이 화면에서 가입한 이메일입니다.";
-          set("su-email", e1); set("su-pw", V.password(pw));
+          set("su-pw", V.password(pw));
           set("su-pw2", p2 ? (p2 === pw ? "" : "비밀번호가 서로 다릅니다.") : "비밀번호를 한 번 더 입력해 주세요.");
+          set("su-email", e1);
         }
         if (n === 1) {
-          set("su-name", V.required(val(form, "name"), "이름을 입력해 주세요."));
-          set("su-gender", vals(form, "gender").length ? "" : "성별을 선택해 주세요.");
           set("su-adult", form.querySelector("#su-adult").checked ? "" : "성인만 가입할 수 있습니다. 확인란을 체크해 주세요.");
-        }
-        if (n === 3) {
           set("su-terms", form.querySelector("#su-terms").checked ? "" : "이용약관 동의가 필요합니다.");
           set("su-privacy", form.querySelector("#su-privacy").checked ? "" : "개인정보 수집·이용 동의가 필요합니다.");
           if (RESEARCH_REQUIRED) set("su-research", form.querySelector("#su-research").checked ? "" : "연구 목적 활용 동의가 필요합니다.");
@@ -369,25 +379,32 @@ OnOff.Views = (function () {
         prev.hidden = n === 0; next.hidden = n === STEPS.length - 1; done.hidden = n !== STEPS.length - 1;
         const f = panes[n].querySelector("input,textarea"); if (f) f.focus();
       };
-      next.addEventListener("click", () => { if (validate(step)) show(step + 1); });
+      next.addEventListener("click", async () => {
+        if (next.disabled || !validate(step)) return;
+        next.disabled = true; const taken = await S.idTaken(idIn.value); next.disabled = false;
+        if (taken) { setError(form, "su-id", "이미 쓰고 있는 아이디입니다. 다른 아이디를 적어 주세요."); idIn.focus(); return; }
+        show(step + 1);
+      });
       prev.addEventListener("click", () => show(step - 1));
       let busy = false;
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (busy || !validate(3)) return;
+        if (step !== 1) { next.click(); return; }   // 첫 단계에서 엔터: 다음으로
+        if (busy || !validate(1)) return;
         busy = true; const dbtn = form.querySelector('[data-su="done"]'); if (dbtn) dbtn.disabled = true;
         const r = await S.register({
-          email: val(form, "email").trim(), name: val(form, "name").trim(), gender: vals(form, "gender")[0] || "", adult: true,
-          goals: vals(form, "goals"), goalsFree: val(form, "goalsFree").trim(),
+          loginId: idIn.value, email: val(form, "email").trim(), adult: true,
           consents: (() => { const d = new Date().toLocaleDateString("ko-KR"); return { terms: d, privacy: d, research: form.querySelector("#su-research").checked ? d : "", sensitive: form.querySelector("#su-sensitive").checked ? d : "" }; })()
         }, val(form, "password"));
         busy = false; if (dbtn) dbtn.disabled = false;
         if (!r.ok) {
-          if (r.error === "email-taken") { show(0); setError(form, "su-email", CLOUD() ? "이미 가입된 이메일입니다. 로그인해 주세요." : "이미 이 화면에서 가입한 이메일입니다."); return; }
+          if (r.error === "id-taken") { show(0); setError(form, "su-id", "방금 다른 분이 먼저 쓴 아이디입니다. 다른 아이디를 적어 주세요."); return; }
+          if (r.error === "email-taken") { show(0); setError(form, "su-email", CLOUD() ? "이미 가입된 이메일입니다. 로그인하거나 아이디·비밀번호 찾기를 이용해 주세요." : "이미 이 화면에서 가입한 이메일입니다."); return; }
           const sm = form.querySelector("#su-summary");
-          if (sm) { sm.textContent = r.error === "network" ? "서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요." : r.error === "weak" ? "비밀번호가 너무 단순합니다. 다른 비밀번호를 입력해 주세요." : "가입 중 문제가 생겨 가입이 완료되지 않았습니다. 잠시 뒤에 다시 시도해 주세요."; sm.classList.add("show"); sm.focus(); }
+          if (sm) { sm.textContent = r.error === "network" ? "서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요." : r.error === "weak" ? "비밀번호가 너무 단순합니다. 다른 비밀번호를 입력해 주세요." : r.error === "too-many" ? "가입 시도가 너무 많습니다. 잠시 뒤에 다시 시도해 주세요." : "가입 중 문제가 생겨 가입이 완료되지 않았습니다. 잠시 뒤에 다시 시도해 주세요."; sm.classList.add("show"); sm.focus(); }
           return;
         }
+        if (S.user.needVerify) { go("verify"); return; }
         toast(CLOUD() ? "가입했습니다." : "가입했습니다. (시제품: 실제 계정은 만들어지지 않았습니다)");
         const p = S.pending; S.pending = null; go(p || "games");
       });
@@ -395,12 +412,94 @@ OnOff.Views = (function () {
     }
   };
 
+  /* ---------- 이메일 확인 기다리기(#verify) ----------
+     확인 전에는 게임을 시작하지 않습니다: 이메일을 잘못 적으면 그 주소의 주인이 재설정 링크로 계정을 가져갈 수 있어서, 기록이 쌓이기 전에 본인 메일인지 확인합니다. */
+  let verifyTimer = null, verifyFocus = null;
+  const verify = {
+    render() {
+      const u = S.user;
+      if (!u || !u.needVerify) return `<div class="wrap page"><div class="page-narrow"><div class="panel"><h1>이메일 확인</h1><p>확인할 이메일이 없습니다.</p><div><button class="btn" type="button" data-action="go" data-to="${u ? "games" : "login"}">${u ? "게임 둘러보기" : "로그인"}</button></div></div></div></div>`;
+      return `<div class="wrap page"><div class="page-narrow"><div class="panel">
+        <h1>메일함을 확인해 주세요</h1>
+        <p><b>${esc(u.email)}</b> 주소로 확인 메일을 보냈어요. 메일 속 링크를 누르면 가입이 끝나고 게임을 시작할 수 있어요.</p>
+        <p class="hint">몇 분 안에 오지 않으면 스팸함도 살펴봐 주세요.</p>
+        <button class="btn block" type="button" id="vf-check">확인했어요</button>
+        <button class="btn ghost block" type="button" id="vf-resend">메일 다시 받기</button>
+        <div id="vf-msg" role="status"></div>
+        <details class="consent-more"><summary>이메일을 잘못 적었어요</summary><form id="vf-redo" novalidate style="display:grid;gap:14px;margin-top:12px"><p>지금 만든 계정을 지우고 처음부터 다시 가입합니다. 아이디는 다시 쓸 수 있어요.</p>
+          ${field({ id: "vf-pw", name: "password", label: "비밀번호", type: "password", auto: "current-password", required: true })}
+          <div><button class="btn ghost sm" type="submit">계정 지우고 다시 가입하기</button></div></form></details>
+        <div class="link-row"><button type="button" data-action="logout">로그아웃</button></div>
+      </div></div></div>`;
+    },
+    mount(root) {
+      const chk = root.querySelector("#vf-check"); if (!chk) return;
+      const msg = root.querySelector("#vf-msg"), re = root.querySelector("#vf-resend");
+      const done = () => { toast("이메일을 확인했습니다. 환영합니다!"); const p = S.pending; S.pending = null; go(p || "games"); };
+      const look = async () => { const v = await S.checkVerified(); if (v && chk.isConnected) done(); return v; };
+      chk.addEventListener("click", async () => { chk.disabled = true; const v = await look(); chk.disabled = false; if (!v) msg.innerHTML = `<div class="note err">아직 확인되지 않았습니다. 메일 속 링크를 누른 뒤 다시 눌러 주세요.</div>`; });
+      re.addEventListener("click", async () => {
+        re.disabled = true; const r = await S.resendVerify();
+        msg.innerHTML = r.ok ? `<div class="note">확인 메일을 다시 보냈습니다.</div>` : `<div class="note err">${r.error === "too-many" ? "요청이 너무 많습니다. 잠시 뒤에 다시 시도해 주세요." : "메일을 보내지 못했습니다. 잠시 뒤에 다시 시도해 주세요."}</div>`;
+        cooldown(re, "메일 다시 받기", r.ok ? 60 : 10);
+      });
+      root.querySelector("#vf-redo").addEventListener("submit", async (e) => {
+        e.preventDefault(); const f = e.target, b = f.querySelector("button"), pw = val(f, "password");
+        setError(f, "vf-pw", pw ? "" : "비밀번호를 입력해 주세요."); if (!pw || b.disabled) return;
+        b.disabled = true; const r = await S.deleteAccount(pw); b.disabled = false;
+        if (r.ok) { toast("계정을 지웠습니다. 다시 가입해 주세요."); go("signup"); }
+        else setError(f, "vf-pw", r.error === "mismatch" ? "비밀번호가 맞지 않습니다." : "지우지 못했습니다. 잠시 뒤에 다시 시도해 주세요.");
+      });
+      verifyTimer = setInterval(() => { if (!document.hidden) look(); }, 8000);   // 다른 창·휴대폰에서 링크를 눌러도 자동으로 넘어감
+      verifyFocus = () => look(); window.addEventListener("focus", verifyFocus);
+    },
+    unmount() { clearInterval(verifyTimer); if (verifyFocus) window.removeEventListener("focus", verifyFocus); verifyFocus = null; }
+  };
+
+  /* ---------- 메일 링크로 들어온 화면(#account) ----------
+     Firebase 콘솔 > Authentication > 템플릿의 '작업 URL'을 이 사이트 주소로 정하면 ?mode=…&oobCode=… 로 열립니다(app.js 가 OnOff.mailAction 에 담고 주소에서 지움).
+     정하지 않으면 Firebase 기본 화면에서 처리되고, 그때는 비밀번호를 바꾼 뒤 한 번만 이메일로 로그인하면 됩니다. */
+  const account = {
+    render() { return `<div class="wrap page"><div class="page-narrow"><div class="panel" id="ac-box"><h1>확인하는 중…</h1></div></div></div>`; },
+    async mount(root) {
+      const box = root.querySelector("#ac-box"), a = OnOff.mailAction || {}; OnOff.mailAction = null;
+      const show = (title, html) => { box.innerHTML = `<h1>${title}</h1>${html}`; };
+      const btn = (to, label) => `<div><button class="btn" type="button" data-action="go" data-to="${to}">${label}</button></div>`;
+      const bad = (r, retry) => (r.error === "network" ? show("연결하지 못했습니다", `<p>인터넷 연결을 확인한 뒤 메일의 링크를 다시 눌러 주세요.</p>`) : show("쓸 수 없는 링크입니다", `<p>이미 사용했거나 기간이 지난 링크입니다.</p>${retry}`));
+      if (a.mode === "verifyEmail" && a.code) {
+        const r = await S.applyVerify(a.code);
+        if (!r.ok) return bad(r, `<p>이미 확인을 마치셨다면 그대로 로그인하시면 됩니다.</p>${btn("login", "로그인")}`);
+        if (S.user && S.user.needVerify) await S.checkVerified();
+        return show("이메일을 확인했습니다", `<p>가입이 끝났어요. 이제 게임을 시작할 수 있습니다.</p>${S.user && !S.user.needVerify ? btn("games", "게임 둘러보기") : btn("login", "로그인")}`);
+      }
+      if (a.mode !== "resetPassword" || !a.code) return show("쓸 수 없는 링크입니다", btn("login", "로그인"));
+      const c = await S.checkResetCode(a.code);
+      if (!c.ok) return bad(c, btn("reset", "메일 다시 받기"));
+      show("비밀번호 새로 정하기", `<p>${esc(c.email)} 계정의 새 비밀번호를 적어 주세요.</p><form id="ac-form" novalidate style="display:grid;gap:20px">
+        <input type="hidden" autocomplete="username" value="${esc(c.email)}">
+        ${field({ id: "ac-pw", name: "password", label: "새 비밀번호", type: "password", auto: "new-password", required: true, hint: "8자 이상, 영문 소문자와 숫자를 함께 넣어 주세요." })}
+        ${field({ id: "ac-pw2", name: "password2", label: "새 비밀번호 확인", type: "password", auto: "new-password", required: true })}
+        <button class="btn block" type="submit">비밀번호 바꾸기</button></form>`);
+      const f = box.querySelector("#ac-form");
+      f.addEventListener("submit", async (e) => {
+        e.preventDefault(); const pw = val(f, "password"), p2 = val(f, "password2"), b = f.querySelector('[type="submit"]'); if (b.disabled) return;
+        const e1 = V.password(pw), e2 = p2 === pw ? "" : "비밀번호가 서로 다릅니다."; setError(f, "ac-pw", e1); setError(f, "ac-pw2", e2);
+        if (e1 || e2) { f.querySelector(e1 ? "#ac-pw" : "#ac-pw2").focus(); return; }
+        b.disabled = true; const r = await S.confirmReset(a.code, c.email, pw); b.disabled = false;
+        if (!r.ok) { if (r.error === "bad-link") return bad(r, btn("reset", "메일 다시 받기")); setError(f, "ac-pw", r.error === "weak" ? "비밀번호가 너무 단순합니다. 다른 비밀번호를 적어 주세요." : "바꾸지 못했습니다. 잠시 뒤에 다시 시도해 주세요."); return; }
+        const u = S.user; OnOff.App.refreshHeader();
+        show("비밀번호를 바꿨습니다", `${u.loginId ? `<p>회원님의 아이디는 <b>${esc(u.loginId)}</b>입니다.</p>` : ""}<p>새 비밀번호로 로그인했습니다. 다른 기기에서는 로그아웃됩니다.</p>${btn("games", "게임 둘러보기")}`);
+      });
+    }
+  };
+
   /* ---------- 마이페이지 ---------- */
   const mypage = {
     render() {
       const u = S.user;
-      const gname = (OnOff.GENDERS.find((g) => g.id === u.gender) || {}).label || "입력 안 함";
+      const gname = (OnOff.GENDERS.find((g) => g.id === u.gender) || {}).label || "";
       const goals = u.goals.map((id) => (OnOff.GOALS.find((g) => g.id === id) || {}).label).filter(Boolean);
+      const old = u.demo ? [] : [gname && "성별: " + gname, goals.length && "이용 목표: " + goals.join(", "), u.goalsFree && "직접 적은 목표: " + u.goalsFree].filter(Boolean);   // 예전 회원만 있음
       const rows = GAMES.filter((g) => g.status !== "soon").map((g) => {
         const sv = S.getSave(g.id);
         return `<div class="game-row"><img src="${g.cover}" alt="" width="96" height="64"><div><h3>${esc(g.title)}</h3>
@@ -411,7 +510,6 @@ OnOff.Views = (function () {
       return `<div class="wrap page"><div class="account-grid">
         <nav class="side" aria-label="마이페이지 메뉴">
           <a href="#mypage" data-action="scroll" data-target="sec-account">계정 정보</a>
-          <a href="#mypage" data-action="scroll" data-target="sec-goals">이용 목표</a>
           <a href="#mypage" data-action="scroll" data-target="sec-games">이용 중인 게임</a>
           <a href="#mypage" data-action="scroll" data-target="sec-records">내 플레이 기록</a>
           <a href="#mypage" data-action="scroll" data-target="sec-consent">동의 관리</a>
@@ -423,18 +521,11 @@ OnOff.Views = (function () {
           ${u.admin ? '<div class="note"><strong>관리자 계정</strong> 전체 데이터는 상단 메뉴의 <a href="#admin">관리자 대시보드</a>에서 볼 수 있어요. 게임 안에서는 F2(개발 창)를 쓸 수 있어요.</div>' : ""}
 
           <section class="panel" id="sec-account" aria-labelledby="h-account"><h2 id="h-account">계정 정보</h2>
-            <dl class="kv"><dt>이메일</dt><dd>${esc(u.email)}</dd><dt>이름</dt><dd>${esc(u.name)}</dd><dt>성별</dt><dd>${esc(gname)}</dd><dt>가입일</dt><dd>${esc(u.joined)}</dd></dl>
-            <form id="profile-form" novalidate style="display:grid;gap:16px"><h3>기본정보 수정</h3>
-              ${field({ id: "mp-name", name: "name", label: "이름", value: u.name, auto: "name", required: true })}
-              <div class="field"><span class="legend">성별</span>${checks("gender", OnOff.GENDERS, [u.gender], "radio", true)}</div>
+            <dl class="kv">${u.loginId ? `<dt>아이디</dt><dd>${esc(u.loginId)}</dd>` : ""}<dt>이메일</dt><dd>${esc(u.email)}${u.loginId && u.emailVerified ? " (확인됨)" : ""}</dd><dt>화면에 보이는 이름</dt><dd>${esc(u.name)}</dd><dt>가입일</dt><dd>${esc(u.joined)}</dd></dl>
+            <form id="profile-form" novalidate style="display:grid;gap:16px">
+              ${field({ id: "mp-name", name: "name", label: "화면에 보이는 이름 바꾸기", value: u.name, required: true })}
               <div><button class="btn sm" type="submit">저장</button></div></form>
-          </section>
-
-          <section class="panel" id="sec-goals" aria-labelledby="h-goals"><h2 id="h-goals">서비스 이용 목표</h2>
-            <p style="color:var(--ink-2);font-size:var(--fs-sm)">이 목표는 개별 게임이 아니라 온앤오프 전체에 적용됩니다.${goals.length ? " 현재: " + esc(goals.join(", ")) : " 현재 선택한 목표가 없습니다."}</p>
-            <form id="goal-form" style="display:grid;gap:16px">${checks("goals", OnOff.GOALS, u.goals, "checkbox", true)}
-              ${field({ id: "mp-free", name: "goalsFree", label: "직접 적기", area: true, value: u.goalsFree })}
-              <div><button class="btn sm" type="submit">저장</button></div></form>
+            ${old.length ? `<div class="note" id="old-info"><strong>예전에 받은 정보</strong> 이제 가입할 때 성별과 이용 목표를 받지 않습니다. 예전에 적으신 내용은 그대로 남아 있고, 원하시면 지울 수 있습니다.<br>${esc(old.join(" / "))}<div style="margin-top:10px"><button class="btn ghost sm" type="button" id="old-clear">예전 정보 지우기</button></div></div>` : ""}
           </section>
 
           <section class="panel" id="sec-games" aria-labelledby="h-games"><h2 id="h-games">이용 중인 게임</h2><p class="note">모험을 시작하지 않고도 나만의 공간에서 현실 활동과 갤러리 기록을 관리할 수 있습니다.</p>${u.demo ? `<p class="note">나만의 공간은 가입한 계정에서 이용할 수 있어요.</p>` : `<a class="btn" href="#space-autelia">나만의 공간 열기</a>`}<div>${rows}</div>
@@ -465,37 +556,36 @@ OnOff.Views = (function () {
             <div id="leave-info" hidden class="note">
               <p><strong>탈퇴하면 되돌릴 수 없습니다.</strong> 계정과 함께 서버에 저장된 프로필, 게임 진행, 미니게임 기록, 게임 행동 기록, 동의 기록, 그리고 이 기기에 남은 게임 기록이 모두 삭제됩니다. 이미 분석·발표된 연구 결과에서는 제외하기 어려울 수 있습니다.</p>
               <label class="choice" style="margin-top:10px"><input type="checkbox" id="leave-ok"><span>위 내용을 확인했고, 계정과 기록을 모두 삭제합니다.</span></label>
+              ${u.demo || !CLOUD() ? "" : `<div style="margin-top:12px">${field({ id: "leave-pw", name: "leavePw", label: "비밀번호 확인", type: "password", auto: "current-password", required: true })}</div>`}
               <div style="margin-top:10px"><button class="btn danger" type="button" id="leave-go" disabled>계정과 기록 영구 삭제</button></div>
             </div>
           </section>
         </div></div></div>`;
     },
     mount(root) {
-      const pf = root.querySelector("#profile-form"), gf = root.querySelector("#goal-form");
+      const pf = root.querySelector("#profile-form"), oc = root.querySelector("#old-clear");
       pf.addEventListener("submit", (e) => {
         e.preventDefault();
-        const err = V.required(val(pf, "name"), "이름을 입력해 주세요."); setError(pf, "mp-name", err);
+        const name = val(pf, "name").trim(), err = !name ? "이름을 입력해 주세요." : name.length > 40 ? "40자까지 쓸 수 있습니다." : ""; setError(pf, "mp-name", err);
         if (err) { pf.querySelector("#mp-name").focus(); return; }
-        S.updateUser({ name: val(pf, "name").trim(), gender: vals(pf, "gender")[0] || u.gender || "" });
-        toast(CLOUD() && !u.demo ? "저장했습니다." : "저장했습니다. (시제품: 이 탭에서만 유지됩니다)"); OnOff.App.render();
+        S.updateUser({ name });
+        toast(CLOUD() && !S.user.demo ? "저장했습니다." : "저장했습니다. (시제품: 이 탭에서만 유지됩니다)"); OnOff.App.render();
       });
-      gf.addEventListener("submit", (e) => {
-        e.preventDefault();
-        S.updateUser({ goals: vals(gf, "goals"), goalsFree: val(gf, "goalsFree").trim() });
-        toast("이용 목표를 저장했습니다."); OnOff.App.render();
-      });
+      if (oc) oc.addEventListener("click", () => { S.updateUser({ gender: "", goals: [], goalsFree: "" }); toast("예전에 적은 성별과 이용 목표를 지웠습니다."); OnOff.App.render(); });
       const lb = root.querySelector("#leave-btn"), li = root.querySelector("#leave-info");
       lb.addEventListener("click", () => { li.hidden = !li.hidden; lb.setAttribute("aria-expanded", String(!li.hidden)); });
       // 계정 탈퇴: 확인 체크 후에만 삭제 버튼이 켜짐
       const lok = root.querySelector("#leave-ok"), lgo = root.querySelector("#leave-go");
       lok.addEventListener("change", () => { lgo.disabled = !lok.checked; });
       lgo.addEventListener("click", async () => {
+        const pwEl = root.querySelector("#leave-pw");
+        if (pwEl) { setError(root, "leave-pw", pwEl.value ? "" : "비밀번호를 입력해 주세요."); if (!pwEl.value) { pwEl.focus(); return; } }
         lgo.disabled = true; lgo.textContent = "삭제하는 중…";
-        const r = await S.deleteAccount();
+        const r = await S.deleteAccount(pwEl ? pwEl.value : "");
         if (r.ok) { toast("계정과 기록을 모두 삭제했습니다."); go("home"); return; }
         lgo.disabled = false; lgo.textContent = "계정과 기록 영구 삭제";
-        toast(r.error === "recent-login" ? "보안을 위해 다시 로그인한 뒤 탈퇴해 주세요." : "삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.");
-        if (r.error === "recent-login") { S.logout(); S.pending = "mypage"; go("login"); }
+        if (r.error === "mismatch") { setError(root, "leave-pw", "비밀번호가 맞지 않습니다."); pwEl.focus(); return; }
+        toast(r.error === "too-many" ? "시도가 너무 많습니다. 잠시 뒤에 다시 시도해 주세요." : "삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.");
       });
       // 연구 활용 동의 철회 / 다시 동의
       const roff = root.querySelector("#research-off"), ron = root.querySelector("#research-on");
@@ -958,7 +1048,7 @@ OnOff.Views = (function () {
           <td>${maul(r) ? `호흡 ${l.breaths | 0} · 풍선 ${l.released | 0} · ${(l.days || []).length}일` : "-"}</td></tr>`; }).join("");
       return `
         <section class="adm-grid">${card("가입자", N + "명", "최근 7일 +" + recent)}${card("연구 활용 동의", R.length + "명", pct(R.length, N) + "%")}${card("민감정보 동의", all.filter((r) => r.sensitive).length + "명", pct(all.filter((r) => r.sensitive).length, N) + "%")}${card("연구 미동의", (N - R.length) + "명", "개인 기록은 보지 않음")}</section>
-        <section class="panel adm-sec"><h2>이용 목표 (전체 가입자)</h2>${Object.keys(goals).length ? bars(Object.entries(goals).sort((a, b) => b[1] - a[1]).map(([k, v]) => [GOAL[k] || k, v, v + "명"]), gMax) : "<p>아직 없습니다.</p>"}</section>
+        <section class="panel adm-sec"><h2>이용 목표 <small>예전 가입 화면에서 고른 분만 (지금은 받지 않음)</small></h2>${Object.keys(goals).length ? bars(Object.entries(goals).sort((a, b) => b[1] - a[1]).map(([k, v]) => [GOAL[k] || k, v, v + "명"]), gMax) : "<p>아직 없습니다.</p>"}</section>
         <section class="panel adm-sec"><h2>게임별 요약 <small>연구 동의자 ${R.length}명 기준</small></h2>
           <div class="adm-grid">${card("아우텔리아 참여", AU.length + "명", "평균 진행 " + auAvg + "%")}${card("인내의 미로 참여", MZ.length + "명", "시도 " + mzT.tries + " · 완주 " + mzT.clears + " · 실패 " + mzT.crashes)}${card("미로 누적 플레이", mins(mzT.ms), MZ.length ? "1인 평균 " + mins(mzT.ms / MZ.length) : "")}${card("마율 참여", ML.length + "명", "호흡 " + mlT.br + " · 풍선 " + mlT.rel + " · 방문 " + mlT.days + "일")}</div>
           <h3 style="margin-top:20px">인내의 미로: 단계별 완주한 사람 수</h3>${MZ.length ? bars(stageClear.map((v, i) => [(i + 1) + "단계", v, v + "명"]), Math.max(1, MZ.length)) : "<p>아직 기록이 없습니다.</p>"}</section>
@@ -1081,5 +1171,5 @@ OnOff.Views = (function () {
 
   const notfound = { render() { return `<div class="wrap page"><div class="page-narrow"><div class="panel"><h1>찾을 수 없는 화면입니다</h1><p>주소가 바뀌었거나 아직 없는 화면입니다.</p><div><button class="btn" type="button" data-action="go" data-to="home">홈으로</button></div></div></div></div>`; } };
 
-  return { home, games, about, login, reset, signup, mypage, intro, play, space, admin, terms, privacy, contact, notfound, GATED: { mypage: true } };
+  return { home, games, about, login, reset, signup, verify, account, mypage, intro, play, space, admin, terms, privacy, contact, notfound, GATED: { mypage: true } };
 })();

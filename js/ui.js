@@ -20,7 +20,7 @@ OnOff.UI = (function () {
     const desc = [o.hint ? id + "-hint" : "", id + "-err"].filter(Boolean).join(" ");
     const input = o.area
       ? `<textarea id="${id}" name="${o.name || id}" maxlength="${o.max || 200}" aria-describedby="${desc}">${esc(o.value || "")}</textarea>`
-      : `<input id="${id}" name="${o.name || id}" type="${o.type || "text"}" value="${esc(o.value || "")}" autocomplete="${o.auto || "off"}" aria-describedby="${desc}" ${o.required ? 'aria-required="true"' : ""} ${o.disabled ? "disabled" : ""}>`;
+      : `<input id="${id}" name="${o.name || id}" type="${o.type || "text"}" value="${esc(o.value || "")}" autocomplete="${o.auto || "off"}" aria-describedby="${desc}" ${o.required ? 'aria-required="true"' : ""} ${o.auto === "username" ? 'autocapitalize="none" spellcheck="false"' : ""} ${o.disabled ? "disabled" : ""}>`;
     return `<div class="field" data-field="${id}"><label for="${id}">${o.label}${o.required ? "" : ' <span class="hint">(선택)</span>'}</label>${hint}${input}<div class="err-msg" id="${id}-err" role="alert"></div></div>`;
   }
 
@@ -28,7 +28,10 @@ OnOff.UI = (function () {
     return `<fieldset class="choices ${cols ? "cols" : ""}" style="border:0">` + items.map((it) => `<label class="choice"><input type="${type}" name="${name}" value="${it.id}" ${selected.includes(it.id) ? "checked" : ""}><span>${it.label}</span></label>`).join("") + "</fieldset>";
   }
 
+  // 아이디: firestore.rules 의 validId 와 같은 규칙(바꾸면 함께 고침)
+  const ID_RE = /^[a-z][a-z0-9_]{3,19}$/, ID_RESERVED = /^(admin|administrator|root|system|support|help|manager|operator|master|webmaster|official|staff|notice|onoff|onandoff|autelia)[0-9_]*$/;
   const V = {
+    loginId: (v) => (!ID_RE.test(v) ? "아이디는 영문 소문자로 시작하는 4~20자로, 영문 소문자·숫자·밑줄(_)만 쓸 수 있습니다." : ID_RESERVED.test(v) ? "운영자로 오해할 수 있어 쓸 수 없는 아이디입니다." : ""),
     email: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? "" : "이메일 형식으로 입력해 주세요. 예: name@example.com"),
     // 서버(Firebase) 비밀번호 정책과 같게: 8자 이상, 영문 소문자와 숫자를 하나 이상 포함
     password: (v) => (v.length >= 8 && /[a-z]/.test(v) && /\d/.test(v) ? "" : "비밀번호는 8자 이상, 영문 소문자와 숫자를 함께 넣어 주세요."),

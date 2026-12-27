@@ -45,6 +45,9 @@ OnOff.App = (function () {
     if ((route.name === "login" || route.name === "signup") && u) return go("games");
     if (route.name === "space" && u && u.demo) { OnOff.UI.toast("나만의 공간은 가입한 계정에서 이용할 수 있어요."); return go("mypage"); }   // 체험 계정 제한
 
+    // 이메일 확인을 마치지 않은 새 회원: 게임·마이페이지 대신 확인 화면으로
+    if (u && u.needVerify && ["intro", "play", "space", "mypage", "admin"].includes(route.name)) { if (route.name !== "mypage") S.pending = route.raw; return go("verify"); }
+
     const view = Vw[route.name] && route.name !== "GATED" ? Vw[route.name] : Vw.notfound;
     current = view;
     document.getElementById("chrome-top").innerHTML = header(route);
@@ -80,7 +83,11 @@ OnOff.App = (function () {
     else if (a === "skip") { e.preventDefault(); document.getElementById("main").focus(); }
   });
 
+  // 메일 링크(비밀번호 재설정·이메일 확인)로 들어왔으면 일회용 값을 꺼내고 주소창에서 지움
+  const q = new URLSearchParams(location.search);
+  if (q.get("mode") && q.get("oobCode")) { OnOff.mailAction = { mode: q.get("mode"), code: q.get("oobCode") }; history.replaceState(null, "", location.pathname + "#account"); }
+
   window.addEventListener("hashchange", render);
   S.onChange(() => { /* 로그인 상태가 바뀌면 현재 화면을 다시 그립니다. */ });
-  return { render, start: render };
+  return { render, start: render, refreshHeader: () => { document.getElementById("chrome-top").innerHTML = header(parse()); } };
 })();
