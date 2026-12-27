@@ -138,7 +138,7 @@ window.AU = window.AU || {};
         return;
       }
       // 좌우 이동: 부드러운 가속·감속
-      const sp = M.speed * (virt && virt.k || 1), target = mv * sp;
+      const sp = M.speed * (virt && virt.k || 1) * (map.slowAt ? map.slowAt(p) : 1), target = mv * sp;
       if (p.dashT > 0 && !p.dead) { p.vx = p.dashDir * AU.CONFIG.dash.speed; p.vy = Math.min(p.vy, 0) * 0.3; p.anim += dt * 14; }
       else if (mv) { p.dir = mv; p.vx += Math.sign(target - p.vx) * M.accel * dt; if (Math.abs(p.vx) > sp) p.vx = target; }
       else { const dv = M.decel * dt; p.vx = Math.abs(p.vx) <= dv ? 0 : p.vx - Math.sign(p.vx) * dv; }
@@ -189,7 +189,7 @@ window.AU = window.AU || {};
       for (const pt of map.portals || []) if (Math.abs(p.x - pt.x) < 70 && p.onGround) this.nearPortal = pt;
       if (this.stealthOn() || this.sneakOn()) for (const hs of map.hideSpots || []) if (Math.abs(p.x - hs.x) < 60 && p.onGround) this.nearHide = hs;
       for (const sp of map.spots || []) if (Math.abs(p.x - sp.x) < 70 && p.onGround && (sp.ambient || AU.G.spotObjective(sp.id)) && (!sp.needFlag || AU.G.S.flags[sp.needFlag])) this.nearSpot = sp;   // 진행 중인 조사·수리 목표가 있는 지점만
-      this.prompt = this.listen ? (this.listen.ph === "look" ? "경비가 올려다본다! 손을 떼고 숨으세요" : "귀 기울이는 중… (Space를 계속 누르세요 · 눈이 빨개지면 손 떼기)") : this.work ? "수리 중… (움직이면 멈춥니다)" : this.nearDrop ? "Space 줍기: " + AU.ITEMS[this.nearDrop.id].name.replace(" (임시)", "") + (this.nearDrop.n > 1 ? " ×" + this.nearDrop.n : "") : this.nearSpot ? "Space " + (this.nearSpot.kind === "repair" ? "수리" : this.nearSpot.listen ? "길게 눌러 귀 기울이기" : this.nearSpot.crouch ? "숨기" : "조사") + ": " + this.nearSpot.label : this.nearNpc ? "Space 대화: " + AU.NPCS[this.nearNpc.id].name : this.nearPortal ? "↑ 이동: " + this.nearPortal.label : "";
+      this.prompt = this.listen ? (this.listen.ph === "look" ? "경비가 올려다본다! 손을 떼고 숨으세요" : "귀 기울이는 중… (Space를 계속 누르세요 · 눈이 빨개지면 손 떼기)") : this.work ? "수리 중… (움직이면 멈춥니다)" : this.nearDrop ? "Space 줍기: " + AU.ITEMS[this.nearDrop.id].name.replace(" (임시)", "") + (this.nearDrop.n > 1 ? " ×" + this.nearDrop.n : "") : this.nearSpot ? "Space " + (this.nearSpot.verb ? this.nearSpot.verb : this.nearSpot.kind === "repair" ? "수리" : this.nearSpot.listen ? "길게 눌러 귀 기울이기" : this.nearSpot.crouch ? "숨기" : "조사") + ": " + this.nearSpot.label : this.nearNpc ? "Space 대화: " + AU.NPCS[this.nearNpc.id].name : this.nearPortal ? "↑ 이동: " + this.nearPortal.label : "";
       if (this.nearHide && !this.work && !p.dead) this.prompt = p.hidden ? "숨는 중… (움직이거나 Space로 나오기)" : "Space 숨기"; else if (p.hidden) this.prompt = "숨는 중… (움직이거나 Space로 나오기)";
       if (AU.Prologue && AU.Prologue.on) AU.Prologue.scan(this);
     },
@@ -285,7 +285,7 @@ window.AU = window.AU || {};
         return;
       }
       if (sp.kind === "investigate") { if (sp.crouch) this.crouchSpot = true;   // 숨어서 엿듣는 지점: 대화가 끝날 때까지 무릎 꿇고 숨은 자세
-        AU.UI.say({ name: sp.label, portrait: sp.portrait || sp.img || "" }, sp.lines || ["살펴보았습니다."], { cuts: sp.cuts, narr: sp.narr, end: () => { this.crouchSpot = false; AU.G.completeSpot(sp.id); if (sp.onDone) sp.onDone(this); } }); return; }
+        AU.UI.say({ name: sp.label, portrait: sp.portrait || sp.img || "" }, sp.lines || ["살펴보았습니다."], { cuts: sp.cuts, narr: sp.narr, end: () => { this.crouchSpot = false; if (!sp.manual) AU.G.completeSpot(sp.id); if (sp.onDone) sp.onDone(this); } }); return; }
       this.work = { sp, t: 0, dur: sp.dur || 1.5, x0: this.player.x };   // 목공 수리: 제자리에서 잠깐 작업. 움직이거나 맞으면 멈춤
       if (AU.Sfx && AU.Sfx.play) { try { AU.Sfx.play("hit"); } catch (e) { /* 소리 없음 */ } }
     },
@@ -627,6 +627,7 @@ window.AU = window.AU || {};
       }
       for (const m of this.monsters) if (m.alive) this.drawBossWarn(ctx, m);
       for (const m of this.monsters) if (m.alive) this.drawMonster(ctx, m);
+      if (map.deco) map.deco(ctx, this, "front");
       this.drawProjs(ctx);
       this.drawDrops(ctx);
       if (pro) PR.drawLayer(ctx, "mid");
@@ -673,7 +674,7 @@ window.AU = window.AU || {};
       }
     },
     drawStructures(ctx) {
-      const map = this.map;
+      const map = this.map; if (map.deco) map.deco(ctx, this, "back");   // 12-27 장면별 덧그림(모닥불 등)
       for (const pl of map.platforms) if (pl.h && pl.img && AU.Img.has(pl.img)) { // 막히는 바위·턱: 그림으로 보이게(높이가 그림보다 크면 위로 쌓아 올림)
         const im = AU.Img.get(pl.img), rw = pl.w * 1.12, rh = rw * im.naturalHeight / im.naturalWidth, bottom = pl.y + pl.h + 4, cx = pl.x + pl.w / 2;
         const rows = Math.max(1, Math.ceil((pl.h - rh * 0.25) / (rh * 0.72)));
@@ -682,7 +683,7 @@ window.AU = window.AU || {};
           ctx.drawImage(im, cx - w2 / 2 + (k % 2 ? 6 : 0), yb - h2, w2, h2);
         }
       }
-      for (const pl of map.platforms) if (pl.thin && pl.skin && AU.Img.has(pl.skin)) { const im = AU.Img.get(pl.skin), w = pl.w + 16, hh = w * im.naturalHeight / im.naturalWidth, top = { pf_grass: 0.28, pf_root: 0.2, pf_ice: 0.14, pf_sand: 0.24 }[pl.skin] || 0.04; ctx.drawImage(im, pl.x - 8, pl.y - hh * top, w, hh); } else if (pl.thin && AU.Img.has("ob_plank")) { // 나무 잔교 그림(thin 발판)
+      for (const pl of map.platforms) if (pl.thin && pl.skin && AU.Img.has(pl.skin)) { const im = AU.Img.get(pl.skin), w = pl.w + 16, hh = w * im.naturalHeight / im.naturalWidth, top = { pf_grass: 0.28, pf_root: 0.2, pf_ice: 0.14, pf_sand: 0.24, pf_sand_night: 0.24 }[pl.skin] || 0.04; ctx.drawImage(im, pl.x - 8, pl.y - hh * top, w, hh); } else if (pl.thin && AU.Img.has("ob_plank")) { // 나무 잔교 그림(thin 발판)
         const im = AU.Img.get("ob_plank"), hh = pl.w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, pl.x - 4, pl.y - 3, pl.w + 8, hh);
       } else if (pl.thin) { // 얇은 발판(임시 그래픽)
         ctx.fillStyle = "#C99B5C"; this.rr(ctx, pl.x, pl.y, pl.w, 14, 6); ctx.fill(); ctx.strokeStyle = "#7A5530"; ctx.lineWidth = 3; ctx.stroke();

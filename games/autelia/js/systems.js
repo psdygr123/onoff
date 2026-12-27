@@ -247,7 +247,7 @@ window.AU = window.AU || {};
       if (next === "active" && !rec.noted) {
         const wk = q.objectives.findIndex((o) => (o.kind === "investigate" || o.kind === "repair") && this.objectiveDone(q, rec, q.objectives.indexOf(o)));
         const rest = q.objectives.find((o, i) => !this.objectiveDone(q, rec, i));
-        if (wk >= 0 && rest && rest.target && AU.NPCS[rest.target]) { rec.noted = true; this.toast("✔ " + (q.objectives[wk].kind === "repair" ? "수리" : "조사") + " 완료! " + AU.NPCS[rest.target].name.replace(" (임시)", "") + "에게 가서 결과를 알리세요.", "quest"); }
+        if (wk >= 0 && rest && !rest.label && rest.target && AU.NPCS[rest.target]) { rec.noted = true; this.toast("✔ " + (q.objectives[wk].kind === "repair" ? "수리" : "조사") + " 완료! " + AU.NPCS[rest.target].name.replace(" (임시)", "") + "에게 가서 결과를 알리세요.", "quest"); }
       }
       rec.state = next;
       if (next === "ready" && q.autoDone) this.turnIn(id);   // 현장 완료형: 의뢰인에게 돌아가지 않고 그 자리에서 완료
@@ -927,7 +927,10 @@ window.AU = window.AU || {};
         if (bad.length) console.warn("[autelia] 알 수 없는 아이템 정리:", bad.join(", ")); }
       if (merged.quests.q_h1) AU.migrateHideout(merged);
       { const f = merged.quests.q_h1f, g = merged.quests.q_h1g;   // 12-12 아지트 개편: 4장 마무리(q_h1g)가 생기기 전 저장
-        if (f && f.state === "done" && !g) merged.quests.q_h1g = merged.quests.q_w1 ? { state: "done", prog: [1], spots: {}, doneAt: f.doneAt || "" } : { state: "active", prog: [0], spots: {} };
+        if (f && f.state === "done" && !g && !merged.quests.q_h1w) merged.quests.q_h1g = merged.quests.q_w1 ? { state: "done", prog: [1], spots: {}, doneAt: f.doneAt || "" } : { state: "active", prog: [0], spots: {} };
+        // 12-27 사이에 끼운 장면: 이미 그 뒤 이야기로 넘어간 저장에는 지난 것으로 적음(되돌아가 하지 않게)
+        const Q = merged.quests, past = (id, by) => { if (!Q[id] && by.some((k) => Q[k])) Q[id] = { state: "done", prog: [], spots: {}, doneAt: "" }; };
+        past("q_h1w", ["q_h1g"]); past("q_h1h", ["q_v1", "q_w1"]); past("q_v2n", ["q_v2"]);
         }
       { const a = merged.quests.q_h1a; if (a && a.state === "active" && (a.prog || []).length < 2) a.prog = [a.spots && a.spots.hide_cargo ? 1 : 0, 0];
         const b = merged.quests.q_h1b; if (b && b.state !== "done" && (b.prog || []).length !== 1) merged.quests.q_h1b = { state: "active", prog: [0], spots: {} };
