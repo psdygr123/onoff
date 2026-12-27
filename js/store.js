@@ -139,6 +139,11 @@ OnOff.State = (function () {
       if (!c || s.user.demo) return Promise.resolve(apply(granted ? today() : ""));
       return c.setConsent(s.user.id, item, granted).then(apply).catch((e) => { console.warn(e); return { ok: false }; });
     },
+    /* 게임 개선용 이용 기록 끄기(consents.usage = 끈 날짜, 비어 있으면 켜짐) */
+    setUsageOff(off) {
+      const c = cloud(); if (!c || !s.user || s.user.demo) return Promise.resolve({ ok: false });
+      return c.setUsageOff(s.user.id, off).then((v) => { s.user = { ...s.user, consents: { ...(s.user.consents || {}), usage: v } }; emit(); return { ok: true }; }).catch((e) => { console.warn(e); return { ok: false }; });
+    },
     setResearchConsent(granted) { return this.setConsent("research", granted); },
     get researchConsent() { return !!(s.user && s.user.consents && s.user.consents.research); },
     get sensitiveConsent() { return !!(s.user && s.user.consents && s.user.consents.sensitive); },
@@ -149,7 +154,8 @@ OnOff.State = (function () {
       Object.keys(gdTimers).forEach((k) => { if (k.indexOf(u.id + ":") === 0) { clearTimeout(gdTimers[k]); gdTimers[k] = null; } });   // 지운 뒤 다시 저장되지 않게
       const wipe = () => { clearDeviceData(u.id, true); delete s.saves[u.id]; delete s.records[u.id]; delete s.gameData[u.id]; s.accounts = s.accounts.filter((a) => a.id !== u.id); s.user = null; s.pending = null; emit(); return { ok: true }; };
       if (!c || u.demo) return Promise.resolve(wipe());
-      return c.deleteAccount(u.id).then(wipe).catch((e) => { console.warn(e); return { ok: false, error: e && e.code === "auth/requires-recent-login" ? "recent-login" : "server" }; });
+      const usage = OnOff.Usage ? OnOff.Usage.erase(u.id, true).catch(() => {}) : Promise.resolve();   // 이용 기록은 계정 번호가 없어 여기서(이 기기가 아는 문서 이름으로) 먼저 지움
+      return usage.then(() => c.deleteAccount(u.id)).then(wipe).catch((e) => { console.warn(e); return { ok: false, error: e && e.code === "auth/requires-recent-login" ? "recent-login" : "server" }; });
     },
     sendReset(email) { const c = cloud(); return c ? c.sendReset(email).then(() => ({ ok: true })).catch((e) => ({ ok: false, error: authError(e) })) : Promise.resolve({ ok: true, local: true }); },
 

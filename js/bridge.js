@@ -52,10 +52,13 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
     /* 회기(게임을 한 번 연 것) 기록: 시작 시각·요일·기기, 끝날 때 전체 시간과 실제로 화면을 본 시간. 연구 동의 가입 계정만 서버에 남습니다. */
     const S = OnOff.State, sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), mode = opts.entryOverride && /space=1/.test(opts.entryOverride) ? "space" : "play";
     const T0 = Date.now(); let vis = 0, visSince = document.hidden ? null : Date.now(), hiddenN = 0, started = false, ended = false;
-    const onVis = () => { if (document.hidden) { if (visSince) vis += Date.now() - visSince; visSince = null; hiddenN++; } else visSince = Date.now(); };
+    const visibleMs = () => vis + (visSince ? Date.now() - visSince : 0);
+    let usage = null;   // 게임 개선용 이용 기록(js/usage.js). 켜져 있고 기록 대상인 계정일 때만 남김
+    const onVis = () => { if (document.hidden) { if (visSince) vis += Date.now() - visSince; visSince = null; hiddenN++; if (usage) usage.save(); } else visSince = Date.now(); };
     const endSession = (how) => {
       if (!started || ended) return; ended = true;
-      const visible = vis + (visSince ? Date.now() - visSince : 0);
+      const visible = visibleMs();
+      if (usage) usage.end();
       S.addEvent("platform", "session_end", { game: game.id, mode, wall_ms: Date.now() - T0, visible_ms: visible, hidden_count: hiddenN, ended: how }, sid);
       if (how !== "close") S.flushEvents();
     };
@@ -76,7 +79,8 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
         const save = OnOff.State.getSave(game.id);
         iframe.contentWindow.postMessage({ source: "onoff-platform", type: "init", version: 1, gameId: game.id, saveKey: OnOff.State.saveKey(game.id), locale: "ko", savedProgress: save, gameData: OnOff.State.getGameData(game.id), wallet: OnOff.Wallet ? OnOff.Wallet.summary() : null, player: game.id === "farm" && OnOff.State.user ? { name: String(OnOff.State.user.name || "").slice(0, 20) } : null, role: (() => { const u = OnOff.State.user; return u && u.demo ? "demo" : u && u.admin ? "admin" : "user"; })(), consents: { research: OnOff.State.researchConsent, sensitive: OnOff.State.sensitiveConsent } }, location.origin && location.origin !== "null" ? location.origin : "*");
         opts.onLog("게임이 준비되었습니다. 플랫폼이 시작 정보를 보냈습니다.");
-        if (!started) { started = true; const d = new Date(); S.addEvent("platform", "session_start", { game: game.id, mode, hour: d.getHours(), weekday: d.getDay(), device: matchMedia("(pointer:coarse)").matches ? "touch" : "pc", vw: innerWidth, vh: innerHeight }, sid); }
+        if (!started) { started = true; const d = new Date(); S.addEvent("platform", "session_start", { game: game.id, mode, hour: d.getHours(), weekday: d.getDay(), device: matchMedia("(pointer:coarse)").matches ? "touch" : "pc", vw: innerWidth, vh: innerHeight }, sid);
+          if (OnOff.Usage) usage = OnOff.Usage.session({ game: game.id, mode, test: !!opts.entryOverride, win, visible: visibleMs }); }
       } else if (m.type === "progress" && m.payload) {
         const p = m.payload;
         OnOff.State.setSave(game.id, { label: String(p.label || "진행 중").slice(0, 40), percent: Math.max(0, Math.min(100, Number(p.percent) || 0)), test: !!opts.entryOverride });
@@ -95,11 +99,12 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
         // 자유 서술 글(걱정 풍선 등)은 민감정보일 수 있어, 민감정보 처리와 연구 활용에 모두 동의한 경우에만 기록합니다.
         if (m.payload.event === "worry_text" && !(OnOff.State.researchConsent && OnOff.State.sensitiveConsent)) return;
         OnOff.State.addRecord(game.id, m.payload);
+        if (usage) usage.event(String(m.payload.event || ""), m.payload);
         // 서버 행동 기록: 글 내용이 있는 기록(worry_text)은 보내지 않음. 나머지 수치 기록(단계 결과·탭 체류 등)만
         if (m.payload.event !== "worry_text") S.addEvent(game.id, String(m.payload.event || "record"), m.payload, sid);
       } else if (m.type === "event" && m.payload && typeof m.payload === "object") {
         if (OnOff.Wallet) OnOff.Wallet.fromGame(game.id, String(m.payload.type || ""), m.payload.data);
-        S.addEvent(game.id, String(m.payload.type || "event"), m.payload.data, sid);   // 게임 사건(레벨업·퀘스트·호흡 회기 등)
+        S.addEvent(game.id, String(m.payload.type || "event"), m.payload.data, sid); if (usage) usage.event(String(m.payload.type || ""), m.payload.data);   // 게임 사건(레벨업·퀘스트·호흡 회기 등)
       } else if (m.type === "exit") {
         opts.onExit();
       }

@@ -25,7 +25,7 @@ OnOff.App = (function () {
       <nav class="nav" aria-label="주 메뉴"><a href="#home"${cur("home")}>홈</a><a href="#games"${cur("games")}>게임 둘러보기</a>${u && !u.demo ? '<a href="#space-autelia"' + cur("space") + '>나만의 공간</a>' : ""}<a href="#about"${cur("about")}>서비스 소개</a>${u && u.admin ? '<a href="#admin"' + cur("admin") + ' class="nav-admin">관리자 대시보드</a>' : ""}</nav>
       <div class="header-actions">${actions}</div>
       <button class="menu-toggle" type="button" data-action="toggle-menu" aria-expanded="false" aria-controls="site-header">메뉴</button>
-    </div></header>`;
+    </div></header>${OnOff.Usage ? OnOff.Usage.bar() : ""}`;
   }
 
   function footer() {

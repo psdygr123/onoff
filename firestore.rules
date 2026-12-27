@@ -26,11 +26,12 @@ service cloud.firestore {
         && (d.goals.size() == 0 || d.goals.hasOnly(['happiness', 'stress', 'growth', 'relation', 'self', 'fun']))
         && d.goalsFree is string && d.goalsFree.size() <= 200
         && d.consents is map
-        && d.consents.keys().hasOnly(['terms', 'privacy', 'research', 'sensitive'])
+        && d.consents.keys().hasOnly(['terms', 'privacy', 'research', 'sensitive', 'usage'])
         && d.consents.terms is string && d.consents.terms.size() <= 30
         && d.consents.privacy is string && d.consents.privacy.size() <= 30
         && d.consents.research is string && d.consents.research.size() <= 30
         && (!('sensitive' in d.consents) || (d.consents.sensitive is string && d.consents.sensitive.size() <= 30))
+        && (!('usage' in d.consents) || (d.consents.usage is string && d.consents.usage.size() <= 30))   // 게임 개선용 이용 기록을 끈 날짜(비어 있으면 켜짐)
         && d.joined is string && d.joined.size() <= 30
         && d.createdAt is timestamp
         && (!('updatedAt' in d) || d.updatedAt is timestamp);
@@ -93,7 +94,7 @@ service cloud.firestore {
         allow read: if isOwner(uid);
         allow create: if isOwner(uid)
           && request.resource.data.keys().hasOnly(['item', 'granted', 'version', 'at'])
-          && request.resource.data.item in ['terms', 'privacy', 'research', 'sensitive']
+          && request.resource.data.item in ['terms', 'privacy', 'research', 'sensitive', 'usage']
           && request.resource.data.granted is bool
           && request.resource.data.version is string && request.resource.data.version.size() <= 40
           && request.resource.data.at == request.time;
@@ -116,6 +117,48 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isOwner(uid);   // 탈퇴 시 본인 기록 삭제
       }
+    }
+
+    // 게임 개선용 이용 기록(js/usage.js): 연구 자료(users/{uid}/events)와 따로 둡니다. 게임을 한 번 연 것마다 문서 하나.
+    // - 계정 번호를 넣지 않습니다. 문서 이름은 기기에서 만든 무작위 32자이고, 그 이름을 아는 기기(본인)만 이어 쓰거나 지울 수 있습니다(목록·읽기는 관리자만).
+    // - 보낼 때 계정을 확인해 관리자, 기록을 끈 사람, 연구 활용에 동의한 사람(events에 이미 남는 사람)의 기록은 받지 않습니다. 확인한 결과는 저장하지 않습니다.
+    // - 정해진 칸과 형식만 받고, 날짜는 한국 시각 0시로만(정확한 시각이 들어오지 못하게), 이틀이 지난 기록은 고칠 수 없습니다.
+    // - 관리자는 60일이 지난 기록만 지울 수 있고 고칠 수는 없습니다.
+    function usageAllowed() {
+      let u = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return u.consents.research == '' && (!('usage' in u.consents) || u.consents.usage == '') && !isAdmin();
+    }
+    function validUsage(d) {
+      return d.keys().hasOnly(['v', 'c', 'a', 'd', 'h', 'g', 't', 'm', 'p', 'l', 'f', 'z', 'r'])
+        && d.keys().hasAll(['v', 'c', 'a', 'd', 'h', 'g', 't', 'm', 'p', 'l', 'f', 'z', 'r'])
+        && d.v == 1
+        && d.c is string && d.c.matches('[0-9a-f]{24}')                 // 무작위 코드(30일마다 새로)
+        && d.a is bool                                                  // 처음 온 사람인지, 전에 하던 사람인지
+        && d.d is timestamp && d.d.toMillis() % 86400000 == 54000000    // 날짜(한국 시각 0시)
+        && d.d <= request.time && request.time < d.d + duration.value(2, 'd')
+        && d.h is int && d.h >= 0 && d.h <= 7                           // 시작한 시간대(3시간 단위)
+        && d.g in ['autelia', 'maze', 'maul', 'farm']
+        && d.t in ['pc', 'touch']
+        && d.m is int && d.m >= 0 && d.m <= 720 && d.m % 5 == 0         // 화면을 본 시간(5분 단위)
+        && d.p is string && d.p.matches('([0-9]{1,2}-[0-9]{1,3})?')     // 진행한 막-장
+        && d.l is string && d.l.matches('[a-z0-9_]{0,24}')              // 마지막 장소
+        && d.f is string && d.f.size() <= 340 && d.f.matches('([a-z0-9_]{1,24}:[0-9]{1,2}(,[a-z0-9_]{1,24}:[0-9]{1,2}){0,11})?')   // 쓰러진 장소와 횟수
+        && d.z is bool                                                  // 나온 이야기를 끝까지 했는지
+        && d.r is string && d.r.matches('[A-Za-z0-9.]{0,12}');          // 게임 버전
+    }
+    match /usage/{docId} {
+      allow read: if isAdmin();
+      allow create: if signedIn() && docId.matches('[0-9a-f]{32}') && validUsage(request.resource.data) && usageAllowed();
+      allow update: if signedIn() && validUsage(request.resource.data) && usageAllowed()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['m', 'p', 'l', 'f', 'z'])
+        && request.resource.data.m >= resource.data.m;
+      allow delete: if (signedIn() && !isAdmin()) || (isAdmin() && resource.data.d < request.time - duration.value(60, 'd'));
+    }
+    // 오래된 이용 기록을 지운 내역(지운 수와 시각만)
+    match /usageLog/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['removed', 'at']) && request.resource.data.removed is int && request.resource.data.at == request.time;
+      allow update, delete: if false;
     }
 
     // 그 밖의 모든 경로는 막습니다.

@@ -20,6 +20,7 @@ OnOff.Cloud = (function () {
   const FV = firebase.firestore.FieldValue;
   const koDate = (ts) => { try { return (ts && ts.toDate ? ts.toDate() : new Date()).toLocaleDateString("ko-KR"); } catch (_) { return ""; } };
   const POLICY_VERSION = "2026-11-30"; // 약관·처리방침 버전(동의 기록에 남음). 11-30 정식 문구
+  const policyVersion = () => (OnOff.Usage ? OnOff.Usage.policyVersion(POLICY_VERSION) : POLICY_VERSION);   // 이용 기록을 시작하면 그 시행일이 새 버전
   let registering = false, onUser = null, held = null;
   const deliver = (u, sv, gd) => { if (onUser) onUser(u, sv, gd); else held = [u, sv, gd]; }; // 화면 쪽이 아직 연결 전이면 잠시 보관
   const GAME_DATA_IDS = ["maze", "maul", "farm", "wallet", "autelia"], GAME_DATA_MAX = 20000, GAME_DATA_MAX_BIG = 900000;   // farm: 농장 게임 저장, wallet: 공용 토큰 지갑, autelia: 캐릭터·진행 전체(큰 묶음)
@@ -97,7 +98,7 @@ OnOff.Cloud = (function () {
       await ref.set(body);
       const batch = db.batch();
       ["terms", "privacy", "research", "sensitive"].forEach((k) => {
-        batch.set(ref.collection("consentLog").doc(), { item: k, granted: !!c[k], version: POLICY_VERSION, at: FV.serverTimestamp() });
+        batch.set(ref.collection("consentLog").doc(), { item: k, granted: !!c[k], version: policyVersion(), at: FV.serverTimestamp() });
       });
       await batch.commit();
       try { await claimSession(uid); } catch (e) { console.warn("로그인 기기 기록 실패", e); }
@@ -140,9 +141,33 @@ OnOff.Cloud = (function () {
     const ref = db.collection("users").doc(uid), value = granted ? new Date().toLocaleDateString("ko-KR") : "";
     const batch = db.batch();
     batch.update(ref, { ["consents." + item]: value, updatedAt: FV.serverTimestamp() });
-    batch.set(ref.collection("consentLog").doc(), { item, granted: !!granted, version: POLICY_VERSION, at: FV.serverTimestamp() });
+    batch.set(ref.collection("consentLog").doc(), { item, granted: !!granted, version: policyVersion(), at: FV.serverTimestamp() });
     await batch.commit();
     return value;
+  };
+  /* ---------- 게임 개선용 이용 기록(js/usage.js) ----------
+     usage/{무작위 문서 이름}. 문서에 계정 번호를 넣지 않습니다. 끄기 여부만 계정(consents.usage = 끈 날짜)에 남깁니다. */
+  out.setUsageOff = async function (uid, off) {
+    const ref = db.collection("users").doc(uid), value = off ? new Date().toLocaleDateString("ko-KR") : "", batch = db.batch();
+    batch.update(ref, { "consents.usage": value, updatedAt: FV.serverTimestamp() });
+    batch.set(ref.collection("consentLog").doc(), { item: "usage", granted: !off, version: policyVersion(), at: FV.serverTimestamp() });
+    await batch.commit();
+    return value;
+  };
+  out.usageSave = (id, doc) => db.collection("usage").doc(id).set(Object.assign({}, doc, { d: firebase.firestore.Timestamp.fromMillis(doc.d) }));
+  out.usageDelete = (id) => db.collection("usage").doc(id).delete();
+  // 관리자 화면: 보관 기간이 지난 기록을 먼저 지우고(지운 수와 시각만 usageLog에 남김) 나머지를 읽음
+  out.adminUsage = async function (keepDays) {
+    const col = db.collection("usage"), edge = firebase.firestore.Timestamp.fromMillis(Date.now() - keepDays * 864e5), late = firebase.firestore.Timestamp.fromMillis(edge.toMillis() - 864e5); let removed = 0, cleaned = true;   // late: 기기 시계가 조금 빨라도 규칙(60일)에 걸리지 않게 하루 더 둠
+    try {
+      for (let i = 0; i < 20; i++) {
+        const old = await col.where("d", "<", late).orderBy("d").limit(400).get(); if (old.empty) break;
+        const batch = db.batch(); old.docs.forEach((d) => batch.delete(d.ref)); await batch.commit(); removed += old.docs.length;
+      }
+      if (removed) await db.collection("usageLog").add({ removed, at: FV.serverTimestamp() });
+    } catch (e) { cleaned = false; console.warn("오래된 이용 기록을 지우지 못했습니다.", e); }
+    const LIMIT = 5000, snap = await col.where("d", ">=", edge).orderBy("d", "desc").limit(LIMIT).get();
+    return { rows: snap.docs.map((x) => { const v = x.data(); return Object.assign({}, v, { d: v.d.toMillis() }); }), removed, cleaned, full: snap.docs.length >= LIMIT };
   };
   // 계정 탈퇴: 이 계정의 서버 기록(진행·미니게임 기록·동의 기록·프로필)을 모두 지우고 로그인 계정을 삭제합니다.
   // 최근에 로그인하지 않았으면 Firebase가 계정 삭제를 거부하므로(requires-recent-login), 그때는 다시 로그인하게 안내합니다.
