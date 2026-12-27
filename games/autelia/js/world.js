@@ -17,7 +17,8 @@ window.AU = window.AU || {};
       this.enterMap(S.map, S.x, true);
       AU.Ev.on("floater", (f) => { if (f.onPlayer) this.floater(this.player.x, this.player.y - 130, f.text, f.color); });
     },
-    isBlocked() { return this.blockedFn() || !!this.trans || this.player.dead || !!(AU.Prologue && AU.Prologue.on && AU.Prologue.locked()); },
+    cutting() { return !!this.cut && this.cut === this.monsters; },   // 장면이 이어지는 동안(hideout_finale.js): 주인공과 적이 모두 멈춤. 맵을 옮기면 저절로 풀림
+    isBlocked() { return this.blockedFn() || !!this.trans || this.cutting() || this.player.dead || !!(AU.Prologue && AU.Prologue.on && AU.Prologue.locked()); },
 
     /* ---------- 맵 입장 ---------- */
     enterMap(id, x, silent) { this.bindClick();
@@ -491,7 +492,7 @@ window.AU = window.AU || {};
       });
     },
     updateMonsters(dt) {
-      const p = this.player;
+      const p = this.player; if (this.cutting()) return;
       for (const m of this.monsters) {
         if (!m.alive) { if (m.respawnT > 0) { m.respawnT -= dt; if (m.respawnT <= 0) { m.alive = true; m.hp = m.maxHp; m.x = m.home; m.state = "patrol"; m.flash = 0; } } continue; }
         m.flash = Math.max(0, m.flash - dt); m.cd = Math.max(0, m.cd - dt);
@@ -1108,6 +1109,7 @@ window.AU = window.AU || {};
       if (!d.snake) { ctx.fillStyle = "#3B2A1E"; ctx.beginPath(); ctx.arc(d.w * 0.2, -d.h * (d.boss ? 0.62 : 0.6), d.boss ? 7 : 4, 0, 7); ctx.fill(); }
       ctx.restore();
       }
+      if (this.cutting()) return;   // 장면 중에는 이름표·체력 바를 감춤
       // 준비 동작 표시와 체력 바
       if (m.state === "windup") { ctx.font = "700 30px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = "#6E1D1D"; ctx.strokeText("!", x, y - th - 24); ctx.fillStyle = "#FFD36B"; ctx.fillText("!", x, y - th - 24); }
       if (m.hp < m.maxHp || d.boss) {
