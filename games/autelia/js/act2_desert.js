@@ -38,7 +38,7 @@ window.AU = window.AU || {};
   const W = 2560, CW = 4240, floor = (w) => [{ x: 0, y: 590, w }];
   AU.ASSETS.tamaris = { path: "assets/bg/tamaris.webp" };
   // 파블로스(향신료 상인): 호위를 맡은 동안(q_v2~q_v3) 항구를 떠나 대상로 → 도시로. 대상로에선 도적을 다 쫓기 전엔 들머리, 다 쫓으면 고개 끝에서 기다림
-  AU.inCaravan = () => { const a = qs("q_v2"); return !!a && qs("q_v3") !== "done"; };
+  AU.inCaravan = () => { const a = qs("q_v2") || qs("q_v2n"); return !!a && qs("q_v3") !== "done"; };
   AU.MAPS.d_road = {
     name: "모래 대상로", bg: "east_pass", bgs: ["east_pass", "east_camp"], width: W * 2, safe: false, platforms: floor(W * 2), ropes: [], start: 160,
     portals: [{ x: 50, to: "east_road", toX: W - 160, label: "동쪽 해안 절벽길" },
@@ -64,9 +64,10 @@ window.AU = window.AU || {};
   const br = AU.MAPS.east_road && AU.MAPS.east_road.portals.find((p) => p.label === "무너진 다리");
   if (br) {
     const oldLock = br.lock, open = () => !legacy() && ["active", "ready", "done"].includes(qs("q_v2"));
-    const pick = (a, b) => ({ enumerable: true, configurable: true, get: () => (open() ? b : a) });
+    const camp = () => qs("q_v2n") === "active";   // 12-27 사막의 첫날 밤(act2_night.js)을 보내는 동안은 야영지로
+    const pick = (a, b, c) => ({ enumerable: true, configurable: true, get: () => (camp() ? c : open() ? b : a) });
     delete br.lock;
-    Object.defineProperties(br, { lock: pick(oldLock, undefined), to: pick("east_road", "d_road"), toX: pick(br.toX, 160), label: pick("무너진 다리", "협곡 아랫길(모래 대상로)") });
+    Object.defineProperties(br, { lock: pick(oldLock), to: pick("east_road", "d_road", "d_camp"), toX: pick(br.toX, 160, 420), label: pick("무너진 다리", "협곡 아랫길(모래 대상로)", "협곡 아랫길(야영지)") });
   }
   // 월드맵: 동부 지역에 대상로·타마리스를 넣음(4막 지역 목록은 act4_east.js가 정함)
   const east = AU.WORLD_REGIONS.find((r) => r.id === "east");

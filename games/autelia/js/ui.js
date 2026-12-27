@@ -320,7 +320,7 @@ window.AU = window.AU || {};
         picks.forEach(([id, rec]) => {
           const q = AU.QUESTS[id], qk = AU.questKind(id); const box = h("div", { class: "tq qk-" + qk }); box.append(h("div", { class: "tt" }, h("span", { class: "qki", text: AU.QKIND[qk].icon }), h("span", { class: "qkl", text: AU.chapterTag(id) || AU.QKIND[qk].label }), q.title.replace(" (임시)", "")));
           if (rec.state === "ready") box.append(h("div", { class: "to ok" }, ((q.turnIn && q.turnIn !== q.giver) ? (q.turnInLabel || "보고하러 가기: ") : "의뢰인에게 돌아가기: ") + AU.NPCS[q.turnIn || q.giver].name.replace(" (임시)", "")));
-          else q.objectives.forEach((o, i) => box.append(h("div", { class: "to" + (AU.G.objectiveDone(q, rec, i) ? " ok" : "") }, this.objText(o, rec, i))));
+          else this.shownObj(q, rec).forEach((o, i) => box.append(h("div", { class: "to" + (AU.G.objectiveDone(q, rec, i) ? " ok" : "") }, this.objText(o, rec, i))));
           const dir = h("div", { class: "td" }); box.append(dir); this._trkDirs.push({ el: dir, id }); t.append(box);
         });
         if (reals.length) {   // 12-10: 일상 미션은 기한 지난 것 1개 + 오늘까지인 것 1개만. 나머지는 일지에서 보기
@@ -364,9 +364,12 @@ window.AU = window.AU || {};
       const B = AU.Input.bindings, K = AU.keyLabel, txt = "이동 " + K(B.left) + "·" + K(B.right) + "   점프 " + K(B.jump) + "   공격 " + K(B.attack) + "   말 걸기 " + K(B.interact);
       this.setText(el, "kh", on ? txt : ""); el.style.display = on ? "block" : "none";
     },
+    shownObj(q, rec) { const k = q.stepwise ? q.objectives.findIndex((o, i) => !AU.G.objectiveDone(q, rec || { prog: [], spots: {} }, i)) : -1; return k < 0 ? q.objectives : q.objectives.slice(0, k + 1); },   // 12-27 stepwise: 다음에 벌어질 일을 미리 보여 주지 않고 지금 할 일까지만 적음
     objText(o, rec, i) {
       const q0done = (r) => !!(r && r.spots && Object.keys(r.spots).length >= 2); // 조사·수리 지점을 모두 마친 뒤의 안내용
       const prog = rec ? (o.kind === "collect" ? Math.min(AU.G.count(o.item), o.count) : (rec.prog[i] || 0)) : 0;
+      if (o.label && !o.targets) return o.label + " (" + prog + "/" + (o.count || 1) + ")";   // 12-27 목표마다 정한 문구
+      if (o.label) { const n = rec && rec.spots ? o.targets.filter((t) => rec.spots[t]).length : 0; return o.label + " (" + n + "/" + o.targets.length + ")" + (n >= o.targets.length ? " ✔ 완료" : ""); }
       if (o.kind === "kill") return AU.MONSTERS[o.target].name.replace(" (임시)", "") + " 처치 (" + prog + "/" + o.count + ")";
       if (o.kind === "collect") return AU.ITEMS[o.item].name + " 수집 (" + prog + "/" + o.count + ")";
       if (o.kind === "repair" || o.kind === "investigate") { const n = rec && rec.spots ? o.targets.filter((t) => rec.spots[t]).length : 0; const one = o.kind === "investigate" && o.targets.length === 1 && AU.UI.spotLabel(o.targets[0]); return (o.kind === "repair" ? "방책 수리 " : one ? one + " 조사 " : "흔적 조사 ") + "(" + n + "/" + o.targets.length + ")" + (n >= o.targets.length ? " ✔ 완료" : ""); }
@@ -467,6 +470,7 @@ window.AU = window.AU || {};
       qid = nq.find((id) => AU.G.questStatus(id) === "available" && AU.QUESTS[id].giver === npcId);
       if (qid) {
         const q = AU.QUESTS[qid];
+        if (q.before && !S.flags["choice_" + q.before.id]) return this.say(npc, q.before.prompt, { noCancel: true, choices: q.before.options.map((op) => ({ label: op.label, key: null, fn: () => { S.flags["choice_" + q.before.id] = op.flag; AU.G.log("선택 [" + q.title + "]: " + op.label); AU.G.save("choice"); this.say(npc, op.reply, { end: () => this.talkNpc(npcId) }); } })) });   // 12-27 의뢰를 듣기 전의 갈림길(한 번만)
         if (q.fee && S.silver < q.fee) { this.toast("은화가 필요합니다. (" + q.fee + ")", "warn"); return this.say(npc, q.feeShort || ["은화가 모자랍니다."]); }
         { let wh = q.area && !q.noWhere && !/왼쪽|오른쪽|끝으로/.test(q.offer.join(" ")) ? this.whereText(AU.World.mapId, (AU.World.nearNpc || {}).x, q.area) : "";  if (wh) wh = this.toneWhere(wh, npcId, q); /* 11-30 말투 맞춤: 인물의 평소 대사(의뢰·혼잣말) 말투로 끝맺음 */ return this.say(npc, wh ? q.offer.concat([{ npc, t: wh, where: true }]) : q.offer, { accept: true, choices: [{ label: "수락 (Enter)", key: "enter", primary: true, fn: () => AU.G.startQuest(qid) }, { label: "나중에", key: "menu", fn: () => {} }] }); }
       }
@@ -1310,7 +1314,7 @@ window.AU = window.AU || {};
       const q = sel.q, rec = sel.rec;
       const ch = AU.chapterOf(sel.key);
       det.append(h("h3", { text: q.title }), h("div", { class: "tags" }, h("span", { class: "tag t-" + sel.type, text: tagText(sel.type) }), ch ? h("span", { class: "tag t-" + sel.type, text: ch.act + "막 " + ch.ch + "장 " + ch.title + " (" + ch.n + "/" + ch.total + ")" }) : null, h("span", { class: "tag", text: rec.state === "done" ? "완료" : rec.state === "ready" ? "의뢰인에게 돌아가기" : "진행 중" })), h("p", { text: q.desc }),
-        h("h4", { text: "수행 조건" }), ...q.objectives.map((o, i) => h("div", { class: "obj" + (AU.G.objectiveDone(q, rec, i) ? " ok" : "") }, (AU.G.objectiveDone(q, rec, i) ? "✔ " : "□ ") + UI.objText(o, rec, i))),
+        h("h4", { text: "수행 조건" }), ...UI.shownObj(q, rec).map((o, i) => h("div", { class: "obj" + (AU.G.objectiveDone(q, rec, i) ? " ok" : "") }, (AU.G.objectiveDone(q, rec, i) ? "✔ " : "□ ") + UI.objText(o, rec, i))),
         h("h4", { text: "보상" }), h("p", { class: "rwline" }, ...rewardNodes(q.reward)), h("p", { class: "note", text: "의뢰인: " + AU.NPCS[q.giver].name }));
     } else if (sel && sel.m) {
       det.append(h("h3", { text: sel.m.title }), h("div", { class: "tags" }, h("span", { class: "tag", text: "일상" }), h("span", { class: "tag", text: AU.PERMA[sel.m.perma] }), h("span", { class: "tag", text: AU.MISSION_STATES[sel.r.state] })), h("p", { text: sel.m.desc }), h("p", { class: "note", text: "상태 변경은 모험일지(" + keyOf("journal") + ")에서 합니다." }),
@@ -1366,8 +1370,10 @@ window.AU = window.AU || {};
       ["q_a3_jepeto", "제페토의 부탁", "새로 깨어난 힘으로 협곡의 변형된 늑대들을 물리쳤다."],
       ["q_h1d", "파우스토스의 실험", "검은 아지트에 갇힌 사람들을 구하고, 그들을 몰래 돕던 연구원 비렌이 괴물로 변하는 것을 보았다."],
       ["q_h1f", "어둠의 그릇", "달아난 파우스토스를 쫓아 아지트 심부에서 움브라를 쓰러뜨리고, 초록 밀랍 장부를 찾았다."],
-      ["q_h1g", "부두로 돌아온 동생", "구해 낸 레오를 형 니코스에게 데려다주고, 원석을 실어 온 것이 동쪽 사막의 카라반이라는 이야기를 들었다."]],
+      ["q_h1g", "부두로 돌아온 동생", "구해 낸 레오를 형 니코스에게 데려다주고, 원석을 실어 온 것이 동쪽 사막의 카라반이라는 이야기를 들었다."],
+      ["q_h1h", "빈 상자", "레오와 공터를 살피다, 상자 바닥의 물결 불도장이 아버지의 금속 조각에 새겨진 무늬와 같다는 것을 알았다."]],
     a2: [["q_v1", "길드 특별 파견", "카시안의 파견증을 받고, 제페토에게서 전사의 길을 받았다."],
+      ["q_v2n", "사막의 첫날 밤", "상단의 첫 야영지에서 보초를 서다, 초록 밀랍이 찍힌 작은 상자만 노리는 도적을 뒤쫓았다."],
       ["q_v2", "모래 대상로의 카라반", "향신료 상인 파블로스의 상단을 지켜 동쪽 대상로의 모래 도적을 쫓아냈다."],
       ["q_v3", "모래 위의 교역 도시", "타마리스의 길드 지부에서 녹스 상회의 이름을 처음 들었다."],
       ["q_w1", "서쪽으로 가는 채비", "카시안의 추천서를 들고, 서쪽으로 떠날 채비를 마쳤다."],
@@ -1419,7 +1425,7 @@ window.AU = window.AU || {};
       ["q_t7", "꺼진 등대", "꺼진 등대 꼭대기에서 밤물결 제독 포르키스와 마주했다."],
       ["q_t8", "다섯 번째 조각", "셋이 함께 등대 불을 켜고 해적의 봉인 조각을 받았다. 다섯 조각이 모두 모였다."]]
   };
-  const ACT_NAMES = { a1: "1막 · 항구도시 포르투 노바", a2: "2막 · 서쪽의 그늘", a3: "3막 · 바람의 후손", a4: "4막 · 별을 읽는 사람", a5: "5막 · 아르케아의 뿌리", a6: "6막 · 그림자의 몫", a7: "7막 · 바다의 몫" };
+  const ACT_NAMES = { a1: "1막 · 항구도시 포르투 노바", get a2() { const S = AU.G && AU.G.S; return S && S.quests.q_w1 ? "2막 · 서쪽의 그늘" : "2막 · 사막의 교역 도시"; }, a3: "3막 · 바람의 후손", a4: "4막 · 별을 읽는 사람", a5: "5막 · 아르케아의 뿌리", a6: "6막 · 그림자의 몫", a7: "7막 · 바다의 몫" };
   const qDone = (id) => { const q = AU.G.S.quests && AU.G.S.quests[id]; return !!(q && q.state === "done"); };
   const cardImg = (qid) => { const q = AU.QUESTS[qid], m = q && AU.MAPS[q.area], a = m && AU.ASSETS[m.bg]; return a ? a.path : null; };
   const PRO_STEPS = [["stele_read", "마을길 끝의 기념비를 읽었다"], ["banners_done", "축제 깃발을 깃대에 달았다"], ["temple_work_complete", "신전 건축 현장에서 아버지를 도왔다"], ["festival_interaction_complete", "축제 광장에서 주민들과 이야기를 나눴다"], ["father_final_conversation_complete", "아버지와 마지막 이야기를 나눴다"], ["metal_fragment_acquired", "의문의 금속 조각을 손에 넣었다"], ["carpenter_bag_acquired", "목수 도구 가방을 챙겼다"], ["arkea_escape_complete", "아르케아를 탈출했다"], ["porto_nova_reached", "포르투 노바에 도착했다"]];

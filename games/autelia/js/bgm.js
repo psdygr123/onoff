@@ -67,7 +67,7 @@ window.AU = window.AU || {};
     const me = AU.UI && AU.UI.modalEl; if (me && !me.classList.contains("hidden") && me.querySelector(".guided")) return "breath";
     const W = AU.World, m = W && W.map; if (!m) return "main";
     if ((W.monsters || []).some((q) => q.alive && q.d && q.d.boss)) return "boss";
-    return MAP_GROUP[W.mapId] || MAP_GROUP[m.parent] || "main";
+    return (m.bgm && (typeof m.bgm === "function" ? m.bgm() : m.bgm)) || MAP_GROUP[W.mapId] || MAP_GROUP[m.parent] || "main";
   };
   B.pick = function () { const g = B.pickGroup(), L = GROUPS[g]; return { g, key: L[(B.idx[g] || 0) % L.length] }; };
 
