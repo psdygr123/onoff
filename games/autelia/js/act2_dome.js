@@ -163,7 +163,7 @@ window.AU = window.AU || {};
     deco: (ctx, W, layer) => { if (layer !== "back") return; const t = performance.now() / 1000, near = Math.max(0, 1 - Math.abs(W.player.x - 700) / 420), beat = Math.pow(Math.max(0, Math.sin(t * 3.1)), 3); ctx.save(); const g = ctx.createRadialGradient(700, 470, 20, 700, 470, 230); g.addColorStop(0, "rgba(150,214,236," + (0.18 + 0.42 * near * beat) + ")"); g.addColorStop(1, "rgba(150,214,236,0)"); ctx.fillStyle = g; ctx.fillRect(440, 230, 520, 400); ctx.restore(); pic(ctx, "ob_stele_wave", 700, 600, 236, 1); },
     spots: [{ id: "st_stele", img: "ob_none", x: 700, kind: "investigate", verb: "조사하기", label: "부서진 비석", portrait: "pt_damon", lines: [
       "둥근 비석이 절반은 부서진 채 서 있습니다. 테두리를 따라 물결이 새겨져 있습니다.", L(DM, "이거 그 놈들 도장이잖아."), L(HERO, "...아니에요. 이쪽이 훨씬 오래됐어요."),
-      "손목의 검은 고리가 따뜻해집니다. 품속의 금속 조각이 같은 박자로 떨립니다.", "남은 글자는 한 줄뿐입니다. ‘...다섯은 나누어 가두었다...’", L(HERO, "(다섯이라면 다섯 용사? 무찌른 게 아니라, 가뒀다고?)"), L(DM, "뭘 가뒀는데?"), L(HERO, "그 뒤는 깨져 있어요."),
+      "손목의 검은 고리가 따뜻해집니다. 품속의 금속 조각이 같은 박자로 떨립니다.", ST("남은 글자는 한 줄뿐입니다. ‘...다섯은 나누어 가두었다...’"), L(HERO, "(다섯이라면 다섯 용사? 무찌른 게 아니라, 가뒀다고?)"), L(DM, "뭘 가뒀는데?"), L(HERO, "그 뒤는 깨져 있어요."),
       "조각을 비석의 물결 옆에 대어 봅니다. 똑같습니다. 맞는 자리는 없습니다.", L(HERO, "(저들이 훔쳐 쓰는 무늬였다. 그럼 아버지의 조각은... 원래 어디에 있던 걸까?)"), L(DM, "나중에 얘기해. 하고 싶을 때. 들을 사람은 있으니까.")] }],
     area: { desc: "수문실 바닥 아래에 묻혀 있던 작은 방입니다. 돔보다 훨씬 오래된 돌이 서 있습니다." }
   };
@@ -205,7 +205,7 @@ window.AU = window.AU || {};
     { label: "우물마다 이웃이 돌아가며 맡는다.", flag: "neighbors", reply: [L(HERO, "우물마다 이웃이 돌아가며 맡으면 어떨까요."), L(BREAD, "그럼 오늘은 우리 골목이 먼저. ...아니, 세 아이네가 먼저. 그렇게 정해요.")] },
     { label: "돌아온 일꾼들이 맡는다.", flag: "workers", reply: [L(HERO, "돌아온 분들이 맡으면 어떨까요."), L(OLD, "우리가? ...물소리라면 지긋지긋한데. 밝은 데서 들으면 다르려나.")] }];
   const LAST = [L(AD, "물 한 통에 얼마냐고? 그냥 가져가요! ...아, 이 말 꼭 한번 해 보고 싶었어요."), L(ND, "그럼 우리는 뭘 먹고살아?"), L(AD, "...어?"), "웃음소리가 퍼집니다. 그 가장자리에서 다몬이 사바에게 펜을 받아 듭니다. 타마리스 지부의 파견 장부입니다.", "'귀환' 칸에 이름 하나가 적힙니다. 다몬. 그 옆의 두 칸은 비어 있습니다.",
-    L(DM, "다프네한테 전해. 한 칸은 채웠다고. 나머지도 비워 두라고."), L(HERO, "같이 가세요?"), L(DM, "방패부터 구하고. 이 손목도 좀 아물어야 하고. ...먼저 가. 금방 따라갈 테니까."), "주인공이 카시안에게 보낼 편지를 펼칩니다.", "'다몬 씨를 찾았습니다. 레안드로 씨와 코리나 씨는 살아서 북쪽으로 실려 갔습니다.'", "펜이 잠시 멈추었다가, 한 줄을 더 적습니다.", "'북쪽으로 가겠습니다.'"];
+    L(DM, "다프네한테 전해. 한 칸은 채웠다고. 나머지도 비워 두라고."), L(HERO, "같이 가세요?"), L(DM, "방패부터 구하고. 이 손목도 좀 아물어야 하고. ...먼저 가. 금방 따라갈 테니까."), "주인공이 카시안에게 보낼 편지를 펼칩니다.", ST("'다몬 씨를 찾았습니다. 레안드로 씨와 코리나 씨는 살아서 북쪽으로 실려 갔습니다.'"), "펜이 잠시 멈추었다가, 한 줄을 더 적습니다.", ST("'북쪽으로 가겠습니다.'")];
   city.spots.push({ id: "wo_meet", img: "ob_none", x: BURST, kind: "investigate", manual: true, verb: "함께하기", label: "우물가에 모인 사람들", portrait: "pt_tm_mason", lines: ["바자르의 우물가입니다. 깃발은 모두 내려갔습니다. 사람들이 우물을 둘러싸고 서 있습니다.", L(WL, "물은 돌아왔어. 이제 누가 지킬지를 정해야 하네. 지난번에는 그걸 안 정해서 이렇게 됐으니."), L(MASON, "손님 생각도 들어 보세.")],
     onDone: () => AU.UI.say(HERO, [L(HERO, "(우물을 누가 맡으면 좋을까?)")], { noCancel: true, choices: KEEP.map((o) => ({ label: o.label, key: null, fn: () => { F_().choice_water_keeper = o.flag; AU.G.log("선택 [물의 주인]: " + o.label); AU.G.save("choice"); AU.UI.say(SB, o.reply.concat(LAST), { end: () => AU.G.completeSpot("wo_meet") }); } })) }) });
   SC.gate(city.spots.find((s) => s.id === "wo_meet"), () => step("q_v35") === 0);
