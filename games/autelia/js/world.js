@@ -189,7 +189,7 @@ window.AU = window.AU || {};
       for (const pt of map.portals || []) if (Math.abs(p.x - pt.x) < 70 && p.onGround) this.nearPortal = pt;
       if (this.stealthOn() || this.sneakOn()) for (const hs of map.hideSpots || []) if (Math.abs(p.x - hs.x) < 60 && p.onGround) this.nearHide = hs;
       for (const sp of map.spots || []) if (Math.abs(p.x - sp.x) < 70 && p.onGround && (sp.ambient || AU.G.spotObjective(sp.id)) && (!sp.needFlag || AU.G.S.flags[sp.needFlag])) this.nearSpot = sp;   // 진행 중인 조사·수리 목표가 있는 지점만
-      this.prompt = this.listen ? (this.listen.ph === "look" ? "경비가 올려다본다! 손을 떼고 숨으세요" : "귀 기울이는 중… (Space를 계속 누르세요 · 눈이 빨개지면 손 떼기)") : this.work ? "수리 중… (움직이면 멈춥니다)" : this.nearDrop ? "Space 줍기: " + AU.ITEMS[this.nearDrop.id].name.replace(" (임시)", "") + (this.nearDrop.n > 1 ? " ×" + this.nearDrop.n : "") : this.nearSpot ? "Space " + (this.nearSpot.verb ? this.nearSpot.verb : this.nearSpot.kind === "repair" ? "수리" : this.nearSpot.listen ? "길게 눌러 귀 기울이기" : this.nearSpot.crouch ? "숨기" : "조사") + ": " + this.nearSpot.label : this.nearNpc ? "Space 대화: " + AU.NPCS[this.nearNpc.id].name : this.nearPortal ? "↑ 이동: " + this.nearPortal.label : "";
+      this.prompt = this.listen ? (this.listen.ph === "look" ? this.listen.tx.look : "귀 기울이는 중… (Space를 계속 누르세요 · 눈이 빨개지면 손 떼기)") : this.work ? "수리 중… (움직이면 멈춥니다)" : this.nearDrop ? "Space 줍기: " + AU.ITEMS[this.nearDrop.id].name.replace(" (임시)", "") + (this.nearDrop.n > 1 ? " ×" + this.nearDrop.n : "") : this.nearSpot ? "Space " + (this.nearSpot.verb ? this.nearSpot.verb : this.nearSpot.kind === "repair" ? "수리" : this.nearSpot.listen ? "길게 눌러 귀 기울이기" : this.nearSpot.crouch ? "숨기" : "조사") + ": " + this.nearSpot.label : this.nearNpc ? "Space 대화: " + AU.NPCS[this.nearNpc.id].name : this.nearPortal ? "↑ 이동: " + this.nearPortal.label : "";
       if (this.nearHide && !this.work && !p.dead) this.prompt = p.hidden ? "숨는 중… (움직이거나 Space로 나오기)" : "Space 숨기"; else if (p.hidden) this.prompt = "숨는 중… (움직이거나 Space로 나오기)";
       if (AU.Prologue && AU.Prologue.on) AU.Prologue.scan(this);
     },
@@ -276,12 +276,13 @@ window.AU = window.AU || {};
     },
     /* ---------- 조사·수리 지점 ---------- */
     useSpot(sp) {
+      const LISTEN_TX = { start: "(바위 뒤에 몸을 붙이고 아래쪽 말소리에 귀를 기울였다.)", tip: "Space를 누르고 있으면 엿들어요. 아래 경비가 올려다볼 때(눈 표시가 빨개지면)는 손을 떼고 숨으세요.", look: "경비가 올려다본다! 손을 떼고 숨으세요", miss: "(경비가 올려다봤다! 얼른 숙였다. 놓친 말을 다시 듣자.)", who: "아래쪽 목소리" };   // 12-27 지점마다 listen.tx로 바꿀 수 있음
       if (this.work) return;
       if (sp.ambient) { AU.UI.say({ name: sp.label, portrait: "" }, sp.lines || ["살펴보았습니다."], {}); return; }   // 분위기용 조사 지점: 목표와 무관, 언제나 같은 글만 보여 줌
       if (sp.kind === "investigate" && sp.listen) {   // 엿듣기: Space를 길게 눌러 게이지를 채움(경비가 올려다보면 손을 떼고 숨기)
         if (this.listen && this.listen.sp === sp) return;   // 이미 엿듣는 중이면 다시 누른 Space로 처음부터 시작하지 않음
-        this.listen = { sp, t: 0, dur: sp.listen.dur || 7, x0: this.player.x, n: 0, ph: "calm", pt: 2.6, sub: { text: "(바위 뒤에 몸을 붙이고 아래쪽 말소리에 귀를 기울였다.)", hero: true } };
-        const F = AU.G.S.flags; if (!F["listenTip_" + sp.id]) { F["listenTip_" + sp.id] = true; AU.G.toast("Space를 누르고 있으면 엿들어요. 아래 경비가 올려다볼 때(눈 표시가 빨개지면)는 손을 떼고 숨으세요.", "info"); }
+        this.listen = { sp, t: 0, dur: sp.listen.dur || 7, x0: this.player.x, n: 0, ph: "calm", pt: 2.6, tx: Object.assign({}, LISTEN_TX, sp.listen.tx) }; this.listen.sub = { text: this.listen.tx.start, hero: true };
+        const F = AU.G.S.flags; if (!F["listenTip_" + sp.id]) { F["listenTip_" + sp.id] = true; AU.G.toast(this.listen.tx.tip, "info"); }
         return;
       }
       if (sp.kind === "investigate") { if (sp.crouch) this.crouchSpot = true;   // 숨어서 엿듣는 지점: 대화가 끝날 때까지 무릎 꿇고 숨은 자세
@@ -300,7 +301,7 @@ window.AU = window.AU || {};
       if (L.pt <= 0) { if (L.ph === "calm") { L.ph = "warn"; L.pt = 0.9; } else if (L.ph === "warn") { L.ph = "look"; L.pt = 1.4; } else { L.ph = "calm"; L.pt = 1.6 + Math.random() * 1.6; } }
       if (L.ph === "look" && held) {   // 올려다보는데 고개를 내밀고 있음 → 들킬 뻔
         L.n = Math.max(0, L.n - 1); L.t = L.n * seg; L.ph = "calm"; L.pt = 2.2; L.flash = 1.2; L.miss = (L.miss || 0) + 1;   // 마지막으로 들은 조각을 놓침 → 그 조각 직전으로 되돌아가 다시 들음
-        L.sub = { text: "(경비가 올려다봤다! 얼른 숙였다. 놓친 말을 다시 듣자.)", hero: true };
+        L.sub = { text: L.tx.miss, hero: true };
         if (L.miss === 1) AU.G.toast("들킬 뻔했어요! 눈 표시가 빨개지면 Space에서 손을 떼고 숨으세요.", "warn"); return;
       }
       p.crouch = !held;   // 손을 떼면 몸을 숙인 모습
@@ -783,7 +784,7 @@ window.AU = window.AU || {};
         if (L.flash > 0) { ctx.fillStyle = "rgba(255,80,60," + Math.min(0.35, L.flash * 0.3) + ")"; ctx.fillRect(this.camX, 0, W, H); }
         ctx.textBaseline = "alphabetic";
         const s = L.sub; if (s) { // 화면 위 고정 자막 줄(대화창과 같은 글꼴·색). 누가 말하는지 이름표로 표시
-          const sx = this.camX + W / 2, sy = 196, who = s.hero ? (AU.Profile.name() || "나") : "아래쪽 목소리";
+          const sx = this.camX + W / 2, sy = 196, who = s.hero ? (AU.Profile.name() || "나") : L.tx.who;
           ctx.save(); ctx.font = "500 21px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           const tw = Math.min(W - 160, Math.max(420, ctx.measureText(s.text).width + 70));
           ctx.fillStyle = "rgba(248,238,214,.95)"; this.rr(ctx, sx - tw / 2, sy - 30, tw, 60, 10); ctx.fill(); ctx.strokeStyle = "#8d6425"; ctx.lineWidth = 2; ctx.stroke();

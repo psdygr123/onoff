@@ -493,7 +493,7 @@ AU.npcQuestMark = (npcId) => {
   if (!ready && !avail && AU.G && AU.G.S) for (const id of Object.keys(AU.G.S.quests || {})) {
     const rec = AU.G.S.quests[id], q = AU.QUESTS[id]; if (!q || !rec || rec.state !== "active") continue;
     const others = q.objectives.every((o, i) => o.kind === "talk" || o.kind === "choice" || AU.G.objectiveDone(q, rec, i));
-    if (q.objectives.some((o, i) => o.target === npcId && (o.kind === "talk" || (o.kind === "choice" && others)) && !AU.G.objectiveDone(q, rec, i))) { const k = AU.questKind(id); if (better(talk, k)) talk = { mark: "▼", kind: k, color: AU.QMARK.turnin[k] }; }
+    if (q.objectives.some((o, i) => o.target === npcId && (o.kind === "talk" || (o.kind === "choice" && others)) && AU.G.objOpen(q, rec, i) && !AU.G.objectiveDone(q, rec, i))) { const k = AU.questKind(id); if (better(talk, k)) talk = { mark: "▼", kind: k, color: AU.QMARK.turnin[k] }; }
   }
   return ready || avail || talk;
 };
