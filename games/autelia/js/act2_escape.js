@@ -4,7 +4,7 @@
    장면 장치(AU.Scene)는 act1_bridge.js. 대사 원본: 2막 문서 '3장 대사 초안' 9화 */
 window.AU = window.AU || {};
 (function () {
-  const L = (npc, t) => ({ npc, t }), SC = AU.Scene, CITY = "d_city", MINE = "d_mine", CELL = "d_cell", BUNK = "d_bunk", POST = "d_post", DUST = "d_dust", SLU = "d_sluice", WELL = "d_well";
+  const L = (npc, t) => ({ npc, t }), ST = (t) => ({ npc: { name: "", portrait: "" }, t, stage: true }), SC = AU.Scene, CITY = "d_city", MINE = "d_mine", CELL = "d_cell", BUNK = "d_bunk", POST = "d_post", DUST = "d_dust", SLU = "d_sluice", WELL = "d_well";
   const HERO = { get name() { return AU.Profile.name(); }, get portrait() { return AU.Profile.portraitKey(); } };
   const who = (name, pt) => ({ name, portrait: pt || "" }), AD = who("아딜", "pt_adil"), VA = who("바산", "pt_vasan"), DM = who("다몬", "pt_damon"), OLD = who("늙은 일꾼"), WL = who("우물장이"), KID = who("셈이 빠른 아이"), RS = who("라시드"), ND = who("나딤"), GD = who("경비병"), BREAD = who("빵을 든 아주머니", "pt_tm_bread"), GATE = who("문지기", "pt_tm_gate");
   const S_ = () => AU.G && AU.G.S, rec = (id) => { const S = S_(); return S && S.quests[id]; }, qs = (id) => { const r = rec(id); return r ? r.state : null; };
@@ -232,7 +232,7 @@ window.AU = window.AU || {};
       if (s !== 1 || TK.on || W.isBlocked()) return; TK.on = true;
       SC.when(() => AU.UI.say(VA, [
         "바산의 무기가 물에 떨어집니다. 바산이 허리의 열쇠를 뜯어 물 위로 치켜듭니다.", L(VA, "이걸 던지면 다 끝나. 너도, 나도."),
-        "손이 멈춥니다. 젖은 소매가 흘러내리고, 팔 안쪽에 숫자가 보입니다. 서른하나.", L(HERO, "...그 번호, 계약서에 있던 거죠."),
+        ST("손이 멈춥니다. 젖은 소매가 흘러내리고, 팔 안쪽에 숫자가 보입니다. 서른하나."), L(HERO, "...그 번호, 계약서에 있던 거죠."),
         L(VA, "나도 셈을 해 봤어. 십일 년 걸리더군. 띠를 차면 일 년이라길래... 찼지."), L(VA, "일 년이 지나니까 물값이 올랐어. 그다음 해에도. 나중엔 안 셌어."),
         L(DM, "벽에 있던 가장 오래된 자국. 그거 너였냐."), "바산이 대답 대신 열쇠를 주인공 쪽으로 던집니다."], { end: () => AU.UI.say(HERO, [L(HERO, "(무엇부터 할까?)")], { noCancel: true, choices: FIRST.map((o) => ({ label: o.label, key: null, fn: () => { S_().flags.choice_gate_first = o.flag; AU.G.log("선택 [수문 앞]: " + o.label); AU.G.save("choice"); AU.UI.say(VA, o.reply.concat(TURN), { end: () => AU.G.completeSpot("sl_key") }); } })) }) }), 900);
     }
