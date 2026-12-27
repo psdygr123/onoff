@@ -346,6 +346,41 @@ window.AU = window.AU || {};
         L(HERO, "(우리에서 풀려난 실험체들인가 보다. 혼자 더 들어가는 건 위험해. 제페토 씨에게 먼저 알리자.)")], { end: () => G.completeSpot("tun_wolves") }), 900);
     });
   });
+  /* 12-27 레오 소식: 정식 등록을 마치고 항구로 처음 나오면 니코스가 달려와 불러 세움(한 번만). 이미 4장을 시작한 저장에는 나오지 않음 */
+  const NIK_CALL = [
+    L(NIK, "저기, 잠깐만요! 부두에서 인사드렸던 분 맞죠?"),
+    L(NIK, "정식 모험가가 되셨다고 들었어요. 축하드려요. 그런데... 염치없지만 부탁 하나만 들어 주세요."),
+    L(NIK, "제 동생 레오가 밤에 짐 나르는 일을 따라나섰는데, 며칠째 안 돌아와요. 일당을 세 배나 준다더니..."),
+    L(HERO, "어디로 간다는 말은 없었어요?"),
+    L(NIK, "상자 몇 개만 나르면 된다고만 했어요. 누가 시킨 일인지는 저도 몰라요."),
+    L(NIK, "키는 저만 하고, 늘 웃는 녀석이에요. 혹시 밖에서 보시면 꼭 알려 주세요."),
+    L(HERO, "레오... 기억해 둘게요. 만나면 형이 기다린다고 꼭 전할게요."),
+    L(HERO, "(가족이 곁에 없다는 게 어떤 건지, 나도 안다.)")];
+  const nikDue = () => { const G = AU.G, S = G && G.S; return !!S && G.questStatus("q_guild_talk") === "done" && !S.flags.nikos_leo && !S.quests.q_h1a; };
+  let nikHome = null, nikTurn = 0;
+  const nikReset = () => { if (!nikHome) return; const n = nikHome.n; clearInterval(nikHome.tm); n.x = nikHome.x; n._home = null; n._v = null; n._walk = false; delete n.walkIn; delete n.walkSpeed; nikHome = null; };   // 제자리로
+  const nikLeave = () => {   // 부탁을 마치면 부두 쪽으로 걸어 돌아감. 화면 밖으로 나가거나 다 오면 평소처럼
+    if (!nikHome) return; const n = nikHome.n; delete n.walkIn; delete n.walkSpeed; n._home = null; n._v = 0; n._sp = 90; n._tx = nikHome.x; n._go = true;
+    nikHome.tm = setInterval(() => { if (nikHome && (!n._go || Math.abs(n.x - AU.World.player.x) > 800)) nikReset(); }, 300);
+  };
+  const nikSay = () => AU.UI.say(NIK, NIK_CALL, { end: () => { AU.G.S.flags.nikos_leo = true; AU.G.save("story"); nikLeave(); } });
+  onEv(() => AU.Ev.on("mapchange", ({ id }) => {
+    nikReset(); const t = ++nikTurn; if (id !== "porto" || !nikDue()) return;
+    const W = AU.World, p = W.player, live = () => t === nikTurn && W.mapId === "porto" && nikDue();
+    const run = (n, side, left) => {   // 대화 중에는 세상이 멈추므로 곁까지 달려온 뒤에 말을 검. 주인공이 움직이면 따라오고, 너무 오래 걸리면 곁에 세움
+      if (!live()) return nikReset(); if (W.isBlocked()) return setTimeout(() => run(n, side, left), 200);
+      n._home = p.x + side * 90; if (left <= 0) n.x = n._home;
+      if (Math.abs(n.x - n._home) > 12) return setTimeout(() => run(n, side, left - 1), 100);
+      p.dir = side; n._walk = false; nikSay();
+    };
+    const start = () => {
+      if (!live()) return; if (W.isBlocked()) return setTimeout(start, 400);   // 다른 창·대화가 떠 있으면 닫힌 뒤에
+      const n = AU.MAPS.porto.npcs.find((v) => v.id === "porto_dock"); if (!n) return nikSay();
+      const side = n.x < p.x ? -1 : 1; nikHome = { n, x: n.x };
+      n.x = side < 0 ? Math.max(n.x, p.x - 620) : Math.min(n.x, p.x + 620); n.walkIn = n.x; n._home = n.x; n._step = n._step || 0; n.walkSpeed = 380; run(n, side, 50);
+    };
+    setTimeout(start, 700);
+  }));
   H.onTravel = function (W, to) {
     if (to === "yard" && !AU.G.S.flags.yard_hint) { AU.G.S.flags.yard_hint = true; setTimeout(() => AU.UI.toast("금빛으로 빛나는 상자 앞에서 Space를 누르면 숨을 수 있습니다. 용병의 붉은 시야를 피해 가세요.", "info"), 1200); } // 첫 입장 안내
     if (W.mapId === "yard" && to === "valley") { // 하차장 잠입 성공: 두 곳을 모두 조사하고 입구로 나왔을 때
