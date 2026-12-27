@@ -36,7 +36,12 @@ window.AU = window.AU || {};
     q_v23: { flags: { gate_met: true, choice_gate_first: "people" } },
     q_v24: { flags: { well_open: true } },
     q_v26: { flags: { choice_saba_words: "why" } },
-    q_v28: { flags: { guard_in: true, guard_wave: 3 } }
+    q_v28: { flags: { guard_in: true, guard_wave: 3 } },
+    q_v30: { flags: { dome_books: "mul,deal,mail,ore,north" } },   // 장부 다섯 권을 모두 건진 쪽
+    q_v31: { flags: { idra_asked: "wpv" } },
+    q_v32: { flags: { dome_gate_in: true, dome_people: true, dome_smoke_off: true } },
+    q_v34: { flags: { water_back: true } },
+    q_v35: { flags: { choice_water_keeper: "neighbors" } }
   }, AU.TEST_DONE);
 
   const umbraDone = (choice) => ({ quest: "q_h1f", upto: 1, map: "hide_boss", x: 420, flags: { umbra_summoned: true, choice_faustos_records: choice }, run: () => AU.Hideout.umbraDown() });
@@ -119,6 +124,15 @@ window.AU = window.AU || {};
     { id: "names", quest: "q_v29", map: "d_city", x: 1900, name: "이름을 읽는 아침" },
     { id: "flags-down", quest: "q_v29", upto: 3, map: "d_city", x: 2200, name: "내려가는 초록 깃발과 돔의 연기" },
     { id: "ep10-end", after: "q_v29", map: "d_city", name: "10화를 마친 직후" },
+    { id: "dome-fire", quest: "q_v30", upto: 1, map: "d_domefire", x: 120, name: "불타는 서가 (발판과 밧줄, 장부 다섯 권)" },
+    { id: "dome-idra", quest: "q_v31", map: "d_dome", x: 700, name: "이드라의 방: 세 가지 물음" },
+    { id: "green-guard", quest: "q_v32", map: "d_domegate", x: 170, flags: { dome_gate_in: true }, boss: true, name: "보스: 초록 수문장 바로 시작" },
+    { id: "green-guard-after", quest: "q_v32", upto: 1, map: "d_domegate", x: 560, flags: { dome_gate_in: true }, name: "수문장이 쓰러진 뒤, 갈라지는 바닥" },
+    { id: "stele", quest: "q_v33", map: "d_understone", x: 420, name: "돔 아래의 돌" },
+    { id: "north-ledger", quest: "q_v34", map: "d_room", x: 520, name: "북쪽 장부: 탄 조각 맞추기 (다 건진 쪽)" },
+    { id: "north-ledger-few", quest: "q_v34", map: "d_room", x: 520, flags: { dome_books: "north" }, name: "북쪽 장부 (한 권만 건진 쪽)" },
+    { id: "water-owner", quest: "q_v35", map: "d_city", x: 1880, name: "물의 주인: 우물을 누가 맡을까" },
+    { id: "ep11-end", after: "q_v35", map: "d_city", x: 1900, name: "11화를 마친 직후 (2막 끝)" },
 
     /* 2막 곁의 이야기(act2_sides.js): 의뢰하는 사람 앞에 섬. 장면마다 그때까지의 메인을 마친 상태 */
     { id: "side-mail", after: "q_v1", map: "east_road", x: 2110, name: "곁의 이야기: 다리 아래 편지 주머니" },
@@ -127,6 +141,8 @@ window.AU = window.AU || {};
     { id: "side-flower-passed", after: "q_v8", map: "d_city", x: 670, name: "곁의 이야기: 넘어졌던 아이 (지나친 쪽)", run: (G) => { G.S.prologue.flags.fallen_kid_helped = false; } },
     { id: "side-chair", after: "q_v14", map: "d_city", x: 3010, name: "곁의 이야기: 사바의 빈 의자" },
     { id: "side-viren", after: "q_v24", map: "d_city", x: 2900, name: "곁의 이야기: 비렌의 편지" },
+    { id: "side-count", after: "q_v28", map: "d_city", x: 640, name: "곁의 이야기: 상자 세는 아이" },
+    { id: "side-names", after: "q_v35", map: "d_city", x: 1640, name: "곁의 이야기: 우물의 이름" },
 
     /* 옛 이야기: 코드에만 남아 있고 지금 길에서는 갈 수 없음 */
     { id: "old2", group: "old", name: "옛 2막 2장 (Lv.20)", legacy: () => AU.Act3.devStart(2) },
