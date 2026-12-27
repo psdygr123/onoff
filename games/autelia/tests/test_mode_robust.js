@@ -8,7 +8,7 @@ const saves = async (s) => (await s.server()).filter((x) => x[0] !== 'addEvents'
   if (on('rapid')) {
     const s = await L.open('admin'); await s.title(); await L.sleep(2500); const real = await s.real(), srv = (await saves(s)).length, b = s.errors.length;
     const seq = ['umbra', 'q_first:active', 'pro:5', 'q_h1d:active', 'warehouse-choice', 'pro:1', 'umbra-after-take', 'q_a3_scout:active', 'viren-mut', 'q_v2:active', 'nikos', 'q_h1a:active', 'pro:8', 'lab-records', 'researcher', 'q_v1:ready', 'pro:3', 'lab-cell', 'q_s1_silver:offer', 'umbra'];
-    for (let i = 0; i < 20; i++) { await s.G((id) => AU.Test && AU.Test.go(id), seq[i]); await L.sleep([0, 120, 700, 1600, 60][i % 5]); }   // 여는 도중·컷신·대화·전투 중에 옮김
+    for (let i = 0; i < 20; i++) { await s.until((id) => !!(window.AU && AU.main && AU.Test && AU.Test.go(id)), seq[i]); await L.sleep([0, 120, 700, 1600, 60][i % 5]); }   // 여는 도중·컷신·대화·전투 중에 옮김
     ok('20번 연달아 옮긴 뒤 마지막에 고른 장면', await s.until(() => !!(window.AU && AU.Test && AU.Test.ready && AU.Test.scene.id === 'umbra' && !AU.Test.leaving)), await s.G(() => [AU.Test.scene && AU.Test.scene.id, AU.Test.ready])); await L.sleep(1200);
     // 한 화면에서 같은 순간에 스무 번
     await s.G((q) => { for (const id of q) AU.Test.go(id); }, seq.slice().reverse()); ok('같은 순간에 20번 눌러도 마지막 장면 하나만', await s.until((id) => !!(window.AU && AU.Test && AU.Test.ready && AU.Test.scene.id === id && !AU.Test.leaving), seq[0])); await L.sleep(1200);
