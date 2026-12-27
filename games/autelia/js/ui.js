@@ -511,7 +511,7 @@ window.AU = window.AU || {};
       const d = this.dialog; if (!d) return;
       this.applyCut(d);
       const cap = !!(d.opt.narr && typeof d.lines[d.i] === "string" && /^\(.*\)$/.test(d.lines[d.i])); // 해설 문장: 초상화·이름표 없이 큰 글씨로만 표시
-      const stage = !cap && typeof d.lines[d.i] === "string" && /니다[.!…]?$/.test(d.lines[d.i]) && d.lines.some((l) => l && typeof l === "object" && !l.where); // 12-12: 자동으로 붙는 길 안내 줄(where)은 셈하지 않음(의뢰 대사가 지문으로 보이던 문제). 12-11: 대사(L)와 섞인 맨 문장은 지문(누가 무엇을 하는지) — 초상화·이름 없이 차분한 글씨로
+      const stage = !cap && !!((d.lines[d.i] && d.lines[d.i].stage) || (typeof d.lines[d.i] === "string" && /니다[.!…]?$/.test(d.lines[d.i]) && d.lines.some((l) => l && typeof l === "object" && !l.where))); // 12-28: { stage: true, t }로 적은 줄은 언제나 지문. // 12-12: 자동으로 붙는 길 안내 줄(where)은 셈하지 않음(의뢰 대사가 지문으로 보이던 문제). 12-11: 대사(L)와 섞인 맨 문장은 지문(누가 무엇을 하는지) — 초상화·이름 없이 차분한 글씨로
       const last = d.i >= d.lines.length - 1, cur = d.lines[d.i], isObj = cur && typeof cur === "object", np = isObj ? cur.npc : d.npc, text = AU.Profile.fmt(isObj ? cur.t : cur).replace(/\{(attack|jump|interact|skills)\}/g, (m, k) => keyOf(k));
       if (np.portrait && !AU.Img.has(np.portrait) && !(d.waitPt && d.waitPt[np.portrait])) { // 본래 초상화가 아직 도착 전이면 도착하는 즉시 다시 그림(11-24: 대체 주민 그림으로 굳던 문제)
         (d.waitPt = d.waitPt || {})[np.portrait] = true; AU.Img.onReady(np.portrait, () => { if (this.dialog === d) this.renderDialog(); });

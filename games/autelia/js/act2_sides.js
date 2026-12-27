@@ -7,7 +7,7 @@
    장면 장치(AU.Scene)는 act1_bridge.js, 작은 창(SC.panel)은 act2_bazaar.js. 대사 원본: 2막 문서 장마다 맨 아래 '곁에 놓는 서브스토리' */
 window.AU = window.AU || {};
 (function () {
-  const L = (npc, t) => ({ npc, t }), SC = AU.Scene, CITY = "d_city", ROOM = "d_room", ROAD = "east_road", DUNE = "d_road";
+  const L = (npc, t) => ({ npc, t }), ST = (t) => ({ npc: { name: "", portrait: "" }, t, stage: true }), SC = AU.Scene, CITY = "d_city", ROOM = "d_room", ROAD = "east_road", DUNE = "d_road";
   const HERO = { get name() { return AU.Profile.name(); }, get portrait() { return AU.Profile.portraitKey(); } }, who = (name, pt) => ({ name, portrait: pt || "" });
   const SB = who("사바", "pt_saba"), DM = who("다몬", "pt_damon"), MERVA = who("메르바 할머니"), KID = who("꽃 파는 아이"), CO = who("배달꾼"), OLD = who("늙은 일꾼");
   const S_ = () => AU.G && AU.G.S, F_ = () => S_().flags, rec = (id) => { const S = S_(); return S && S.quests[id]; }, qs = (id) => { const r = rec(id); return r ? r.state : null; };
@@ -108,17 +108,18 @@ window.AU = window.AU || {};
   const FL = ["fl1", "fl2", "fl3", "fl4", "fl5"], cold = () => qs("q_v12") === "done" && !rec("q_v24");   // 등을 돌린 거리(7화 끝~9화)
   const GIVE = {
     tm_gate: () => (cold() ? ["...자네한테 받는 게 아니야. 저 애한테 받는 거지. 고맙다고 전하게."] : ["꽃? 성문에 꽂아 두지. 들어오는 사람마다 냄새를 맡고 가겠군."]),
-    tm_bread: () => (cold() ? ["문틈으로 손이 나와 꽃만 받아 갑니다.", "...애가 무슨 죄야."] : ["아이고, 고와라. 오븐 위에 걸면 빵에서 꽃 냄새가 나겠네."]),
+    tm_bread: () => (cold() ? [ST("아주머니가 눈을 맞추지 않고 꽃만 받아 듭니다."), "...애가 무슨 죄야."] : ["아이고, 고와라. 오븐 위에 걸면 빵에서 꽃 냄새가 나겠네."]),
     tm_mason: () => ["우리 집사람이 이런 걸 좋아했지. 마당 우물가에 늘 한 다발 꽂아 두었어."],
     tm_man: () => ["나한테? ...꽃을 받아 본 게 언제인지 모르겠군."], tm_woman: () => ["물통에 꽂아도 되겠네. 어차피 오늘은 비었으니까."], tm_clerk: () => ["상회에는... 아니요, 제가 받을게요. 책상이 좀 삭막해서요."],
     tm_mother: () => ["막내가 만지고 싶어 하네요. ...부서지지 않게, 살살."], tm_youth: () => ["저요? 줄 사람이... 있긴 해요. 고맙습니다."], kalim: () => ["형이 돌아오면 줄래요. 그때까지 안 부서지겠죠?"],
     dt_adil: () => ["물장수한테 꽃이라니. ...이거 물 안 줘도 되는 꽃이죠? 다행이다."], d_branch: () => ["빈 의자가 많은 방이오. 하나쯤 꽃이 앉아 있어도 되겠지."],
     es_damon: () => ["석 달 동안 돌 냄새만 맡았는데. ...이거 하나로 다 지워지네."], bk_rashid: () => ["우리 막내한테 갖다줘야겠소. 걷는 상으로."], bk_nadim: () => ["에취! ...미안합니다. 꽃은 좋아하는데 코가 싫어해서."], bk_well: () => ["우물가에 꽃이 피던 시절이 있었네. 향기가 그때 같구먼."], tm_merva: () => ["세상에, 이 나이에 꽃을. 항아리 옆에 두어야겠네."], gd_thief: () => ["저한테 주는 겁니까? ...어머니께 드려도 되지요?"], bk_kid: () => ["꽃잎이 서른둘, 서른셋... 아, 떨어졌다."] };
+  const speak = (id, lines) => lines.map((t) => (typeof t === "string" ? L(AU.NPCS[id], t) : t));   // 건네받은 사람의 말. 하는 일은 ST(지문)로 따로 적음
   const given = () => (S_().flags.flower_given || "").split(",").filter(Boolean);
   const giveFlower = (npcId) => {
     if (step("sq_flower") !== 0 || AU.World.mapId !== CITY || !GIVE[npcId]) return null; const l = given(); if (l.includes(npcId)) return null;
     const slot = FL.find((k) => !has("sq_flower", k)); if (!slot) return null; S_().flags.flower_given = l.concat([npcId]).join(","); AU.G.takeItem("dried_flower", 1); AU.G.completeSpot(slot); AU.G.toast("말린 꽃을 전했습니다. (" + (l.length + 1) + "/5)", "good");
-    return ["말린 꽃다발을 건넵니다."].concat(GIVE[npcId]());
+    return [ST("말린 꽃다발을 건넵니다.")].concat(speak(npcId, GIVE[npcId]()));
   };
   const helped = () => { const P = S_().prologue || {}; return !!((P.flags || {}).fallen_kid_helped || P.legacy); };
   const FIRST = () => ["바자르 구석에서 사내아이가 말린 꽃다발을 팔고 있습니다. 주인공을 보고 꽃을 떨어뜨립니다."].concat(helped()
@@ -146,9 +147,9 @@ window.AU = window.AU || {};
     window.addEventListener("keydown", kd, true); window.addEventListener("keyup", ku, true); P.cv.addEventListener("pointerdown", (e) => { e.preventDefault(); const [x] = P.at(e), i = LX.findIndex((v) => Math.abs(v - x) < 45); if (i >= 0 && !lock) { CH.cur = i; CH.held = true; } }); for (const ev of ["pointerup", "pointercancel", "pointerleave"]) P.box.addEventListener(ev, up); raf = requestAnimationFrame(loop);
   };
   const room = AU.MAPS[ROOM], CHX = [430, 590, 750], confess = () => qs("q_v26") === "active", inRoom = () => qs("q_v14") === "active", busy = () => confess() || inRoom();
-  const CHAIRS = [["ch1", [3, 14, 5, 2], "'미르나. 창가 자리.'", ["등받이 뒤에 글씨가 새겨져 있습니다. '미르나. 창가 자리.'", L(SB, "늘 창밖을 보며 보고서를 썼지. 그래서 보고서에 새 이야기가 많았소.")]], ["ch2", [12, 2, 9, 4], "'옛 지부장 할릴. 졸면 깨울 것.'", ["등받이 뒤에 글씨가 새겨져 있습니다. '옛 지부장 할릴. 졸면 깨울 것.'", L(SB, "내 앞의 지부장이오. 깨우면 늘 안 잤다고 했소.")]],
+  const CHAIRS = [["ch1", [3, 14, 5, 2], "'미르나. 창가 자리.'", [ST("등받이 뒤에 글씨가 새겨져 있습니다. '미르나. 창가 자리.'"), L(SB, "늘 창밖을 보며 보고서를 썼지. 그래서 보고서에 새 이야기가 많았소.")]], ["ch2", [12, 2, 9, 4], "'옛 지부장 할릴. 졸면 깨울 것.'", [ST("등받이 뒤에 글씨가 새겨져 있습니다. '옛 지부장 할릴. 졸면 깨울 것.'"), L(SB, "내 앞의 지부장이오. 깨우면 늘 안 잤다고 했소.")]],
     ["ch3", [6, 15, 3, 11], "이름 대신 세모가 새겨져 있습니다.", ["셋째 의자에는 이름 대신 귀가 떨어진 세모가 새겨져 있습니다.", L(HERO, "레안드로 씨도 앉았네요."), L(SB, "사흘 묵고 간 사람이 의자에 표시를 남기더군. 다시 와서 앉겠다고. 나는... 그 일을..."), "사바가 말을 멈춥니다."]]];
-  CHAIRS.forEach(([id, start, name, lines], i) => { const sp = { id, img: "ob_none", x: CHX[i], kind: "investigate", manual: true, verb: "고치기", label: ["첫째", "둘째", "셋째"][i] + " 의자", portrait: "pt_saba", lines: ["다리 길이가 제각각인 의자입니다. 앉으면 한쪽으로 기웁니다."], onDone: () => CH.open(name, start, () => AU.UI.say(SB, lines, { end: () => AU.G.completeSpot(id) })) }; SC.gate(sp, () => step("sq_chair") === 0 && !busy()); room.spots.push(sp); });
+  CHAIRS.forEach(([id, start, name, lines], i) => { const sp = { id, img: "ob_none", x: CHX[i], kind: "investigate", manual: true, verb: "고치기", label: ["첫째", "둘째", "셋째"][i] + " 의자", lines: [ST("다리 길이가 제각각인 의자입니다. 앉으면 한쪽으로 기웁니다.")], onDone: () => CH.open(name, start, () => AU.UI.say(SB, lines, { end: () => AU.G.completeSpot(id) })) }; SC.gate(sp, () => step("sq_chair") === 0 && !busy()); room.spots.push(sp); });
   const chair = (ctx, x, y, rot, broken) => { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle = "#8A5A2C"; ctx.strokeStyle = "#3E2410"; ctx.lineWidth = 3; ctx.fillRect(-26, -50, 52, 9); ctx.strokeRect(-26, -50, 52, 9); for (const [d, h] of [[-23, 41], [16, broken ? 24 : 41]]) { ctx.fillRect(d, -41, 7, h); ctx.strokeRect(d, -41, 7, h); } for (const d of [-26, 19]) { ctx.fillRect(d, -108, 7, 58); ctx.strokeRect(d, -108, 7, 58); } for (const h of [-102, -80]) { ctx.fillRect(-26, h, 52, 11); ctx.strokeRect(-26, h, 52, 11); } ctx.restore(); };
   addDeco(room, (ctx, W, layer) => {
     if (layer !== "back" || busy()) return; const act = on("sq_chair"), done = qs("sq_chair") === "done"; if (!act && !done) return;
@@ -166,8 +167,8 @@ window.AU = window.AU || {};
   /* ==================== 비렌의 편지(9화): 결정을 가라앉히는 물 ==================== */
   const SICK = [["sk1", "sk_a", 400], ["sk2", "sk_b", 550], ["sk3", "sk_old", 700], ["sk4", "sk_c", 850], ["sk5", "sk_d", 1000]];
   N("sk_a", "기침하는 일꾼", "일꾼", "npc_mine_a", ["콜록. ...물이 달다는 걸 잊고 있었어."]); N("sk_b", "목이 쉰 일꾼", "일꾼", "npc_mine_b", ["콜록콜록."]); N("sk_old", "늙은 일꾼", "일꾼", "npc_mine_old", ["콜록. 늙으면 기침도 길어져."]); N("sk_c", "말 없는 일꾼", "일꾼", "npc_mine_c", ["..."]); N("sk_d", "손이 떨리는 일꾼", "일꾼", "npc_mine_d", ["콜록. 밤이면 더해요."]);
-  const DRINK = { sk_a: ["으, 써. ...어? 가슴이 뚫리네."], sk_b: ["(두 손으로 받아 천천히 마십니다.) ...목소리가, 나와요."], sk_c: ["말없이 그릇을 비우고, 고개를 깊이 숙입니다."], sk_d: ["손이 덜 떨려요. 봐요, 그릇에서 소리가 안 나요."], sk_old: [L(OLD, "쓰구먼. ...아, 숨이 내려가네."), L(OLD, "이걸 적어 보낸 사람한테 전하시오. 쓰다고. 그리고 다 마셨다고.")] };
-  const serve = (npcId) => { if (step("sq_viren") !== 4 || AU.World.mapId !== ROOM) return null; const s = SICK.find(([, id]) => id === npcId); if (!s) return null; if (has("sq_viren", s[0])) return null; AU.G.completeSpot(s[0]); return ["약을 한 그릇 떠서 건넵니다."].concat(DRINK[npcId]); };
+  const DRINK = { sk_a: ["으, 써. ...어? 가슴이 뚫리네."], sk_b: [ST("일꾼이 그릇을 두 손으로 받아 천천히 마십니다."), "...목소리가, 나와요."], sk_c: [ST("일꾼이 말없이 그릇을 비우고, 고개를 깊이 숙입니다.")], sk_d: ["손이 덜 떨려요. 봐요, 그릇에서 소리가 안 나요."], sk_old: [L(OLD, "쓰구먼. ...아, 숨이 내려가네."), L(OLD, "이걸 적어 보낸 사람한테 전하시오. 쓰다고. 그리고 다 마셨다고.")] };
+  const serve = (npcId) => { if (step("sq_viren") !== 4 || AU.World.mapId !== ROOM) return null; const s = SICK.find(([, id]) => id === npcId); if (!s) return null; if (has("sq_viren", s[0])) return null; AU.G.completeSpot(s[0]); return [ST("약을 한 그릇 떠서 건넵니다.")].concat(speak(npcId, DRINK[npcId])); };
   const PT = SC.pot = { on: false, heat: 0, held: false, t: 0 };
   PT.good = () => PT.heat > 0.52 && PT.heat < 0.76;
   PT.open = function (done) {
