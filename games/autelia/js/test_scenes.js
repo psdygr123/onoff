@@ -34,7 +34,9 @@ window.AU = window.AU || {};
     q_v21: { flags: { post_in: true, post_key: true } },
     q_v22: { flags: { dust_in: true } },
     q_v23: { flags: { gate_met: true, choice_gate_first: "people" } },
-    q_v24: { flags: { well_open: true } }
+    q_v24: { flags: { well_open: true } },
+    q_v26: { flags: { choice_saba_words: "why" } },
+    q_v28: { flags: { guard_in: true, guard_wave: 3 } }
   }, AU.TEST_DONE);
 
   const umbraDone = (choice) => ({ quest: "q_h1f", upto: 1, map: "hide_boss", x: 420, flags: { umbra_summoned: true, choice_faustos_records: choice }, run: () => AU.Hideout.umbraDown() });
@@ -64,7 +66,7 @@ window.AU = window.AU || {};
     { id: "clearing-leo", quest: "q_h1h", upto: 2, map: "harbor_clearing", x: 1240, flags: { clearing_seen: true }, name: "레오에게 건네는 말 (세 갈래)" },
     { id: "act1-end", after: "q_h1h", name: "1막을 마친 직후", map: "porto" },
 
-    /* 2막 (지금 게임에 들어 있는 9화까지) */
+    /* 2막 (지금 게임에 들어 있는 10화까지) */
     { id: "dispatch-barsha", quest: "q_v1", upto: 1, name: "바르샤에게 타마리스 이야기 듣기" },
     { id: "night-bridge", quest: "q_v2n", map: "east_road", x: 2420, name: "무너진 다리에서 야영지로" },
     { id: "night-fire", ...CAMP, upto: 1, x: 560, name: "모닥불 이야기 (세 갈래)" },
@@ -107,7 +109,16 @@ window.AU = window.AU || {};
     { id: "vasan-gate", quest: "q_v23", map: "d_sluice", x: 170, flags: { gate_met: true }, boss: true, name: "보스: 수문 앞의 바산 바로 시작" },
     { id: "vasan-gate-after", quest: "q_v23", upto: 1, map: "d_sluice", x: 420, flags: { gate_met: true }, name: "바산의 이야기와 갈림길 (물길부터 / 사람부터)" },
     { id: "well-pull", quest: "q_v24", map: "d_well", x: 1880, flags: { well_open: true }, name: "사람들을 우물 밖으로" },
-    { id: "ep9-end", after: "q_v24", map: "d_city", name: "9화를 마친 직후" },
+    { id: "ep9-end", after: "q_v24", map: "d_city", name: "9화를 마친 직후 (물이 끊긴 아침으로 이어짐)" },
+    { id: "saba", quest: "q_v26", map: "d_room", x: 420, name: "사바의 고백과 갈림길" },
+    { id: "well-1", quest: "q_v27", map: "d_city", x: 940, name: "첫째 우물: 도르래 고치기" },
+    { id: "well-2", quest: "q_v27", upto: 1, map: "d_city", x: 2660, name: "둘째 우물: 두레박 짜기" },
+    { id: "well-3", quest: "q_v27", upto: 2, map: "d_city", x: 3440, name: "셋째 우물: 돌 테 맞추기" },
+    { id: "well-night", quest: "q_v28", map: "d_wellnight", x: 3480, flags: { guard_in: true }, name: "우물을 지키는 밤 (도적 세 무리)" },
+    { id: "well-night-3", quest: "q_v28", map: "d_wellnight", x: 3480, flags: { guard_in: true, guard_wave: 2 }, name: "우물을 지키는 밤: 세 번째 무리와 멈춘 도적" },
+    { id: "names", quest: "q_v29", map: "d_city", x: 1900, name: "이름을 읽는 아침" },
+    { id: "flags-down", quest: "q_v29", upto: 3, map: "d_city", x: 2200, name: "내려가는 초록 깃발과 돔의 연기" },
+    { id: "ep10-end", after: "q_v29", map: "d_city", name: "10화를 마친 직후" },
 
     /* 옛 이야기: 코드에만 남아 있고 지금 길에서는 갈 수 없음 */
     { id: "old2", group: "old", name: "옛 2막 2장 (Lv.20)", legacy: () => AU.Act3.devStart(2) },
