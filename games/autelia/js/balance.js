@@ -12,6 +12,21 @@ window.AU = window.AU || {};
     const P = C.stats.perPoint, STR = 14 + pts * 0.6, VIT = 14 + pts * 0.4, crit = C.combat.baseCrit + 2 + g.crit;
     return { set, atk: C.combat.basePower + STR * P.STR.atk + g.atk, hp: C.combat.baseHp + VIT * P.VIT.hp + g.hp + AU.levelHpBonus(lv), def: VIT * P.VIT.def + g.def, crit };
   };
+  /* 12-27 무기점 목록: 지금 막에서 쓸 장비만 보임. 막마다 주인공이 지나는 레벨 [시작, 끝](아래 퀘스트 경험치 기준과 같음)
+     보이는 장비 = 막을 시작할 때 이미 입을 수 있는 가장 좋은 한 벌 + 그 막이 끝날 때까지 새로 입게 되는 장비 */
+  AU.ACT_LV = { 1: [1, 15], 2: [15, 24], 3: [24, 29], 4: [29, 35], 5: [35, 41], 6: [41, 45], 7: [45, 50] };
+  const actOfQuest = (id) => { const c = AU.chapterOf(id), m = !c && AU.QUESTS[id] && /^\[([1-7])막\]/.exec(AU.QUESTS[id].title); return c ? c.act : m ? +m[1] : 1; };
+  AU.actNow = function (st) {   // 받은 메인 퀘스트 가운데 가장 뒤의 막. 1막 마지막 퀘스트(q_h1g)를 마치면 2막. 레벨이 그 막을 넘어섰으면 레벨 쪽을 따름
+    const q = st.quests || {}; let a = q.q_h1g && q.q_h1g.state === "done" ? 2 : 1;
+    for (const id of Object.keys(q)) a = Math.max(a, actOfQuest(id));
+    while (AU.ACT_LV[a + 1] && st.level > AU.ACT_LV[a][1]) a++;
+    return a;
+  };
+  AU.shopGear = function (st) {   // 무기점에 보일 물건 id 목록(가방·착용 중인 장비와 강화는 그대로)
+    const [lo, hi] = AU.ACT_LV[AU.actNow(st)], ids = AU.SHOP.weapon.buy, lv = (id) => AU.ITEMS[id].reqLv || 1;
+    const base = Math.max(...ids.filter((id) => AU.ITEMS[id].type === "equip" && lv(id) <= lo).map(lv));
+    return ids.filter((id) => AU.ITEMS[id].type !== "equip" || (lv(id) >= base && lv(id) <= hi));
+  };
   // 공격 방식: patterns = lunge 돌진 · chain 두 번 돌진 · slam 내려치기(점프로 피함) · wave 바닥 충격파(점프로 피함) / kite = 거리를 두고 쏨 / recoverT = 돌진 뒤 빈틈
   const T = {
     west_wolf: ["fast"], west_smuggler: ["normal"], quarry_beast: ["tank", { recoverT: 0.9, chargeT: 0.45 }], iron_soldier: ["normal"], iron_keeper: ["normal", { patterns: ["lunge", "chain"] }], black_captain: ["boss"],

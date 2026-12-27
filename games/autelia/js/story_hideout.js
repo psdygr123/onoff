@@ -192,7 +192,7 @@ window.AU = window.AU || {};
             L(J(), "길을 쭉 가다 보면 갱도가 나올 걸세. 입구 앞에는 놈들의 연구원이 있다는 소문이 있네. 짐승을 부린다니 조심하게."),
             L(J(), "그자를 쓰러뜨리면 무언가 기록을 지니고 있을지도 모르네. 갱도에서 무슨 일이 벌어지는지 꼭 알아오게.")],
     reminder: ["빈 수송 우리를 살피고, 갱도 입구의 연구원을 쓰러뜨리게. 경비의 시선은 금빛 상자 앞에서 Space로 숨어 피하게."],
-    reward: { exp: 400, silver: 40, items: [] }
+    reward: { exp: 400, silver: 40, items: [], levelTo: 11 }   // 12-27 4장 레벨 계단(11 → 12 → 13): 움브라 뒤에 한꺼번에 오르던 것을 나눔. 적의 세기는 그대로
   });
   /* 11-30 갱도: 안을 확인하면(들어가자마자 장면) 제페토에게 돌아가 알리고, 제페토에게서 다음 단계(실험 구역)를 받음 */
   AU.QUESTS.q_h1b = Object.assign({}, STEP, {
@@ -205,7 +205,7 @@ window.AU = window.AU || {};
            L(HERO, "맨 아래에 '인부 셋, 실험 구역 보관'이라고 적혀 있었어요. 수송 우리에는 부두 짐꾼 레오의 이름패도 있었고요."),
            L(J(), "...사람까지 붙잡아 두었단 말인가. '다음 단계용'이라니, 시간이 많지 않네."),
            L(J(), "혼자 더 들어가지 않고 돌아온 건 잘한 판단일세. 숨을 고르고 다시 말을 걸게. 실험 구역으로 가는 길을 일러 주겠네.")],
-    reward: { exp: 600, silver: 50, items: [] }
+    reward: { exp: 600, silver: 50, items: [], levelTo: 12 }
   });
   /* 11-30 실험 구역: 연구원 3종을 모두 물리치고(약병 조수 2·주사기 연구원 2·소환 연구원 1) 실험 기록대를 확인 → 기록을 챙길지 태울지 고름 */
   AU.QUESTS.q_h1c = Object.assign({}, STEP, {
@@ -216,7 +216,7 @@ window.AU = window.AU || {};
     desc: "실험 구역의 연구원들(약병 조수·주사기 연구원·소환 연구원)을 모두 물리치고, 갇힌 사람들을 구한 뒤 실험 기록대에서 '검은 그릇 계획' 기록을 확인합니다.",
     objectives: [{ kind: "kill", target: "lab_thrower", count: 2 }, { kind: "kill", target: "lab_injector", count: 2 }, { kind: "kill", target: "lab_summoner", count: 1 }, { kind: "investigate", targets: ["lab_cell", "lab_records"] }],
     reminder: ["실험 구역의 연구원들을 모두 물리치고, 갇힌 사람들을 꺼낸 뒤 실험 기록대를 살펴보게."],
-    reward: { exp: 900, silver: 60, items: [] }
+    reward: { exp: 900, silver: 60, items: [], levelTo: 13 }
   });
   /* 11-30 아지트 심부: 비렌 2차전 → 검은 주사로 변형된 비렌 처치 */
   AU.QUESTS.q_h1d = Object.assign({}, STEP, {
@@ -288,6 +288,9 @@ window.AU = window.AU || {};
     if (o.state === "ready") { st.quests[cur] = { state: "ready", prog: q.objectives.map((x) => x.count || 1), spots: { faustos_flee: true } }; return; }
     st.quests[cur] = { state: o.state === "ready" ? "ready" : "active", prog, spots: pick(keep[1]) };
   };
+
+  /* 12-27 4장에서 쓰러지면 항구가 아니라 제페토의 천막에서 일어남(다시 걷는 약 80초만 줄임). 협곡은 4장을 시작한 뒤부터, 아지트 안은 언제나 */
+  H.respawnAt = (mapId) => (/^hide_/.test(mapId) || (mapId === "gorge" && AU.G.qs("q_h1a")) ? { map: "gorge", x: 640, text: "제페토의 천막에서 다시 일어났습니다." } : null);
 
   /* ---------- 훅(world.js에서 호출) ---------- */
   // 보스 처치: 파우스토스가 놀란 채 서 있게 함
