@@ -23,7 +23,12 @@ window.AU = window.AU || {};
     q_v10: { flags: { store_tip: true, store_clear: true } },
     q_v11: { flags: { vasan_met: true } },
     q_v12: { flags: { store_street: true } },
-    q_v13: { flags: { idra_walk: true } }
+    q_v13: { flags: { idra_walk: true } },
+    q_v14: { flags: { contract_found: 3 } },
+    q_v15: { flags: { mine_band: true } },   // 두레박에서 내리면 팔에 초록 띠
+    q_v16: { flags: { mine_met: true } },
+    q_v17: { flags: { choice_damon_trust: "band", mine_band: false } },   // 띠를 풀어 건넨 쪽
+    q_v18: { flags: { mine_band: false } }
   }, AU.TEST_DONE);
 
   const umbraDone = (choice) => ({ quest: "q_h1f", upto: 1, map: "hide_boss", x: 420, flags: { umbra_summoned: true, choice_faustos_records: choice }, run: () => AU.Hideout.umbraDown() });
@@ -51,7 +56,7 @@ window.AU = window.AU || {};
     { id: "clearing-leo", quest: "q_h1h", upto: 2, map: "harbor_clearing", x: 1240, flags: { clearing_seen: true }, name: "레오에게 건네는 말 (세 갈래)" },
     { id: "act1-end", after: "q_h1h", name: "1막을 마친 직후", map: "porto" },
 
-    /* 2막 (지금 게임에 들어 있는 7화까지) */
+    /* 2막 (지금 게임에 들어 있는 8화까지) */
     { id: "dispatch-barsha", quest: "q_v1", upto: 1, name: "바르샤에게 타마리스 이야기 듣기" },
     { id: "night-bridge", quest: "q_v2n", map: "east_road", x: 2420, name: "무너진 다리에서 야영지로" },
     { id: "night-fire", ...CAMP, upto: 1, x: 560, name: "모닥불 이야기 (세 갈래)" },
@@ -71,6 +76,7 @@ window.AU = window.AU || {};
     { id: "oldcamp-look", quest: "q_v8", upto: 1, map: "d_oldcamp", x: 600, name: "야영지 살피기 (귀 떨어진 세모)" },
     { id: "oldcamp-purse", quest: "q_v8", upto: 2, name: "떨어진 돈주머니" },
     { id: "ep6-end", after: "q_v8", map: "d_city", name: "6화를 마친 직후" },
+    { id: "kalim", after: "q_v8", map: "d_city", x: 1080, name: "곁의 이야기: 칼림의 계약서 (세 갈래)" },
     { id: "cart-wheel", quest: "q_v9", upto: 1, name: "부러진 바퀴 고치기" },
     { id: "cart-spoke", quest: "q_v9", upto: 2, name: "아딜의 형 이야기" },
     { id: "store-wall", quest: "q_v10", upto: 1, map: "d_store", x: 2920, flags: { store_tip: true }, name: "벽 너머 엿듣기" },
@@ -78,6 +84,13 @@ window.AU = window.AU || {};
     { id: "vasan-after", quest: "q_v11", upto: 1, map: "d_store_hall", x: 420, flags: { vasan_met: true }, name: "바산을 쓰러뜨린 뒤" },
     { id: "idra", quest: "q_v13", upto: 1, name: "이드라가 내미는 계약서" },
     { id: "ep7-end", after: "q_v13", map: "d_city", name: "7화를 마친 직후" },
+    { id: "contract", quest: "q_v14", map: "d_room", x: 560, name: "초록 계약서 읽기 (이상한 줄 셋)" },
+    { id: "shaft", quest: "q_v15", upto: 1, map: "d_shaft", x: 640, name: "내려가는 두레박" },
+    { id: "scorpions", quest: "q_v16", map: "d_mine", x: 600, flags: { mine_met: true }, boss: "mob", name: "전투: 결정 전갈 다섯" },
+    { id: "damon-door", quest: "q_v17", upto: 1, map: "d_mine", x: 1180, name: "다몬의 문 (세 갈래)" },
+    { id: "side-room-band", quest: "q_v18", map: "d_mine", x: 700, name: "열린 옆방 (띠를 건넨 쪽)" },
+    { id: "side-room-mark", quest: "q_v18", map: "d_mine", x: 700, flags: { choice_damon_trust: "mark", mine_band: true }, name: "열린 옆방 (띠를 아직 찬 쪽)" },
+    { id: "ep8-end", after: "q_v18", map: "d_mine", x: 700, name: "8화를 마친 직후" },
 
     /* 옛 이야기: 코드에만 남아 있고 지금 길에서는 갈 수 없음 */
     { id: "old2", group: "old", name: "옛 2막 2장 (Lv.20)", legacy: () => AU.Act3.devStart(2) },

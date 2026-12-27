@@ -8,8 +8,8 @@ window.AU = window.AU || {};
 (function () {
   const L = (npc, t) => ({ npc, t }), SC = AU.Scene, CITY = "d_city", ROOM = "d_room", NIGHT = "d_city_night", CAMP = "d_oldcamp";
   const HERO = { get name() { return AU.Profile.name(); }, get portrait() { return AU.Profile.portraitKey(); } };
-  const SB = { name: "사바", portrait: "pt_saba" }, AD = { name: "아딜", portrait: "pt_adil" }, who = (name) => ({ name, portrait: "" });
-  const GATE = who("문지기"), BREAD = who("빵을 든 아주머니"), MASON = who("물통을 멘 노인"), MOM = who("세 아이의 어머니"), MAN = who("줄 선 남자"), WOMAN = who("줄 선 여자"), CLERK = who("상회 사람"), YOUTH = who("젊은이"), BAN = who("모래 도적");
+  const SB = { name: "사바", portrait: "pt_saba" }, AD = { name: "아딜", portrait: "pt_adil" }, who = (name, pt) => ({ name, portrait: pt || "" });
+  const GATE = who("문지기", "pt_tm_gate"), BREAD = who("빵을 든 아주머니", "pt_tm_bread"), MASON = who("물통을 멘 노인", "pt_tm_mason"), MOM = who("세 아이의 어머니", "pt_tm_mother"), MAN = who("줄 선 남자", "pt_tm_man"), WOMAN = who("줄 선 여자", "pt_tm_woman"), CLERK = who("상회 사람", "pt_tm_clerk"), YOUTH = who("젊은이", "pt_tm_youth"), BAN = who("모래 도적");
   const S_ = () => AU.G && AU.G.S, rec = (id) => { const S = S_(); return S && S.quests[id]; }, qs = (id) => { const r = rec(id); return r ? r.state : null; };
   const step = (id) => { const r = rec(id); if (!r || r.state !== "active") return -1; const q = AU.QUESTS[id]; return q.objectives.findIndex((o, i) => !AU.G.objectiveDone(q, r, i)); };   // 지금 하는 단계(진행 중이 아니면 -1)
   const got = (id, spot) => { const r = rec(id); return !!(r && (r.state === "done" || (r.spots && r.spots[spot]))); };
@@ -17,20 +17,20 @@ window.AU = window.AU || {};
   const go = (map, x) => setTimeout(() => SC.when((W) => W.travel(map, x), 50), 50);
 
   const IMG = (k, p) => { AU.ASSETS[k] = { path: "assets/" + p, optional: true }; };
-  for (const n of ["mason", "bread", "mother", "clerk", "gate", "man", "woman", "youth"]) IMG("npc_tm_" + n, "char/npc_tm_" + n + ".webp");
+  for (const n of ["mason", "bread", "mother", "clerk", "gate", "man", "woman", "youth"]) { IMG("npc_tm_" + n, "char/npc_tm_" + n + ".webp"); IMG("pt_tm_" + n, "portrait/npc_tm_" + n + ".webp"); }
   IMG("npc_adil", "char/npc_adil.webp"); IMG("pt_adil", "portrait/npc_adil.webp"); IMG("d_room", "bg/d_room.webp"); IMG("tamaris_night", "bg/tamaris_night.webp");
   IMG("ob_well_lid", "object/well_lid.webp"); IMG("ob_well_wax", "object/well_wax.webp"); IMG("ob_board_tm", "object/board_tamaris.webp");
 
   /* ---------- 사람들 ---------- */
   const N = (id, name, title, sprite, idle, more) => { AU.NPCS[id] = Object.assign({ name, title, sprite, portrait: "", idle }, more || {}); };
-  N("tm_gate", "문지기", "성문지기", "npc_tm_gate", ["어서 오시오! 첫 잔은 상회가 냅니다.", "해가 지면 성문을 닫소. 도적 때문에 말이오."]);
-  N("tm_bread", "빵을 든 아주머니", "빵집 주인", "npc_tm_bread", ["배고프면 언제든 들러요.", "오늘 빵은 벌써 다 나갔네. 내일은 더 구워야지."]);
-  N("tm_mason", "물통을 멘 노인", "늙은 석공", "npc_tm_mason", ["무릎이 먼저 우물까지의 거리를 재지.", "고마운 분들이지. 고맙고말고."]);
-  N("tm_mother", "세 아이의 어머니", "주민", "npc_tm_mother", ["...애들이 자고 있어요."]);
-  N("tm_man", "줄 선 남자", "주민", "npc_tm_man", ["아직도 앞에 열둘이나 있네."]);
-  N("tm_woman", "줄 선 여자", "주민", "npc_tm_woman", ["물통 바닥이 보이면 잠이 안 와요."]);
-  N("tm_clerk", "상회 사람", "녹스 상회", "npc_tm_clerk", ["밀지 마세요. 녹스 상회는 한 분도 빈손으로 보내지 않습니다."]);
-  N("tm_youth", "젊은이", "주민", "npc_tm_youth", ["일자리는 늘 부족해요. 상회 말고는 뽑는 데가 없거든요."]);
+  N("tm_gate", "문지기", "성문지기", "npc_tm_gate", ["어서 오시오! 첫 잔은 상회가 냅니다.", "해가 지면 성문을 닫소. 도적 때문에 말이오."], { portrait: "pt_tm_gate" });
+  N("tm_bread", "빵을 든 아주머니", "빵집 주인", "npc_tm_bread", ["배고프면 언제든 들러요.", "오늘 빵은 벌써 다 나갔네. 내일은 더 구워야지."], { portrait: "pt_tm_bread" });
+  N("tm_mason", "물통을 멘 노인", "늙은 석공", "npc_tm_mason", ["무릎이 먼저 우물까지의 거리를 재지.", "고마운 분들이지. 고맙고말고."], { portrait: "pt_tm_mason" });
+  N("tm_mother", "세 아이의 어머니", "주민", "npc_tm_mother", ["...애들이 자고 있어요."], { portrait: "pt_tm_mother" });
+  N("tm_man", "줄 선 남자", "주민", "npc_tm_man", ["아직도 앞에 열둘이나 있네."], { portrait: "pt_tm_man" });
+  N("tm_woman", "줄 선 여자", "주민", "npc_tm_woman", ["물통 바닥이 보이면 잠이 안 와요."], { portrait: "pt_tm_woman" });
+  N("tm_clerk", "상회 사람", "녹스 상회", "npc_tm_clerk", ["밀지 마세요. 녹스 상회는 한 분도 빈손으로 보내지 않습니다."], { portrait: "pt_tm_clerk" });
+  N("tm_youth", "젊은이", "주민", "npc_tm_youth", ["일자리는 늘 부족해요. 상회 말고는 뽑는 데가 없거든요."], { portrait: "pt_tm_youth" });
   N("dt_adil", "아딜", "물장수", "npc_adil", ["물 사세요, 물! 줄 안 서는 물!", "제 귀는 비싸지만, 수다는 공짜예요."], { portrait: "pt_adil" });
   N("room_saba", "사바", "길드 지부장", "saba", ["천천히 보시오. 급할 것 없소."], { portrait: "pt_saba" });
   AU.idlePhase("tm_youth", [[(S) => S.flags.choice_job_notice === "tear", ["공고가 없어졌네요. 상회가 내일 또 붙이겠죠, 뭐."]], ["q_v7", ["호위 일이요? 저도 다음엔 가 볼까 해요. 두 배잖아요."]]]);

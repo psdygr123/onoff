@@ -7,8 +7,8 @@ window.AU = window.AU || {};
 (function () {
   const L = (npc, t) => ({ npc, t }), SC = AU.Scene, CITY = "d_city", STORE = "d_store", HALL = "d_store_hall";
   const HERO = { get name() { return AU.Profile.name(); }, get portrait() { return AU.Profile.portraitKey(); } };
-  const SB = { name: "사바", portrait: "pt_saba" }, AD = { name: "아딜", portrait: "pt_adil" }, ID = { name: "이드라", portrait: "pt_idra" }, VA = { name: "바산", portrait: "pt_vasan" }, who = (name) => ({ name, portrait: "" });
-  const KIND = who("다정한 목소리"), LOW = who("낮은 목소리"), GATE = who("문지기"), BREAD = who("빵을 든 아주머니"), MASON = who("물통을 멘 노인"), MAN = who("줄 선 남자"), WOMAN = who("줄 선 여자");
+  const SB = { name: "사바", portrait: "pt_saba" }, AD = { name: "아딜", portrait: "pt_adil" }, ID = { name: "이드라", portrait: "pt_idra" }, VA = { name: "바산", portrait: "pt_vasan" }, who = (name, pt) => ({ name, portrait: pt || "" });
+  const KIND = who("다정한 목소리"), LOW = who("낮은 목소리"), GATE = who("문지기", "pt_tm_gate"), BREAD = who("빵을 든 아주머니", "pt_tm_bread"), MASON = who("물통을 멘 노인", "pt_tm_mason"), MAN = who("줄 선 남자", "pt_tm_man"), WOMAN = who("줄 선 여자", "pt_tm_woman");
   const S_ = () => AU.G && AU.G.S, rec = (id) => { const S = S_(); return S && S.quests[id]; }, qs = (id) => { const r = rec(id); return r ? r.state : null; };
   const step = (id) => { const r = rec(id); if (!r || r.state !== "active") return -1; const q = AU.QUESTS[id]; return q.objectives.findIndex((o, i) => !AU.G.objectiveDone(q, r, i)); };
   const got = (id, spot) => { const r = rec(id); return !!(r && (r.state === "done" || (r.spots && r.spots[spot]))); };

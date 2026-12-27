@@ -638,6 +638,7 @@ window.AU = window.AU || {};
       this.drawPlayer(ctx, p);
       if (p.guardT > 0 && !pro) this.drawGuard(ctx, p);
       if (this.vis === "rim" && !pro) ctx.restore();
+      if (map.deco) map.deco(ctx, this, "over");   // 12-27 주인공 앞을 가리는 것(두레박 난간)
       if (pro) PR.drawLayer(ctx, "front");
       for (const f of this.fx) this.drawFx(ctx, f);
       for (const f of this.floaters) {
