@@ -335,7 +335,7 @@ window.AU = window.AU || {};
     },
     hurtMonster(m, mult, kbDir, kb) {
       if (!m.alive) return;
-      const r = this.rollDamage(mult); r.dmg = Math.max(1, Math.round(r.dmg * this.defMult(this.monDef(m)) * this.gapOut(m))); m.hp -= r.dmg;   // 11-30 몬스터 방어력·레벨 차이 반영 m.flash = 0.18; if (m.d.noDie && m.hp < 1) m.hp = 1;   // noDie: 쓰러지지 않고 연출로 넘어감(아지트 심부의 비렌 → 변형)
+      const r = this.rollDamage(mult); r.dmg = Math.max(1, Math.round(r.dmg * this.defMult(this.monDef(m)) * this.gapOut(m))); m.hp -= r.dmg;   m.flash = 0.18; if (m.d.noDie && m.hp < 1) m.hp = 1;   // 11-30 몬스터 방어력·레벨 차이 반영. noDie: 쓰러지지 않고 연출로 넘어감(아지트 심부의 비렌 → 변형)
       // 공격 중(준비·돌진·타격)인 몬스터는 맞아도 동작이 끊기거나 밀려나지 않고 그대로 진행한다(예전에는 맞을 때마다 준비가 취소돼 영원히 공격이 안 나갔음). 걷는 중일 때만 밀려남, 보스는 거의 밀리지 않음.
       const busy = m.state === "windup" || m.state === "lunge" || m.state === "strike";
       m.kb = busy ? 0 : (kbDir || this.player.dir) * (kb || 120) * (m.d.boss ? 0.15 : 1);

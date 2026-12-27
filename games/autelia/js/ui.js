@@ -768,13 +768,13 @@ window.AU = window.AU || {};
     if (kind === "smith") { UI.craftPanel(b); b.append(h("div", { class: "silver", text: "은화 " + S.silver })); return; }
     const weapon = kind === "weapon";
     if (weapon) {   // 12-11 무기점: 사기 / 강화 탭
-      const tb = UI.tab.shopw || "buy"; b.append(h("div", { class: "tabs" }, [["buy", "사기"], ["enh", "강화"]].map(([k, l]) => btn(l, tb === k ? "on" : "", () => { UI.tab.shopw = k; UI.renderWin(); }))));
+      const tb = AU.G.questStatus("q_h1g") === "done" ? UI.tab.shopw || "buy" : "buy"; b.append(h("div", { class: "tabs" }, (AU.G.questStatus("q_h1g") === "done" ? [["buy", "사기"], ["enh", "강화"]] : [["buy", "사기"]]).map(([k, l]) => btn(l, tb === k ? "on" : "", () => { UI.tab.shopw = k; UI.renderWin(); }))));
       if (tb === "enh") { UI.enhPanel(b); return; }
     }
     const wrap = h("div", { class: "shopsplit" }), left = h("div", { class: "shopleft" });   // 왼쪽: 살 물건 / 오른쪽: 내 가방(물건마다 판매 버튼, 1117)
     left.append(h("h4", { text: weapon ? "무기·장비 (🔒 = 착용 레벨 부족)" : "판매 중인 물건" }), h("div", { class: "silver", text: "은화 " + S.silver }));
     const list = h("div", { class: "shoplist" });
-    for (const id of AU.SHOP[kind].buy) { const it = AU.ITEMS[id], max = it.type === "equip" ? 1 : Math.max(1, Math.min(99, Math.floor(S.silver / it.buy))), q = UI.shopQtyGet("buy:" + id, max);
+    for (const id of AU.SHOP[kind].buy) { if (/^enh_stone/.test(id) && AU.G.questStatus("q_h1g") !== "done") continue; const it = AU.ITEMS[id], max = it.type === "equip" ? 1 : Math.max(1, Math.min(99, Math.floor(S.silver / it.buy))), q = UI.shopQtyGet("buy:" + id, max);
       list.append(UI.shopRow(id, 34, (it.reqLv ? (S.level < it.reqLv ? "🔒 " : "") + "Lv." + it.reqLv + " · " + Object.entries(it.stats || {}).map(([k, v]) => statName(k) + "+" + v).join(" ") + " · " : "") + "보유 " + AU.G.count(id) + " · 개당 은화 " + it.buy, max > 1 ? "buy:" + id : null, q, max, btn("사기 " + it.buy * q, "mini shopbtn", () => { if (AU.G.buyItem(id, q)) UI.shopQty["buy:" + id] = 1; }, { disabled: S.silver >= it.buy * q ? null : "" }))); }
     left.append(list); wrap.append(left, UI.shopBag(weapon)); b.append(wrap);
   };
@@ -1366,7 +1366,7 @@ window.AU = window.AU || {};
       ["q_a3_jepeto", "제페토의 부탁", "새로 깨어난 힘으로 협곡의 변형된 늑대들을 물리쳤다."],
       ["q_h1d", "파우스토스의 실험", "검은 아지트에 갇힌 사람들을 구하고, 그들을 몰래 돕던 연구원 비렌이 괴물로 변하는 것을 보았다."],
       ["q_h1f", "어둠의 그릇", "달아난 파우스토스를 쫓아 아지트 심부에서 움브라를 쓰러뜨리고, 초록 밀랍 장부를 찾았다."],
-      ["q_h1g", "부두로 돌아온 동생", "구해 낸 레오를 형 니코스에게 데려다주고, 원석이 서쪽 큰길의 카라반에서 왔다는 이야기를 들었다."]],
+      ["q_h1g", "부두로 돌아온 동생", "구해 낸 레오를 형 니코스에게 데려다주고, 원석을 실어 온 것이 동쪽 사막의 카라반이라는 이야기를 들었다."]],
     a2: [["q_v1", "길드 특별 파견", "카시안의 파견증을 받고, 제페토에게서 전사의 길을 받았다."],
       ["q_v2", "모래 대상로의 카라반", "향신료 상인 파블로스의 상단을 지켜 동쪽 대상로의 모래 도적을 쫓아냈다."],
       ["q_v3", "모래 위의 교역 도시", "타마리스의 길드 지부에서 녹스 상회의 이름을 처음 들었다."],

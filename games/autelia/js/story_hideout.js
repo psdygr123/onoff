@@ -227,7 +227,7 @@ window.AU = window.AU || {};
     reward: { exp: 700, silver: 50, items: [] }
   });
   AU.QUESTS.q_h1e = Object.assign({}, STEP, {   // 11-30 쓰지 않는 단계(예전 저장 호환용으로만 남김. 누구도 주지 않음)
-    title: "풀려난 변형체들", pre: ["q_h1d"], area: "hide_lab", autoDone: true,
+    title: "풀려난 변형체들", pre: ["q_h1d"], when: () => false, area: "hide_lab", autoDone: true,   // when: 새로 열리지 않게(목표창이 이 옛 단계를 다음 할 일로 가리키던 문제)
     desc: "(지난 버전의 단계입니다.)",
     objectives: [{ kind: "kill", target: "hide_beast", count: 6 }],
     reward: { exp: 0, silver: 0, items: [] }
