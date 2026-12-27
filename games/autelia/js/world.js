@@ -140,8 +140,8 @@ window.AU = window.AU || {};
       // 좌우 이동: 부드러운 가속·감속
       const sp = M.speed * (virt && virt.k || 1) * (map.slowAt ? map.slowAt(p) : 1), target = mv * sp;
       if (p.dashT > 0 && !p.dead) { p.vx = p.dashDir * AU.CONFIG.dash.speed; p.vy = Math.min(p.vy, 0) * 0.3; p.anim += dt * 14; }
-      else if (mv) { p.dir = mv; p.vx += Math.sign(target - p.vx) * M.accel * dt; if (Math.abs(p.vx) > sp) p.vx = target; }
-      else { const dv = M.decel * dt; p.vx = Math.abs(p.vx) <= dv ? 0 : p.vx - Math.sign(p.vx) * dv; }
+      else if (mv) { p.dir = mv; p.vx += Math.sign(target - p.vx) * M.accel * (map.slipAt ? map.slipAt(p) : 1) * dt; if (Math.abs(p.vx) > sp) p.vx = target; }
+      else { const dv = M.decel * (map.slipAt ? map.slipAt(p) : 1) * dt; p.vx = Math.abs(p.vx) <= dv ? 0 : p.vx - Math.sign(p.vx) * dv; }
       if (p.dead) p.vx = 0;
       // 밧줄 잡기
       if (!blocked && (up || down) && (map.ropes || []).length) {
@@ -564,7 +564,7 @@ window.AU = window.AU || {};
       const p = this.player;
       if (m.pat === "slam") {
         const R = this.slamRadius(m);
-        this.fx.push({ kind: "ring", x: m.x, y: m.y - 4, t: 0, dur: 0.45, r: R, color: "#C9A7F5" }, { kind: "wave", x: m.x, y: m.y - 6, t: 0, dur: 0.4, r: R, color: "#EBD9FF" });
+        this.fx.push({ kind: "ring", x: m.x, y: m.y - 4, t: 0, dur: 0.45, r: R, color: m.d.ring || "#C9A7F5" }, { kind: "wave", x: m.x, y: m.y - 6, t: 0, dur: 0.4, r: R, color: m.d.ring || "#EBD9FF" });
         if (Math.abs(p.x - m.x) < R + C.player.halfW && p.y >= m.y - 70 && p.y <= m.y + 40) this.hurtPlayer(m, 1.2); // 높이 점프하면 피함
       } else if (m.pat === "summon") {   // 11-30 연구원: 양옆에 변형체를 불러냄(처치해도 다시 나오지 않음)
         const n = Math.min(2, ((m.rage && m.d.summonMaxRage) || m.d.summonMax || 3) - this.monsters.filter((q) => q.alive && q.tag === "sum").length), lo = m.d.arena ? m.d.arena[0] : 40, hi = m.d.arena ? m.d.arena[1] : this.map.width - 40;
@@ -585,6 +585,7 @@ window.AU = window.AU || {};
         if (!p.dead && Math.abs(p.x - q.x) < 34 + C.player.halfW && p.y >= q.y - 60 && p.y <= q.y + 40) { this.hurtPlayer(q.owner, q.mult); q.t = q.life; }
         if (q.x < 0 || q.x > this.map.width) q.t = q.life;
       }
+      for (const q of this.projs) if (q.t >= q.life && q.owner.d.projEnd) q.owner.d.projEnd(this, q);   // 굴러온 항아리: 깨진 자리에 물이 남음
       this.projs = this.projs.filter((q) => q.t < q.life);
     },
     drawBossWarn(ctx, m) {
@@ -597,6 +598,7 @@ window.AU = window.AU || {};
     },
     drawProjs(ctx) {
       for (const q of this.projs) {
+        if (q.owner.d.projDraw) { q.owner.d.projDraw(ctx, q); continue; }
         ctx.save(); ctx.translate(q.x, q.y - 6); ctx.scale(q.dir, 1);
         ctx.fillStyle = q.owner.d.proj || "rgba(190,150,245,.85)"; ctx.strokeStyle = q.owner.d.proj ? "#FFFFFF" : "#EBD9FF"; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(-26, 0); ctx.quadraticCurveTo(-8, -58, 26, -4); ctx.quadraticCurveTo(0, -18, -26, 0); ctx.fill(); ctx.stroke(); ctx.restore();
