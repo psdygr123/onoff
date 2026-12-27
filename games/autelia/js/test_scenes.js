@@ -120,6 +120,14 @@ window.AU = window.AU || {};
     { id: "flags-down", quest: "q_v29", upto: 3, map: "d_city", x: 2200, name: "내려가는 초록 깃발과 돔의 연기" },
     { id: "ep10-end", after: "q_v29", map: "d_city", name: "10화를 마친 직후" },
 
+    /* 2막 곁의 이야기(act2_sides.js): 의뢰하는 사람 앞에 섬. 장면마다 그때까지의 메인을 마친 상태 */
+    { id: "side-mail", after: "q_v1", map: "east_road", x: 2110, name: "곁의 이야기: 다리 아래 편지 주머니" },
+    { id: "side-jar", after: "q_v8", map: "d_city", x: 2790, name: "곁의 이야기: 물값" },
+    { id: "side-flower", after: "q_v8", map: "d_city", x: 670, name: "곁의 이야기: 넘어졌던 아이 (일으켜 준 쪽)" },
+    { id: "side-flower-passed", after: "q_v8", map: "d_city", x: 670, name: "곁의 이야기: 넘어졌던 아이 (지나친 쪽)", run: (G) => { G.S.prologue.flags.fallen_kid_helped = false; } },
+    { id: "side-chair", after: "q_v14", map: "d_city", x: 3010, name: "곁의 이야기: 사바의 빈 의자" },
+    { id: "side-viren", after: "q_v24", map: "d_city", x: 2900, name: "곁의 이야기: 비렌의 편지" },
+
     /* 옛 이야기: 코드에만 남아 있고 지금 길에서는 갈 수 없음 */
     { id: "old2", group: "old", name: "옛 2막 2장 (Lv.20)", legacy: () => AU.Act3.devStart(2) },
     { id: "old3", group: "old", name: "옛 3막 (Lv.24)", legacy: () => AU.Act3.devStart(3) },

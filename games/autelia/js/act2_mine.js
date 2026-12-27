@@ -61,7 +61,7 @@ window.AU = window.AU || {};
   const room = AU.MAPS[ROOM], roomNpcs = getter(room, "npcs"), reading = () => qs("q_v14") === "active";
   get(room, "npcs", () => (reading() ? [{ id: "room_saba", x: 520 }, { id: "room_adil", x: 900 }] : roomNpcs.call(room)));
   get(room, "hint", () => (reading() ? "탁자 위의 계약서를 읽어 보세요" : undefined));
-  room.spots.push({ id: "ct_table", img: "ob_none", x: 700, kind: "investigate", manual: true, verb: "읽기", label: "초록 계약서", lines: ["지부의 탁자 위에 초록 계약서가 놓여 있습니다. 사바와 아딜이 양옆에 앉아 있습니다.", L(AD, "읽어 보고 결정해요. 저는 물값 말고는 글자를 잘 몰라서.")], onDone: () => CT.open(readDone) });
+  room.spots.push({ id: "ct_table", img: "ob_none", x: 700, kind: "investigate", manual: true, verb: "읽기", label: "초록 계약서", lines: ["지부의 탁자 위에 초록 계약서가 놓여 있습니다. 사바와 아딜이 양옆에 서 있습니다.", L(AD, "읽어 보고 결정해요. 저는 물값 말고는 글자를 잘 몰라서.")], onDone: () => CT.open(readDone) });
   { const old = room.deco; room.deco = (ctx, W, layer) => { if (old) old(ctx, W, layer); if (layer !== "back" || !reading()) return; ctx.save(); ctx.translate(700, 590); ctx.fillStyle = "#8A5A2C"; ctx.strokeStyle = "#3E2410"; ctx.lineWidth = 3; ctx.fillRect(-86, -70, 172, 13); ctx.strokeRect(-86, -70, 172, 13); for (const x of [-72, 60]) { ctx.fillRect(x, -57, 13, 57); ctx.strokeRect(x, -57, 13, 57); } ctx.fillStyle = "#F7ECD2"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-30, -72); ctx.lineTo(-20, -84); ctx.lineTo(34, -84); ctx.lineTo(26, -72); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#3FA35B"; ctx.beginPath(); ctx.ellipse(17, -76, 5, 3, 0, 0, 7); ctx.fill(); ctx.restore(); }; }
 
   /* ==================== 도시: 뒤뜰의 바산, 두레박을 오가는 길, 칼림 ==================== */
