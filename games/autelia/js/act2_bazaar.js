@@ -13,10 +13,11 @@ window.AU = window.AU || {};
   const get = (o, k, fn) => Object.defineProperty(o, k, { enumerable: true, configurable: true, get: fn }), getter = (o, k) => { const d = Object.getOwnPropertyDescriptor(o, k); return d && d.get ? d.get : () => (d ? d.value : undefined); };
   const go = (map, x) => setTimeout(() => SC.when((W) => W.travel(map, x), 50), 50), sfx = (n) => { try { AU.Sfx.play(n); } catch (e) { /* 소리 없음 */ } };
   const IMG = (k, p) => { AU.ASSETS[k] = { path: "assets/" + p, optional: true }; };
-  for (const n of ["merva", "bandit", "bandit_boss"]) IMG("npc_" + n, "char/npc_" + n + ".webp"); for (const n of ["well_open", "dry_fountain", "dry_channel", "dry_channel_b", "dry_channel_c"]) IMG("ob_" + n, "object/" + n + ".webp");
+  for (const n of ["merva", "bandit", "bandit_boss"]) IMG("npc_" + n, "char/npc_" + n + ".webp"); for (const n of ["well_open", "dry_fountain", "dry_channel", "dry_channel_b", "dry_channel_c"]) IMG("ob_" + n, "object/" + n + ".webp"); IMG("ob_bandit_sword", "object/bandit_sword.webp"); IMG("npc_bandit_sword", "monster/w2_raider.webp");
   const N = (id, name, title, sprite, idle, more) => { AU.NPCS[id] = Object.assign({ name, title, sprite, portrait: "", idle }, more || {}); };
   N("tm_merva", "메르바 할머니", "항아리 할머니", "npc_merva", ["비켜요, 항아리 떨어져요!"]);
   N("gd_thief", "모래 도적", "도적이던 사람", "npc_bandit", ["어머니한테 물 한 통만 갖다 드리고 올게."]); N("gd_boss", "도적 두목", "도적 두목", "npc_bandit_boss", ["돌은 내일 쌓지. 오늘은 물맛이 좋아서."], { scale: 1.1 });
+  get(AU.NPCS.gd_thief, "sprite", () => qs("q_v28") === "active" && step("q_v28") === 0 && !SC.guard.dropped ? "npc_bandit_sword" : "npc_bandit");   // 칼을 떨어뜨리기 전까지만 칼을 듦
 
   /* ==================== 도시: 10화 동안의 자리 ==================== */
   const W1 = 1040, W2 = 2760, W3 = 3560, BURST = 2040, FOUNT = 1844, BREADDOOR = 2343;
@@ -158,32 +159,32 @@ window.AU = window.AU || {};
   /* ==================== 10-4. 우물을 지키는 밤 ==================== */
   const M = AU.MONSTERS, LEFT = 2980, RIGHT = 4140, DAMON = W3 - 150, WAVES = [[1, 1, -1], [1, -1, 1, -1], [-1, 1, 1, -1, 1]], ORD = ["첫", "두", "세"];
   M.g_bandit = Object.assign({}, M.d_bandit, { lv: 20, hp: 380, atk: 56, exp: 700, speed: 118, chase: 300, patrolSpeed: 96, noRespawn: true });
-  const G = SC.guard = { hp: 100, live: false, wait: 0, shove: 0, left: [], rest: 0 }, wave = () => F_().guard_wave || 0, holding = () => step("q_v28") === 0;
+  const G = SC.guard = { hp: 100, live: false, wait: 0, shove: 0, left: [], rest: 0, dropped: false }, wave = () => F_().guard_wave || 0, holding = () => step("q_v28") === 0;
   const foes = (W) => W.monsters.filter((m) => m.alive && m.type === "g_bandit");
   const startWave = (W) => { G.live = true; G.hp = Math.max(G.hp, 60); G.left = WAVES[wave()].slice(); G.wait = 0; AU.G.toast(ORD[wave()] + " 번째 무리가 몰려옵니다! 우물을 부수지 못하게 막으세요.", "warn"); };
   const meet = () => {   // 세 번째 무리 뒤: 우물 앞에서 멈춘 도적
-    AU.UI.say(BAN, ["세 번째 무리 가운데 하나가 우물 앞에서 멈춥니다. 첫날 밤 언덕에서 상자를 던지고 달아난 도적입니다.", L(BAN, "...이 우물에서 물이 나오고 있잖아."), L(HERO, "아는 우물이에요?"), L(BAN, "어머니 집 앞이야. 어릴 때 여기 기대서 낮잠을 잤어."), "칼이 바닥에 떨어집니다.", L(BAN, "그날 상자를 못 찾아오니까 빚이 두 배가 됐어. 우리도 외상 물을 먹고 이러고 있는 거야. 다들.")], { end: () => AU.G.completeSpot("gd_hold") });
+    AU.UI.say(BAN, ["세 번째 무리 가운데 하나가 우물 앞에서 멈춥니다. 첫날 밤 언덕에서 상자를 던지고 달아난 도적입니다.", L(BAN, "...이 우물에서 물이 나오고 있잖아."), L(HERO, "아는 우물이에요?"), L(BAN, "어머니 집 앞이야. 어릴 때 여기 기대서 낮잠을 잤어."), ], { end: () => { G.dropped = true; sfx("hit"); AU.UI.say(BAN, ["칼이 바닥에 떨어집니다.", L(BAN, "그날 상자를 못 찾아오니까 빚이 두 배가 됐어. 우리도 외상 물을 먹고 이러고 있는 거야. 다들.")], { end: () => AU.G.completeSpot("gd_hold") }); } });
   };
   const guard = AU.MAPS[GUARD] = {
     name: "밤의 우물가", bg: "tamaris_night", width: 4240, safe: false, hidden: true, start: W3 - 80, platforms: [{ x: 0, y: 590, w: 4240 }], ropes: [], spawns: [], portals: [], get bgm() { return holding() ? "raid" : "valley"; },
     get npcs() { const l = [{ id: "es_damon", x: DAMON }]; if (holding() && wave() >= 3) l.push({ id: "gd_thief", x: W3 + 120 }); if (!holding()) l.push({ id: "gd_thief", x: W3 + 230 }, { id: "gd_boss", x: W3 + 110 }); return l; },
-    get hint() { return holding() ? "우물을 부수려는 도적을 막으세요. 우물 곁에서는 체력이 돌아옵니다" : "우물 앞에 앉은 도적 두목에게 다가가세요"; },
+    get hint() { return holding() ? "우물을 부수려는 도적을 막으세요. 우물 곁에서는 체력이 돌아옵니다" : "우물 앞에 멈춰 선 도적 두목에게 다가가세요"; },
     glow: () => [{ x: W3, y: 480, r: 230, a: 0.34, c: "150,200,255" }, { x: DAMON - 60, y: 420, r: 170, a: 0.3, c: "255,180,90" }],
     deco: (ctx, W, layer) => {
       const t = performance.now() / 1000; if (layer === "back") { wellAt(ctx, W3, true, "brightness(.78) saturate(.9)", true); return; }
-      if (layer === "front") { const s = G.shove > 0 ? -16 * G.shove : 0; ctx.save(); ctx.translate(DAMON - 34 + s, 592); ctx.fillStyle = "#7A4E26"; ctx.strokeStyle = "#2E1A0A"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(-20, -112); ctx.quadraticCurveTo(4, -138, 28, -112); ctx.lineTo(28, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.lineWidth = 2; for (const x of [-6, 10]) { ctx.beginPath(); ctx.moveTo(x, -2); ctx.lineTo(x, -118); ctx.stroke(); } ctx.fillStyle = "#55585E"; for (const y of [-92, -30]) ctx.fillRect(-20, y, 48, 8); ctx.fillStyle = "#D7B25A"; ctx.beginPath(); ctx.arc(20, -58, 4, 0, 7); ctx.fill(); ctx.restore(); return; }
+      if (layer === "front") { if (G.dropped || !holding()) { const im = AU.Img.has("ob_bandit_sword") && AU.Img.get("ob_bandit_sword"); if (im) ctx.drawImage(im, W3 + 40, 570, 74, 74 * im.naturalHeight / im.naturalWidth); } const s = G.shove > 0 ? -16 * G.shove : 0; ctx.save(); ctx.translate(DAMON - 34 + s, 592); ctx.fillStyle = "#7A4E26"; ctx.strokeStyle = "#2E1A0A"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(-20, -112); ctx.quadraticCurveTo(4, -138, 28, -112); ctx.lineTo(28, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.lineWidth = 2; for (const x of [-6, 10]) { ctx.beginPath(); ctx.moveTo(x, -2); ctx.lineTo(x, -118); ctx.stroke(); } ctx.fillStyle = "#55585E"; for (const y of [-92, -30]) ctx.fillRect(-20, y, 48, 8); ctx.fillStyle = "#D7B25A"; ctx.beginPath(); ctx.arc(20, -58, 4, 0, 7); ctx.fill(); ctx.restore(); return; }
       if (layer !== "over" || !holding()) return; const w = 150, k = Math.max(0, G.hp / 100); ctx.save(); ctx.fillStyle = "rgba(20,14,10,.72)"; ctx.fillRect(W3 - w / 2 - 4, 366, w + 8, 34); ctx.fillStyle = "#4A3A2A"; ctx.fillRect(W3 - w / 2, 384, w, 11); ctx.fillStyle = k > 0.5 ? "#6FB3D4" : k > 0.25 ? "#E0A53C" : "#D2573A"; ctx.fillRect(W3 - w / 2, 384, w * k, 11); ctx.fillStyle = "#F7ECD2"; ctx.font = "700 13px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.fillText(wave() < 3 ? "우물 · " + ORD[wave()] + " 번째 무리" : "우물", W3, 380);
       if (Math.abs(W.player.x - W3) < 150 && S_().hp < AU.G.d().maxHp) { ctx.globalAlpha = 0.5 + Math.sin(t * 5) * 0.2; ctx.strokeStyle = "#9FE0F0"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(W.player.x, 594, 46, 9, 0, 0, 7); ctx.stroke(); } ctx.restore();
     },
     spots: [{ id: "gd_hold", img: "ob_none", x: W3, kind: "investigate", label: "우물", lines: [], needFlag: "never" },
       { id: "gd_boss", img: "ob_none", x: W3 + 40, kind: "investigate", verb: "다가가기", label: "우물 앞의 두목", lines: [
-        "불빛 너머에서 두목이 걸어 나옵니다. 주인공이 검을 고쳐 쥡니다. 두목은 우물 앞에 앉아 두 손으로 물을 떠 마십니다.", L(BOSS, "공짜 물이 이런 맛이었나. 잊어버렸군."), L(DM, "공짜 아니야. 돌이라도 하나 쌓고 가."), L(BOSS, "돌 대신 이걸 주지. 초록 돔에는 뒷문이 있어. 우리가 돈을 받으러 드나들던 문이야.")] }],
+        "불빛 너머에서 두목이 걸어 나옵니다. 주인공이 검을 고쳐 쥡니다. 그런데 두목은 빈손입니다. 우물 앞에 멈춰 서서 두 손으로 물을 떠 마십니다.", L(BOSS, "공짜 물이 이런 맛이었나. 잊어버렸군."), L(DM, "공짜 아니야. 돌이라도 하나 쌓고 가."), L(BOSS, "돌 대신 이걸 주지. 초록 돔에는 뒷문이 있어. 우리가 돈을 받으러 드나들던 문이야.")] }],
     area: { desc: "사람들이 되살린 셋째 우물입니다. 골목의 등불이 모두 꺼졌습니다." }
   };
   SC.gate(guard.spots[1], () => step("q_v28") === 1);
   SC.on(GUARD, {
     enter(W) {
-      if (qs("q_v28") !== "active") return go(CITY, W3 - 80); Object.assign(G, { hp: 100, live: false, left: [], wait: 0, shove: 0, rest: 1 }); if (!holding()) return;
+      if (qs("q_v28") !== "active") return go(CITY, W3 - 80); Object.assign(G, { hp: 100, live: false, left: [], wait: 0, shove: 0, rest: 1, dropped: false }); if (!holding()) return;
       if (!F_().guard_in) SC.when(() => AU.UI.say(DM, ["다몬이 나무 문짝 하나를 들고 우물 앞에 섭니다. 빵집의 문입니다.", L(HERO, "그건 어디서..."), L(DM, "빌려주던데. 빵을 든 사람이. 아무 말도 안 하고."), L(DM, "왼쪽은 내가 막아 볼게. 다 막지는 못해. 새는 놈은 네가 맡아.")], { end: () => { F_().guard_in = true; AU.G.save("story"); } }), 700);
     },
     tick(W) {
@@ -211,7 +212,7 @@ window.AU = window.AU || {};
     "날이 밝습니다. 사람들이 바자르에 모여 있습니다. 창고에서 가져온 물표 장부를 우물 위에 올려놓습니다.", L(MAN, "뭐라고 적혀 있는데? 읽어 봐."), L(HERO, "...제가 읽을 게 아니에요."), "주인공이 한 걸음 물러납니다. 라시드가 앞으로 나옵니다.",
     L(RS, "'세 아이네. 외상 백두 통. 남편 내려보냄. 외상 지움.' ...내가 그 남편이오. 이름은 라시드요.")], { verb: "올려놓기" });
   NAME("nm_nadim", 1960, "나딤의 차례", [L(ND, "'외상 일흔 통. 형 내려보냄.' 나딤이에요. 이건 읽을 수 있어요. 아래에서 배웠거든요.")]);
-  NAME("nm_kid", 2120, "셈이 빠른 아이의 차례", [L(KID, "'외상 스물네 통. 딸 내려보냄.' 이름이 없어요. 그냥 딸이래요. ...저는 피오예요."), "한 사람씩 앞으로 나와 자기 줄을 짚고, 거기에 없는 이름을 말합니다. 줄마다 물을 끊은 날과 사람이 사라진 날이 나란히 적혀 있습니다."]);
+  NAME("nm_kid", 2120, "셈이 빠른 아이의 차례", [L(KID, "'외상 스물네 통. 아이 내려보냄.' 이름이 없어요. 그냥 아이래요. ...저는 피오예요."), "한 사람씩 앞으로 나와 자기 줄을 짚고, 거기에 없는 이름을 말합니다. 줄마다 물을 끊은 날과 사람이 사라진 날이 나란히 적혀 있습니다."]);
   NAME("nm_vasan", BURST, "장부의 첫 장", ["맨 뒤에서 바산이 걸어 나옵니다. 장부를 맨 첫 장까지 넘깁니다.", L(VA, "'서른하나.' ...이름은 바산."), L(VA, "여기 있는 사람 절반은 내가 줄을 내려 준 사람들이야. 그것도 같이 적어 둬."), "아무도 용서한다고 말하지 않습니다. 그러나 아무도 돌을 던지지 않습니다."], { portrait: "pt_vasan" });
   NAME("nm_bread", BREADDOOR, "빵을 든 아주머니의 집", ["빵을 든 아주머니가 자기 집 문 앞으로 갑니다. 초록 깃발을 잡고, 한참 서 있다가, 내립니다.", L(BREAD, "그 물로 우리 애가 산 건 맞아요. 그건 지금도 고마워."), L(BREAD, "근데 남의 애를 내려보낸 물이었으면... 나는 그것도 알았어야 했어요."), "빵 한 덩이를 주인공의 손에 쥐여 줍니다.", L(BREAD, "괜히 줬다는 말, 취소해요.")],
     { manual: true, verb: "다가가기", portrait: "pt_tm_bread", onDone: () => { drop.t = 0; setTimeout(() => AU.UI.say(MERVA, ["하나둘 깃발이 내려갑니다. 그때 메르바 할머니가 거리 끝을 가리킵니다.", L(MERVA, "저기 좀 봐요. 돔에서 연기가 나네."), L(HERO, "(장부를 태우고 있어. 레안드로 씨가 간 곳이 적힌 것도!)")], { end: () => AU.G.completeSpot("nm_bread") }), 2600); } });
@@ -237,7 +238,7 @@ window.AU = window.AU || {};
     q_v27: main({ title: "우물 세 곳", pre: ["q_v26"], area: CITY, next: "q_v28", desc: "옛 우물 세 곳을 하루 안에 살려야 합니다. 도르래, 두레박, 돌 테. 하나씩 고치세요.",
       objectives: [inv("첫째 우물: 도르래 고치기", "bw_pulley"), inv("둘째 우물: 두레박 짜기", "bw_bucket"), inv("셋째 우물: 돌 테 맞추기", "bw_stone"), talk("es_damon", "다몬과 이야기하기", [L(DM, "좋아하긴 일러. 내가 상회라면 오늘 밤에 이걸 부수러 사람을 보낼 거야.")])],
       reward: { exp: 13000, silver: 200, items: [["boots_well", 1]] } }),
-    q_v28: main({ title: "우물을 지키는 밤", pre: ["q_v27"], area: GUARD, next: "q_v29", desc: "상회가 우물을 부수러 도적을 보냅니다. 다몬과 함께 밤새 우물을 지키세요. 우물 곁에서는 체력이 조금씩 돌아옵니다.", objectives: [inv("세 번 몰려오는 도적에게서 우물 지키기", "gd_hold"), inv("우물 앞에 앉은 두목", "gd_boss")], reward: { exp: 16000, silver: 200, items: [["pants_watch", 1]] } }),
+    q_v28: main({ title: "우물을 지키는 밤", pre: ["q_v27"], area: GUARD, next: "q_v29", desc: "상회가 우물을 부수러 도적을 보냅니다. 다몬과 함께 밤새 우물을 지키세요. 우물 곁에서는 체력이 조금씩 돌아옵니다.", objectives: [inv("세 번 몰려오는 도적에게서 우물 지키기", "gd_hold"), inv("우물 앞에 멈춰 선 두목", "gd_boss")], reward: { exp: 16000, silver: 200, items: [["pants_watch", 1]] } }),
     q_v29: main({ title: "이름을 읽는 아침", pre: ["q_v28"], area: CITY, desc: "사람들이 바자르에 모였습니다. 창고에서 가져온 물표 장부를 우물 위에 올려놓으세요.",
       objectives: [inv("물표 장부를 우물 위에 올려놓기", "nm_book"), inv("앞으로 나온 사람들의 말 듣기", "nm_nadim", "nm_kid"), inv("장부의 첫 장을 넘기는 사람", "nm_vasan"), inv("빵을 든 아주머니의 집 앞으로 가기", "nm_bread")],
       reward: { exp: 15000, silver: 300, items: [["potion", 5]] }, after: ["10화 '갈라진 바자르'가 끝났습니다. 다음 이야기는 준비 중입니다."] })
