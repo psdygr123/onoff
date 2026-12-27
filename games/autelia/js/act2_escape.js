@@ -165,8 +165,8 @@ window.AU = window.AU || {};
       ctx.fillStyle = "rgba(28,22,26,.2)"; ctx.fillRect(cam - 200, 0, 1700, 720); ctx.fillStyle = "rgba(8,6,8,.75)"; for (let i = 0; i < 60; i++) { const x = (i * 173 + Math.sin(t * 0.5 + i) * 40) % 2558, y = (i * 91 + t * (8 + i % 7 * 3)) % 640; ctx.fillRect(x, y, 3 + i % 3, 3 + i % 3); } ctx.restore();
     },
     spots: [
-      { id: "ds_kid", img: "ob_none", x: KX, kind: "investigate", verb: "살피기", label: "주저앉은 아이", lines: [
-        "가운데쯤에서 아이가 주저앉습니다.", L(KID, "몇까지 셌는지... 까먹었어요."), L(DM, "괜찮아. 다시 하나부터 하면 돼."), "다몬이 아이를 업습니다. 머리 위에서 돌이 갈라집니다."] },
+      { id: "ds_kid", img: "ob_none", x: KX, kind: "investigate", verb: "살피기", label: "멈춰 선 아이", lines: [
+        "가운데쯤에서 아이가 비틀거리다 멈춰 섭니다.", L(KID, "몇까지 셌는지... 까먹었어요."), L(DM, "괜찮아. 다시 하나부터 하면 돼."), "다몬이 아이를 업습니다. 머리 위에서 돌이 갈라집니다."] },
       { id: "ds_rock", img: "ob_none", x: KX, kind: "investigate", label: "떨어지는 돌", lines: [] },
       { id: "ds_end", img: "ob_none", x: ENDX, kind: "investigate", verb: "나아가기", label: "물소리가 나는 쪽", lines: ["가루가 옅어집니다. 물소리가 가까워집니다.", "모두가 벽에 등을 붙이고 숨을 고릅니다. 넷을 세고, 길게."], onDone: () => { S_().hp = AU.G.d().maxHp; AU.G.toast("숨을 고르고 체력을 모두 되찾았습니다.", "good"); AU.G.completeSpot("ds_end"); }, manual: true }],
     area: { desc: "검은 가루가 안개처럼 뜬 갱입니다. 숨을 고르며 천천히 지나가야 합니다." }
@@ -204,7 +204,7 @@ window.AU = window.AU || {};
   const SW = 1484, FL = { y: 640, st: "low", t: 0 }, TOP = 508, TK = { on: false };
   M.vasan_gate = Object.assign({}, M.vasan, { name: "수문 앞의 바산", lv: 19, hp: 3700, atk: 66, patterns: ["lunge", "slam", "wave", "lunge"], ragePatterns: ["chain", "wave", "slam"], exp: 6500, projEnd: null,
     projDraw: (ctx, q) => { ctx.save(); ctx.translate(q.x, q.y); ctx.scale(q.dir, 1); const g = ctx.createLinearGradient(0, -76, 0, 6); g.addColorStop(0, "rgba(226,246,253,.95)"); g.addColorStop(0.4, "rgba(116,186,220,.85)"); g.addColorStop(1, "rgba(58,122,166,.7)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-76, 4); ctx.quadraticCurveTo(-30, -18, 4, -66); ctx.quadraticCurveTo(40, -86, 46, -44); ctx.quadraticCurveTo(30, -58, 24, -34); ctx.quadraticCurveTo(26, -8, 52, 4); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2.5; ctx.stroke(); ctx.restore(); } });
-  const ledge = (x) => ({ x, y: 486, w: 190, thin: true, skin: "pf_iron" });
+  const ledge = (x) => ({ x, y: 506, w: 190, thin: true, skin: "pf_iron" });
   const slu = AU.MAPS[SLU] = {
     name: "큰 수문", bg: "d_sluice", width: SW, safe: false, hidden: true, start: 170, platforms: [{ x: 0, y: 590, w: SW }, ledge(170), ledge(647), ledge(1124)], ropes: [], spawns: [], portals: [], bgm: "boss", boss: { type: "vasan_gate", x: 1130, quest: "q_v23" },
     get npcs() { return step("q_v23") === 1 ? [{ id: "wl_vasan", x: 742 }, { id: "es_damon", x: 330 }, { id: "bk_well", x: 200 }] : []; },

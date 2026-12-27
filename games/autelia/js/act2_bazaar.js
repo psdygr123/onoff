@@ -91,8 +91,8 @@ window.AU = window.AU || {};
     { label: "\"이 종이, 제가 맡을게요.\"", flag: "keep", reply: [L(HERO, "이 종이, 제가 맡을게요."), L(SB, "아니오. 이건 내가 들고 다니겠소. 잊을 것 같으면 꺼내 보게.")] },
     { label: "\"아직은 괜찮다고 말 못 하겠어요.\"", flag: "notyet", reply: [L(HERO, "아직은 괜찮다고 말 못 하겠어요."), L(SB, "그렇게 말해 주어서 고맙소. 괜찮다고 했으면 또 숨었을 거요.")] }];
   const NEXT = ["사바가 벽에 걸린 길드 깃발을 내립니다. 먼지를 털고 어깨에 멥니다.", L(SB, "이 지부는 상회의 땅에 지어졌소. 상회가 하는 일을 묻지 않는다는 약속으로."), L(SB, "오늘부터 그 약속을 깨겠소. 우물은 길드의 이름으로 고칩시다. 망치는 어디 있소?")];
-  room.spots.push({ id: "sb_paper", img: "ob_none", x: 560, kind: "investigate", manual: true, verb: "다가가기", label: "혼자 앉은 사바", portrait: "pt_saba", lines: [
-    "사바가 빈 의자들 사이에 혼자 앉아 있습니다. 무릎 위에 접힌 종이가 놓여 있습니다.",
+  room.spots.push({ id: "sb_paper", img: "ob_none", x: 560, kind: "investigate", manual: true, verb: "다가가기", label: "혼자 있는 사바", portrait: "pt_saba", lines: [
+    "사바가 빈 의자들 사이에 혼자 서 있습니다. 손에 접힌 종이를 쥐고 있습니다.",
     L(SB, "앉으시오. 아니, 서 있어도 좋소. 듣고 나면 앉기 싫어질 테니."), "사바가 종이를 펼칩니다.",
     "'이 세 사람은 믿을 만하며, 오래 일할 수 있습니다. 타마리스 지부장 사바.' 아래에 길드의 도장이 찍혀 있습니다.",
     L(HERO, "...레안드로 씨 일행의 소개서네요."),
@@ -115,6 +115,7 @@ window.AU = window.AU || {};
     st.appendChild(box); box.firstElementChild.firstElementChild.textContent = title; box.querySelector(".tp").textContent = tip; const cv = box.querySelector("canvas"), ms = box.querySelector(".ms");
     return { box, cv, c: cv.getContext("2d"), say: (t, ok) => { ms.textContent = t; ms.style.color = ok ? "#2F7A3E" : "#A2491F"; }, at: (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * w / r.width, (e.clientY - r.top) * h / r.height]; } };
   };
+  SC.panel = panel;
   const grain = (c, x, y, w, h) => { c.strokeStyle = "rgba(96,58,24,.45)"; c.lineWidth = 1.4; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(x + w * i / 4, y + 4); c.quadraticCurveTo(x + w * i / 4 + 3, y + h / 2, x + w * i / 4, y + h - 4); c.stroke(); } };
   /* 두레박: 앞 판의 오른쪽 모양에 맞물리는 판을 셋 가운데서 고름(1·2·3 또는 누르기). 여섯 장이면 한 바퀴 */
   const BK = SC.bucket = { on: false, n: 0, opts: [], good: 0 }, SHAPES = ["flat", "round", "notch", "step"];
