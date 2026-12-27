@@ -219,6 +219,8 @@ window.AU = window.AU || {};
       if (o.targets) return o.targets.every((t) => rec.spots && rec.spots[t]);   // 조사·수리: 지점을 모두 마쳐야 함
       return (rec.prog[i] || 0) >= (o.count || 1);
     },
+    // 12-27 after: 앞 목표를 모두 마쳐야 열리는 말 걸기·전달(순서가 있는 장면)
+    objOpen(q, rec, i) { return !q.objectives[i].after || q.objectives.every((o, j) => j >= i || this.objectiveDone(q, rec, j)); },
     startQuest(id) {
       if (this.questStatus(id) !== "available") return false;
       const q = AU.QUESTS[id];
@@ -272,7 +274,7 @@ window.AU = window.AU || {};
       for (const [id, rec] of Object.entries(this.S.quests)) {
         if (rec.state !== "active") continue;
         const q = AU.QUESTS[id];
-        q.objectives.forEach((o, i) => { if (o.kind === "talk" && o.target === npcId) { if (!rec.prog[i] && o.lines && !said) said = typeof o.lines === "function" ? o.lines() : o.lines; rec.prog[i] = 1; } });
+        q.objectives.forEach((o, i) => { if (o.kind === "talk" && o.target === npcId && this.objOpen(q, rec, i)) { if (!rec.prog[i] && o.lines && !said) said = typeof o.lines === "function" ? o.lines(rec) : o.lines; rec.prog[i] = 1; } });
         this.refreshQuest(id);
       }
       this.changed();
@@ -303,7 +305,7 @@ window.AU = window.AU || {};
         const q = AU.QUESTS[id];
         for (let i = 0; i < q.objectives.length; i++) {
           const o = q.objectives[i];
-          if (o.kind === "deliver" && o.target === npcId && !this.objectiveDone(q, rec, i) && this.count(o.item) >= (o.count || 1)) {
+          if (o.kind === "deliver" && o.target === npcId && this.objOpen(q, rec, i) && !this.objectiveDone(q, rec, i) && this.count(o.item) >= (o.count || 1)) {
             this.takeItem(o.item, o.count || 1); rec.prog[i] = 1; this.refreshQuest(id);
             this.log("전달 완료: " + AU.ITEMS[o.item].name); this.save("quest"); this.changed();
             return (q.deliver && q.deliver[npcId]) || ["전해 주셔서 고맙습니다."];

@@ -92,7 +92,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await old('D8', '예전 저장: 파견 진행 중', { done: ['q_h1f', 'q_h1g'], act: { q_v1: { prog: [1, 0] } } }, (q) => /^done/.test(q.q_h1h) && /^active/.test(q.q_v1) && !q.q_v2n);
     await old('D9', '예전 저장: 파견을 끝냄 → 첫날 밤부터', { done: ['q_h1f', 'q_h1g', 'q_v1'] }, (q, a) => a.join() === 'q_v2n');
     await old('D10', '예전 저장: 대상로 진행 중', { done: ['q_h1f', 'q_h1g', 'q_v1'], act: { q_v2: { prog: [3] } }, map: 'd_road', x: 900 }, (q, a) => /^done/.test(q.q_v2n) && q.q_v2 === 'active:[3]' && !a.length); note('D11', '새벽 대사는 나오지 않음', !(await ev(() => AU.G.S.flags.night_dawn)), '');
-    await old('D12', '예전 저장: 타마리스까지 끝냄', { done: ['q_h1f', 'q_h1g', 'q_v1', 'q_v2', 'q_v3'] }, (q, a) => !a.length && /^done/.test(q.q_v2n));
+    await old('D12', '예전 저장: 타마리스까지 끝냄 → 6화부터', { done: ['q_h1f', 'q_h1g', 'q_v1', 'q_v2', 'q_v3'] }, (q, a) => a.join() === 'q_v4' && /^done/.test(q.q_v2n));
     await old('D13', '예전 저장: 서부 2막', { lv: 17, done: ['q_h1f', 'q_h1g'], act: { q_w1: {} } }, (q, a) => /^done/.test(q.q_h1h) && /^active/.test(q.q_w1) && !a.length);
     await old('D14', '예전 저장: 움브라를 쓰러뜨린 직후(부두의 재회가 생기기 전)', { lv: 13, done: ['q_h1f'] }, (q) => /^active/.test(q.q_h1g));
     await ev(() => AU.World.enterMap('d_camp', 420)); await sleep(500); await ev(() => AU.UI.open('journal')); await sleep(200); await ev(() => AU.UI.close());
