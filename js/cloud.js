@@ -210,13 +210,13 @@ OnOff.Cloud = (function () {
 
   /* ---------- 관리자(개발자) 화면용 ----------
      관리자는 Firebase 콘솔에서 admins/{uid} 문서를 만든 계정뿐입니다(사이트에서는 만들 수 없음).
-     개인 기록(게임 진행·미니게임 기록)은 연구 활용에 동의한 사람 것만 읽습니다(최소 수집). 이메일은 Firestore에 없으므로 읽지 않습니다. */
+     프로필과 개인 기록 모두 지금 연구 활용에 동의한 사람 것만 읽습니다(서버 규칙도 그것만 허용). 이메일은 Firestore에 없으므로 읽지 않습니다. */
   out.isAdmin = async function () {
     const fb = auth.currentUser; if (!fb) return false;
     try { return (await db.collection("admins").doc(fb.uid).get()).exists; } catch (_) { return false; }
   };
   out.adminLoad = async function () {
-    const us = await db.collection("users").get();
+    const us = await db.collection("users").where("consents.research", ">", "").get();   // 규칙은 거름망이 아니어서, 동의한 사람만 달라고 물어야 통과함(firestore.rules 와 같은 조건)
     const rows = [];
     for (const doc of us.docs) {
       const d = doc.data() || {}, c = d.consents || {};
@@ -225,17 +225,18 @@ OnOff.Cloud = (function () {
         createdAt: d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().getTime() : 0,
         research: !!c.research, sensitive: !!c.sensitive, saves: {}, gameData: {}
       };
-      if (row.research) {
-        const [ss, gs] = await Promise.all([doc.ref.collection("saves").get(), doc.ref.collection("gameData").get()]);
-        ss.forEach((s) => { const v = s.data(); row.saves[s.id] = { label: v.label, percent: v.percent, updatedAt: koDate(v.updatedAt) }; });
-        gs.forEach((g) => { try { row.gameData[g.id] = JSON.parse(g.data().json); } catch (_) { /* 깨진 문서는 무시 */ } });
-        row.events = [];
-        try {   // 최근 기록 최대 3000건(시험 운영 규모 기준)
-          const es = await doc.ref.collection("events").orderBy("t", "desc").limit(3000).get();
-          es.forEach((e) => { const v = e.data(); row.events.push({ game: v.game, type: v.type, t: v.t, sid: v.sid, data: v.data || {} }); });
-          row.events.reverse();
-        } catch (e) { console.warn("행동 기록을 읽지 못했습니다(규칙 게시 전일 수 있음)", e); }
-      }
+      if (!row.research) continue;
+      let ss, gs;
+      try { [ss, gs] = await Promise.all([doc.ref.collection("saves").get(), doc.ref.collection("gameData").get()]); }
+      catch (e) { if (e && e.code === "permission-denied") continue; throw e; }   // 불러오는 사이 동의를 철회한 사람은 빼고 계속
+      ss.forEach((s) => { const v = s.data(); row.saves[s.id] = { label: v.label, percent: v.percent, updatedAt: koDate(v.updatedAt) }; });
+      gs.forEach((g) => { try { row.gameData[g.id] = JSON.parse(g.data().json); } catch (_) { /* 깨진 문서는 무시 */ } });
+      row.events = [];
+      try {   // 최근 기록 최대 3000건(시험 운영 규모 기준)
+        const es = await doc.ref.collection("events").orderBy("t", "desc").limit(3000).get();
+        es.forEach((e) => { const v = e.data(); row.events.push({ game: v.game, type: v.type, t: v.t, sid: v.sid, data: v.data || {} }); });
+        row.events.reverse();
+      } catch (e) { console.warn("행동 기록을 읽지 못했습니다(규칙 게시 전일 수 있음)", e); }
       rows.push(row);
     }
     return rows;

@@ -3,7 +3,7 @@
    실행: NODE_PATH=<그 폴더>/node_modules RULES=<firestore.rules 경로> node tools/tests/usage_rules.js (포트는 FS_PORT, 기본 8085) */
 const fs = require("fs"), path = require("path");
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require("@firebase/rules-unit-testing");
-const { doc, setDoc, getDoc, getDocs, collection, deleteDoc, addDoc, updateDoc, writeBatch, serverTimestamp, Timestamp } = require("firebase/firestore");
+const { doc, setDoc, getDoc, getDocs, collection, deleteDoc, addDoc, updateDoc, writeBatch, serverTimestamp, Timestamp, query, where, orderBy, limit, collectionGroup } = require("firebase/firestore");
 const DAY = 864e5, KST = 9 * 36e5, day = (n) => Timestamp.fromMillis(Math.floor((Date.now() + KST) / DAY) * DAY - KST - (n || 0) * DAY);
 const ID = (n) => String(n).padStart(32, "0"), base = (o) => Object.assign({ v: 1, c: "a".repeat(24), a: false, d: day(0), h: 3, g: "autelia", t: "pc", m: 10, p: "1-4", l: "hide_boss", f: "hide_boss:2,forest:1", z: false, r: "309" }, o);
 let bad = 0; const t = async (name, p) => { try { await p; console.log("PASS " + name); } catch (e) { bad++; console.log("FAIL " + name + " :: " + String(e.message).slice(0, 160)); } };
@@ -39,5 +39,20 @@ let bad = 0; const t = async (name, p) => { try { await p; console.log("PASS " +
   await t("남의 설정은 못 바꿈", assertFails(off(P, "off", "")));
   await t("연구 기록은 예전 그대로: 미동의 거절", assertFails(setDoc(doc(P, "users/plain/events/e1"), { game: "autelia", type: "died", at: serverTimestamp(), t: 1, sid: "s", data: {} })));
   await t("연구 기록은 예전 그대로: 동의자 됨", assertSucceeds(setDoc(doc(as("res"), "users/res/events/e1"), { game: "autelia", type: "died", at: serverTimestamp(), t: 1, sid: "s", data: {} })));
+  // 관리자는 지금 연구 활용에 동의한 사람의 자료만 읽음
+  await env.withSecurityRulesDisabled(async (c) => { const d = c.firestore();
+    for (const u of ["plain", "res", "boss"]) { await setDoc(doc(d, `users/${u}/saves/autelia`), { label: "1막", percent: 10, test: false, updatedAt: Timestamp.now() }); await setDoc(doc(d, `users/${u}/gameData/maze`), { json: "{}", updatedAt: Timestamp.now() }); await setDoc(doc(d, `users/${u}/events/x1`), { game: "maze", type: "x", at: Timestamp.now(), t: 1, sid: "s", data: {} }); }
+    const old = prof(); delete old.consents.research; await setDoc(doc(d, "users/older"), old); await setDoc(doc(d, "users/older/saves/autelia"), { label: "1막", percent: 10, test: false, updatedAt: Timestamp.now() }); });
+  const reads = (d, u) => [["프로필", () => getDoc(doc(d, "users/" + u))], ...["saves/autelia", "gameData/maze", "events/x1"].map((x) => [x, () => getDoc(doc(d, `users/${u}/${x}`))]), ...["saves", "gameData", "events"].map((x) => [x + " 목록", () => getDocs(collection(d, `users/${u}/${x}`))]), ["events 최근순", () => getDocs(query(collection(d, `users/${u}/events`), orderBy("t", "desc"), limit(3000)))]];
+  const each = async (label, d, u, ok) => { for (const [n, f] of reads(d, u)) await t(`${label}: ${n}`, (ok ? assertSucceeds : assertFails)(f())); };
+  const people = (d) => getDocs(query(collection(d, "users"), where("consents.research", ">", "")));
+  await each("관리자, 동의한 사람", B, "res", true); await each("관리자, 미동의", B, "plain", false); await each("관리자 자신(미동의)", B, "boss", true); await each("본인(미동의)", P, "plain", true); await each("일반 계정, 동의한 남", P, "res", false);
+  await t("관리자, 예전 형식(연구 동의 칸 없음): 거절", assertFails(getDoc(doc(B, "users/older")))); await t("관리자, 예전 형식 진행: 거절", assertFails(getDoc(doc(B, "users/older/saves/autelia")))); await t("관리자, 없는 사람의 기록: 거절", assertFails(getDocs(collection(B, "users/nobody/saves"))));
+  await t("관리자, 조건 없는 전체 목록: 거절", assertFails(getDocs(collection(B, "users")))); await t("관리자, 미동의만 찾는 목록: 거절", assertFails(getDocs(query(collection(B, "users"), where("consents.research", "==", ""))))); await t("관리자, 묶음 검색(collectionGroup): 거절", assertFails(getDocs(collectionGroup(B, "saves")))); await t("일반 계정, 동의자 목록: 거절", assertFails(people(P)));
+  const got = await people(B); await t("관리자, 동의자 목록: 동의한 사람만", got.docs.map((x) => x.id).join() === "res" ? Promise.resolve() : Promise.reject(new Error(got.docs.map((x) => x.id).join())));
+  const cons = (u, v) => { const d = as(u), b = writeBatch(d); b.update(doc(d, "users/" + u), { "consents.research": v, updatedAt: serverTimestamp() }); b.set(doc(collection(d, "users/" + u + "/consentLog")), { item: "research", granted: !!v, version: "2026-11-30", at: serverTimestamp() }); return b.commit(); };
+  await t("동의 철회", assertSucceeds(cons("res", ""))); await each("철회한 뒤 관리자", B, "res", false); await t("철회한 뒤 목록에서 빠짐", people(B).then((x) => { if (!x.empty) throw new Error("남아 있음"); }));
+  await t("다시 동의", assertSucceeds(cons("res", "2026. 12. 27."))); await each("다시 동의한 뒤 관리자", B, "res", true);
+  await t("관리자는 동의한 사람의 자료도 고칠 수 없음", assertFails(updateDoc(doc(B, "users/res"), { name: "나" }))); await t("관리자는 동의한 사람의 자료도 지울 수 없음", assertFails(deleteDoc(doc(B, "users/res/saves/autelia"))));
   await env.cleanup(); console.log(bad ? bad + "개 실패" : "모두 통과"); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
