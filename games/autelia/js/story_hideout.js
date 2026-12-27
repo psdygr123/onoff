@@ -1,7 +1,7 @@
 /* 1막 마지막: 검은 아지트(외곽 → 갱도 → 실험 구역 → 보스).
    확정(1117): 어둠의 세력 색감 + 미치광이 과학자 분위기. 외곽은 경비 시야를 피하는 잠입(들켜도 전투로 이어질 뿐 처음부터 다시 하지 않음, 안 들키면 보너스),
    갱도·실험 구역은 전투+조사, 보스 방은 정면 전투. 파우스토스는 전투 없는 간부(대화 이벤트·초상화 3표정), 보스는 움브라(Lv15).
-   보스를 쓰러뜨리면 파우스토스가 당황해 달아나고(달리기 시트), 제페토에게 보고하며 2막(서부)이 예고됩니다. 수치는 임시입니다. */
+   파우스토스는 연구실에서 심부로 도망가 마지막 실험으로 움브라를 깨우고, 그 어둠에 삼켜집니다(hideout_finale.js). 수치는 임시입니다. */
 window.AU = window.AU || {};
 (function () {
   const BG = (k) => ({ path: "assets/bg/" + k + ".webp", optional: true });
@@ -152,7 +152,7 @@ window.AU = window.AU || {};
     npcs: [], spots: [], spawns: [],
     area: AREA(88, 61, "실험 책임자 파우스토스의 연구실입니다. 포로를 돕다 들킨 연구원 비렌이 끌려와 있습니다.")
   };
-  /* 아지트 심부: 파우스토스가 움브라를 불러내고 달아남 → 움브라 → 동료들이 찾아옴 */
+  /* 아지트 심부: 마지막 실험으로 움브라가 깨어나 파우스토스를 삼킴 → 움브라 → 동료들이 찾아옴 */
   AU.MAPS.hide_boss = {
     name: "검은 아지트 심부", bg: "bg_hideout_boss", width: 1280, safe: false,
     platforms: [{ x: 0, y: 590, w: 1280 }], ropes: [],
@@ -234,9 +234,9 @@ window.AU = window.AU || {};
   });
   AU.QUESTS.q_h1f = Object.assign({}, STEP, {
     title: "어둠의 그릇", pre: ["q_h1d"], area: "hide_boss", autoDone: true,   // 11-30 움브라를 쓰러뜨리면 그 자리에서 완료(동료들이 찾아와 이야기)
-    desc: "달아난 파우스토스를 쫓아 아지트 심부로 갑니다. 그가 불러낸 움브라를 쓰러뜨리고, 파우스토스가 서 있던 자리를 살펴보세요.",
+    desc: "달아난 파우스토스를 쫓아 아지트 심부로 갑니다. 그의 마지막 실험을 막고, 깨어난 움브라를 쓰러뜨린 뒤 방 안을 살펴보세요.",
     objectives: [{ kind: "kill", target: "umbra_boss", count: 1 }, { kind: "investigate", targets: ["boss_ledger"] }],   // 12-12 장부 조사까지 해야 완료
-    reminder: ["아지트 심부로 가서 파우스토스가 남긴 움브라를 쓰러뜨리게."],
+    reminder: ["아지트 심부로 가서 파우스토스를 막고, 움브라라는 것을 쓰러뜨리게."],
     reward: { exp: 600, silver: 70, items: [["potion", 5]], levelTo: 15 },
     setFlags: { a1_hideout_done: true }, next: "q_h1g"
   });
@@ -309,8 +309,8 @@ window.AU = window.AU || {};
         L(HERO, "(갱도 입구가 열렸다. 안이 어떤지 살펴보자.)")]), 700);
       return;
     }
-    if (m.type === "hide_viren_mut") { H.virenDown(W); return; }
-    if (m.type === "umbra_boss") { H.umbraDown(); return; }
+    if (m.type === "hide_viren_mut") { H.virenDown(W, m); return; }
+    if (m.type === "umbra_boss") { H.umbraDown(m.x); return; }
     if (/^lab_/.test(m.type) && W.mapId === "hide_lab" && !AU.G.S.flags.lab_cleared && !W.monsters.some((q) => q.alive && /^lab_/.test(q.type))) {   // 11-30 연구원 전멸 → 실험 기록대 열림
       AU.G.S.flags.lab_cleared = true; W.monsters.forEach((q) => { if (q.alive && q.tag === "sum") { q.alive = false; q.respawnT = -1; } });
       setTimeout(() => AU.UI.say(HERO, [L(HERO, "(연구원들을 모두 물리쳤다. 이제 실험 기록대를 살펴볼 수 있겠어.)")]), 600); AU.G.save("lab");
@@ -395,80 +395,31 @@ window.AU = window.AU || {};
     if (W.mapId === "hide_outer" && to === "hide_duel") clearOuter();   // 외곽 잠입 구간 끝
   };
 
-  /* 11-30 파우스토스의 연구실(hide_study): 파우스토스(서 있는 그림)·비렌 2차전 → 절반에서 검은 주사로 변형 → 변형 비렌 처치 시 파우스토스가 심부로 달아남
-     아지트 심부(hide_boss): 들어가면 파우스토스가 움브라를 불러내고 달아남(대사가 끝난 뒤 등장) → 움브라 처치 → 카시안·제페토·바르샤가 찾아와 이후 이야기 */
-  const RESM = { name: "변형된 비렌", portrait: "pt_researcher" };
+  /* 파우스토스의 연구실(hide_study)·아지트 심부(hide_boss)의 장면(대사·주사·변형·움브라의 탄생)은 hideout_finale.js */
   const KAS = { name: "길드장 카시안", portrait: "pt_porto_foreman" }, BAR = { name: "정보상 바르샤", portrait: "pt_barsha" };
-  const faStand = (x) => ({ kind: "runner", tag: "faustos", img: "faustos", x: x || 1140, y: 590, h: 190, vx: 0, t: 0, dur: 9999 });
-  const faRun = (W, x) => { W.fx = W.fx.filter((f) => f.tag !== "faustos"); W.fx.push({ kind: "runner", tag: "faustos", img: "faustos_run", x: x || 1140, y: 590, h: 190, vx: 480, t: 0, dur: 3.2 }); };
-  const killSum = (W) => W.monsters.forEach((q) => { if (q.alive && q.tag === "sum") { q.alive = false; q.respawnT = -1; W.fx.push({ kind: "ring", x: q.x, y: q.y - 4, t: 0, dur: 0.5, r: 60, color: "#B07AE8" }); } });
-  H.studyRoom = function (intro) {
-    const W = AU.World, G = AU.G; if (!W || W.mapId !== "hide_study" || !G || !G.S || G.questStatus("q_h1d") !== "active") return;
-    if (!W.fx.some((f) => f.tag === "faustos")) W.fx.push(faStand(1140));
-    const mut = !!G.S.flags.viren_mutated;
-    if (!W.monsters.some((m) => m.alive && (m.type === "hide_viren2" || m.type === "hide_viren_mut"))) { const v = W.spawn(mut ? "hide_viren_mut" : "hide_viren2", 820, undefined, 200, 1000, "boss"); v.dir = -1; }
-    if (intro && !mut) setTimeout(() => AU.UI.say(FA, [
-      L(HERO, "(검은 결정이 박힌 팔을 한 백발 사내... 기록장마다 서명돼 있던 그 이름, 파우스토스다. 곁에는 얼굴에 멍이 든 비렌이 서 있다.)"),
-      L(FA, "호오, 낙인을 단 손님이로군. 내 재료들을 우리에서 꺼내 준 게 자네였나."),
-      L(FA, "비렌, 마침 잘됐네. 밤마다 재료에게 빵을 넣어 주던 그 다정함... 이번 한 번은 눈감아 주지. 저 용사를 쓰러뜨린다면."),
-      L(RES, "......알겠습니다, 파우스토스 님."),
-      L(HERO, "(비렌의 손이 떨리고 있다. 원해서 싸우는 게 아니야.)")]), 700);
-  };
-  setInterval(() => {   // 비렌 체력 절반 → 파우스토스가 검은 주사를 놓아 변형
-    const W = AU.World, G = AU.G; if (!W || W.mapId !== "hide_study" || !G || !G.S || G.S.flags.viren_mutated || AU.UI.dialog || W.trans) return;
-    const v = W.monsters.find((m) => m.alive && m.type === "hide_viren2"); if (!v || v.hp > v.maxHp * 0.5) return;
-    G.S.flags.viren_mutated = true; killSum(W); v.alive = false; v.respawnT = -1;
-    AU.UI.say(FA, [
-      L(RES, "크윽... 파우스토스 님, 조금만... 조금만 더 시간을..."),
-      L(FA_MAD, "시간은 충분히 줬네. 재료에게 정을 주는 연구원은 필요 없어. 대신 재료로는 쓸모가 있겠지."),
-      L(HERO, "(파우스토스가 검은 액체가 든 주사기를 비렌의 목에 꽂았다...! 비렌의 몸에서 검은 결정이 솟구치고, 몸집이 부풀어 오르고 있어.)"),
-      L(RESM, "으아아아...! 그만... 어둠이... 넘쳐흐른다...!"),
-      L(FA_MAD, "보게, 어둠을 받아들인 몸은 이렇게 강해지지. 자, 용사. 이 아이를 상대해 보게!")], { end: () => {
-        const m = W.spawn("hide_viren_mut", v.x, undefined, 200, 1000, "boss"); m.dir = -1; m.state = "chase";
-        W.fx.push({ kind: "ring", x: v.x, y: 586, t: 0, dur: 0.6, r: 140, color: "#8E5BD0" }, { kind: "wave", x: v.x, y: 584, t: 0, dur: 0.5, r: 140, color: "#D9B8FF" }); G.save("viren"); } });
-  }, 300);
-  H.virenDown = function (W) {   // 변형 비렌 처치 → 파우스토스가 심부로 달아남(q_h1d 완료 → q_h1f 자동 시작)
-    killSum(W);
-    setTimeout(() => AU.UI.say(FA, [
-      L(HERO, "(변형된 비렌이 무릎을 꿇었다. 몸에서 검은 결정이 부서져 내린다.)"),
-      L(RES, "...그 사람들... 무사히... 나갔나..."),
-      L(HERO, "네. 레오가 당신 덕분에 버텼다고 했어요."),
-      L(RES, "......다행이다."),
-      "비렌은 그대로 정신을 잃습니다. 가늘지만 숨은 붙어 있습니다.",
-      L(FA_SHOCK, "...어둠을 한 번에 너무 많이 넣었나. 아직 사람 몸으로는 버티지 못하는군."),
-      L(FA, "뭐, 상관없네. 진짜 작품은 따로 있으니까. 안쪽 방에서 기다리고 있지."),
-      L(FA_MAD, "따라올 용기가 있다면 와 보게, 용사.")], { end: () => faRun(W, 1140) }), 700);
-  };
-  /* 심부: 움브라 소환(대사가 끝나야 등장) */
-  H.bossRoom = function () {
-    const W = AU.World, G = AU.G; if (!W || W.mapId !== "hide_boss" || !G || !G.S) return;
-    if (G.questStatus("q_h1f") === "active" && !G.S.flags.umbra_summoned) {
-      W.fx.push(faStand(1000));
-      setTimeout(() => AU.UI.say(FA, [
-        L(FA, "왔군. 비렌보다는 오래 버티는 모양이야."),
-        L(FA_MAD, "짐승 사백 마리의 어둠을 한 몸에 담은 그릇... 나와라, 움브라! 어둠이 얼마나 강한지 보여 줘라!"),
-        L(FA, "나는 먼저 실례하지. 살아남는다면 또 보세, 용사.")], { end: () => {
-          G.S.flags.umbra_summoned = true; faRun(W, 1000);
-          W.fx.push({ kind: "ring", x: 700, y: 586, t: 0, dur: 0.7, r: 200, color: "#9B7FD1" }); W.syncBoss(); G.save("umbra"); } }), 700);
-    }
-  };
   /* 움브라 처치 → 카시안·제페토·바르샤가 찾아와 이후 이야기(1막 마무리) */
   const ALLY_NPCS = [{ id: "porto_foreman", x: 500 }, { id: "jepeto", x: 640 }, { id: "barsha", x: 780 }];   // 11-30 화면 가운데에 서도록
   Object.defineProperty(AU.MAPS.hide_boss, "npcs", { configurable: true, get() { const S = AU.G && AU.G.S; return S && S.flags.boss_umbra_boss && !((S.quests.q_h1g || S.quests.q_h1w) && !AU.lingerHere("hide_boss", (s) => !!(s.q.q_h1g || s.q.q_h1w))) ? ALLY_NPCS : []; } });   // 12-11 2막을 받으면 세 사람은 아지트를 떠남(안 그러면 6·7막 길 안내가 카시안·바르샤를 아지트로 가리킴)
-  H.umbraDown = function () {
+  H.umbraDown = function (x) {
+    if (H.glasses) H.glasses(AU.World, x == null ? 700 : x);   // 쓰러뜨린 자리에 깨진 안경만 남음
     // 11-30 처치 직후에는 왼쪽 입구에서 차례로 걸어 들어옴(바르샤 → 제페토 → 카시안). 다시 들를 때는 처음부터 서 있음
     [-60, -220, -360].forEach((wx, i) => { const n = ALLY_NPCS[2 - i]; n.walkIn = wx; n._home = null; n.walkSpeed = 130; });
     setTimeout(() => AU.UI.say(J(), [
       L(HERO, "(움브라가 쓰러졌다... 끝난 건가.)"),
+      "움브라의 몸이 검은 연기로 흩어집니다. 그 자리에 깨진 안경 하나가 떨어져 있습니다.",
+      L(HERO, "(파우스토스의 안경이다. ...그런데 이것뿐이야. 다른 건 아무것도 남아 있지 않아.)"),
       L(HERO, "(입구 쪽에서 여러 사람의 발소리가 들린다. 누구지?)"),
       L(J(), "무사했군! 협곡까지 울리는 울음소리에 다들 서둘러 왔네."),
       L(KAS, "제페토 영감에게 이야기를 듣고 길드에서 사람을 모아 왔네. 천막에 숨어 있던 사람들은 우리 쪽에서 항구로 데려갔으니 걱정 말게."),
       L(BAR, "정보상은 늘 조금 늦게 오는 법이지. 대신 쓸 만한 걸 찾아내는 법이고."),
-      L(HERO, "파우스토스는 달아났어요. 비렌은... 포로들을 몰래 돕다가 들켜서 검은 주사를 맞았어요. 숨은 붙어 있어요."),
-      L(KAS, "연구실의 그 연구원 말이군. 길드 사람들을 시켜 데려가겠네. 깨어나면 할 말이 많을 테지."),
-      L(J(), rec("choice_faustos_records") === "take" ? "그 기록을 챙겨 왔나. 잘했네. 이 늙은이가 천천히 읽어 보겠네." : rec("choice_faustos_records") === "burn" ? "기록은 태웠다고... 아깝지만 그자의 손에 남지 않았다니 다행이군." : "기록은 가져오지 못했나. 괜찮네. 그대가 무사한 게 먼저일세."),
+      L(HERO, "파우스토스는... 움브라를 깨우자마자 그 어둠에 삼켜졌어요. 남은 건 이 안경뿐이에요."),
+      L(KAS, "제 손으로 만든 것에게 당했단 말인가. ...씁쓸한 끝이군."),
+      L(BAR, "안경 하나라. 정보상은 이럴 때 '죽었다'고 안 적어. '사라졌다'고 적지."),
+      L(HERO, "비렌은 연구실에 있어요. 포로들을 몰래 돕다가 들켜서 검은 주사를 맞았어요. 숨은 붙어 있어요."),
+      L(KAS, "그 연구원 말이군. 길드 사람들을 시켜 데려가겠네. 깨어나면 할 말이 많을 테지."),
+      L(J(), rec("choice_faustos_records") === "take" ? "그 기록을 챙겨 왔나. 잘했네. 이 늙은이가 천천히 읽어 보겠네." : rec("choice_faustos_records") === "burn" ? "기록은 태웠다고... 아깝지만 다른 자의 손에 넘어가지 않았다니 다행이군." : "기록은 가져오지 못했나. 괜찮네. 그대가 무사한 게 먼저일세."),
       L(J(), "짐승으로 시험하고, 이제는 사람에게까지... 이대로 두었다면 다음 우리에는 누가 들어갔을지 모를 일일세."),
-      L(BAR, "그런데 저기, 파우스토스가 서 있던 자리. 뭔가 떨어져 있는데? 달아나면서 흘린 모양이야."),
+      L(BAR, "그런데 저기, 파우스토스가 서 있던 자리. 뭔가 떨어져 있는데? 삼켜지기 전에 흘린 모양이야."),
       L(HERO, "(살펴봐야겠다.)")]), 4200);   // 세 사람이 걸어 들어와 선 뒤 대화 → 12-12 장부(boss_ledger)를 살피면 4장 마무리
   };
   onEv(() => { AU.Ev.on("mapchange", ({ id }) => { if (id === "hide_study") setTimeout(() => H.studyRoom(true), 0); if (id === "hide_boss") setTimeout(() => H.bossRoom(), 0); }); });
