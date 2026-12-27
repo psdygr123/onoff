@@ -1,0 +1,103 @@
+/* 관리자용 장면 이동(test_mode.js)의 장면 목록.
+   퀘스트마다 '의뢰 받기 앞 / 진행 중 / 보고 앞'은 AU.CHAPTERS(장 목록)에서 저절로 만들어집니다.
+   새 화를 넣을 때: 장 목록에 퀘스트를 더하면 끝이고, 보스전·갈림길처럼 따로 가고 싶은 장면만 아래처럼 한 줄 더합니다.
+     (AU.TEST_SCENES = AU.TEST_SCENES || []).push({ id: "내이름", quest: "q_xx", name: "단추에 보일 말", ... })
+   쓸 수 있는 칸
+     quest  그 퀘스트를 받은 상태(앞 퀘스트는 모두 마침) / after 그 퀘스트를 막 마친 상태
+     at     "ready"면 목표를 모두 채운 상태. upto: 앞에서부터 몇 번째 목표까지 채울지. spots: 이미 살핀 조사 지점
+     flags  더 켜 둘 이야기 깃발 / items 더 가질 물건 / map·x 서 있을 곳(없으면 알아서 정함) / run(G, W) 시작 직후 부를 연출 / boss 보스 표시("mob"이면 여럿과 싸우는 전투)
+   AU.TEST_DONE: 그 퀘스트를 '마친 것'으로 칠 때 함께 켤 깃발·물건(퀘스트 규칙 밖에서 켜지는 것만) */
+window.AU = window.AU || {};
+(function () {
+  "use strict";
+  AU.TEST_DONE = Object.assign({
+    q_a1_variant: { flags: { nikos_leo: true } },   // 1장과 2장 사이 니코스의 부탁
+    q_a3_recon: { flags: { yard_clear: true } },
+    q_h1a: { flags: { hide_outer_clear: true }, items: ["hide_ledger"] },
+    q_h1c: { flags: { lab_cleared: true, choice_faustos_records: "take" } },
+    q_h1d: { flags: { viren_mutated: true, boss_hide_viren2: true } },
+    q_h1f: { flags: { umbra_summoned: true } },
+    q_h1h: { flags: { clearing_seen: true } },
+    q_v2n: { flags: { night_open: true, choice_night_fire: "leandro", choice_night_box: "open", night_dawn: true } },
+    q_v6: { flags: { night6_open: true } },
+    q_v10: { flags: { store_tip: true, store_clear: true } },
+    q_v11: { flags: { vasan_met: true } },
+    q_v12: { flags: { store_street: true } },
+    q_v13: { flags: { idra_walk: true } },
+    q_v14: { flags: { contract_found: 3 } },
+    q_v15: { flags: { mine_band: true } },   // 두레박에서 내리면 팔에 초록 띠
+    q_v16: { flags: { mine_met: true } },
+    q_v17: { flags: { choice_damon_trust: "band", mine_band: false } },   // 띠를 풀어 건넨 쪽
+    q_v18: { flags: { mine_band: false } }
+  }, AU.TEST_DONE);
+
+  const umbraDone = (choice) => ({ quest: "q_h1f", upto: 1, map: "hide_boss", x: 420, flags: { umbra_summoned: true, choice_faustos_records: choice }, run: () => AU.Hideout.umbraDown() });
+  const LAB = { quest: "q_h1c", upto: 3, map: "hide_lab", flags: { lab_cleared: true } };
+
+  const CAMP = { quest: "q_v2n", map: "d_camp", flags: { night_open: true } };
+
+  AU.TEST_SCENES = [
+    /* 프롤로그 8장면 */
+    ...["아침 (시작 영상부터)", "신전 짓기", "축제 깃발 달기", "빛의 축제", "습격", "아버지와의 작별", "탈출", "항구가 보이는 언덕"].map((name, i) => ({ id: "pro:" + (i + 1), group: "pro", pro: i, name: (i + 1) + ". " + name })),
+
+    /* 1막 */
+    { id: "nikos", after: "q_guild_talk", name: "니코스가 레오를 부탁하는 장면", map: "porto" },
+    { id: "warehouse-choice", quest: "q_a1_traces", upto: 1, name: "창고 보고 갈림길 (길드에 알린다 / 혼자 알아본다)" },
+    { id: "warehouse-report", quest: "q_a1_traces", at: "ready", flags: { choice_traces: "report" }, name: "보고 앞 (길드에 알린 쪽)" },
+    { id: "warehouse-alone", quest: "q_a1_traces", at: "ready", flags: { choice_traces: "alone" }, name: "보고 앞 (혼자 알아본 쪽)" },
+    { id: "researcher", quest: "q_h1a", upto: 1, flags: { hide_outer_clear: true }, map: "hide_duel", x: 160, boss: true, name: "보스: 연구원 비렌 (갱도 입구)" },
+    { id: "lab-cell", ...LAB, x: 1880, name: "레오 구출 (감방)" },
+    { id: "lab-records", ...LAB, spots: ["lab_cell"], x: 1160, name: "실험 기록 갈림길 (챙긴다 / 태운다)" },
+    { id: "viren-mut", quest: "q_h1d", flags: { viren_mutated: true }, map: "hide_study", x: 200, boss: true, name: "보스: 변형된 비렌 바로 시작" },
+    { id: "umbra", quest: "q_h1f", flags: { umbra_summoned: true }, map: "hide_boss", x: 160, boss: true, name: "보스: 움브라 바로 시작" },
+    { id: "umbra-after-take", ...umbraDone("take"), name: "움브라를 쓰러뜨린 뒤 (기록을 챙김)" },
+    { id: "umbra-after-burn", ...umbraDone("burn"), name: "움브라를 쓰러뜨린 뒤 (기록을 태움)" },
+    { id: "clearing-crate", quest: "q_h1h", upto: 1, spots: ["cl_track", "cl_fire", "cl_crate"], map: "harbor_clearing", x: 1240, flags: { clearing_seen: true }, name: "상자 바닥의 물결무늬" },
+    { id: "clearing-leo", quest: "q_h1h", upto: 2, map: "harbor_clearing", x: 1240, flags: { clearing_seen: true }, name: "레오에게 건네는 말 (세 갈래)" },
+    { id: "act1-end", after: "q_h1h", name: "1막을 마친 직후", map: "porto" },
+
+    /* 2막 (지금 게임에 들어 있는 8화까지) */
+    { id: "dispatch-barsha", quest: "q_v1", upto: 1, name: "바르샤에게 타마리스 이야기 듣기" },
+    { id: "night-bridge", quest: "q_v2n", map: "east_road", x: 2420, name: "무너진 다리에서 야영지로" },
+    { id: "night-fire", ...CAMP, upto: 1, x: 560, name: "모닥불 이야기 (세 갈래)" },
+    { id: "night-watch", ...CAMP, upto: 2, x: 560, name: "첫 보초" },
+    { id: "night-raid", ...CAMP, upto: 3, x: 500, boss: "mob", name: "전투: 모래 도적의 습격" },
+    { id: "night-chase", ...CAMP, upto: 4, x: 900, boss: "mob", name: "추격: 상자를 든 도적" },
+    { id: "night-box", ...CAMP, upto: 5, x: 560, name: "되찾은 상자 (열자 / 흔들어 본다)" },
+    { id: "night-dawn", quest: "q_v2", map: "d_road", x: 160, flags: { night_dawn: false }, name: "새벽, 대상로로 출발" },
+    { id: "caravan-bridge", quest: "q_v2", map: "east_road", x: 2420, name: "무너진 다리에서 협곡 아랫길로" },
+    { id: "tamaris-arrive", quest: "q_v3", map: "d_city", name: "타마리스 도착" },
+    { id: "branch-open", quest: "q_v3", upto: 3, name: "길드 지부의 문이 열린 뒤" },
+    { id: "well-line", quest: "q_v4", upto: 2, name: "우물가의 줄" },
+    { id: "adil-meet", quest: "q_v4", upto: 3, name: "물장수 아딜과 만나기" },
+    { id: "water-third", quest: "q_v5", upto: 2, name: "셋째 집에 물 나르기" },
+    { id: "well-listen", quest: "q_v6", upto: 2, map: "d_city_night", x: 2850, flags: { night6_open: true }, name: "셋째 우물에 귀 대기" },
+    { id: "notice-choice", quest: "q_v7", upto: 1, name: "공고 갈림길 (떼어 낸다 / 그대로 둔다)" },
+    { id: "oldcamp-look", quest: "q_v8", upto: 1, map: "d_oldcamp", x: 600, name: "야영지 살피기 (귀 떨어진 세모)" },
+    { id: "oldcamp-purse", quest: "q_v8", upto: 2, name: "떨어진 돈주머니" },
+    { id: "ep6-end", after: "q_v8", map: "d_city", name: "6화를 마친 직후" },
+    { id: "kalim", after: "q_v8", map: "d_city", x: 1080, name: "곁의 이야기: 칼림의 계약서 (세 갈래)" },
+    { id: "cart-wheel", quest: "q_v9", upto: 1, name: "부러진 바퀴 고치기" },
+    { id: "cart-spoke", quest: "q_v9", upto: 2, name: "아딜의 형 이야기" },
+    { id: "store-wall", quest: "q_v10", upto: 1, map: "d_store", x: 2920, flags: { store_tip: true }, name: "벽 너머 엿듣기" },
+    { id: "vasan", quest: "q_v11", map: "d_store_hall", x: 300, flags: { vasan_met: true }, boss: true, name: "보스: 창고 감독 바산 바로 시작" },
+    { id: "vasan-after", quest: "q_v11", upto: 1, map: "d_store_hall", x: 420, flags: { vasan_met: true }, name: "바산을 쓰러뜨린 뒤" },
+    { id: "idra", quest: "q_v13", upto: 1, name: "이드라가 내미는 계약서" },
+    { id: "ep7-end", after: "q_v13", map: "d_city", name: "7화를 마친 직후" },
+    { id: "contract", quest: "q_v14", map: "d_room", x: 560, name: "초록 계약서 읽기 (이상한 줄 셋)" },
+    { id: "shaft", quest: "q_v15", upto: 1, map: "d_shaft", x: 640, name: "내려가는 두레박" },
+    { id: "scorpions", quest: "q_v16", map: "d_mine", x: 600, flags: { mine_met: true }, boss: "mob", name: "전투: 결정 전갈 다섯" },
+    { id: "damon-door", quest: "q_v17", upto: 1, map: "d_mine", x: 1180, name: "다몬의 문 (세 갈래)" },
+    { id: "side-room-band", quest: "q_v18", map: "d_mine", x: 700, name: "열린 옆방 (띠를 건넨 쪽)" },
+    { id: "side-room-mark", quest: "q_v18", map: "d_mine", x: 700, flags: { choice_damon_trust: "mark", mine_band: true }, name: "열린 옆방 (띠를 아직 찬 쪽)" },
+    { id: "ep8-end", after: "q_v18", map: "d_mine", x: 700, name: "8화를 마친 직후" },
+
+    /* 옛 이야기: 코드에만 남아 있고 지금 길에서는 갈 수 없음 */
+    { id: "old2", group: "old", name: "옛 2막 2장 (Lv.20)", legacy: () => AU.Act3.devStart(2) },
+    { id: "old3", group: "old", name: "옛 3막 (Lv.24)", legacy: () => AU.Act3.devStart(3) },
+    { id: "old4", group: "old", name: "옛 4막 (Lv.29)", legacy: () => AU.Act4.devStart() },
+    { id: "old5", group: "old", name: "옛 5막 (Lv.35)", legacy: () => AU.Act5.devStart() },
+    { id: "old6", group: "old", name: "옛 6막 (Lv.41)", legacy: () => AU.Act6.devStart() },
+    { id: "old7", group: "old", name: "옛 7막 (Lv.45)", legacy: () => AU.Act7.devStart() }
+  ].concat(AU.TEST_SCENES || []);
+})();

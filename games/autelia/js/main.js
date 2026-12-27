@@ -43,9 +43,9 @@ window.AU = window.AU || {};
       let done = false; const fin = () => { if (!done) { done = true; resolve(); } };
       window.addEventListener("message", (e) => {
         if (!main.trusted(e)) return; const m = e.data; if (!m || m.source !== "onoff-platform") return;
-        if (m.type === "init") { main.platform = m; if (m.saveKey) { AU.Store.ns = "onoff:" + String(m.saveKey).slice(0, 80); main.cloudLoad(m.gameData); } fin(); }
+        if (m.type === "init") { main.platform = m; if (m.saveKey) { AU.Store.ns = "onoff:" + String(m.saveKey).slice(0, 80); if (!(AU.Test && AU.Test.arm())) main.cloudLoad(m.gameData); } fin(); }
       });
-      main.post("ready"); setTimeout(fin, 900);
+      main.post("ready"); setTimeout(fin, AU.Test && AU.Test.pending() ? 8000 : 900);   // 장면 이동 중이면 관리자 확인이 올 때까지 조금 더 기다림
     });
   }
   /* ---------- 11-30 계정 저장: 캐릭터 3칸·설정을 한 묶음으로 플랫폼에 보내 계정(서버)에 저장. 어느 기기에서 로그인해도 이어서 하기 ----------
@@ -111,6 +111,7 @@ window.AU = window.AU || {};
     if (AU.TOUCH) { if (window.visualViewport) visualViewport.addEventListener("resize", fit); window.addEventListener("orientationchange", () => setTimeout(fit, 300)); setTimeout(fit, 500); }
     AU.Img.load();
     await handshake();
+    if (AU.Test) AU.Test.arm();   // 관리자용 장면 이동(test_mode.js): 관리자이고 이동표가 있을 때만 시험 모드
     AU.UI.devVisible = (main.isLocalHost() && /[?&]dev=1/.test(location.search)) || main.role() === "admin";   // 관리자 계정은 개발 버튼이 보임(체험·일반 계정은 숨김)
     main.slot = main.activeSlot(); C.save.key = main.slotKey(main.slot);
     const saved = AU.G.load(), state = saved || AU.newState();
@@ -129,7 +130,7 @@ window.AU = window.AU || {};
     });
 
     AU.Profile.apply();
-    buildTitle(!!saved);
+    if (AU.Test && AU.Test.on) AU.Test.start(); else buildTitle(!!saved);
     if (main.galleryOnly) {
       // 게임 루프를 시작하지 않은 상태에서 동일한 저장 슬롯의 갤러리만 엽니다.
       document.getElementById("title").classList.add("hidden");
@@ -181,6 +182,7 @@ window.AU = window.AU || {};
       card.onclick = open; strip.append(card);
     }
     box.insertBefore(strip, b1);
+    const bt = AU.Test && AU.Test.opener("btn"); if (bt) box.append(bt);   // 관리자에게만
     t.append(box); t.classList.remove("hidden");
     b1.focus();
   }

@@ -23,7 +23,7 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
     const entry = opts.entryOverride || game.entry;
     let iframe = null, handler = null;
 
-    const DEV = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /[?&]dev=1\b/.test(location.search) || !!(OnOff.State.user && OnOff.State.user.admin);
+    const DEV = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || !!(OnOff.State.user && OnOff.State.user.admin);   // 12-27 주소의 ?dev=1로는 열리지 않음
     const placeholder = (why) => {
       stage.innerHTML = DEV ? `<div class="stage-empty">
         <h2>게임 파일이 아직 연결되지 않았습니다</h2>
