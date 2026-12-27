@@ -29,23 +29,24 @@ window.AU = window.AU || {};
   const off = () => { const d = Math.atan2(Math.sin(WF.ang - SLOT), Math.cos(WF.ang - SLOT)); return Math.min(Math.abs(d), Math.PI - Math.abs(d)); };   // 살대는 위아래가 같으므로 반 바퀴마다 한 번씩 맞음
   const inWedge = () => WF.pos > 0.4 && WF.pos < 0.6;
   WF.good = () => (WF.step === 0 ? WF.cut <= MARK[0] : WF.step === 1 ? off() < 0.2 : inWedge());   // 지금 누르거나 떼면 되는 때인지
-  WF.open = function (done) {
+  WF.open = function (done, tx) {   // tx: 같은 창을 다른 일에 쓸 때의 문구(10화 도르래)
+    tx = Object.assign({ title: "부러진 바퀴살", aria: "바퀴살 고치기", tip: TIP, part: "새 살대", thin: "너무 얇아졌습니다. 새 살대를 집어 듭니다.", hit: ["", "탕. 테가 조금 물립니다.", "탕. 살대가 단단히 섭니다.", "탕! 바퀴가 곧게 섰습니다."], miss: "망치가 빗나갔습니다. 초록 칸을 지날 때 두드리세요." }, tx || {});
     if (WF.on) return; Object.assign(WF, { on: true, step: 0, cut: 1, ang: 0.3, hits: 0, pos: 0, held: false, msg: "", t: 0 }); AU.UI.modal = true;
-    const st = document.getElementById("stage") || document.body, box = document.createElement("div"); box.id = "wheelfix"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "바퀴살 고치기");
+    const st = document.getElementById("stage") || document.body, box = document.createElement("div"); box.id = "wheelfix"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", tx.aria);
     box.style.cssText = "position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(20,12,6,.55);touch-action:none";
-    box.innerHTML = '<div style="background:#F7ECD2;border:3px solid #A9763C;border-radius:14px;padding:16px 20px;width:min(720px,92%);box-shadow:0 14px 40px rgba(0,0,0,.45);font-family:\'Noto Sans KR\',sans-serif;color:#3A2816"><div style="font-weight:800;font-size:20px;margin-bottom:6px">부러진 바퀴살</div><canvas width="680" height="330" style="width:100%;display:block;border-radius:8px;background:#E7D3AC"></canvas><p class="wf-tip" style="margin:10px 0 2px;font-size:15px;line-height:1.5"></p><p class="wf-msg" style="margin:0;min-height:22px;font-size:15px;font-weight:700;color:#A2491F" aria-live="polite"></p></div>';
+    box.innerHTML = '<div style="background:#F7ECD2;border:3px solid #A9763C;border-radius:14px;padding:16px 20px;width:min(720px,92%);box-shadow:0 14px 40px rgba(0,0,0,.45);font-family:\'Noto Sans KR\',sans-serif;color:#3A2816"><div style="font-weight:800;font-size:20px;margin-bottom:6px">' + tx.title + '</div><canvas width="680" height="330" style="width:100%;display:block;border-radius:8px;background:#E7D3AC"></canvas><p class="wf-tip" style="margin:10px 0 2px;font-size:15px;line-height:1.5"></p><p class="wf-msg" style="margin:0;min-height:22px;font-size:15px;font-weight:700;color:#A2491F" aria-live="polite"></p></div>';
     st.appendChild(box); const cv = box.querySelector("canvas"), c = cv.getContext("2d"), tip = box.querySelector(".wf-tip"), msg = box.querySelector(".wf-msg"), sfx = (n) => { try { AU.Sfx.play(n); } catch (e) { /* 소리 없음 */ } };
-    const say = (t, ok) => { WF.msg = t; msg.textContent = t; msg.style.color = ok ? "#2F7A3E" : "#A2491F"; }, set = (n) => { WF.step = n; tip.textContent = TIP[n]; say(""); }; set(0);
+    const say = (t, ok) => { WF.msg = t; msg.textContent = t; msg.style.color = ok ? "#2F7A3E" : "#A2491F"; }, set = (n) => { WF.step = n; tip.textContent = tx.tip[n]; say(""); }; set(0);
     let lastT = performance.now(), raf = 0, lock = 0;
     const end = (ok) => { if (!WF.on) return; WF.on = false; cancelAnimationFrame(raf); window.removeEventListener("keydown", kd, true); window.removeEventListener("keyup", ku, true); box.remove(); AU.UI.modal = false; if (ok) done(); };
     const down = () => {
       if (lock > WF.t || WF.held) return; WF.held = true;
       if (WF.step === 1) { if (WF.good()) { WF.ang = SLOT; sfx("hit"); say("결이 가려는 쪽으로 쏙 들어갑니다.", true); lock = WF.t + 0.9; setTimeout(() => { if (WF.on) set(2); }, 850); } else { sfx("hit"); say("결이 비스듬합니다. 억지로 넣지 말고 조금 기다리세요."); lock = WF.t + 0.5; } }
-      else if (WF.step === 2) { sfx("hit"); if (WF.good()) { WF.hits++; say(["", "탕. 테가 조금 물립니다.", "탕. 살대가 단단히 섭니다.", "탕! 바퀴가 곧게 섰습니다."][WF.hits], true); lock = WF.t + 0.35; if (WF.hits >= 3) { lock = 1e9; setTimeout(() => end(true), 900); } } else { say("망치가 빗나갔습니다. 초록 칸을 지날 때 두드리세요."); lock = WF.t + 0.35; } }
+      else if (WF.step === 2) { sfx("hit"); if (WF.good()) { WF.hits++; say(tx.hit[WF.hits], true); lock = WF.t + 0.35; if (WF.hits >= 3) { lock = 1e9; setTimeout(() => end(true), 900); } } else { say(tx.miss); lock = WF.t + 0.35; } }
     };
     const upF = () => {
       if (!WF.held) return; WF.held = false; if (WF.step !== 0 || lock > WF.t) return;
-      if (WF.cut < MARK[1]) { say("너무 얇아졌습니다. 새 살대를 집어 듭니다."); WF.cut = 1; } else if (WF.cut <= MARK[0]) { say("딱 맞습니다. 손끝에 걸리는 곳이 없습니다.", true); lock = WF.t + 0.9; setTimeout(() => { if (WF.on) set(1); }, 850); } else say("아직 두껍습니다. 조금 더 깎으세요.");
+      if (WF.cut < MARK[1]) { say(tx.thin); WF.cut = 1; } else if (WF.cut <= MARK[0]) { say("딱 맞습니다. 손끝에 걸리는 곳이 없습니다.", true); lock = WF.t + 0.9; setTimeout(() => { if (WF.on) set(1); }, 850); } else say("아직 두껍습니다. 조금 더 깎으세요.");
     };
     const isKey = (e) => e.code === "Space" || e.code === "Enter" || (AU.Input.bindings && e.code === AU.Input.bindings.interact);
     const kd = (e) => { if (e.code === "Escape") return; if (isKey(e)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) down(); } }, ku = (e) => { if (isKey(e)) { e.preventDefault(); e.stopPropagation(); upF(); } };
@@ -61,7 +62,7 @@ window.AU = window.AU || {};
         if (WF.held) for (let i = 0; i < 9; i++) { const q = (WF.t * 1.8 + i / 9) % 1; c.strokeStyle = "rgba(208,158,96," + (1 - q) + ")"; c.lineWidth = 4; c.beginPath(); c.arc(120 + i * 55 + q * 14, 165 - h / 2 - q * 46, 8, 0, 4.4); c.stroke(); }
       } else if (WF.step === 1) {
         if (lock <= WF.t || WF.msg.indexOf("비스듬") >= 0) WF.ang += dt * 1.25; wheel(340, 165, 128, true); c.save(); c.translate(340, 165); c.rotate(SLOT); c.strokeStyle = "#2F7A3E"; c.lineWidth = 3; c.setLineDash([8, 6]); c.strokeRect(22, -9, 98, 18); c.setLineDash([]); c.restore();
-        c.save(); c.translate(560, 165); c.rotate(WF.ang); wood(-62, -10, 124, 20); c.restore(); c.fillStyle = "#3A2816"; c.font = "700 15px 'Noto Sans KR', sans-serif"; c.textAlign = "center"; c.fillText("새 살대", 560, 262); if (WF.good()) { c.strokeStyle = "#2F7A3E"; c.lineWidth = 4; c.beginPath(); c.arc(560, 165, 76, 0, 7); c.stroke(); }
+        c.save(); c.translate(560, 165); c.rotate(WF.ang); wood(-62, -10, 124, 20); c.restore(); c.fillStyle = "#3A2816"; c.font = "700 15px 'Noto Sans KR', sans-serif"; c.textAlign = "center"; c.fillText(tx.part, 560, 262); if (WF.good()) { c.strokeStyle = "#2F7A3E"; c.lineWidth = 4; c.beginPath(); c.arc(560, 165, 76, 0, 7); c.stroke(); }
       } else {
         if (lock <= WF.t) WF.pos = (Math.sin(WF.t * 2.4) + 1) / 2; wheel(340, 135, 110, false); const x0 = 120, w = 440; c.fillStyle = "#CDB487"; c.fillRect(x0, 284, w, 22); c.fillStyle = "#6FB87A"; c.fillRect(x0 + w * 0.4, 284, w * 0.2, 22); c.strokeStyle = "#5A3515"; c.lineWidth = 3; c.strokeRect(x0, 284, w, 22); c.fillStyle = "#3A2816"; c.fillRect(x0 + w * WF.pos - 4, 276, 8, 38);
         for (let i = 0; i < 3; i++) { c.fillStyle = i < WF.hits ? "#2F7A3E" : "#CDB487"; c.strokeStyle = "#5A3515"; c.beginPath(); c.arc(590 + i * 28, 60, 9, 0, 7); c.fill(); c.stroke(); }
