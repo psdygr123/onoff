@@ -17,6 +17,7 @@ const locked = async (name, s) => {   // 이 상태에서 할 수 있는 모든 
   const part = process.env.PART || 'all', on = (p) => part === 'all' || part === p;
   if (on('admin')) {
     const s = await L.open('admin'); await s.title(); const a = await s.G(seen); ok('관리자: 단추 보임, 아직 시험 모드는 아님', a.role === 'admin' && a.btn && !a.on && !a.bar, a);
+    ok('관리자: 게임 아래 개발용 칸(연결 규격·연결 기록)은 숨김', await s.page.evaluate(() => !document.querySelector('#bridge-log, #space-log, details.dev') && !/연결 규격/.test(document.body.innerText)));
     await s.G(() => document.querySelector('#btn-testscenes').click()); ok('관리자: 목록이 열림', await s.G(() => document.querySelectorAll('.testpanel .ts').length > 60));
     await s.page.keyboard.press('Escape'); await s.G(() => { if (AU.Test.panel) AU.Test.close(); });
     await s.G(() => document.querySelector('#btn-start').click()); await L.sleep(600); await s.G(() => { AU.UI.dialog = null; AU.UI.open('dev'); });
