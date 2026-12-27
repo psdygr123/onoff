@@ -7,9 +7,8 @@ OnOff.Views = (function () {
   const CLOUD = () => !!(OnOff.Cloud && OnOff.Cloud.enabled);
   const first = () => GAMES.find((g) => g.status !== "soon" && OnOff.Device.canPlay(g)) || GAMES.find((g) => g.status !== "soon");
   const go = (to) => { location.hash = to; };
-  // 개발용 표시(게임 연결 기록·연결 규격)는 내 컴퓨터(localhost)·주소에 ?dev=1·관리자 계정에서만 보임(체험·일반 계정은 숨김)
-  const DEV_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);   // 12-27 주소의 ?dev=1로는 열리지 않음(관리자 계정만)
-  const devOn = () => DEV_HOST || !!(S.user && S.user.admin);
+  // 개발용 표시(게임 연결 기록·연결 규격)는 내 컴퓨터(localhost)에서 개발할 때만 보임. 12-28 관리자 계정에서도 숨김(주소의 ?dev=1로도 열리지 않음)
+  const DEV_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 
   /* ---------- 공통 조각 ---------- */
   // 추천 대상: 배열이면 목록으로, 예전처럼 문장이면 그대로
@@ -611,7 +610,7 @@ OnOff.Views = (function () {
           <button class="fs-exit" type="button" id="fs-exit" aria-label="전체화면 끝내기">✕ 전체화면 끝내기</button>
           ${OnOff.Device.touch() ? `<div class="fs-start" id="fs-start"><p>화면을 가득 채워서 할까요?</p><button class="btn" type="button" id="fs-go">전체화면으로 하기</button><button class="btn ghost sm" type="button" id="fs-no">이대로 하기</button></div>` : ""}
         </div>
-        ${devOn() ? `<p class="bridge-log" id="bridge-log" role="status"></p>
+        ${DEV_HOST ? `<p class="bridge-log" id="bridge-log" role="status"></p>
         <details class="dev"><summary>개발용: 게임 연결 규격</summary>
           <p style="font-size:var(--fs-sm);color:var(--ink-2);margin:8px 0">게임 파일을 <code>${esc(g.entry)}</code> 에 넣으면 이 영역에 iframe으로 열립니다. 플랫폼과 게임은 아래 메시지로만 대화하며, 이름·이메일 같은 개인정보는 게임에 전달하지 않습니다.</p>
           <pre>${esc(OnOff.Bridge.SPEC)}</pre></details>` : ""}
@@ -829,7 +828,7 @@ OnOff.Views = (function () {
           <p class="house-hint">탁자 위의 책을 눌러 지금까지의 마음기록을 펼쳐 보세요.</p>
         </div>
         <details class="house-gallery" ${pc ? "" : "data-touch"}><summary>아우텔리아 갤러리·모험일지 꾸미기${pc ? "" : " (PC에서 열 수 있어요)"}</summary>
-          ${pc ? `<p class="note">RPG를 플레이하지 않아도 오늘의 방문을 기록하거나 갤러리를 꾸밀 수 있어요. 게임 안에서 열어도 같은 캐릭터 기록이 유지됩니다.</p><div class="stage" id="space-stage"></div>${devOn() ? `<p class="bridge-log" id="space-log" role="status"></p>` : ""}` : `<p class="note">아우텔리아 갤러리는 키보드로 조작하는 화면이라 PC에서 열 수 있어요. 마음기록 책은 휴대폰에서도 볼 수 있어요.</p>`}
+          ${pc ? `<p class="note">RPG를 플레이하지 않아도 오늘의 방문을 기록하거나 갤러리를 꾸밀 수 있어요. 게임 안에서 열어도 같은 캐릭터 기록이 유지됩니다.</p><div class="stage" id="space-stage"></div>${DEV_HOST ? `<p class="bridge-log" id="space-log" role="status"></p>` : ""}` : `<p class="note">아우텔리아 갤러리는 키보드로 조작하는 화면이라 PC에서 열 수 있어요. 마음기록 책은 휴대폰에서도 볼 수 있어요.</p>`}
         </details>
         <div class="book-modal" id="book-modal" hidden role="dialog" aria-modal="true" aria-label="마음기록 책">
           <div class="bk-dim"></div>
