@@ -883,7 +883,7 @@ window.AU = window.AU || {};
       const d = AU.NPCS[n.id], y = n.npcY || GROUND;
       const role = this.npcRole(n.id), far = Math.abs(this.player.x - n.x) > 80, st = "C";
       if (st === "C" && role) { ctx.save(); ctx.globalAlpha = .55; ctx.strokeStyle = role.c; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(n.x, y + 2, 38, 9, 0, 0, 7); ctx.stroke(); ctx.restore(); }
-      if (far) {
+      if (far && !this.map.noNames) {   // noNames: 사람이 많이 모이는 장면(이름표가 겹침). 곁에 가면 대화 안내에 이름이 나옴
         if (st === "A" && role) this.nameTag(ctx, role.t + " · " + d.name, n.x, y + 17, role.bg);
         else if (st === "C" && role) this.nameTag(ctx, role.plain ? role.t + " · " + d.name : d.name, n.x, y + 17, role.bg);
         else this.nameTag(ctx, d.name, n.x, y + 17);
