@@ -28,7 +28,13 @@ window.AU = window.AU || {};
     q_v15: { flags: { mine_band: true } },   // 두레박에서 내리면 팔에 초록 띠
     q_v16: { flags: { mine_met: true } },
     q_v17: { flags: { choice_damon_trust: "band", mine_band: false } },   // 띠를 풀어 건넨 쪽
-    q_v18: { flags: { mine_band: false } }
+    q_v18: { flags: { mine_band: false } },
+    q_v19: { flags: { cell_in: true, breath_learned: true } },
+    q_v20: { flags: { bunk_in: true } },
+    q_v21: { flags: { post_in: true, post_key: true } },
+    q_v22: { flags: { dust_in: true } },
+    q_v23: { flags: { gate_met: true, choice_gate_first: "people" } },
+    q_v24: { flags: { well_open: true } }
   }, AU.TEST_DONE);
 
   const umbraDone = (choice) => ({ quest: "q_h1f", upto: 1, map: "hide_boss", x: 420, flags: { umbra_summoned: true, choice_faustos_records: choice }, run: () => AU.Hideout.umbraDown() });
@@ -56,7 +62,7 @@ window.AU = window.AU || {};
     { id: "clearing-leo", quest: "q_h1h", upto: 2, map: "harbor_clearing", x: 1240, flags: { clearing_seen: true }, name: "레오에게 건네는 말 (세 갈래)" },
     { id: "act1-end", after: "q_h1h", name: "1막을 마친 직후", map: "porto" },
 
-    /* 2막 (지금 게임에 들어 있는 8화까지) */
+    /* 2막 (지금 게임에 들어 있는 9화까지) */
     { id: "dispatch-barsha", quest: "q_v1", upto: 1, name: "바르샤에게 타마리스 이야기 듣기" },
     { id: "night-bridge", quest: "q_v2n", map: "east_road", x: 2420, name: "무너진 다리에서 야영지로" },
     { id: "night-fire", ...CAMP, upto: 1, x: 560, name: "모닥불 이야기 (세 갈래)" },
@@ -90,7 +96,16 @@ window.AU = window.AU || {};
     { id: "damon-door", quest: "q_v17", upto: 1, map: "d_mine", x: 1180, name: "다몬의 문 (세 갈래)" },
     { id: "side-room-band", quest: "q_v18", map: "d_mine", x: 700, name: "열린 옆방 (띠를 건넨 쪽)" },
     { id: "side-room-mark", quest: "q_v18", map: "d_mine", x: 700, flags: { choice_damon_trust: "mark", mine_band: true }, name: "열린 옆방 (띠를 아직 찬 쪽)" },
-    { id: "ep8-end", after: "q_v18", map: "d_mine", x: 700, name: "8화를 마친 직후" },
+    { id: "ep8-end", after: "q_v18", map: "d_mine", x: 700, name: "8화를 마친 직후 (잠긴 방으로 이어짐)" },
+    { id: "breath", quest: "q_v19", map: "d_cell", x: 420, flags: { cell_in: true }, name: "다몬과 숨 고르기" },
+    { id: "four", quest: "q_v20", map: "d_bunk", x: 640, flags: { bunk_in: true }, name: "네 사람의 조각" },
+    { id: "post", quest: "q_v21", map: "d_post", x: 190, flags: { post_in: true }, name: "잠입: 마흔 번의 숨" },
+    { id: "post-doors", quest: "q_v21", upto: 1, map: "d_post", x: 2400, flags: { post_in: true, post_key: true }, name: "잠긴 방 네 개 열기" },
+    { id: "dust-rock", quest: "q_v22", upto: 1, map: "d_dust", x: 1500, flags: { dust_in: true }, name: "아이 앞에서 돌 쳐 내기" },
+    { id: "vasan-gate", quest: "q_v23", map: "d_sluice", x: 170, flags: { gate_met: true }, boss: true, name: "보스: 수문 앞의 바산 바로 시작" },
+    { id: "vasan-gate-after", quest: "q_v23", upto: 1, map: "d_sluice", x: 420, flags: { gate_met: true }, name: "바산의 이야기와 갈림길 (물길부터 / 사람부터)" },
+    { id: "well-pull", quest: "q_v24", map: "d_well", x: 1880, flags: { well_open: true }, name: "사람들을 우물 밖으로" },
+    { id: "ep9-end", after: "q_v24", map: "d_city", name: "9화를 마친 직후" },
 
     /* 옛 이야기: 코드에만 남아 있고 지금 길에서는 갈 수 없음 */
     { id: "old2", group: "old", name: "옛 2막 2장 (Lv.20)", legacy: () => AU.Act3.devStart(2) },
