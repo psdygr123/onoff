@@ -68,12 +68,13 @@ window.AU = window.AU || {};
         try { const m = S.mind || (S.mind = {}); (m.deathNotes = m.deathNotes || []).push({ t: new Date().toISOString(), text: txt }); if (m.deathNotes.length > 50) m.deathNotes.shift(); } catch (e) {}
         const p = this.player;
         p.dead = false; this.deadT = 0; this.deathAsk = false;
-        const dest = this.map.town || (S.visited.porto ? "porto" : "arche");   // 2막: 서부에서는 아글라이아에서 다시 일어남
+        const at = AU.Hideout && AU.Hideout.respawnAt ? AU.Hideout.respawnAt(this.mapId) : null;   // 12-27 1막 4장: 제페토의 천막에서 다시 일어남
+        const dest = at ? at.map : this.map.town || (S.visited.porto ? "porto" : "arche");   // 2막: 서부에서는 아글라이아에서 다시 일어남
         p.invuln = 1.5; S.hp = AU.G.d().maxHp;
-        this.enterMap(dest, AU.MAPS[dest].start || 200);
+        this.enterMap(dest, at ? at.x : AU.MAPS[dest].start || 200);
         const loss = Math.floor((S.exp || 0) * (C0.combat.deathExpLoss || 0)); if (loss > 0) S.exp -= loss;
         AU.G.save && AU.G.save("mind");
-        AU.G.toast("안전한 곳에서 다시 일어났습니다." + (loss > 0 ? " (경험치 -" + loss + ")" : ""), "info"); AU.Ev.emit("revive");
+        AU.G.toast((at ? at.text : "안전한 곳에서 다시 일어났습니다.") + (loss > 0 ? " (경험치 -" + loss + ")" : ""), "info"); AU.Ev.emit("revive");
       };
       opts.forEach((t, i) => { const b = document.createElement("button"); b.className = "dn-opt"; b.textContent = t; b.dataset.i = i; b.onclick = () => done(t); card.appendChild(b); });
       const f = document.createElement("div"); f.className = "dn-foot"; f.textContent = "고른 문장은 모험일지의 '마음 기록'에 남아요."; card.appendChild(f);

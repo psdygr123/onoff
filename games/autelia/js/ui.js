@@ -774,7 +774,7 @@ window.AU = window.AU || {};
     const wrap = h("div", { class: "shopsplit" }), left = h("div", { class: "shopleft" });   // 왼쪽: 살 물건 / 오른쪽: 내 가방(물건마다 판매 버튼, 1117)
     left.append(h("h4", { text: weapon ? "무기·장비 (🔒 = 착용 레벨 부족)" : "판매 중인 물건" }), h("div", { class: "silver", text: "은화 " + S.silver }));
     const list = h("div", { class: "shoplist" });
-    for (const id of AU.SHOP[kind].buy) { if (/^enh_stone/.test(id) && AU.G.questStatus("q_h1g") !== "done") continue; const it = AU.ITEMS[id], max = it.type === "equip" ? 1 : Math.max(1, Math.min(99, Math.floor(S.silver / it.buy))), q = UI.shopQtyGet("buy:" + id, max);
+    for (const id of weapon ? AU.shopGear(S) : AU.SHOP[kind].buy) { if (/^enh_stone/.test(id) && AU.G.questStatus("q_h1g") !== "done") continue; const it = AU.ITEMS[id], max = it.type === "equip" ? 1 : Math.max(1, Math.min(99, Math.floor(S.silver / it.buy))), q = UI.shopQtyGet("buy:" + id, max);
       list.append(UI.shopRow(id, 34, (it.reqLv ? (S.level < it.reqLv ? "🔒 " : "") + "Lv." + it.reqLv + " · " + Object.entries(it.stats || {}).map(([k, v]) => statName(k) + "+" + v).join(" ") + " · " : "") + "보유 " + AU.G.count(id) + " · 개당 은화 " + it.buy, max > 1 ? "buy:" + id : null, q, max, btn("사기 " + it.buy * q, "mini shopbtn", () => { if (AU.G.buyItem(id, q)) UI.shopQty["buy:" + id] = 1; }, { disabled: S.silver >= it.buy * q ? null : "" }))); }
     left.append(list); wrap.append(left, UI.shopBag(weapon)); b.append(wrap);
   };

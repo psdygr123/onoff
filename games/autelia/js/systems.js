@@ -37,6 +37,12 @@ window.AU = window.AU || {};
       if (leveled) this.save("levelup");
       this.changed();
     },
+    /* 12-27 퀘스트의 최소 레벨 보상(levelTo)이 생기기 전에 그 퀘스트를 마친 저장: 이어하기 때 그 레벨까지 올려 줌(레벨이 모자라 멈춰 있던 저장도 풀림) */
+    catchUpLevels() {
+      const S = this.S; if (S.jobChanged) return;
+      const to = Math.min(AU.levelCap(S), Math.max(0, ...Object.keys(S.quests).filter((id) => S.quests[id].state === "done" && AU.QUESTS[id] && AU.QUESTS[id].reward).map((id) => AU.QUESTS[id].reward.levelTo || 0)));
+      for (let g = 0; S.level < to && g < 20; g++) this.gainExp(Math.max(1, AU.expToNext(S.level) - S.exp), "지난 의뢰 보상");
+    },
     levelUp() {
       const S = this.S; S.level++;
       const G2 = C.stats;
