@@ -57,7 +57,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const hp0 = (await st()).hp, sec = await fight(150000); s = await st(); note(T + '23', '도적 여섯과 싸움', sec > 0 && s.map === 'd_oldcamp' && s.q.q_v8 === 'active:[6,0,0]', sec + '초, 체력 ' + hp0 + ' → ' + s.hp + ', ' + s.q.q_v8); await sleep(400);
     await use(2230); o = await read(); const o2 = (await use(734), await read()); await mid('camp2'); await use(1280); await sleep(900); await shot(T + '_9표시'); const o3 = await read(); note(T + '24', '배낭·모닥불·귀가 떨어진 세모', has(o, /사람만 떠났습니다/) && has(o2, /줄을 그어/) && has(o3, /도시 안으로 돌아갔어/), '');
     await goto(1560); await sleep(300); await shot(T + '_9돈주머니'); await use(1660); o = await read(); s = await st(); note(T + '25', '초록 밀랍 돈주머니, 6화 끝', has(o, /받으러 갔을 뿐/) && has(o, /지켜 준 쪽이 같았어/) && s.q.q_v8 === 'done', 'Lv ' + s.lv);
-    await up(50); await settle('d_city'); s = await st(); const av = await ev(() => Object.keys(AU.QUESTS).filter((k) => AU.questKind(k) === 'main' && ['available', 'active'].includes(AU.G.questStatus(k)))); note(T + '26', '도시로 돌아오고, 아직 없는 7화는 열리지 않음', s.map === 'd_city' && (await npcX('d_branch')) != null && !av.length, JSON.stringify(av));
+    await up(50); await settle('d_city'); s = await st(); const av = await ev(() => Object.keys(AU.QUESTS).filter((k) => AU.questKind(k) === 'main' && ['available', 'active'].includes(AU.G.questStatus(k)))); note(T + '26', '도시로 돌아오면 사바가 7화를 줌', s.map === 'd_city' && (await npcX('d_branch')) != null && av.join() === 'q_v9', JSON.stringify(av));
   };
   await run('A', async () => { await setup({ act: { q_v3: {} }, writ: true, map: 'd_city', x: 200 }); await all('A', 0); });
   await run('B', async () => {
