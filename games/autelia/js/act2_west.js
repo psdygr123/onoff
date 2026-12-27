@@ -225,7 +225,6 @@ window.AU = window.AU || {};
       L(SE, "길은 제가 알아볼게요. 그동안 쉬세요. ...해가 진 뒤에 걸어도 괜찮아요. 이제 문을 열어 둘 테니까.")];
   } });
   AU.NPCS.porto_foreman.quests.unshift("q_w1"); AU.NPCS.jepeto.quests.push("q_w1", "q_w2");
-  AU.QUESTS.q_h1f.after = ["1막이 끝났습니다. 선창 길드의 카시안에게 말을 걸면 2막이 시작됩니다."];
 
   /* ---------- 장면 ---------- */
   A2.meetCaptain = function () {

@@ -366,7 +366,7 @@ window.AU = window.AU || {};
       const child = npc(P, "florist", "florist", sF.sprite, L.child, sF.h, Object.assign({}, sF.extra, { range: 100, interact: { label: "대화: 꽃 심부름 온 사내아이", fn: () => { joy(); return P.cutscene(() => P.say(T.plaza_florist)); } } }));
       const vendor = npc(P, "vendor", "vendor", artSpr("pc_villager_b_actions", "baker"), L.vendor, 150, { frame: A.sprFrame("pc_villager_b_actions", "cheer2"), range: 110, mark: true, interact: { label: "대화: 소피아", fn: async () => {
         joy();
-        await P.cutscene(async () => { await P.say(P.flag("met_baker_morning") && P.flag("met_baker_evening") ? T.vendor2 : (P.flag("met_baker_morning") || P.flag("met_baker_evening")) ? T.vendor1 : T.vendor); });   // 이미 만난 횟수에 따라 첫인사를 달리함 if (P.flag("festival_interaction_complete")) return;
+        await P.cutscene(async () => { await P.say(P.flag("met_baker_morning") && P.flag("met_baker_evening") ? T.vendor2 : (P.flag("met_baker_morning") || P.flag("met_baker_evening")) ? T.vendor1 : T.vendor); });   if (P.flag("festival_interaction_complete")) return;   // 이미 만난 횟수에 따라 첫인사를 달리함
         P.setFlag("festival_interaction_complete"); vendor.mark = false; P.limits = { min: 40, max: null, msg: "마을길로는 돌아갈 수 없습니다. 광장 중앙으로 가 보세요." }; P.obj(OBJ.s2_center);
         // 습격 직전 팝업은 피하고, 평화로운 축제 경험만 일지에 기록.
         if (AU.RealBridge) AU.RealBridge.queue("prologue-festival", "m_r3");
@@ -518,14 +518,14 @@ window.AU = window.AU || {};
       await Promise.all([walkTo(r1, 575, 150), walkTo(r2, 640, 150)]);   // 길목의 부하들이 앞을 막고 붙잡음
       await P.say(KID.hold);   // 주인공: 비켜요! 놔요! 아버지!
       await P.say(T.officer.slice(2));      // 간부의 선언
-      await walkTo(off, fx + 64, 80); off.pose = "raise";   // 11-24: 검이 닿는 거리까지 다가선 뒤 치켜듦(멀리서 베는 어색함 제거) P.sfx("blade_swish"); await P.wait(0.5); await P.say(T.officer2);   // 간부가 검을 치켜듦
+      await walkTo(off, fx + 64, 80); off.pose = "raise"; P.sfx("blade_swish"); await P.wait(0.5); await P.say(T.officer2);   // 간부가 검을 치켜듦. 11-24: 검이 닿는 거리까지 다가선 뒤 치켜듦(멀리서 베는 어색함 제거)
       // 아버지가 마지막 힘으로 일어나 주인공 앞을 막아섬
       fa.fpose = "guard"; fa.face = 1; fa.rise = 0; P.sfx("slump"); await P.tween(fa, { rise: 1, x: fx - 6 }, 0.7, (k) => k * (2 - k)); await P.say(T.officer2b);
       // 내리치는 순간 — 아버지가 대신 맞음
       off.pose = "slash"; P.sfx("blade_swish"); const t0 = P.time; P.addEnt({ id: "slasharc", x: off.x, range: 0, layer: "front", draw(ctx, e, Q) { const k = (Q.time - t0) / 0.3; if (k > 1) { Q.ents = Q.ents.filter((q) => q !== e); return; }
         const sx = off.x - 20, sy = G - 215, ex = fa.x + 10, ey = G - 95; ctx.save(); ctx.globalAlpha = (1 - k) * 0.9; ctx.lineCap = "round"; ctx.strokeStyle = "#fff4d0"; ctx.shadowColor = "#ffb454"; ctx.shadowBlur = 16; ctx.lineWidth = 7 * (1 - k) + 2;
         ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx - 70, sy + 20 + 40 * k, sx + (ex - sx) * Math.min(1, k * 2.2 + 0.25), sy + (ey - sy) * Math.min(1, k * 2.2 + 0.25)); ctx.stroke(); ctx.restore(); } });
-      await P.tween(off, { x: off.x - 22 }, 0.1, (k) => k); fa.fpose = "hit";   // 내리치며 한 걸음 더 파고듦 P.shake(14, 0.5); await P.flash("#ffd9a0", 0.28); P.burst("dust", fa.x, G - 70, 8); await P.wait(0.45);
+      await P.tween(off, { x: off.x - 22 }, 0.1, (k) => k); fa.fpose = "hit"; P.shake(14, 0.5); await P.flash("#ffd9a0", 0.28); P.burst("dust", fa.x, G - 70, 8); await P.wait(0.45);   // 내리치며 한 걸음 더 파고듦
       fa.fpose = "fall"; P.sfx("slump"); await P.wait(0.5);
       await P.tween(fa, { rise: 0, x: fx }, 0.5, (k) => k); fa.fpose = null; fa.rise = null; await P.wait(0.5);   // 쓰러져 누운 자리(유언 장면 위치)로
       off.pose = "ready"; await P.say(T.officer3);
