@@ -169,7 +169,7 @@ window.AU = window.AU || {};
           L(HERO, "레오가... 갇혀 있던 부두 짐꾼이 밤마다 원석 상자를 직접 날랐다고 했어요. 어디서 넘겨받았는지 알지도 몰라요."),
           L(KAS, "그 젊은이라면 지금쯤 항구에 닿았을 걸세. 형이 부두에서 기다리고 있겠지."),
           L(J(), "그럼 그대가 가서 형제를 만나 보게. 이 장부 이야기도 물어보고. 이 늙은이는 남은 기록을 정리해 두겠네."),
-          L(KAS, "길드에서도 이 도장을 아는 자가 있는지 알아보겠네. 항구에서 보세.")]), 300) }
+          L(KAS, "길드에서도 이 도장을 아는 자가 있는지 알아보겠네. 들것이 준비됐으니 함께 내려가세.")], { end: () => { if (AU.Scene) AU.Scene.leaveHideout(); } }), 300) }
     ],
     boss: { type: "umbra_boss", x: 700, quest: "q_h1f", afterFlag: "umbra_summoned" },
     spawns: [],
@@ -454,7 +454,7 @@ window.AU = window.AU || {};
   };
   /* 움브라 처치 → 카시안·제페토·바르샤가 찾아와 이후 이야기(1막 마무리) */
   const ALLY_NPCS = [{ id: "porto_foreman", x: 500 }, { id: "jepeto", x: 640 }, { id: "barsha", x: 780 }];   // 11-30 화면 가운데에 서도록
-  Object.defineProperty(AU.MAPS.hide_boss, "npcs", { configurable: true, get() { const S = AU.G && AU.G.S; return S && S.flags.boss_umbra_boss && !(S.quests.q_h1g && !AU.lingerHere("hide_boss", (s) => !!s.q.q_h1g)) ? ALLY_NPCS : []; } });   // 12-11 2막을 받으면 세 사람은 아지트를 떠남(안 그러면 6·7막 길 안내가 카시안·바르샤를 아지트로 가리킴)
+  Object.defineProperty(AU.MAPS.hide_boss, "npcs", { configurable: true, get() { const S = AU.G && AU.G.S; return S && S.flags.boss_umbra_boss && !((S.quests.q_h1g || S.quests.q_h1w) && !AU.lingerHere("hide_boss", (s) => !!(s.q.q_h1g || s.q.q_h1w))) ? ALLY_NPCS : []; } });   // 12-11 2막을 받으면 세 사람은 아지트를 떠남(안 그러면 6·7막 길 안내가 카시안·바르샤를 아지트로 가리킴)
   H.umbraDown = function () {
     // 11-30 처치 직후에는 왼쪽 입구에서 차례로 걸어 들어옴(바르샤 → 제페토 → 카시안). 다시 들를 때는 처음부터 서 있음
     [-60, -220, -360].forEach((wx, i) => { const n = ALLY_NPCS[2 - i]; n.walkIn = wx; n._home = null; n.walkSpeed = 130; });
