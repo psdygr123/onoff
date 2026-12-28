@@ -49,9 +49,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let i = 0; i < 300 * 60 && m.alive; i++) { t += 1 / 60; pl.invuln = 9; S.hp = 99999; pl.x = m.x - 90; pl.y = m.y; W.updateMonsters(1 / 60); if (i % 27 === 0 && (hits++ % 20) < 13) W.hurtMonster(m, 1, 1, 120); }
     return { alive: m.alive, sec: Math.round(t), atk, hpMax: m.maxHp };
   }, [type, lvl]);
-  const k1 = await kill('trial_boss', 10), k2 = await kill('umbra_boss', 10);
+  const k1 = await kill('trial_boss', 10), k2 = await kill('umbra_boss', 15);   // 움브라는 15레벨 보스
   note('B8', '전직 시험 움브라 처치 가능(기본 공격만, 30~150초)', !k1.alive && k1.sec >= 30 && k1.sec <= 150, JSON.stringify(k1));
-  note('B9', '최종 움브라 처치 가능(기본 공격만, 60~240초)', !k2.alive && k2.sec >= 60 && k2.sec <= 240, JSON.stringify(k2));
+  note('B9', '최종 움브라 처치 가능(기본 공격만, 15레벨, 60~240초)', !k2.alive && k2.sec >= 60 && k2.sec <= 240, JSON.stringify(k2));
   note('B10', '콘솔·페이지 오류 없음', errs.length === 0, errs.join(' | ') || 'none');
   await b.close(); const f = R.filter((r) => !r.ok); console.log(f.length ? 'FAILED ' + f.map((r) => r.id).join(',') : 'ALL PASS'); process.exit(f.length ? 1 : 0);
 })();
