@@ -29,7 +29,7 @@ window.AU = window.AU || {};
     mon_merc: { path: "assets/monster/merc.webp", optional: true },
     mon_merc_a1: { path: "assets/monster/merc_a1.webp", optional: true }, mon_merc_a2: { path: "assets/monster/merc_a2.webp", optional: true },   // 준비·공격 전용 그림
     mon_merc_w1: { path: "assets/monster/merc_w1.webp", optional: true }, mon_merc_w2: { path: "assets/monster/merc_w2.webp", optional: true }, mon_merc_w3: { path: "assets/monster/merc_w3.webp", optional: true }, mon_merc_w4: { path: "assets/monster/merc_w4.webp", optional: true }, mon_merc_idle: { path: "assets/monster/merc_idle.webp", optional: true },   // 용병 걷기 4칸(한 걸음 주기)
-    bg_yard: { path: "assets/bg/yard_long.webp", optional: true },   // 용병 하차장(잠입 맵) 배경(11-25 가로로 1.5배 늘림, 3720px)
+    bg_yard: { path: "assets/bg/yard.webp", optional: true },   // 용병 하차장(잠입 맵) 배경(2480px). 11-25에 늘린 3720px 그림은 yard_long.webp로 남아 있음
     ob_hide_crate_brand: { path: "assets/object/hide_crate_brand.webp", optional: true },
     ob_yard_ledger: { path: "assets/object/yard_ledger.webp", optional: true }, ob_yard_crates: { path: "assets/object/yard_crates.webp", optional: true },   // 하차 장부 그림(GPT 제작 완료). 파일이 없으면 임시로 궤짝 그림   // 숨는 상자 옆면에 불도장 검은 물결 표식
     mon_mutfox: { path: "assets/monster/mutant_fox.webp", optional: true },
@@ -160,27 +160,24 @@ window.AU = window.AU || {};
     spawns: [],
     area: { x: 78, y: 26, desc: "검은 골짜기 안쪽, 블랙 웨이브 중계소의 지휘 천막 앞입니다. 천막 옆 바위 사이에 숨으면 안의 말소리가 들립니다." }
   };
-  /* 용병 하차장: 잠입 맵. 용병(시야 부채꼴)에게 들키면 입구에서 다시 시작하며, 안 들킬 때까지 몇 번이고 반복합니다.
-     상자 앞에서 Space로 숨습니다. 두 곳을 조사한 뒤 입구(왼쪽 끝)로 나가면 성공입니다. */
+  /* 용병 하차장: 첫 잠입 맵(숨는 법을 익히는 곳). 용병(시야 부채꼴)에게 들키면 입구에서 다시 시작하며, 안 들킬 때까지 몇 번이고 반복합니다.
+     상자 앞에서 Space로 숨습니다. 안쪽 끝의 하차 장부를 살펴본 뒤 입구(왼쪽 끝)로 나가면 성공입니다.
+     12-29(사용자): 조사할 곳을 장부 하나로 줄임(중간의 불도장 궤짝은 배경에만 보임). 길이 3720→2480(처음 그림 yard.webp), 경비 6→3명 */
   AU.MAPS.yard = {
-    name: "용병 하차장", bg: "bg_yard", width: 3720, safe: false, stealth: true,
-    stealthMission: { quest: "q_a3_recon", flag: "yard_clear", start: 120, notice: 0.35 }, hideCrate: "ob_hide_crate_brand", hideSpots: [{ x: 260 }, { x: 720 }, { x: 1120 }, { x: 1560 }, { x: 1840 }, { x: 2240 }, { x: 2640 }, { x: 3040 }, { x: 3360 }, { x: 3680 }], blockers: [],   // 11-25: 시야 막는 기둥 삭제, 상자는 검은 물결 불도장, 맵 가로 3720으로 확장 / 11-30: 조사 지점과 겹치지 않게 끝 쪽 상자 위치 조정(겹치면 Space가 조사로 먼저 처리되어 숨지 못함)
-    platforms: [{ x: 0, y: 590, w: 3798 }], ropes: [],
+    name: "용병 하차장", bg: "bg_yard", width: 2480, safe: false, stealth: true,
+    stealthMission: { quest: "q_a3_recon", flag: "yard_clear", start: 120, notice: 0.35, reload: true }, hideCrate: "ob_hide_crate_brand", hideSpots: [{ x: 550 }, { x: 890 }, { x: 1240 }, { x: 1615 }, { x: 1985 }, { x: 2180 }], blockers: [],   // 조사 지점과 겹치면 Space가 조사로 먼저 처리되므로 130px 넘게 띄움
+    platforms: [{ x: 0, y: 590, w: 2480 }], ropes: [],
     portals: [{ x: 40, to: "valley", toX: 620, label: "검은 골짜기" }],
     npcs: [],
     spots: [
-      { id: "yard_crates", img: "ob_yard_crates", imgFb: "ob_trace_crystal_crate", w: 210, x: 2040, kind: "investigate", label: "불도장 찍힌 궤짝", lines: [
-        "짐수레 곁에 궤짝이 산처럼 쌓여 있습니다. 옆면마다 불도장으로 찍힌 '검은 물결' 표식이 선명합니다.",
-        "열린 궤짝 하나에는 검은 결정 원석이 가득합니다. 안쪽에 붉은 줄이 희미하게 비칩니다.",
-        L(HERO, "(이 궤짝들이 전부 골짜기 안쪽으로 들어간다. 먹이는 게 결정이구나.)")] },
-      { id: "yard_ledger", img: "ob_yard_ledger", imgFb: "ob_trace_crate", w: 140, x: 3530, kind: "investigate", label: "하차 장부", lines: [
-        "리프트 아래 나무 탁자 위에 하차 장부가 펼쳐져 있습니다. 날짜마다 '결정 N상자, 짐승 N두'라는 숫자가 적혀 있습니다.",
+      { id: "yard_ledger", img: "ob_yard_ledger", imgFb: "ob_trace_crate", w: 140, x: 2340, kind: "investigate", label: "하차 장부", lines: [
+        "짐승 우리 앞 나무 탁자 위에 하차 장부가 펼쳐져 있습니다. 날짜마다 '결정 N상자, 짐승 N두'라는 숫자가 적혀 있습니다.",
+        L(HERO, "(오는 길에 본 궤짝들... 검은 물결 불도장 안에 든 게 전부 검은 결정이었어. 먹이는 게 결정이구나.)"),
         "마지막 줄에는 다른 필체로 '투입량을 올린다. 변형이 덜 된 개체는 중심 천막으로.'라고 적혀 있습니다.",
         "장부 귀퉁이에는 작은 글씨로 '포르투 노바 인부 셋 ― 별도 인도'라는 줄이 그어져 있습니다.",
         L(HERO, "(중심 천막... 이 골짜기 안쪽에서 누가 짐승을 만지고 있다는 뜻이다. 들키기 전에 빠져나가자.)")] }
     ],
-    spawns: [   // 11-30 난이도 완화: 경비 8→6명(사이사이 쉬어 갈 구간), 시야 200→150, 시야에 0.35초 머물러야 들킴(notice, 0.7은 너무 쉬워 11-30 조정)
-      { type: "merc_sentry", x: 560, min: 380, max: 860 }, { type: "merc_sentry", x: 1420, min: 1180, max: 1700 }, { type: "merc_sentry", x: 1860, min: 1620, max: 2120 }, { type: "merc_sentry", x: 2300, min: 2060, max: 2560 }, { type: "merc_sentry", x: 3120, min: 2900, max: 3360 }, { type: "merc_sentry", x: 3500, min: 3300, max: 3680 }],
+    spawns: [{ type: "merc_sentry", x: 550, min: 400, max: 700 }, { type: "merc_sentry", x: 1240, min: 1090, max: 1390 }, { type: "merc_sentry", x: 1985, min: 1850, max: 2120 }],
     area: { x: 80, y: 32, desc: "검은 골짜기 안쪽의 용병 하차장입니다. 용병에게 들키면 입구에서 다시 시작합니다. 금빛으로 빛나는 상자 앞에서 Space로 숨으세요." }
   };
   AU.MAPS.gorge = {
@@ -216,10 +213,10 @@ window.AU = window.AU || {};
     },
     q_a3_recon: {
       title: "하차장 잠입", type: "main", giver: "barsha", minLevel: 7, pre: ["q_a2_secret"],
-      area: "yard", desc: "검은 골짜기의 용병 하차장에 몰래 들어가 불도장 궤짝과 하차 장부를 조사하고 정보상 바르샤에게 돌아갑니다. 용병에게 들키면 입구에서 다시 시작하며, 들키지 않을 때까지 몇 번이든 도전할 수 있습니다.",
-      objectives: [{ kind: "investigate", targets: ["yard_crates", "yard_ledger"] }],
-      offer: ["북쪽 끝의 검은 골짜기에 중계소가 있네. 지도의 붉은 점이 그곳일세.", "먼저 골짜기 절벽 틈 길로 들어가면 용병들이 짐을 부리는 하차장이 나오네. 거기서 무엇이 오가는지 눈으로 확인해 오게.", "용병에게 들키면 안 되네. 놈들은 바라보는 쪽 앞의 부채꼴, 붉은 시선 안에서만 사람을 보네. 그 시선에 걸리면 잡혀서 입구로 돌려보내질 걸세.", "상자 앞에서 Space를 눌러 숨고, 기둥 뒤로 지나가게. 등 뒤도 안전하네. 몇 번을 다시 해도 잃는 건 없으니 들키면 입구에서 다시 하면 되네."],
-      reminder: ["골짜기 절벽 틈의 하차장에서 궤짝과 장부를 살피고 입구로 돌아오게. 들키면 다시 도전하면 되네."],
+      area: "yard", desc: "검은 골짜기의 용병 하차장에 몰래 들어가 안쪽 끝의 하차 장부를 살펴보고 정보상 바르샤에게 돌아갑니다. 용병에게 들키면 입구에서 다시 시작하며, 들키지 않을 때까지 몇 번이든 도전할 수 있습니다.",
+      objectives: [{ kind: "investigate", targets: ["yard_ledger"] }],
+      offer: ["북쪽 끝의 검은 골짜기에 중계소가 있네. 지도의 붉은 점이 그곳일세.", "먼저 골짜기 절벽 틈 길로 들어가면 용병들이 짐을 부리는 하차장이 나오네. 안쪽 끝에 하차 장부가 있을 걸세. 무엇이 오가는지 그걸 보고 오게.", "용병에게 들키면 안 되네. 놈들은 바라보는 쪽 앞의 부채꼴, 붉은 시선 안에서만 사람을 보네. 그 시선에 걸리면 잡혀서 입구로 돌려보내질 걸세.", "상자 앞에서 Space를 눌러 숨고, 놈들이 지나가면 등 뒤로 움직이게. 등 뒤는 안전하네. 몇 번을 다시 해도 잃는 건 없으니 들키면 입구에서 다시 하면 되네."],
+      reminder: ["골짜기 절벽 틈의 하차장에서 장부를 살피고 입구로 돌아오게. 들키면 다시 도전하면 되네."],
       done: [L(B(), "...숨이 찬 걸 보니 아슬아슬했나 보군. 그래도 들키지 않고 돌아왔으니 됐네."),
              L(B(), "불도장 궤짝에 결정 원석, 장부에는 투입량... 짐작대로군. 누군가 이 골짜기에서 결정으로 짐승을 일부러 변형시키고 있네."),
              L(B(), "증거가 더 필요하네. 골짜기를 돌아다니는 변형 여우를 잡아 결정을 가져오게. 그게 마지막 확인일세.")],

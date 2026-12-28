@@ -202,15 +202,18 @@ window.AU = window.AU || {};
     sightMul() { if (!this.stealthOn()) return 1; const t = this.stealthTries(); return t >= 4 ? 0.6 : t >= 2 ? 0.8 : 1; }, // 들킬수록 경비 시야가 약해짐(2번 ×0.8, 4번 ×0.6)
     sightOf(m) { const sm = this.map && this.map.stealthMission; return sm && sm.sight && this.stealthOn() ? Math.min(m.d.sight, sm.sight) : m.d.sight; },   // 11-30 잠입 중에는 맵별 시야 상한(외곽 경비 330 → 170)
     sightBlocked(gx, px) { const lo = Math.min(gx, px), hi = Math.max(gx, px); return (this.map.blockers || []).some((b) => b.x > lo && b.x < hi); },
+    sightReach(m) { return this.sightOf(m) * this.sightMul(); },   // 시야가 닿는 거리(그리기용). 미는 상자에서 끊기는 것은 push_crate.js
+    stealthCheck(map) { const sm = (map || this.map).stealthMission, c = sm && sm.check; return c && AU.G.spotDone(c.spot) ? c : null; },   // 중간에 다시 시작하는 자리
+    stealthStart(map) { const c = this.stealthCheck(map); return c ? c.x : (map || this.map).stealthMission.start; },
     caught(m) {
       if (this.trans || this.player.dead) return;
       this.floater(m.x, m.y - m.d.h - 30, "!", "#FF5A4D");
-      this.trans = { t: 0, dur: 1.0, to: this.mapId, x: this.map.stealthMission.start, swapped: false, caught: true };
+      this.trans = { t: 0, dur: 1.0, to: this.mapId, x: this.stealthStart(), swapped: false, caught: true };
     },
     onCaught() {
       const S = AU.G.S, k = "stealth_tries_" + this.mapId, n = (S.flags[k] || 0) + 1; S.flags[k] = n;
       S.hp = AU.G.d().maxHp; this.player.hidden = false; this.player.invuln = 1;
-      AU.G.toast("들켰습니다! 입구에서 다시 시도합니다. (" + n + "번째 도전, 불이익 없음)", "warn");
+      AU.G.toast("들켰습니다! " + (this.stealthCheck() ? this.stealthCheck().text : "입구") + "에서 다시 시도합니다. (" + n + "번째 도전, 불이익 없음)", "warn");
       if (n === 3) AU.G.toast("도움: 경비의 시야가 조금 약해졌습니다. 상자 앞에서 Space로 숨을 수 있어요.", "info");
       AU.G.save && AU.G.save("map");
     },
@@ -219,6 +222,7 @@ window.AU = window.AU || {};
       const pic = (key, x, h) => { const im = AU.Img.has(key) ? AU.Img.get(key) : null; if (!im) return false; const w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, x - w / 2, y - h + 6, w, h); return true; };
       for (const b of m.blockers || []) { if (pic("ob_hide_pillar", b.x, 270)) continue; ctx.fillStyle = "#2F2B27"; ctx.fillRect(b.x - 20, y - 230, 40, 230); ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fillRect(b.x - 20, y - 230, 7, 230); ctx.fillStyle = "#3F3934"; ctx.fillRect(b.x - 26, y - 238, 52, 12); }
       for (const hs of m.hideSpots || []) {
+        if (hs.push) { AU.PushCrate.draw(ctx, hs, on); continue; }   // 밀 수 있는 상자(push_crate.js)
         const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 380);
         if (on) { const g = ctx.createRadialGradient(hs.x, y - 40, 6, hs.x, y - 40, 90); g.addColorStop(0, "rgba(255,214,120," + (0.30 + 0.25 * pulse) + ")"); g.addColorStop(1, "rgba(255,214,120,0)"); ctx.fillStyle = g; ctx.fillRect(hs.x - 90, y - 130, 180, 140); }
         if (!pic(m.hideCrate && AU.Img.has(m.hideCrate) ? m.hideCrate : "ob_hide_crate", hs.x, 150)) {
@@ -626,7 +630,7 @@ window.AU = window.AU || {};
       for (const n of map.npcs || []) this.drawNpcOverlay(ctx, n);
       this.drawSpots(ctx); this.drawStealthProps(ctx);
       for (const m of this.monsters) if (m.alive && m.d.sight && m.state === "patrol") { // 경비 시야(붉은 부채꼴)
-        const L = this.sightOf(m) * this.sightMul(), g = ctx.createLinearGradient(m.x, 0, m.x + m.dir * L, 0); g.addColorStop(0, m.notice > 0 ? "rgba(255,196,70,.45)" : "rgba(255,70,60,.32)"); g.addColorStop(1, "rgba(255,70,60,0)");
+        const L = this.sightReach(m), g = ctx.createLinearGradient(m.x, 0, m.x + m.dir * L, 0); g.addColorStop(0, m.notice > 0 ? "rgba(255,196,70,.45)" : "rgba(255,70,60,.32)"); g.addColorStop(1, "rgba(255,70,60,0)");
         ctx.save(); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(m.x, m.y - 70); ctx.lineTo(m.x + m.dir * L, m.y - 4); ctx.lineTo(m.x + m.dir * L, m.y + 6); ctx.lineTo(m.x, m.y - 40); ctx.closePath(); ctx.fill(); ctx.restore();
       }
       for (const m of this.monsters) if (m.alive) this.drawBossWarn(ctx, m);

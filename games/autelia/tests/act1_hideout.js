@@ -33,7 +33,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   note('B2', '협곡 안쪽 포털이 외곽으로 연결', gp === 'hide_outer', String(gp));
   await ev(() => AU.World.enterMap('hide_outer', 90, true)); await sleep(200);
   const wd = await ev(() => ({ w: AU.World.map.width, st: AU.World.map.stealth, n: AU.World.monsters.length }));
-  note('B3', '외곽: 2558 폭·잠입맵·경비 3(11-30 완화)', wd.w === 2558 && wd.st && wd.n === 3, JSON.stringify(wd));
+  note('B3', '외곽: 2558 폭·잠입맵·경비 5(12-29 상자 밀기)', wd.w === 2558 && wd.st && wd.n === 5, JSON.stringify(wd));
   // 시야 시험: 경비 앞(바라보는 쪽) vs 등 뒤
   const sight = await ev(() => { const W = AU.World, m = W.monsters[0]; W.monsters.slice(1).forEach((x) => { x.alive = false; x.respawnT = -1; });
     m.state = 'patrol'; m.dir = 1; m.x = 700; m.min = 700; m.max = 700; m.pause = 99; m.notice = 0; W.spotted = false; const p = W.player; p.x = 600; p.vx = 0; W.updateMonsters(0.05); const behind = W.spotted || m.state === 'chase';
