@@ -165,7 +165,30 @@ window.AU = window.AU || {};
 
   /* ==================== 7-5. 창고 감독 바산 ==================== */
   const HW = 1279, wet = [];
-  const splash = (W, x) => { W.fx.push({ kind: "ring", x, y: 586, t: 0, dur: 0.4, r: 60, color: "#7CC4E8" }); W.floater(x, 520, "와장창!", "#BFE6F7"); wet.push({ x, t: 9 }); if (wet.length > 4) wet.shift(); };
+  // 항아리가 깨짐: 물이 튀고, 항아리 그림에서 떼어 낸 조각이 흩어졌다가 번지는 물 위에 남음. 조각은 [항아리 그림 속 모양, 놓이는 자리 x·y, 기울기, 크기, 그늘(1이면 무늬 없는 안쪽 면)]
+  const SHARDS = [[[[98, 152], [128, 138], [172, 146], [197, 168], [184, 207], [150, 199], [121, 214], [106, 186]], -30, 1, -0.24, 0.36, 0], [[[78, 92], [104, 84], [148, 90], [152, 122], [128, 128], [112, 146], [80, 130]], 27, -2, 0.5, 0.35, 0.22], [[[62, 222], [96, 230], [118, 214], [158, 232], [146, 268], [104, 279], [74, 262]], 2, 5, 0.12, 0.33, 1], [[[46, 164], [82, 150], [101, 170], [88, 206], [60, 204]], 55, 2, -0.7, 0.3, 0.1], [[[162, 98], [186, 112], [196, 150], [174, 146]], -60, 3, 1.2, 0.34, 0.35], [[[118, 222], [152, 216], [146, 252], [128, 246]], 40, 8, 2.1, 0.26, 1], [[[84, 100], [108, 96], [101, 124]], -8, -5, 0.8, 0.3, 0.15]];
+  const splash = (W, x) => {
+    W.floater(x, 520, "와장창!", "#BFE6F7"); wet.push({ x, t: 9, at: W.time, k: Math.random() < 0.5 ? -1 : 1 }); if (wet.length > 4) wet.shift(); const F = AU.MFX, r = (a, b) => a + Math.random() * (b - a); if (!F) return;
+    for (let i = 0; i < 18; i++) F.bit(W, x + r(-14, 14), 572, { vx: r(-210, 210), vy: r(-400, -130), g: 1000, dur: r(0.45, 0.75), size: r(2.5, 6), shape: "drop", color: i % 3 ? "#8CC9E4" : "#E4F5FC" });
+    for (let i = 0; i < 11; i++) F.bit(W, x + r(-16, 16), 566, { vx: r(-230, 230), vy: r(-360, -140), g: 1100, dur: r(0.45, 0.75), size: r(4, 10), shape: "rock", spin: r(-12, 12), color: ["#B8683A", "#8E4B28", "#D08A55"][i % 3] });
+  };
+  const poly = (ctx, P, dx, dy) => { ctx.beginPath(); for (const [x, y] of P) ctx.lineTo(x + dx, y + dy); ctx.closePath(); };
+  const puddle = (ctx, v, now) => {
+    const e0 = Math.min(1, Math.max(0, (now - (v.at || 0)) / 0.7)), e = 1 - Math.pow(1 - e0, 3), a = Math.min(1, v.t / 1.5), w = 84 * (0.3 + 0.7 * e); ctx.save(); ctx.translate(v.x, 597); ctx.globalAlpha = a;
+    const blob = (k, oy) => { ctx.beginPath(); for (let i = 0; i <= 56; i++) { const t = i / 56 * Math.PI * 2, c = Math.cos(t), n = Math.sin(t), q = 1 + 0.2 * Math.sin(c * 5 + v.x) + 0.1 * Math.sin(c * 11 + v.x * 1.7 + (n > 0 ? 2 : 0)); ctx.lineTo(Math.sign(c) * Math.pow(Math.abs(c), 0.8) * w * k * (1 + 0.05 * Math.sin(n * 3 + v.x)), Math.sign(n) * Math.pow(Math.abs(n), 0.8) * 10 * k * q * (0.5 + 0.5 * e) + oy); } ctx.closePath(); };
+    const g = ctx.createRadialGradient(0, 0, 4, 0, 0, w * 1.05); g.addColorStop(0, "rgba(72,132,164,.62)"); g.addColorStop(0.7, "rgba(104,170,200,.5)"); g.addColorStop(1, "rgba(150,206,228,.42)"); blob(1.03, 2); ctx.fillStyle = "rgba(38,26,18,.3)"; ctx.fill(); blob(1, 0); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "rgba(206,236,247,.55)"; ctx.lineWidth = 1.4; ctx.stroke();
+    for (const [x, y, rx, ry] of [[1.2, 3, 7, 2.2], [1.36, -1, 3.5, 1.3], [-1.18, 4, 5.5, 1.9], [-1.32, 0, 3, 1.1]]) { ctx.beginPath(); ctx.ellipse(x * w * v.k, y, rx * e, ry * e, 0, 0, 7); ctx.fillStyle = "rgba(112,176,204,.6)"; ctx.fill(); ctx.stroke(); }   // 옆으로 튄 물방울
+    ctx.save(); blob(0.97, 0); ctx.clip(); ctx.strokeStyle = "rgba(238,250,255,.6)"; ctx.lineCap = "round"; for (const [x, y, l, lw] of [[-0.5, -4.5, 0.34, 2.2], [0.2, -6, 0.22, 1.5], [0.38, 3.5, 0.3, 1.8], [-0.2, 5, 0.2, 1.3]]) { const sh = Math.sin(now * 1.6 + x * 9) * 2; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x * w + sh, y); ctx.quadraticCurveTo(x * w + l * w * 0.5, y - 1.8, x * w + l * w + sh, y + 0.4); ctx.stroke(); } ctx.restore();
+    const im = AU.Img.has("ob_jar_a") ? AU.Img.get("ob_jar_a") : null, fly = Math.min(1, e0 * 2.4);
+    for (const [P, dx, dy, rot, sc, sh] of SHARDS) {   // 두께가 보이는 조각: 아래에 어두운 단면을 깔고 위에 항아리 무늬를 붙임
+      const cx = P.reduce((n, p) => n + p[0], 0) / P.length, cy = P.reduce((n, p) => n + p[1], 0) / P.length, Q = P.map(([x, y]) => [x - cx, y - cy]);
+      ctx.save(); ctx.translate(dx * v.k * (0.25 + 0.75 * fly), dy - 4 - Math.sin(fly * Math.PI) * (16 + Math.abs(dy) * 3)); ctx.scale(1, 0.66); ctx.rotate(rot * v.k + (1 - fly) * 3); ctx.scale(sc * v.k, sc); ctx.lineJoin = "round";
+      const c = Math.cos(rot * v.k), s = Math.sin(rot * v.k), th = 15, ox = s * th * v.k, oy = c * th; ctx.fillStyle = "rgba(20,12,8,.32)"; poly(ctx, Q, ox * 1.7, oy * 1.7); ctx.fill();
+      for (let n = 4; n > 0; n--) { poly(ctx, Q, ox * n / 4, oy * n / 4); ctx.fillStyle = n === 4 ? "#6E351B" : "#9A5630"; ctx.fill(); if (n === 4) { ctx.strokeStyle = "#3F2012"; ctx.lineWidth = 5; ctx.stroke(); } }
+      poly(ctx, Q, 0, 0); if (sh === 1) { ctx.fillStyle = "#8A4A2A"; ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = "rgba(48,22,10,.35)"; poly(ctx, Q, -10, -14); ctx.fill(); ctx.restore(); poly(ctx, Q, 0, 0); } else if (im) { ctx.save(); ctx.clip(); ctx.drawImage(im, -cx, -cy, 212, 300); ctx.fillStyle = `rgba(70,28,10,${sh})`; ctx.fill(); ctx.restore(); } else { ctx.fillStyle = "#B8683A"; ctx.fill(); } ctx.strokeStyle = "#4A2816"; ctx.lineWidth = 4.5; ctx.stroke(); ctx.restore();
+    }
+    ctx.restore();
+  };
   for (const n of ["t1", "t2", "a1", "a2"]) IMG("npc_vasan_" + n, "monster/vasan_" + n + ".webp"); const STAFF = ["npc_vasan_a1", "npc_vasan_a2"];   // 항아리를 치켜듦·던진 순간·지팡이를 치켜듦·내려친 순간
   M.vasan = { name: "창고 감독 바산", lv: 17, hp: 3400, atk: 64, cd: 2.2, cdRage: 1.5, patterns: ["lunge", "wave", "slam", "wave"], ragePatterns: ["chain", "wave"], slamR: 190, speed: 95, chase: 1300, chargeT: 0.42, w: 70, h: 172, exp: 5000, silver: [120, 160], silverRate: 1, drops: [["potion", 1, 2, 3]], color: "#7A4A2A", boss: true, motion: "swing", sprite: "npc_vasan", sw: 72, walkRefW: 137, lift: "ob_jar_a", tall: true, pPat: { wave: ["npc_vasan_t1", "npc_vasan_t2"], slam: STAFF, lunge: STAFF, chain: STAFF }, ring: "#E9C38A",
     projDraw: (ctx, q) => { ctx.save(); ctx.translate(q.x + q.dir * 34 * Math.max(0, 1 - q.t / 0.38), q.y - 32 - 172 * Math.max(0, 1 - Math.pow(q.t / 0.38, 2)) - Math.abs(Math.sin(Math.max(0, q.t - 0.38) * 8)) * 12 * Math.max(0.2, 1.1 - q.t)); ctx.rotate(q.dir * q.t * 7.5);   // 머리 위에서 던져 바닥에 튕기며 굴러옴
@@ -175,7 +198,7 @@ window.AU = window.AU || {};
     name: "초록 창고 안쪽", bg: "d_store", width: HW, safe: false, hidden: true, start: 300, platforms: [{ x: 0, y: 590, w: HW }], ropes: [], npcs: [], spawns: [], portals: [], bgm: "boss",
     boss: { type: "vasan", x: 940, quest: "q_v11" },
     slipAt: (p) => (p.onGround && wet.some((v) => Math.abs(v.x - p.x) < 78) ? 0.16 : 1),   // 젖은 바닥: 천천히 서고 천천히 멈춤
-    deco: (ctx, W, layer) => { if (layer !== "back") return; for (const v of wet) { ctx.save(); ctx.globalAlpha = Math.min(1, v.t / 1.5); ctx.fillStyle = "rgba(110,176,206,.55)"; ctx.beginPath(); ctx.ellipse(v.x, 596, 80, 9, 0, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(230,246,252,.6)"; ctx.beginPath(); ctx.ellipse(v.x - 22, 594, 22, 2.4, 0, 0, 7); ctx.fill(); ctx.fillStyle = "#B8683A"; ctx.strokeStyle = "#4A2816"; ctx.lineWidth = 2; for (const [dx, r] of [[-34, 0.4], [10, -0.3], [40, 0.9]]) { ctx.save(); ctx.translate(v.x + dx, 592); ctx.rotate(r); ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-3, -12); ctx.lineTo(9, -2); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); } ctx.restore(); } },
+    deco: (ctx, W, layer) => { if (layer === "back") for (const v of wet) puddle(ctx, v, W.time); },
     spots: [{ id: "hl_door", img: "ob_none", x: 640, kind: "investigate", label: "창고 문", lines: [], needFlag: "never" }],
     area: { desc: "물항아리가 가득 쌓인 창고 안쪽입니다. 문밖에는 물을 받으려는 사람들이 줄을 서 있습니다." }
   };
