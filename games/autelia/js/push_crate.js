@@ -4,8 +4,8 @@
    - 들킴(빨강): 경비가 보는 쪽에 주인공이 있고 사이에 상자가 없으면 들킴. 웅크려 있어도 같은 쪽에 선 경비에게는 그대로 보임. 몸이 닿을 만큼 가까워도 들킴.
    - 의심(노랑): 움직이는 상자를 보거나 바로 곁에서 끄는 소리를 들으면 '?' 하고 다가와 상자 맞은편에서 살핌. 살피는 동안 또 움직이면 들킴, 가만히 있으면 돌아감.
    - 경비는 상자도 주인공도 뚫고 지나가지 않음. 초소(천막·문·사다리)에서 나와 상자 앞까지 왔다가 돌아가고, 안에 있는 동안 그 앞을 지나감.
-   맵에 쓰는 칸: hideSpots의 { x, push: [왼끝, 오른끝] } · spawns의 { watch: [왼쪽 보는 초, 오른쪽 보는 초] }(제자리 보초),
-                { post: { door, to, face, in, look, pace, glance, sight, kind } }(초소를 드나드는 경비: 나오는 자리, 걸어가는 끝, 보는 쪽, 안에 있는 초, 끝에서 보는 초, 걸음, 돌아가다 한 번 뒤돌아봄, 시야, 나오는 모습)
+   맵에 쓰는 칸: hideSpots의 { x, push: [왼끝, 오른끝], goal: true(오른끝까지 밀면 상자에 가려진 채로 잠입이 끝남) } · spawns의 { watch: [왼쪽 보는 초, 오른쪽 보는 초] }(제자리 보초),
+                { post: { door, to, face, in, look, pace, glance, sight, kind, rest } }(초소를 드나드는 경비: 나오는 자리, 걸어가는 끝, 보는 쪽, 안에 있는 초, 끝에서 보는 초, 걸음, 돌아가다 한 번 뒤돌아봄, 시야, 나오는 모습, rest: 주인공이 이미 지나갔으면 다시 나오지 않음)
                 stealthMission.check: { spot, x }(그 지점을 살핀 뒤에는 x에서 다시 시작), reload: true(이어 하기도 다시 시작하는 자리에서) */
 window.AU = window.AU || {};
 (function () {
@@ -13,6 +13,8 @@ window.AU = window.AU || {};
   const W = AU.World, G0 = AU.CONFIG.GROUND, HALF = 75;   // 상자 그림의 절반 너비(보이는 폭 약 180, 판정은 조금 너그럽게)
   const C = AU.PUSH = { speed: 86, pull: 62, ease: 0.13, reach: 112, notice: 0.35, again: 0.15, goSpeed: 92, look: 1.7, backSpeed: 74, side: { m: 126, f: 116 }, duck: 34, gap: 122, hear: 165, touch: 90, step: 0.35, soon: 1.1 };   // gap: 경비와 상자 사이의 가장 가까운 거리 · hear: 등을 돌려도 끄는 소리가 들리는 거리 · touch: 몸이 닿아 들키는 거리 · soon: 초소에서 나오기 전 알리는 초
   const sgn = (n) => (n > 0 ? 1 : n < 0 ? -1 : 0), sfx = (n) => { try { if (AU.Sfx) AU.Sfx.play(n); } catch (e) { /* 소리 없음 */ } };
+  const leaving = () => !!(W.trans && W.trans.sneakOut && !W.trans.swapped);   // 잠입을 마치고 다음 장소로 넘어가는 동안: 상자 뒤에 숨은 그 모습 그대로 화면이 넘어감
+  const on0 = W.stealthOn; W.stealthOn = function () { return leaving() || on0.call(this); };
   const crates = () => ((W.map && W.map.hideSpots) || []).filter((h) => h.push);
   const active = () => W.stealthOn() && crates().length > 0;
   const sideX = () => C.side[AU.Profile.gender() === "f" ? "f" : "m"];
@@ -88,9 +90,9 @@ window.AU = window.AU || {};
   const up0 = W.updatePlayer;
   W.updatePlayer = function (dt, blocked) {
     const p = this.player, g = p.grab; for (const h of crates()) { h.v = 0; h.nudge = false; }
-    if (g && (p.dead || !active() || this.trans)) release();
+    if (g && (p.dead || !active() || this.trans && !leaving())) release();
     if (!p.grab) return up0.call(this, dt, blocked);
-    const I = AU.Input, h = g.h, mv = blocked ? 0 : (I.isHeld("right") ? 1 : 0) - (I.isHeld("left") ? 1 : 0), push = mv === -g.side;
+    const I = AU.Input, h = g.h, mv = blocked || leaving() ? 0 : (I.isHeld("right") && !(h.goal && h.x >= h.push[1]) ? 1 : 0) - (I.isHeld("left") ? 1 : 0), push = mv === -g.side;
     g.out = Math.max(0, Math.min(1, g.out + (mv ? dt : -dt) / C.ease)); g.held = mv ? g.held + dt : 0;
     p.vx = 0; p.vy = 0; p.y = G0; p.onGround = true; p.hidden = false; p.dir = -g.side; h.stuck = false;
     if (mv && g.out >= 1) {
@@ -107,7 +109,7 @@ window.AU = window.AU || {};
   /* ---------- 경비: 움직이는 상자를 보면 다가와 살핌 ---------- */
   const mon0 = W.updateMonsters;
   W.updateMonsters = function (dt) {
-    if (this.trans && this.trans.caught && !this.trans.swapped) return;   // 들킨 순간은 그대로 멈춰서 보여 줌
+    if (leaving() || this.trans && this.trans.caught && !this.trans.swapped) return;   // 들킨 순간과 마친 순간은 그대로 멈춰서 보여 줌
     const on = active() && !this.cutting();
     if (on) for (const m of this.monsters) { if (!m.alive || m.state !== "patrol") continue; if (m.sus) { m.pause = 0.5; walkSus(m, dt); } else if (m.post) walkPost(m, dt); else if (m.watch) standWatch(m, dt); }
     mon0.call(this, dt); if (!on || this.trans) return;
@@ -135,7 +137,8 @@ window.AU = window.AU || {};
   function walkPost(m, dt) {
     const P = m.post, s = m.ps, face = P.face || sgn(P.to - P.door), pace = P.pace || 62, next = (ph) => { s.ph = ph; s.t = 0; m.turn = false; }; m.pause = 0.5; s.t += dt;
     if (s.ph === "in") {
-      m.inside = true; m.fade = 0; m.x = P.door; m.dir = face; const T = P.in * (W.stealthTries() >= 4 ? 1.5 : W.stealthTries() >= 2 ? 1.25 : 1); s.near = Math.max(0, Math.min(1, (s.t - (T - C.soon)) / C.soon));   // 여러 번 들키면 안에 더 오래 있음
+      m.inside = true; m.fade = 0; m.x = P.door; m.dir = face; const g = W.player.grab, T = P.in * (W.stealthTries() >= 4 ? 1.5 : W.stealthTries() >= 2 ? 1.25 : 1); if (P.rest && (g ? g.h.x > P.door + 36 : W.player.x > P.door + 60)) { s.t = Math.min(s.t, T - C.soon); s.said = false; }
+      s.near = Math.max(0, Math.min(1, (s.t - (T - C.soon)) / C.soon));   // 여러 번 들키면 안에 더 오래 있음
       if (s.near > 0 && !s.said) { s.said = true; W.floater(P.door, G0 - 176, "저벅저벅…", "#FFE3A0"); }
       if (s.t < T) return;
       // 상자가 앞을 막고 있으면 주인공 맞은편으로 비켜 나와 상자만 살피고 들어감. 상자가 이미 문을 지나 주인공이 문 앞에 있으면 그대로 나옴(닿으면 들킴)
@@ -187,12 +190,20 @@ window.AU = window.AU || {};
     if (k > 0) { ctx.strokeStyle = "#FFF7DC"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 27, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke(); }
     ctx.fillStyle = "#3A260A"; ctx.font = "900 28px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.fillText(t, 0, 10); ctx.restore();
   };
+  /* 상자를 길 끝까지 밀어 주인공이 가려져 있고, 그 상자를 보거나 의심하는 경비가 없으면 잠입 끝 */
+  const arrived = () => { const g = W.player.grab; return !!g && !!g.h.goal && active() && !W.trans && g.side < 0 && g.h.x >= g.h.push[1] - 12 && g.out < 0.1 && !bare() && !W.monsters.some((m) => m.sus || sees(m, g.h)); };
   AU.PushCrate = {
+    arrived, finish(to, x) { W.travel(to, x); if (W.trans) Object.assign(W.trans, { sneakOut: true, dur: 1.6, hold: 0.45 }); },
     crates, watched, grab, release, sees,
     ground(ctx) {   // 상자가 갈 수 있는 길(끌린 자국)과 갈라진 바닥. 상자·사람보다 먼저 그림
       for (const h of crates()) {
         const a = h.push[0] - 70, b = h.push[1] + 70; ctx.save(); ctx.strokeStyle = "rgba(30,20,14,.34)"; ctx.lineWidth = 5; ctx.lineCap = "round";
         for (const y of [G0 + 4, G0 + 13]) { ctx.setLineDash([46, 9, 22, 12]); ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(b, y); ctx.stroke(); } ctx.setLineDash([]); ctx.restore();
+      }
+      for (const h of crates()) if (h.goal && W.stealthOn() && h.x < h.push[1] - 24) {   // 여기까지 밀면 되는 자리
+        const x = h.push[1], q = 0.5 + 0.5 * Math.sin(performance.now() / 420); ctx.save(); ctx.strokeStyle = "rgba(255,226,140," + (0.45 + 0.35 * q) + ")"; ctx.lineWidth = 3; ctx.setLineDash([12, 9]); W.rr(ctx, x - 90, G0 - 144, 180, 148, 8); ctx.stroke(); ctx.setLineDash([]);
+        if (h.x > x - 150) { ctx.restore(); continue; }   // 가까이 오면 상자 위 글과 겹치므로 테두리만
+        ctx.font = "700 15px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.lineJoin = "round"; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(30,20,12,.7)"; ctx.strokeText("여기까지 밀기", x, G0 - 156); ctx.fillStyle = "#FFECAA"; ctx.fillText("여기까지 밀기", x, G0 - 156); ctx.restore();
       }
       if (W.stealthOn()) for (const m of W.monsters) if (m.post && m.alive) post(ctx, m);
       for (const c of W.map.cracks || []) {
@@ -237,7 +248,7 @@ window.AU = window.AU || {};
     const on = this.stealthOn(); if (on && m.post) { if (m.inside) return;
       const f = m.fade == null ? 1 : m.fade; if (f < 1) { ctx.save(); ctx.globalAlpha *= f; ctx.translate(0, -(1 - f) * (m.post.kind === "ladder" ? 90 : 14)); drawMon0.call(this, ctx, m); ctx.restore(); return; } }
     drawMon0.call(this, ctx, m); if (on && m.sus && !(this.trans && this.trans.caught)) { badge(ctx, m.x, m.y - m.d.h - 56, m.sus.ph === "back" ? "…" : "?", m.sus.ph === "look" ? Math.min(1, m.sus.t / C.look) : 0); return; }
-    if (!m.turn || !on) return;   // 곧 돌아섬: 보게 될 쪽으로 휘는 작은 화살표
+    if (!m.turn || !on || leaving()) return;   // 곧 돌아섬: 보게 될 쪽으로 휘는 작은 화살표
     ctx.save(); ctx.translate(m.x, m.y - m.d.h - 62); ctx.scale(-m.dir, 1); ctx.lineCap = "round"; ctx.lineJoin = "round";
     for (const [c, w] of [["rgba(40,24,14,.85)", 8], ["#FFD36B", 4]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(0, 0, 11, Math.PI * 0.95, Math.PI * 1.95); ctx.moveTo(17, -9); ctx.lineTo(11, 0); ctx.lineTo(2, -6); ctx.stroke(); } ctx.restore();
   };

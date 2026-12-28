@@ -74,7 +74,7 @@ window.AU = window.AU || {};
     name: "검은 아지트 외곽", bg: "bg_hideout_outer_1", bgs: ["bg_hideout_outer_1", "bg_hideout_outer_2"], width: 2558, safe: false, stealth: true, art: ["pc_player_m_push", "pc_player_f_push"],
     // 12-29 두 번째 잠입: 상자를 밀며 숨어 감(js/push_crate.js). 상자가 경비와 주인공 사이를 가릴 때만 안전하고, 경비가 초소에 들어간 사이에 그 앞을 지나감
     stealthMission: { quest: "q_h1a", next: "q_h1b", flag: "hide_outer_clear", start: 120, notice: 0.35, sight: 210, reload: true, check: { spot: "hide_cargo", x: 1290, text: "수송 우리 옆" } },
-    hideSpots: [{ x: 340, push: [330, 840] }, { x: 1500, push: [1490, 2245] }], cracks: [965],
+    hideSpots: [{ x: 340, push: [330, 840] }, { x: 1500, push: [1490, 2215], goal: true }], cracks: [965],
     platforms: [FLOOR], ropes: [],
     portals: [{ x: 40, to: "gorge", toX: 2740, label: "협곡 바위틈" },
               { x: 2510, to: "hide_duel", toX: 160, label: "갱도 입구", reqQuest: "q_h1a", reqIn: ["active", "ready", "done"], reqText: "제페토의 부탁을 받아야 안으로 들어갈 수 있습니다." }],
@@ -89,11 +89,11 @@ window.AU = window.AU || {};
     ],
     spawns: [   // post: 초소를 드나드는 경비(천막 창고 680 → 큰 문 1085 → 줄사다리 1735 → 짐수레 2115) / watch: 갱도 앞에서 좌우를 번갈아 보는 보초
       { type: "hide_guard", x: 680, min: 540, max: 860, post: { door: 680, to: 430, in: 3.6, look: 1.6, glance: true, at: 2.4 } },
-      { type: "hide_guard", x: 1085, min: 950, max: 1210, post: { door: 1085, to: 1085, face: -1, in: 3.6, look: 2.4, sight: 165, kind: "gate" } },
+      { type: "hide_guard", x: 1085, min: 950, max: 1210, post: { door: 1085, to: 1085, face: -1, in: 3.6, look: 2.4, sight: 165, kind: "gate", rest: true } },
       { type: "hide_guard", x: 1735, min: 1600, max: 1860, post: { door: 1735, to: 1605, in: 3.8, look: 1.5, kind: "ladder", at: 1 } },
-      { type: "hide_guard", x: 2115, min: 1970, max: 2240, post: { door: 2115, to: 2050, in: 5.8, look: 1.8, sight: 150, at: 2 } },
+      { type: "hide_guard", x: 2115, min: 1970, max: 2240, post: { door: 2115, to: 2050, in: 5.8, look: 1.8, sight: 150, at: 2, rest: true } },
       { type: "hide_guard", x: 2440, min: 2330, max: 2470, watch: [2.2, 2.4] }],
-    area: AREA(88, 6, "협곡 안쪽 깊은 곳에 숨은 검은 아지트의 바깥 구역입니다. 경비에게 들키면 입구에서(빈 수송 우리를 살핀 뒤에는 그 옆에서) 다시 시작합니다. 상자 곁에서 Space로 숨고, 상자를 경비와 나 사이에 둔 채 밀며 갱도 입구로 가세요. 경비가 초소에 들어간 사이에 그 앞을 지나갑니다.")
+    area: AREA(88, 6, "협곡 안쪽 깊은 곳에 숨은 검은 아지트의 바깥 구역입니다. 경비에게 들키면 입구에서(빈 수송 우리를 살핀 뒤에는 그 옆에서) 다시 시작합니다. 상자 곁에서 Space로 숨고, 상자를 경비와 나 사이에 둔 채 밀며 갱도 입구로 가세요. 경비가 초소에 들어간 사이에 그 앞을 지나갑니다. '여기까지 밀기' 자리에 닿으면 성공입니다.")
   };
   /* 11-30 결투 필드: 외곽 끝(갱도 입구 앞)에 닿으면 넘어오는 한 화면짜리 필드. 경비·상자 없이 연구원 비렌과 일대일 */
   AU.MAPS.hide_duel = {
@@ -328,16 +328,17 @@ window.AU = window.AU || {};
     const S = AU.G.S; if (S.flags[flag] || AU.G.questStatus(qid) !== "active") return false;
     S.flags[flag] = true; AU.G.sneakFill(qid); AU.G.toast(msg, "good"); return true;
   };
-  /* 11-30 외곽: 들키지 않고 갱도 입구 앞(x≥2300)까지 오면 잠입 구간 끝 → 결투 필드(hide_duel)로 넘어감(안 들켰으면 보너스 한 번) */
+  /* 11-30 외곽: 들키지 않고 갱도 입구 앞까지 상자를 밀고 오면(12-29) 잠입 구간 끝 → 결투 필드(hide_duel)로 넘어감(안 들켰으면 보너스 한 번) */
   const clearOuter = () => {
     const S = AU.G.S; if (S.flags.hide_outer_clear) return; S.flags.hide_outer_clear = true;   // 이후 경비는 평소처럼 행동
     if (!(S.flags.stealth_tries_hide_outer > 0) && !S.flags.hide_sneak_bonus) { S.flags.hide_sneak_bonus = true; AU.G.gainSilver(100); AU.G.giveItem("potion", 3, true); AU.G.toast("한 번도 들키지 않고 외곽을 지났습니다! 보너스: 은화 100, 물약 3", "good"); }
   };
   setInterval(() => {
-    const W = AU.World; if (!W || W.mapId !== "hide_outer" || !AU.G || !AU.G.S || W.player.dead || W.trans || W.player.x < 2300) return;
+    const W = AU.World; if (!W || W.mapId !== "hide_outer" || !AU.G || !AU.G.S || W.player.dead || W.trans) return;
+    const P = AU.PushCrate, byCrate = !!P && P.arrived(); if (!byCrate && (W.player.x < 2300 || W.stealthOn() && W.monsters.some((m) => m.alive && Math.abs(m.x - W.player.x) < 260))) return;   // 상자를 끝까지 밀어 가려진 채로 닿으면 끝. 맨몸으로 보초 등 뒤에 선 것은 끝난 것으로 치지 않음
     if (AU.G.questStatus("q_h1a") !== "active" || AU.G.S.flags.boss_hide_researcher) return;   // 연구원 결투 전일 때만 자동으로 넘어감
-    W.travel("hide_duel", 160);
-  }, 300);
+    if (byCrate) P.finish("hide_duel", 160); else W.travel("hide_duel", 160);
+  }, 150);
   /* 결투 필드 입장: 연구원 등장 대사 / 갱도 첫 입장: 늑대들을 보고 제페토에게 알리러 가기로 함 */
   const onEv = (fn) => { if (AU.Ev && AU.Ev.on) fn(); else setTimeout(() => onEv(fn), 200); };   // 11-30 이벤트 장치가 만들어진 뒤에 연결(전에는 너무 일찍 시도해 연결이 안 되던 문제)
   onEv(() => {
