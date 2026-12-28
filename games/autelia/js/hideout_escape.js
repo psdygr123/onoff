@@ -12,7 +12,7 @@ window.AU = window.AU || {};
   /* ---------- 사람들 ---------- */
   Object.assign(AU.NPCS, {
     esc_leo: { name: "레오", title: "부두 짐꾼", sprite: "leo", portrait: "pt_leo", quests: [], get idle() { return here("hide_lab") ? ["카야 씨가 조용히 하래요. 벽 너머를 듣고 있대요.", "할아버지가 다리를 다치셨어요. 제가 부축할게요."] : here(MAP) ? ["할아버지는 제가 부축할게요!"] : ["하늘이 이렇게 넓었나요."]; } },
-    kaya: { name: "카야", title: "우물 집 손녀", sprite: "npc_kaya", portrait: "pt_kaya", quests: [], get idle() { return here("hide_lab") ? ["아직 여기 있을게요. 다녀오세요.", "끝 방의 숨소리가 조금 전부터 빨라졌어요."] : here(MAP) ? ["제가 멈추라고 하면 멈추세요."] : here("guild_hall") ? ["손끝은 아직 까매요. 그래도 어제보다 옅어졌어요.", "길드 우물은 소리가 맑아요. 여기 물은 걱정 안 해도 돼요.", "조심히 다녀오세요. 발소리 기억하고 있을게요."] : ["아직 듣고 있어요."]; } },
+    kaya: { name: "카야", title: "우물 집 손녀", sprite: "npc_kaya", portrait: "pt_kaya", scale: 0.94, quests: [], get idle() { return here("hide_lab") ? ["아직 여기 있을게요. 다녀오세요.", "끝 방의 숨소리가 조금 전부터 빨라졌어요."] : here(MAP) ? ["제가 멈추라고 하면 멈추세요."] : here("guild_hall") ? ["손끝은 아직 까매요. 그래도 어제보다 옅어졌어요.", "길드 우물은 소리가 맑아요. 여기 물은 걱정 안 해도 돼요.", "조심히 다녀오세요. 발소리 기억하고 있을게요."] : ["아직 듣고 있어요."]; } },
     esc_porter: { name: "늙은 짐꾼", title: "부두", sprite: "npc_oldporter", portrait: "", quests: [], get idle() { return here("hide_lab") ? ["젊은이들이 고생이지. 나는 이 다리만 말을 들으면 되는데."] : ["고맙네. 정말 고맙네."]; } }
   });
   const leo = { id: "esc_leo", x: 0 }, kaya = { id: "kaya", x: 0 }, porter = { id: "esc_porter", x: 0 }, CREW = [kaya, leo, porter], GAP = [100, 205, 310];
