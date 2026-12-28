@@ -112,7 +112,7 @@ window.AU = window.AU || {};
     if (on) for (const m of this.monsters) { if (!m.alive || m.state !== "patrol") continue; if (m.sus) { m.pause = 0.5; walkSus(m, dt); } else if (m.post) walkPost(m, dt); else if (m.watch) standWatch(m, dt); }
     mon0.call(this, dt); if (!on || this.trans) return;
     const p = this.player; if (p.grab) p.grab.warn = watched(p.grab.h);
-    for (const m of this.monsters) if (out(m) && !p.dead && Math.abs(p.x - m.x) < C.touch && !this.sightBlocked(m.x, p.x)) { m.dir = sgn(p.x - m.x) || m.dir; this.spotted = true; this.caught(m); return; }   // 몸이 닿을 만큼 가까우면 등 뒤라도 들킴
+    for (const m of this.monsters) if (out(m) && !p.dead && Math.abs(p.x - m.x) < (m.ps && m.ps.ph === "go" && (p.x - m.x) * m.dir < 0 ? 72 : C.touch) && !this.sightBlocked(m.x, p.x)) { m.dir = sgn(p.x - m.x) || m.dir; this.spotted = true; this.caught(m); return; }   // 몸이 닿을 만큼 가까우면 등 뒤라도 들킴(등을 돌리고 걸어가는 중이면 조금 너그럽게)
     for (const m of this.monsters) {
       if (!m.alive || !m.d.sight || m.state !== "patrol") continue;
       const h = crates().find((c) => (Math.abs(c.v || 0) > 1 || c.nudge) && (sees(m, c) || hears(m, c))); if (!h) { m.heat = Math.max(0, (m.heat || 0) - dt * 0.6); continue; }
