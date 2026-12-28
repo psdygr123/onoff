@@ -11,8 +11,10 @@ window.AU = window.AU || {};
   const HERO = { get name() { return AU.Profile.name(); }, get portrait() { return AU.Profile.portraitKey(); } };
   const FA = { name: "파우스토스", portrait: "pt_faustos" }, FA_DOOR = { name: "파우스토스 (문 너머)", portrait: "pt_faustos" };
   const RES = { name: "연구원 비렌", portrait: "pt_researcher" }, MUT = { name: "변형된 비렌", portrait: "pt_researcher" };
-  Object.assign(AU.ASSETS, {   // 임시 그림(12-29). 새 그림이 오면 같은 이름의 파일만 바꾸면 됨. cut_inject(화면 가득, 1280×720)가 있으면 주사 장면에 그 그림을 씀
-    fa_inject: { path: "assets/char/faustos_inject.webp", frames: 6, optional: true },   // 0 뒤로 감춘 주사기 · 1 꺼내 듦 · 2 꽂음 · 3 밀어 넣음 · 4 빈손으로 섬 · 5 걸음(4와 번갈아)
+  Object.assign(AU.ASSETS, {   // 쇠문은 아직 임시 그림(12-29). 그림을 바꿀 때는 같은 이름의 파일만 바꾸면 됨. cut_inject는 주사 장면에 화면 가득(1280×720) 나오는 그림
+    fa_inject: { path: "assets/char/faustos_inject.webp", frames: 9, optional: true },   // 0 뒤로 감춘 주사기 · 1 꺼내 듦 · 2 꽂음 · 3 밀어 넣음 · 4 빈손으로 섬 · 5~8 걸음
+    viren_scene: { path: "assets/char/viren_scene.webp", frames: 3, optional: true },   // 무릎 꿇은 비렌: 0 앞치마를 붙듦 · 1 핏줄이 번짐 · 2 부풀어 오름
+    cut_inject: { path: "assets/cut/inject.webp", optional: true },
     ob_syringe: { path: "assets/object/syringe.webp", frames: 5, optional: true }, ob_door_iron: { path: "assets/object/door_iron.webp", optional: true } });
   const play = (n) => { try { if (AU.Sfx) AU.Sfx.play(n); } catch (e) { /* 소리 실패는 무시 */ } };
   const F = () => AU.G.S.flags, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => ease(clamp((t - a) / (b - a), 0, 1));
@@ -61,8 +63,8 @@ window.AU = window.AU || {};
     const y = FLOOR - 152 * z, s = 1 - 0.46 * z, out = (a.exit ? clamp((1262 - x) / 60, 0, 1) : 1) * (1 - clamp((z - 0.86) / 0.14, 0, 1)); if (out <= 0) return;
     ctx.save(); ctx.globalAlpha = out; ctx.save(); ctx.fillStyle = "rgba(20,10,30,.35)"; ctx.beginPath(); ctx.ellipse(x, y - 1, 40 * s, 6 * s, 0, 0, 7); ctx.fill(); ctx.restore();
     if (AU.Img.has("fa_inject")) {
-      const f = go ? (Math.floor((W.time - a.t0) * 2.6) % 2 ? 4 : 5) : a.push ? 3 : a.stab > 0.6 ? 2 : a.raise > 0.45 ? 1 : a.syringe && !a.used ? 0 : 4, bob = go && f === 5 ? 2 : 0;
-      W.sprite(ctx, "fa_inject", x, y + bob * s, (190 + breathe) * s, a.dir, f); if (f === 1 || f === 2) glow(ctx, x + a.dir * (f === 1 ? 32 : 76) * s, y - (f === 1 ? 152 : 113) * s, 50 * s, 0.26 + 0.12 * Math.sin(W.time * 5), "150,80,230");
+      const f = go ? 5 + Math.floor((W.time - a.t0) * 2.8) % 4 : a.push ? 3 : a.stab > 0.6 ? 2 : a.raise > 0.45 ? 1 : a.syringe && !a.used ? 0 : 4;
+      W.sprite(ctx, "fa_inject", x, y, (190 + breathe) * s, a.dir, f); if (f === 1 || f === 2) glow(ctx, x + a.dir * (f === 1 ? 32 : 76) * s, y - (f === 1 ? 152 : 113) * s, 50 * s, 0.26 + 0.12 * Math.sin(W.time * 5), "150,80,230");
     } else {
       const held = a.syringe && (() => { const up = a.raise || 0, st = a.stab || 0, hx = x + a.dir * (34 + 10 * st) * s, hy = y - (88 + 34 * up - 6 * st) * s; ctx.save(); ctx.translate(hx, hy); ctx.scale(a.dir, 1); glow(ctx, 14, -6, 46 * s, 0.3 + 0.12 * Math.sin(W.time * 5), "150,80,230"); syringe(ctx, 0, 0, 104 * s, 0.75 * (1 - up) * (1 - st) - 1.15 * up * (1 - st) + 0.1 * st, a.push); ctx.restore(); });
       if (held && !a.raise && !a.stab) held();   // 들고 걸을 때는 옷자락 뒤에
@@ -75,12 +77,17 @@ window.AU = window.AU || {};
     const face = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach(([a, b], j) => (j ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); ctx.fill(); };
     ctx.save(); ctx.lineJoin = "round"; const O = [[bx + px, by + py], [mx + px * 0.85, my + py * 0.85], [tx, ty], [mx - px * 0.85, my - py * 0.85], [bx - px, by - py]]; face(O, "#1C1026"); face([[bx, by], [mx, my], [tx, ty], [mx - px * 0.85, my - py * 0.85], [bx - px, by - py]], "#4B2A6B"); face([[mx, my], [tx, ty], [mx - px * 0.85, my - py * 0.85]], "#7C4DA8");
     ctx.strokeStyle = "#120818"; ctx.lineWidth = 2.5; ctx.beginPath(); O.forEach(([a, b], j) => (j ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); ctx.stroke(); ctx.strokeStyle = "rgba(214,176,255,.7)"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(tx, ty); ctx.stroke(); ctx.restore(); }); };
+  // 무릎 꿇은 비렌. 그림이 아직 안 왔으면 서 있는 그림의 아래를 감춰 씀
+  const kneel = (ctx, x, dir, f, o) => {
+    o = o || {}; if (!AU.Img.has("viren_scene")) return image(ctx, "mon_researcher", x, 78, dir, { cut: 0.24, rot: 0.1, dy: 3, k: o.k, dark: o.dark });
+    const im = AU.Img.get("viren_scene"), fw = im.naturalWidth / 3, w = 164 * (o.k || 1), h = w * im.naturalHeight / fw; ctx.save(); ctx.translate(x, FLOOR + 2); ctx.scale(dir < 0 ? -1 : 1, 1); if (o.dark && "filter" in ctx) ctx.filter = "brightness(" + (1 - o.dark).toFixed(2) + ")"; ctx.drawImage(im, f * fw, 0, fw, im.naturalHeight, -w / 2, -h, w, h); ctx.restore();
+  };
   const drawViren = (ctx, W, a) => {
     const x = posX(W, a), go = a.t1 != null && W.time < a.t1;
     if (a.pose === "walk") { const out = clamp((1262 - x) / 60, 0, 1), st = go ? Math.sin((W.time - a.t0) * 9) : 0; if (out <= 0) return; ctx.save(); ctx.globalAlpha = out; shade(ctx, x, 34); image(ctx, "mon_researcher", x, 78, a.dir, { rot: a.dir * 0 + 0.09 + 0.05 * st, dy: 2 + 3 * Math.abs(st) }); ctx.restore(); return; }   // 절뚝이며 걸음
     shade(ctx, x, 34); const jx = a.shake ? Math.sin(W.time * 52) * a.shake : 0, hard = a.pose === "crystal" ? (a.t == null ? 1 : clamp((W.time - a.t) / 1.8, 0, 1)) : 0;
     if (hard) glow(ctx, x, FLOOR - 60, 120, 0.18 + 0.05 * Math.sin(W.time * 1.6), "120,70,190");
-    image(ctx, "mon_researcher", x + jx, 78, a.dir, { cut: 0.24, rot: a.dir < 0 ? 0.1 : 0.1, dy: 3, dark: 0.62 * hard });   // 무릎 꿇음
+    kneel(ctx, x + jx, a.dir, a.f == null ? 1 : a.f, { dark: 0.62 * hard });
     if (hard) crystal(ctx, x, hard);
   };
   const drawBottle = (ctx, x) => { ctx.save(); ctx.translate(x, FLOOR + 1); glow(ctx, 0, -8, 26, 0.35, "150,80,230"); ctx.fillStyle = "#241033"; ctx.strokeStyle = "#120818"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-6, -11); ctx.lineTo(-3, -15); ctx.lineTo(-3, -19); ctx.lineTo(3, -19); ctx.lineTo(3, -15); ctx.lineTo(6, -11); ctx.lineTo(6, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#8A5A2C"; ctx.fillRect(-3, -23, 6, 4); ctx.fillStyle = "rgba(220,190,255,.6)"; ctx.fillRect(-4, -10, 2, 7); ctx.restore(); };
@@ -117,7 +124,7 @@ window.AU = window.AU || {};
   const closeUp = { cine: true, draw(ctx, W, t) {
     const a = seg(t, 0, 0.45) * (1 - seg(t, CLOSE_T - 0.6, CLOSE_T)), push = seg(t, PUSH0, PUSH1), jolt = t > TOUCH && t < TOUCH + 0.3 ? (1 - (t - TOUCH) / 0.3) * 7 : 0, vein = seg(t, PUSH0 + 0.35, CLOSE_T - 0.7), beat = 0.5 + 0.5 * Math.sin(t * 9);
     ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = "#07060F"; ctx.fillRect(0, 0, 1280, 720); ctx.translate(Math.sin(t * 90) * jolt, Math.cos(t * 70) * jolt);
-    if (AU.Img.has("cut_inject")) { const im = AU.Img.get("cut_inject"), z = 1.04 + 0.05 * (t / CLOSE_T); ctx.drawImage(im, 640 - 640 * z, 360 - 360 * z, 1280 * z, 720 * z); if (vein > 0) glow(ctx, 760, 420, 320, 0.2 * vein * (0.7 + 0.3 * beat), "150,80,230"); }
+    if (AU.Img.has("cut_inject")) { const im = AU.Img.get("cut_inject"), z = 1.04 + 0.05 * (t / CLOSE_T); ctx.drawImage(im, 640 - 640 * z, 360 - 360 * z, 1280 * z, 720 * z); if (vein > 0) glow(ctx, 520, 420, 320, 0.2 * vein * (0.7 + 0.3 * beat), "150,80,230"); }
     else {
       const g = ctx.createRadialGradient(690, 430, 40, 690, 430, 720); g.addColorStop(0, "#33204F"); g.addColorStop(0.5, "#17122B"); g.addColorStop(1, "#07060F"); ctx.fillStyle = g; ctx.fillRect(-20, -20, 1320, 760);
       const fa = dark("pt_faustos", 0.45), vi = dark("pt_researcher", 0.95), drift = 22 * (t / CLOSE_T);
@@ -131,7 +138,7 @@ window.AU = window.AU || {};
   const MUT_T = 5, mutate = (x, dir) => ({ draw(ctx, W, t) {
     const d = AU.MONSTERS.hide_viren_mut, k = clamp(t / MUT_T, 0, 1), pulse = 0.5 + 0.5 * Math.sin(t * (10 + 14 * k)), G0 = 2.4;
     glow(ctx, x, FLOOR - 100, 110 + 170 * k, 0.3 + 0.25 * pulse * (1 - k), "150,80,230");
-    if (t < G0) { image(ctx, "mon_researcher", x + Math.sin(t * 60) * (1 + 2.6 * t), 78, dir, { cut: 0.24, rot: 0.1, dy: 3, k: 1 + 0.05 * Math.max(0, t - 1) * (0.6 + 0.4 * pulse), dark: clamp((t - 1) / (G0 - 1), 0, 1) * 0.88 }); drawVeins(ctx, x + dir * 4, FLOOR - 84, V_SMALL, seg(t, 0, 1.7), 0.36); }
+    if (t < G0) { const big = t > 1.35, jump = big ? 0.12 * Math.max(0, 1 - (t - 1.35) / 0.25) : 0; kneel(ctx, x + Math.sin(t * 60) * (1 + 2.2 * t), dir, big ? 2 : 1, { k: 1 + jump + (big ? 0.1 + 0.16 * (t - 1.35) : 0) + 0.03 * pulse * Math.min(1, t), dark: clamp((t - 1.7) / (G0 - 1.7), 0, 1) * 0.88 }); if (!big) drawVeins(ctx, x - dir * 5, FLOOR - 98, V_SMALL, seg(t, 0, 1.3), 0.17); }
     else { const g = seg(t, G0, G0 + 1.3), c = seg(t, G0 + 1.2, MUT_T - 0.2); image(ctx, "mon_viren_mut", x + Math.sin(t * 50) * 3 * (1 - c), d.sw, dir, { k: 0.48 + 0.52 * g + 0.03 * pulse * (1 - c), dark: 0.95 * (1 - c) }); }
     if (t > G0 - 0.1 && t < G0 + 1) shards(ctx, x, (t - G0 + 0.1) / 1.1, 18);
   } });
@@ -185,7 +192,7 @@ window.AU = window.AU || {};
   }, 120);
   H.studyDown = (W, v) => scene(W, async (X) => {
     const c = stage(W), fa = c.fa || faustos(W, HOME), p = W.player, x = clamp(v.x, 200, 1000); killSum(W); v.alive = false; v.respawnT = -1; p.vx = 0; p.dir = p.x < x ? 1 : -1;
-    c.viren = { x, dir: 1, pose: "kneel" }; await X.wait(0.7);
+    c.viren = { x, dir: 1, pose: "kneel", f: 0 }; await X.wait(0.7);
     await X.say(RES, [
       "비렌이 무릎을 꿇습니다.",
       L(RES, "크윽... 파우스토스 님, 한 번만 더 기회를 주십시오!"),
@@ -211,7 +218,7 @@ window.AU = window.AU || {};
     if (leave) setTimeout(() => { if (W.mapId === "hide_boss" && W.monsters === tok && !W.trans) W.travel(leave, st === 1 ? H.FALL_X : 2380); }, 500);   // 문을 살핀 뒤에 끈 저장, 예전에 이 방에서 이어지던 저장: 탈출이나 협곡부터
   };
   H.inject = (W) => {
-    const c = stage(W), fa = faustos(W, FX0, -1), v = (c.viren = { x: VX, dir: 1, pose: "kneel", shake: 0.6 }); room.door = 0; fa.syringe = true;
+    const c = stage(W), fa = faustos(W, FX0, -1), v = (c.viren = { x: VX, dir: 1, pose: "kneel", f: 0, shake: 0.6 }); room.door = 0; fa.syringe = true;
     return scene(W, async (X) => {
       const p = W.player; p.dir = 1; await X.hero(Math.max(p.x, 380)); await X.wait(0.2);
       await X.say(FA, [
@@ -230,7 +237,7 @@ window.AU = window.AU || {};
         L(RES, "아, 안 됩니다. 사람 몸은 못 버팁니다. 그 기록을 제가 적었습니다!"),
         L(HERO, "그만둬요!"),
         L(FA, "가만히 있게. 금방 끝나니까.")]);
-      v.shake = 1.6; await X.tween(0.5, (k) => { fa.stab = ease(k); fa.x = FX0 + (VX + 106 - FX0) * ease(k); }); await X.wait(0.25);
+      v.dir = -1; v.shake = 1.6; await X.wait(0.35); await X.tween(0.5, (k) => { fa.stab = ease(k); fa.x = FX0 + (VX + 103 - FX0) * ease(k); }); await X.wait(0.25);
       await effect(W, X, closeUp, CLOSE_T, [[TOUCH, () => play("fragment")], [PUSH0, () => { fa.push = 1; }], [PUSH0 + 0.9, () => play("mon_trial_boss")]]);   // 2·3. 꽂고 끝까지 밀어 넣음
       fa.raise = fa.stab = fa.push = 0; fa.used = true; c.viren = null; const walkOut = (async () => { await X.wait(1.5); move(W, fa, DX, 74, 1); })();
       // 4·5. 핏줄이 번지고 등불이 하나씩 꺼지며 몸이 부풂. 그 사이 파우스토스는 결과를 끝까지 보지도 않고 쇠문으로 걸어감
