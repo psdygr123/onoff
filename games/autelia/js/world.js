@@ -762,7 +762,7 @@ window.AU = window.AU || {};
           else { ctx.strokeStyle = "#6E563A"; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(x - 44, y); ctx.lineTo(x - 50, y - 62); ctx.moveTo(x + 44, y); ctx.lineTo(x + 58, y - 24); ctx.stroke(); ctx.lineWidth = 7; ctx.strokeStyle = "#8C714D"; ctx.beginPath(); ctx.moveTo(x - 48, y - 52); ctx.lineTo(x + 6, y - 28); ctx.stroke(); }
           ctx.restore();
         } else { ctx.save(); ctx.fillStyle = "rgba(40,30,34,.5)"; ctx.beginPath(); ctx.ellipse(x, y - 8, 34, 11, 0, 0, 7); ctx.fill(); ctx.restore(); }
-        if (act) {
+        if (act && this.cut !== this.monsters && !AU.UI.dialog) {   // 장면이나 대화 중에는 물음표와 이름표가 얼굴을 가리지 않게 숨김
           const up = sp.tagUp || 0, by = y - 120 - up + Math.sin(this.time * 4) * 3;   // tagUp: 큰 그림 위로 표시를 올림
           ctx.beginPath(); ctx.arc(x, by, 14, 0, 7); ctx.fillStyle = sp.kind === "repair" ? "#4F7D6E" : "#B98B45"; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = "#FFFFFF"; ctx.stroke();
           ctx.font = "700 18px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#FFFFFF"; ctx.fillText(sp.kind === "repair" ? "⚒" : "?", x, by + 1); ctx.textBaseline = "alphabetic";

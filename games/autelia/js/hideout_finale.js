@@ -7,7 +7,7 @@
    깃발: study_met(첫 대사를 봄) · study_left(둘이 안쪽 방으로 감) · viren_mutated(변형됨) · viren_crystal(굳음). 장면 도중에 끄면 그 장면의 처음부터 다시 */
 window.AU = window.AU || {};
 (function () {
-  const H = AU.Hideout, FLOOR = 590, HOME = 1140, L = (npc, t) => ({ npc, t });
+  const H = AU.Hideout, FLOOR = 590, HOME = 1140, L = (npc, t) => ({ npc, t }), ST = (t) => ({ npc: { name: "", portrait: "" }, t, stage: true });
   const HERO = { get name() { return AU.Profile.name(); }, get portrait() { return AU.Profile.portraitKey(); } };
   const FA = { name: "파우스토스", portrait: "pt_faustos" }, FA_DOOR = { name: "파우스토스 (문 너머)", portrait: "pt_faustos" };
   const RES = { name: "연구원 비렌", portrait: "pt_researcher" }, MUT = { name: "변형된 비렌", portrait: "pt_researcher" };
@@ -16,7 +16,7 @@ window.AU = window.AU || {};
     viren_crystal: { path: "assets/char/viren_crystal.webp", optional: true },   // 검은 결정이 되어 굳은 비렌
     viren_scene: { path: "assets/char/viren_scene.webp", frames: 3, optional: true },   // 무릎 꿇은 비렌: 0 앞치마를 붙듦 · 1 핏줄이 번짐 · 2 부풀어 오름
     cut_inject: { path: "assets/cut/inject.webp", optional: true },
-    ob_syringe: { path: "assets/object/syringe.webp", frames: 5, optional: true }, ob_door_iron: { path: "assets/object/door_iron.webp", optional: true } });
+    ob_syringe: { path: "assets/object/syringe.webp", frames: 5, optional: true }, ob_door_iron: { path: "assets/object/door_iron.webp", optional: true }, ob_hide_stones: { path: "assets/object/hide_stones.webp", optional: true } });
   const play = (n) => { try { if (AU.Sfx) AU.Sfx.play(n); } catch (e) { /* 소리 실패는 무시 */ } };
   const F = () => AU.G.S.flags, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => ease(clamp((t - a) / (b - a), 0, 1));
 
@@ -171,9 +171,9 @@ window.AU = window.AU || {};
       await X.hero(Math.max(p.x, 330)); await X.wait(0.2);
       await X.say(FA, [
         L(HERO, "(검은 결정이 박힌 팔을 한 백발 사내... 기록장마다 서명돼 있던 그 이름, 파우스토스다. 곁에는 갱도 입구에서 달아난 비렌이 서 있다.)"),
-        L(FA, "호오, 낙인을 단 손님이로군. 내 재료들을 우리에서 꺼내 준 게 자네였나."),
-        L(HERO, "재료가 아니에요. 레오도, 다른 분들도 전부 사람이에요."),
-        L(FA, "그래, 사람이지. 그래서 귀한 걸세."),
+        L(FA, "호오, 낙인을 단 손님이로군. 기록대 앞의 등불이 한참 멈춰 있더니, 읽고 있었나."),
+        L(HERO, "'짐승으로 증명되면 다음은 사람이다.' 당신이 쓴 거죠? 사람은 실험 재료가 아니에요."),
+        L(FA, "재료라네. 사람만큼 귀한 재료가 또 있겠나."),
         L(HERO, "왜 이런 짓을 하는 거예요?"),
         L(FA, "자네는 아직 밝은 곳에서만 살았군."),
         "파우스토스가 눈이 부신 듯 책상 위의 촛불에서 고개를 돌립니다.",
@@ -279,7 +279,7 @@ window.AU = window.AU || {};
       c.viren.shake = 0; c.viren.pose = "crystal"; c.viren.t = W.time; play("mon_trial_boss"); await X.wait(2);
       await X.say(HERO, [
         "말이 끊깁니다. 검은 결정이 무릎에서 얼굴까지 차오릅니다. 비렌은 병을 쥔 모습 그대로 굳었습니다.",
-        "굳은 비렌의 발치에 번호표 두 장이 떨어져 있습니다. 사백열하나. 사백열둘.",
+        ST("굳은 비렌의 발치에 번호표 두 장이 떨어져 있습니다. 사백열하나. 사백열둘."),
         L(HERO, "(두 장의 글씨가 다르다. 사백열둘은 파우스토스가 쓴 거야.)"),
         L(HERO, "(그런데 ‘그분’이 누구지? 파우스토스를 말한 게 아니었어.)"),
         L(HERO, "(파우스토스는 저 쇠문 너머로 갔다. 문을 살펴보자.)")]);
@@ -319,7 +319,8 @@ window.AU = window.AU || {};
     AU.G.completeSpot("boss_door"); AU.G.save("escape"); W.travel("hide_fall", H.FALL_X);
   });
   // 천장에서 떨어지는 돌과 먼지(화면 효과)
-  H.stone = (ctx, x, y, w, rot, tone) => {   // 바위 조각: 모양 셋을 돌려 씀. tone "warm"이면 협곡의 누런 바위
+  H.stone = (ctx, x, y, w, rot, tone) => {   // 바위 조각. 그림(hide_stones.webp, 정사각 여섯 칸: 앞 넷은 아지트, 뒤 둘은 협곡의 밝은 바위)이 있으면 그림으로. 새 그림이 오면 이 파일만 바꾸면 됨
+    if (AU.Img.has("ob_hide_stones")) { const im = AU.Img.get("ob_hide_stones"), f = im.naturalHeight, n = Math.floor(im.naturalWidth / f), h = Math.abs(Math.round(w * 13)), k = Math.abs(Math.round(x * 3 + y)), i = tone === "warm" ? [n - 2, n - 1, n - 2, 1, n - 1][k % 5] : h % Math.max(1, n - 2), s = w * (tone === "warm" ? 2.0 + (k % 4) * 0.2 : 2.25); ctx.save(); ctx.translate(x, y); ctx.rotate(tone === "warm" ? ((k * 7) % 21 - 10) * 0.075 : rot); ctx.drawImage(im, i * f, 0, f, f, -s / 2, -s / 2, s, s); ctx.restore(); return; }
     const k = Math.abs(Math.round(x * 7 + w * 3)) % 3, P = [[[-1, 0.1], [-0.7, -0.62], [-0.05, -0.8], [0.6, -0.56], [1, 0.12], [0.62, 0.62], [-0.3, 0.7], [-0.82, 0.48]], [[-0.94, -0.12], [-0.4, -0.74], [0.42, -0.7], [0.96, -0.2], [0.8, 0.5], [0.1, 0.72], [-0.66, 0.58]], [[-1, 0.3], [-0.78, -0.4], [-0.2, -0.62], [0.34, -0.82], [0.86, -0.34], [0.98, 0.34], [0.4, 0.66], [-0.5, 0.62]]][k], C = tone === "warm" ? ["#5A4C48", "#766459", "#3C3233"] : ["#4F4759", "#6E6579", "#332B3E"];
     const path = (pts) => { ctx.beginPath(); pts.forEach(([a, b], i) => (i ? ctx.lineTo(a * w, b * w) : ctx.moveTo(a * w, b * w))); ctx.closePath(); }, n = P.length;
     ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.lineJoin = "round"; path(P); ctx.fillStyle = C[0]; ctx.fill(); ctx.save(); ctx.clip();
