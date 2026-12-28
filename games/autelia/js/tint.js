@@ -122,7 +122,7 @@ window.AU = window.AU || {};
       await Promise.all(list.map((k) => this.tint(k, L)));
       if (AU.Ev && AU.Ev.emit && !keys) { /* 필요 시 화면이 다시 그리도록 알림 자리 */ }
     },
-    onLoaded(key) { if (maskName(key)) this.tint(key, this.look); },
+    onLoaded(key) { return maskName(key) ? this.tint(key, this.look) : null; },
 
     /* ---------- 11-30 착용 장비에 따른 외형 ----------
        상의(look {h,s,v}) → 조끼 색, 하의 → 바지 색, 신발 → 발끝 색 / 모자 → 아이콘 그림을 머리 위에, 목걸이 → 가슴에 작은 펜던트.

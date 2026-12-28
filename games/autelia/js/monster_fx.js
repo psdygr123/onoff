@@ -46,7 +46,7 @@ window.AU = window.AU || {};
   };
   const R = (a, b) => a + Math.random() * (b - a), MAX = 360;
   // GPT로 받은 이펙트 그림(assets/fx/mfx_*.webp). 아직 못 불러왔으면 캔버스 도형으로 대신 그림
-  const IMG = {}; for (const n of ["flame", "spore", "holy", "shadow", "water", "star", "page", "dirt", "claw", "blade", "burst", "slam", "p_slash", "p_strike", "p_spin", "p_heal", "p_guard", "p_hit", "levelup", "summon", "boss_in", "dash", "potion", "death"]) { const im = new Image(); im.onload = () => { IMG[n] = im; }; im.src = "assets/fx/mfx_" + n + ".webp?v=1"; }
+  const IMG = {}; AU.Img.after(() => { for (const n of ["flame", "spore", "holy", "shadow", "water", "star", "page", "dirt", "claw", "blade", "burst", "slam", "p_slash", "p_strike", "p_spin", "p_heal", "p_guard", "p_hit", "levelup", "summon", "boss_in", "dash", "potion", "death"]) { const im = new Image(); im.onload = () => { IMG[n] = im; }; im.src = "assets/fx/mfx_" + n + ".webp?v=1"; } });   // 12-29 첫 장소의 그림이 다 온 뒤에 받음
   const TINT = {};   // 몬스터 색으로 물들인 그림(그림·색·세기별로 한 번만 만듦)
   const tinted = (n, c, a) => { const im = IMG[n]; if (!im) return null; if (!c || !a) return im; const key = n + c + a; if (TINT[key]) return TINT[key]; const cv = document.createElement("canvas"); cv.width = im.width; cv.height = im.height; const x = cv.getContext("2d"); x.drawImage(im, 0, 0); x.globalCompositeOperation = "source-atop"; x.globalAlpha = a; x.fillStyle = c; x.fillRect(0, 0, cv.width, cv.height); return (TINT[key] = cv); };
   const img = (w, n, x, y, o) => { if (!IMG[n]) return false; push(w, Object.assign({ kind: "mimg", n, x, y, t: 0, dur: 0.35, w: 120, dir: 1, tint: null, ta: 0, grow: 0.3, base: false }, o)); return true; };
