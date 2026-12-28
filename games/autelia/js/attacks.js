@@ -295,7 +295,7 @@ window.AU = window.AU || {};
   A.drawProj = function (ctx, W, q) {
     if (q.t < 0) return; ctx.save();
     if (q.flask) {   // 바닥을 통통 튀며 구르는 약병
-      const hop = Math.abs(Math.sin(q.t * 8.5)) * 11 * Math.max(0.35, 1 - q.t * 0.5), born = Math.min(1, 0.6 + q.t * 4); ctx.translate(q.x, q.y - 15 - hop); ctx.scale(born, born); ctx.rotate(q.t * 13 * q.dir); flask(ctx);
+      const hop = Math.abs(Math.sin(q.t * 8.5)) * 11 * Math.max(0.35, 1 - q.t * 0.5), born = Math.min(1, 0.6 + q.t * 4); ctx.translate(q.x + (q.owner && (q.owner.d.pRoll || q.owner.d.pT2) ? q.dir * 52 * Math.max(0, 1 - q.t * 4) : 0), q.y - 15 - hop); ctx.scale(born, born); ctx.rotate(q.t * 13 * q.dir); flask(ctx);
     } else if (q.own === "blade") {   // 쿠나이: 뒤로 흐르는 가는 바람 자국
       ctx.translate(q.x, q.y - q.h - 4); ctx.scale(q.dir, 1); ctx.rotate((q.dip || 0) + 0.035 * Math.sin(q.t * 38));
       const L = Math.min(92, q.t * 420), g = ctx.createLinearGradient(-20 - L, 0, -14, 0); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(240,246,255,.75)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-14, -3.4); ctx.quadraticCurveTo(-30 - L * 0.4, -2.4, -20 - L, 0); ctx.quadraticCurveTo(-30 - L * 0.4, 2.4, -14, 3.4); ctx.closePath(); ctx.fill(); kunai(ctx);
@@ -361,7 +361,7 @@ window.AU = window.AU || {};
     sting: (m, s, u) => P("hit", { rot: 0.1 * spring(u), ox: 12 * spring(u) }),
     // 던지기: 젖혔던 몸이 앞으로 확 넘어가며 놓고, 그대로 따라 나감. t2 = 던진 순간의 그림(있으면)
     throw: (m, s, u) => { if (has(m.d.pT2)) return m.st < s.at ? P(has(m.d.pT1) ? "t1" : "wind", { rot: 0.08, ox: 5 }) : P("t2", { ox: 8 * spring(Math.min(1, u * 1.2)), rot: 0.04 * spring(u) }); const e = ease(Math.min(1, u * 3.2)); return m.d.pLunge ? P("hit", { rot: 0.05 * e, ox: 10 * e }) : u < 0.13 ? P(has(m.d.pT1) ? "t1" : "wind", { rot: 1.1 * u, ox: 60 * u }) : P("idle", { rot: 0.24 - 0.16 * u, ox: 18 - 6 * u, sy: 0.95 }); },
-    rollout: (m, s, u) => (has(m.d.pRoll) ? P("roll", { ox: 6 }) : P("idle", { rot: 0.27 - 0.12 * u, ox: 18, sy: 0.88, sx: 1.05 })),
+    rollout: (m, s, u) => (has(m.d.pRoll) ? P("roll", { ox: 6 }) : has(m.d.pT2) ? P("t2", { rot: 0.27 - 0.07 * ease(Math.max(0, u * 2 - 1)), ox: 6, up: 14, sy: 0.88, sx: 1.04 }) : P("idle", { rot: 0.27 - 0.12 * u, ox: 18, sy: 0.88, sx: 1.05 })),
     cast: () => P("wind", { up: 2 }),
     plant: (m, s, u) => (has(m.d.pDown) ? P("down", { ox: 4, sy: 1 - 0.04 * spring(u) }) : P("wind", { up: 2 })),   // 치켜든 지팡이를 바닥에 내리찍음
     // 거대한 몸: 결정 팔을 치켜든 그림에서 앞으로 확 기울여 내려치는 느낌을 냄(전용 그림이 생기면 pSwing 등으로 바꿈)
@@ -372,7 +372,7 @@ window.AU = window.AU || {};
   const WIND = {   // 준비 자세: k 0→1
     bite: (k) => P("wind", { ox: -10 * k, rot: -0.05 * k, sy: 1 + 0.05 * k }), nibble: (k, m) => P("wind", { ox: -5 * k + Math.sin(m.st * 60) * 1.2 * k }), claw: (k) => P("wind", { up: 3 * k, rot: -0.07 * k, sy: 1 + 0.05 * k }), snap: (k, m) => P(Math.sin(m.st * 18) > 0 ? "wind" : "idle"),
     toss: (k) => P("wind", { rot: 0.1 * k, ox: -8 * k }), swing: (k) => P("wind", { rot: -0.08 * k, ox: -6 * k }), swing2: (k) => P("wind", { rot: -0.08 * k, ox: -9 * k }), thrust: (k, m) => (m.d.pWind === m.d.pLunge ? P("idle", { rot: -0.17 * ease(k), ox: -20 * k, sy: 1 - 0.07 * k }) : P("wind", { ox: -14 * k })),
-    jab2: (k, m) => (m.d.pWind === m.d.pLunge ? P("idle", { rot: -0.13 * ease(k), ox: -15 * k, sy: 1 - 0.09 * k }) : P("wind", { ox: -8 * k })), shove: (k) => P("wind", { rot: -0.1 * k, ox: -8 * k }), sting: (k) => P("wind", { rot: -0.06 * k, up: 2 * k }), throw: (k, m) => (has(m.d.pT1) ? P("t1", { rot: -0.06 * ease(k), ox: -8 * k, sy: 1 + 0.02 * k }) : P("wind", { rot: -0.13 * ease(k), ox: -10 * k, sy: 1 + 0.02 * k })), rollout: (k) => P("idle", { sy: 1 - 0.13 * ease(k), sx: 1 + 0.06 * k, rot: 0.13 * k, ox: -14 * k }), cast: (k, m) => P("wind", { up: 2 + 2 * Math.sin(m.st * 9) }), plant: (k) => P("wind", { up: 5 * ease(k), rot: -0.05 * k, sy: 1 + 0.02 * k }),
+    jab2: (k, m) => (m.d.pWind === m.d.pLunge ? P("idle", { rot: -0.13 * ease(k), ox: -15 * k, sy: 1 - 0.09 * k }) : P("wind", { ox: -8 * k })), shove: (k) => P("wind", { rot: -0.1 * k, ox: -8 * k }), sting: (k) => P("wind", { rot: -0.06 * k, up: 2 * k }), throw: (k, m) => (has(m.d.pT1) ? P("t1", { rot: -0.06 * ease(k), ox: -8 * k, sy: 1 + 0.02 * k }) : P("wind", { rot: -0.13 * ease(k), ox: -10 * k, sy: 1 + 0.02 * k })), rollout: (k, m) => has(m.d.pT2) && !has(m.d.pRoll) ? P("idle", { sy: 1 - 0.2 * ease(k), sx: 1 + 0.08 * k, rot: 0.2 * ease(k), ox: -16 * k }) : P("idle", { sy: 1 - 0.13 * ease(k), sx: 1 + 0.06 * k, rot: 0.13 * k, ox: -14 * k }), cast: (k, m) => P("wind", { up: 2 + 2 * Math.sin(m.st * 9) }), plant: (k) => P("wind", { up: 5 * ease(k), rot: -0.05 * k, sy: 1 + 0.02 * k }),
     heavy: (k) => P("wind", { rot: -0.12 * k, ox: -10 * k }), rampage: (k) => P("wind", { rot: -0.12 * k, ox: -10 * k }), roar: (k) => P("idle", { sy: 1 - 0.08 * k, sx: 1 + 0.04 * k })
   };
   A.pose = function (m) {
@@ -388,7 +388,7 @@ window.AU = window.AU || {};
     if (m.state === "recover") {   // 휘두른 자세로 잠깐 멈췄다가 숨을 고름
       if ((s.pose === "heavy" || s.pose === "rampage") && m.st < 0.35) return P("idle", { rot: 0.22, ox: 18, sy: 0.96 });
       if (s.pose === "toss" && has(m.d.pUp) && m.st < 0.22) return P("up", { rot: -0.03 }); if (s.pose === "plant" && has(m.d.pDown) && m.st < 0.4) return P("down");
-      if (m.st < Math.min(0.28, s.rec * 0.5) && s.pose && s.pose !== "bite" && s.pose !== "toss") return s.pose === "shove" || s.pose === "cast" || s.pose === "plant" ? P("wind") : s.pose === "rollout" || (s.pose === "throw" && !m.d.pLunge && !has(m.d.pT2)) ? P("idle", { rot: 0.08, ox: 8, sy: 0.96 }) : s.pose === "throw" && has(m.d.pT2) ? P("t2") : P("hit");
+      if (m.st < Math.min(0.28, s.rec * 0.5) && s.pose && s.pose !== "bite" && s.pose !== "toss") return s.pose === "shove" || s.pose === "cast" || s.pose === "plant" ? P("wind") : s.pose === "rollout" && has(m.d.pT2) && !has(m.d.pRoll) ? P("t2", { rot: 0.2 * (1 - m.st / 0.15 * 0.5), ox: 6, up: 10, sy: 0.9, sx: 1.03 }) : s.pose === "rollout" || (s.pose === "throw" && !m.d.pLunge && !has(m.d.pT2)) ? P("idle", { rot: 0.08, ox: 8, sy: 0.96 }) : s.pose === "throw" && has(m.d.pT2) ? P("t2") : P("hit");
       return P("idle", { sy: 0.96 + 0.025 * Math.sin(m.st * 13), sx: 1.02, rot: m.stun ? 0.12 : 0.03 });
     }
     return null;
