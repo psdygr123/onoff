@@ -157,8 +157,18 @@ window.AU = window.AU || {};
   };
   AU.MAPS.hide_study.deco = deco; AU.MAPS.hide_boss.deco = deco;
 
+  /* ---------- 둥근 고리 대신 쓰는 조각들(먼지·돌·결정). monster_fx.js의 조각을 빌려 씀 ---------- */
+  const bits = (W, x, y, n, f) => { const M = AU.MFX; if (M) for (let i = 0; i < n; i++) M.bit(W, x, y, f(M.R, i)); };
+  H.dust = (W, x, y, w, n) => bits(W, x, y, n || 8, (R, i) => ({ x: x + R(-w, w), vx: R(-70, 70), vy: R(-46, -12), dur: R(0.45, 0.75), size: R(7, 13), shape: "puff", color: "#A99CAD" }));
+  H.vanish = (W, x, y) => { bits(W, x, y, 7, (R) => ({ x: x + R(-26, 26), y: y - R(4, 46), vx: R(-18, 18), vy: R(-60, -24), dur: R(0.5, 0.8), size: R(9, 15), shape: "smoke", color: "#5A3F78" })); bits(W, x, y, 6, (R) => ({ y: y - R(10, 40), vx: R(-130, 130), vy: R(-240, -90), g: 900, dur: R(0.45, 0.65), size: R(4, 7), shape: "shard", color: "#8E5BD0" })); };
+  H.burstOut = (W, x, y) => {   // 비렌이 변하는 순간: 바닥이 갈라지고 결정 조각과 돌이 튐
+    if (AU.MFX) AU.MFX.push(W, { kind: "mcrack", x, y: y + 2, t: 0, dur: 1.3, r: 150, color: "rgba(38,24,48,.8)", seed: 37.3 });
+    bits(W, x, y, 26, (R, i) => { const s = i % 2 ? 1 : -1; return { x: x + s * R(8, 70), y: y - R(0, 90), vx: s * R(70, 330), vy: R(-560, -180), g: 1150, dur: R(0.6, 1), size: R(6, 14), shape: "shard", color: ["#8E5BD0", "#5B3490", "#B98AF0"][i % 3] }; });
+    bits(W, x, y, 12, (R, i) => { const s = i % 2 ? 1 : -1; return { x: x + s * R(10, 90), vx: s * R(50, 210), vy: R(-380, -160), g: 1150, dur: R(0.55, 0.85), size: R(5, 10), shape: "rock", color: "#4F4759" }; });
+    H.dust(W, x, y, 90, 12); };
+
   /* ---------- 연구실 ---------- */
-  const killSum = (W) => W.monsters.forEach((q) => { if (q.alive && q.tag === "sum") { q.alive = false; q.respawnT = -1; W.fx.push({ kind: "ring", x: q.x, y: q.y - 4, t: 0, dur: 0.5, r: 60, color: "#B07AE8" }); } });
+  const killSum = (W) => W.monsters.forEach((q) => { if (q.alive && q.tag === "sum") { q.alive = false; q.respawnT = -1; H.vanish(W, q.x, q.y - 4); } });
   const virenIn = (W) => W.monsters.find((m) => m.alive && (m.type === "hide_viren2" || m.type === "hide_viren_mut"));
   H.studyRoom = function (intro) {
     const W = AU.World, G = AU.G; if (!W || W.mapId !== "hide_study" || !G || !G.S) return; const c = stage(W);
@@ -204,7 +214,7 @@ window.AU = window.AU || {};
       L(FA, "됐네. 여기서 볼 것은 다 봤어.")]);
     fa.dir = -1; await X.wait(0.3); fa.syringe = true; fa.exit = true; p.dir = 1; await X.wait(0.4); await X.walk(fa, 1272, 82); fa.gone = true; play("mapchange");
     await X.say(RES, [L(RES, "파우스토스 님? 저를 두고 가시면 안 됩니다!")]);
-    for (let i = 0; i < 4; i++) W.fx.push({ kind: "ring", x: x - 30 + i * 20, y: 584 - i * 14, t: 0, dur: 0.5 + i * 0.08, r: 70 + i * 14, color: "#4B3A5E" });
+    H.dust(W, x, 586, 34, 9);
     c.viren.pose = "walk"; await X.walk(c.viren, 1272, 215); c.viren = null; play("mapchange"); await X.wait(0.3);
     await X.say(HERO, [L(HERO, "(둘 다 안쪽으로 갔다. 쫓아가자.)")]);
     F().study_left = true; AU.G.save("viren"); AU.G.changed();
@@ -249,7 +259,7 @@ window.AU = window.AU || {};
       look = Object.assign({ t0: W.time }, mutate(VX, -1)); const at = (t) => X.until(() => W.time >= look.t0 + t);
       await at(0.5); lampOff(0); await at(1.2); lampOff(1);
       await X.say(FA, [L(FA, "보게, 겨우 한 병으로 이렇게 달라지네. 용사, 자네는 이 아이와 놀고 있게. 나는 데리러 갈 아이가 있어서.")]);
-      await at(2); lampOff(2); await at(2.4); play("mon_trial_boss"); W.fx.push({ kind: "ring", x: VX, y: 586, t: 0, dur: 0.6, r: 150, color: "#8E5BD0" }, { kind: "wave", x: VX, y: 584, t: 0, dur: 0.5, r: 150, color: "#D9B8FF" });
+      await at(2); lampOff(2); await at(2.4); play("mon_trial_boss"); H.burstOut(W, VX, 588);
       await walkOut; await at(MUT_T); look = null; F().viren_mutated = true; const m = W.spawn("hide_viren_mut", VX, undefined, 200, 1000, "boss"); m.dir = p.x < VX ? -1 : 1; m.cd = 1.4;
       await X.until(() => fa.t1 != null && W.time >= fa.t1); fa.gone = true; play("fragment"); await X.tween(0.8, (k) => { room.door = ease(k); }); room.shake = 2; await X.wait(0.2); room.shake = 0;
       await X.say(MUT, ["쇠문이 닫히고 빗장이 걸립니다.", L(MUT, "으아아아...! ...하. 하하하! 이렇게 좋은 걸 짐승한테나 주고 있었다니!")]);

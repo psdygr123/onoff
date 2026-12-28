@@ -115,7 +115,7 @@ window.AU = window.AU || {};
   };
   /* 11-30 실험 구역: 잠입·숨는 상자·늑대 없음. 여러 연구원(약병 조수·주사기 연구원·소환 연구원)이 실험하다 덤빔 → 모두 물리치면 실험 기록대가 열림 */
   AU.MAPS.hide_lab = {
-    name: "검은 아지트 실험 구역", bg: "bg_hideout_lab_1", bgs: ["bg_hideout_lab_1", "bg_hideout_lab_2"], width: 2558, safe: false,
+    name: "검은 아지트 실험 구역", bg: "bg_hideout_lab_1", bgs: ["bg_hideout_lab_1", "bg_hideout_lab_2"], width: 2558, safe: false, shortNames: true,
     platforms: [FLOOR], ropes: [],
     portals: [{ x: 40, to: "hide_tunnel", toX: 1190, label: "갱도" },
               { x: 2510, to: "hide_study", toX: 90, label: "파우스토스의 연구실", reqQuest: "q_h1c", reqIn: ["done"], reqText: "연구원들을 물리치고 실험 기록대를 먼저 살펴봐야 합니다." }],
@@ -312,7 +312,7 @@ window.AU = window.AU || {};
   /* ---------- 훅(world.js에서 호출) ---------- */
   H.onKill = function (W, m) {
     if (m.type === "hide_researcher") {   // 11-30 연구원 처치: 남은 변형체는 연기처럼 흩어지고, 기록장을 떨어뜨림
-      W.monsters.forEach((q) => { if (q.alive && q.tag === "sum") { q.alive = false; q.respawnT = -1; W.fx.push({ kind: "ring", x: q.x, y: q.y - 4, t: 0, dur: 0.5, r: 60, color: "#B07AE8" }); } });
+      W.monsters.forEach((q) => { if (q.alive && q.tag === "sum") { q.alive = false; q.respawnT = -1; H.vanish(W, q.x, q.y - 4); } });
       AU.G.giveItem("hide_ledger", 1, true);
       setTimeout(() => AU.UI.say(LEDGER, [
         L(RES, "잠깐, 잠깐! 나는 시키는 대로 적기만 했어. 전부 위에서 시킨 거라고!"),

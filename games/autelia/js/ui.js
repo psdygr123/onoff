@@ -1197,7 +1197,8 @@ window.AU = window.AU || {};
       h("div", { class: "choices" }, btn("알겠어요", "primary", close))));
     return true;
   };
-  AU.Ev.on("mapchange", () => setTimeout(() => { try { UI.stealthGuide(); } catch (e) { /* 안내 실패는 게임에 영향 없음 */ } }, 900));
+  // 들어서자마자 대화가 이어지는 구역(경비 초소)에서는 안내가 대화를 덮지 않게, 대화가 끝난 뒤에 보여 줌
+  AU.Ev.on("mapchange", () => { let id = null; const go = (ms) => setTimeout(() => { try { const m = AU.World.mapId; if (id && m !== id) return; id = m; if (UI.dialog) go(250); else UI.stealthGuide(); } catch (e) { /* 안내 실패는 게임에 영향 없음 */ } }, ms); go(900); });
 
   UI.missionNotice = function () {
     const n = AU.G.overdueMissions().length; if (UI.modal) return false;

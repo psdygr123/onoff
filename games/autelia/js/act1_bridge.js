@@ -41,7 +41,7 @@ window.AU = window.AU || {};
   // 12-29 탈출한 직후: 레오·늙은 짐꾼·카야가 밖에 있고, 카시안·제페토·바르샤가 왼쪽에서 걸어옴
   const gLeo = { id: "esc_leo", x: 2270 }, ALLIES = [{ id: "porto_foreman", x: 1910 }, { id: "jepeto", x: 1785 }, { id: "barsha", x: 1660 }], GATHER = [gLeo, { id: "esc_porter", x: 2190 }, { id: "kaya", x: 2105 }];
   const exit = AU.MAPS.hide_exit = {
-    name: "아지트를 나오는 길", bg: "bg_hideout_outer_1", bgs: ["bg_hideout_outer_1", "bg_hideout_outer_2"], width: 2558, safe: true, hidden: true, start: 2380,
+    name: "아지트를 나오는 길", bg: "bg_hideout_outer_1", bgs: ["bg_hideout_outer_1", "bg_hideout_outer_2"], width: 2558, safe: true, hidden: true, shortNames: true, start: 2380,
     platforms: [{ x: 0, y: 590, w: 2558 }], ropes: [], spawns: [],
     portals: [{ x: 45, to: "porto", toX: 420, label: "항구로 내려가는 길", reqQuest: "q_h1w", reqIn: ["done"], reqText: "함께 내려가야 합니다. 상자 곁의 카야에게 먼저 말을 걸어 보세요." }],
     spots: [

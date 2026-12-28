@@ -42,7 +42,7 @@ window.AU = window.AU || {};
   const CALM = 2.9, WARN = 0.85, FALL = 1.15, CYC = CALM + WARN + FALL;
   const T = (H.fall = { t0: 0, busy: false, wolves: null, dust: 0, sub: null, tok: null, slab: null, hits: 0 });
   Object.assign(AU.MAPS, { hide_fall: {
-    name: "무너지는 실험 구역", bg: "bg_hideout_lab_1", bgs: ["bg_hideout_tunnel", "bg_hideout_lab_1", "bg_hideout_lab_2"], width: W_, safe: true, hidden: true, start: START, bgm: "boss",
+    name: "무너지는 실험 구역", bg: "bg_hideout_lab_1", bgs: ["bg_hideout_tunnel", "bg_hideout_lab_1", "bg_hideout_lab_2"], width: W_, safe: true, hidden: true, shortNames: true, start: START, bgm: "boss",
     platforms: [{ x: 0, y: FLOOR, w: W_ }], ropes: [], spawns: [], portals: [],
     spots: [{ id: "esc_out", img: "ob_none", x: 110, kind: "investigate", manual: true, verb: "나가기", label: "갱도 입구", lines: [ST("앞쪽에서 바깥 공기가 들어옵니다. 네 사람이 한꺼번에 뛰어나갑니다.")], onDone: (W) => out(W) }],
     get hint() { return "◀ 왼쪽으로 달리세요. 카야가 멈추라고 하면 멈추세요"; },
@@ -102,7 +102,7 @@ window.AU = window.AU || {};
     const W = AU.World; if (!W || W.mapId !== MAP || T.tok !== W.monsters || T.busy || !W.player || W.isBlocked() || H.escapeStep() !== 1) return; const p = W.player, z = zoneNow(p); if (!z) return;
     if (p.x > z.x || p.x < z.x - RUN || phase(W, z) !== "fall" || W.time < (T.safe || 0)) return;
     const t = (((W.time - T.t0 + z.i * 1.7) % CYC + CYC) % CYC) - CALM - WARN; if (t < 0.3) return;   // 바닥에 닿을 때부터
-    T.hits++; T.safe = W.time + 0.8; p.x = z.x + 55; p.vx = 0; p.flash = 0.35; p.dashT = 0; play("hit"); W.floater(p.x, p.y - 130, "앗!", "#FFD27A"); for (let i = 0; i < 3; i++) W.fx.push({ kind: "ring", x: p.x - 20 + i * 20, y: 584, t: 0, dur: 0.45, r: 60 + i * 12, color: "#B9AFA2" });
+    T.hits++; T.safe = W.time + 0.8; p.x = z.x + 55; p.vx = 0; p.flash = 0.35; p.dashT = 0; play("hit"); W.floater(p.x, p.y - 130, "앗!", "#FFD27A"); H.dust(W, p.x, 586, 40, 10);
   }, 40);
 
   /* ---------- 그림: 떨어지는 돌, 먼지, 달려가는 늑대, 카야의 외침 ---------- */

@@ -884,9 +884,9 @@ window.AU = window.AU || {};
       const d = AU.NPCS[n.id], y = n.npcY || GROUND;
       const role = this.npcRole(n.id), far = Math.abs(this.player.x - n.x) > 80, st = "C";
       if (st === "C" && role) { ctx.save(); ctx.globalAlpha = .55; ctx.strokeStyle = role.c; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(n.x, y + 2, 38, 9, 0, 0, 7); ctx.stroke(); ctx.restore(); }
-      if (far && !this.map.noNames) {   // noNames: 사람이 많이 모이는 장면(이름표가 겹침). 곁에 가면 대화 안내에 이름이 나옴
+      if (far && !this.map.noNames) {   // noNames: 사람이 많이 모이는 장면(이름표가 겹침), shortNames: 이름만 짧게. 곁에 가면 대화 안내에 이름이 나옴
         if (st === "A" && role) this.nameTag(ctx, role.t + " · " + d.name, n.x, y + 17, role.bg);
-        else if (st === "C" && role) this.nameTag(ctx, role.plain ? role.t + " · " + d.name : d.name, n.x, y + 17, role.bg);
+        else if (st === "C" && role) this.nameTag(ctx, role.plain && !this.map.shortNames ? role.t + " · " + d.name : d.name, n.x, y + 17, role.bg);
         else this.nameTag(ctx, d.name, n.x, y + 17);
       }
       if (st === "B" && role) { const by = y - 172; ctx.font = "700 13px 'Noto Sans KR', sans-serif"; const w = ctx.measureText(role.t).width + 16; ctx.save(); ctx.fillStyle = role.c; ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; this.rr(ctx, n.x - w / 2, by - 11, w, 22, 6); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#FFFFFF"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(role.t, n.x, by + 1); ctx.restore(); }
