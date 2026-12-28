@@ -208,7 +208,7 @@ window.AU = window.AU || {};
     caught(m) {
       if (this.trans || this.player.dead) return;
       this.floater(m.x, m.y - m.d.h - 30, "!", "#FF5A4D");
-      this.trans = { t: 0, dur: 1.0, to: this.mapId, x: this.stealthStart(), swapped: false, caught: true };
+      this.trans = { t: 0, dur: 1.9, hold: 0.6, by: m, to: this.mapId, x: this.stealthStart(), swapped: false, caught: true };   // hold: 누구에게 들켰는지 보이도록 잠깐 멈췄다가 붉어짐(drawCaught)
     },
     onCaught() {
       const S = AU.G.S, k = "stealth_tries_" + this.mapId, n = (S.flags[k] || 0) + 1; S.flags[k] = n;
@@ -216,6 +216,14 @@ window.AU = window.AU || {};
       AU.G.toast("들켰습니다! " + (this.stealthCheck() ? this.stealthCheck().text : "입구") + "에서 다시 시도합니다. (" + n + "번째 도전, 불이익 없음)", "warn");
       if (n === 3) AU.G.toast("도움: 경비의 시야가 조금 약해졌습니다. 상자 앞에서 Space로 숨을 수 있어요.", "info");
       AU.G.save && AU.G.save("map");
+    },
+    /* 들킨 순간: 경비 머리 위 붉은 느낌표와 주인공까지 이어지는 붉은 시선. 붉은 표시는 들켰을 때만 씀(의심은 노란 물음표) */
+    drawCaught(ctx, m, p) {
+      if (!m || !this.trans) return; const k = Math.min(1, this.trans.t / 0.18), y = m.y - m.d.h - 58, s = 1 + 0.5 * (1 - k), dir = p.x < m.x ? -1 : 1, x0 = m.x + dir * 18;
+      ctx.save(); ctx.fillStyle = "rgba(255,52,40," + 0.5 * k + ")"; ctx.beginPath(); ctx.moveTo(x0, m.y - m.d.h * 0.82); ctx.lineTo(p.x, p.y - 128); ctx.lineTo(p.x, p.y + 2); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#FF4636"; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(p.x, p.y - 58, 62 * s, 78 * s, 0, 0, 7); ctx.stroke();
+      ctx.translate(m.x, y); ctx.scale(s, s); ctx.beginPath(); ctx.arc(0, 0, 30, 0, 7); ctx.fillStyle = "#E3261B"; ctx.fill(); ctx.strokeStyle = "#FFF1E4"; ctx.lineWidth = 4; ctx.stroke();
+      ctx.fillStyle = "#FFF6EC"; ctx.font = "900 42px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.fillText("!", 0, 15); ctx.restore();
     },
     drawStealthProps(ctx) {
       const m = this.map; if (!m || (!m.hideSpots && !m.blockers)) return; const y = GROUND, on = this.stealthOn() || this.sneakOn();
@@ -630,7 +638,7 @@ window.AU = window.AU || {};
       for (const n of map.npcs || []) this.drawNpcOverlay(ctx, n);
       this.drawSpots(ctx); this.drawStealthProps(ctx);
       for (const m of this.monsters) if (m.alive && m.d.sight && m.state === "patrol") { // 경비 시야(붉은 부채꼴)
-        const L = this.sightReach(m), g = ctx.createLinearGradient(m.x, 0, m.x + m.dir * L, 0); g.addColorStop(0, m.notice > 0 ? "rgba(255,196,70,.45)" : "rgba(255,70,60,.32)"); g.addColorStop(1, "rgba(255,70,60,0)");
+        const L = this.sightReach(m), g = ctx.createLinearGradient(m.x, 0, m.x + m.dir * L, 0); g.addColorStop(0, m.notice > 0 || m.sus ? "rgba(255,196,70,.6)" : this.stealthOn() ? "rgba(255,70,60,.55)" : "rgba(255,70,60,.32)"); g.addColorStop(1, "rgba(255,70,60,0)");
         ctx.save(); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(m.x, m.y - 70); ctx.lineTo(m.x + m.dir * L, m.y - 4); ctx.lineTo(m.x + m.dir * L, m.y + 6); ctx.lineTo(m.x, m.y - 40); ctx.closePath(); ctx.fill(); ctx.restore();
       }
       for (const m of this.monsters) if (m.alive) this.drawBossWarn(ctx, m);
@@ -640,7 +648,7 @@ window.AU = window.AU || {};
       this.drawDrops(ctx);
       if (pro) PR.drawLayer(ctx, "mid");
       if (this.vis === "rim" && !pro) { ctx.save(); ctx.shadowColor = "rgba(255,244,214,.6)"; ctx.shadowBlur = 6; }
-      this.drawPlayer(ctx, p);
+      this.drawPlayer(ctx, p); if (this.trans && this.trans.caught && !this.trans.swapped) this.drawCaught(ctx, this.trans.by, p);
       if (p.guardT > 0 && !pro) this.drawGuard(ctx, p);
       if (this.vis === "rim" && !pro) ctx.restore();
       if (map.deco) map.deco(ctx, this, "over");   // 12-27 주인공 앞을 가리는 것(두레박 난간)
@@ -653,7 +661,7 @@ window.AU = window.AU || {};
       ctx.restore(); ctx.restore();
       if (pro) PR.drawOverlay(ctx);
       if (this.trans) {
-        const t = this.trans, a = t.t < t.dur / 2 ? t.t / (t.dur / 2) : 1 - (t.t - t.dur / 2) / (t.dur / 2);
+        const t = this.trans, hd = t.hold || 0, a = t.t < t.dur / 2 ? Math.max(0, t.t - hd) / (t.dur / 2 - hd) : 1 - (t.t - t.dur / 2) / (t.dur / 2);
         ctx.fillStyle = (t.caught ? "rgba(110,22,22," : "rgba(255,248,232,") + Math.max(0, Math.min(1, a)) + ")"; ctx.fillRect(0, 0, W, H);
         if (t.caught) { ctx.font = "800 44px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(255,225,200," + Math.max(0, Math.min(1, a * 1.4)) + ")"; ctx.fillText("들켰다!", W / 2, H / 2); }
       }

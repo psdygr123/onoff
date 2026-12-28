@@ -12,7 +12,7 @@ const URL = (process.env.GAME_URL || "http://localhost:8801") + "/index.html?dev
   if (await p.$("#charsetup")) { await p.fill("#sname", "시험용"); await p.click("#setup-ok"); await sleep(300); }
   await ev(() => AU.Prologue.debugComplete("arche")); await sleep(300);
   const LOG = !!process.env.LOG; const start = (map, q) => ev(([map, q]) => { const S = AU.G.S, F = S.flags; S.level = 10; for (const k of ["yard_hint", "pushTip", "stealthGuide_yard", "stealthGuide_hide_outer"]) F[k] = true; F["stealth_tries_" + map] = 0; F.hide_outer_clear = F.yard_clear = false; for (const k of ["q_a3_recon", "q_h1a"]) delete S.quests[k]; S.quests[q] = { state: "active", prog: [0, 0], spots: {} }; AU.UI.dialog = null; AU.World.trans = null; AU.World.enterMap(map, 120, true); }, [map, q]);
-  const only = (i, o) => ev(([i, o]) => { const W = AU.World; W.monsters.forEach((m, k) => { if (k !== i) { m.alive = false; m.respawnT = -1; } }); const m = W.monsters[i]; Object.assign(m, { watch: null, sus: null, heat: 0, notice: 0, turn: false, state: "patrol", pause: 999 }, o); m.min = m.max = m.home = m.x; }, [i, o]);
+  const only = (i, o) => ev(([i, o]) => { const W = AU.World; W.monsters.forEach((m, k) => { if (k !== i) { m.alive = false; m.respawnT = -1; } }); const m = W.monsters[i]; Object.assign(m, { watch: null, post: null, ps: null, inside: false, fade: 1, sus: null, heat: 0, notice: 0, turn: false, state: "patrol", pause: 999 }, o); m.min = m.max = m.home = m.x; }, [i, o]);
   const see = () => ev(() => { const W = AU.World, q = W.player, m = W.monsters.find((v) => v.alive), h = (W.map.hideSpots || []).map((c) => Math.round(c.x)); return { map: W.mapId, x: Math.round(q.x), hid: !!q.hidden, grab: !!q.grab, h, caught: !!(W.trans && W.trans.caught), tries: W.stealthTries(), sus: m && m.sus && m.sus.ph, mx: m && Math.round(m.x) }; });
   const until = async (f, ms) => { const t = Date.now(); while (Date.now() - t < ms) { const s = await see(); if (f(s)) return s; await sleep(40); } return null; };
 
@@ -43,11 +43,11 @@ const URL = (process.env.GAME_URL || "http://localhost:8801") + "/index.html?dev
   if (!PART || PART === "push") {
     const M = "hide_outer", Q = "q_h1a"; let s;
     await start(M, Q); await sleep(150); await only(0, { x: 1500, dir: 1 }); await ev(() => { AU.World.player.x = 250; }); await sleep(80);
-    await p.keyboard.press("Space"); await sleep(250); s = await see(); T("P1", "상자 곁에서 Space로 상자 뒤에 숨음", s.grab && s.hid && s.h[0] === 340, s);
+    await p.keyboard.press("Space"); await sleep(250); s = await see(); T("P1", "상자 곁에서 Space로 상자 뒤에 숨음", s.grab && s.h[0] === 340, s);
     await hold("ArrowRight", 1000); s = await see(); T("P2", "→를 누르고 있으면 상자가 함께 움직임(걷기보다 느림)", s.h[0] > 380 && s.h[0] < 440 && s.grab, s);
-    const x1 = s.h[0]; await sleep(300); s = await see(); T("P3", "손을 떼면 멈추고 숨은 채로 있음", s.h[0] === x1 && s.hid, s);
+    const x1 = s.h[0]; await sleep(300); s = await see(); T("P3", "손을 떼면 멈추고 붙은 채로 있음", s.h[0] === x1 && s.grab, s);
     await hold("ArrowLeft", 700); s = await see(); T("P4", "←로 당길 수도 있음", s.h[0] < x1 - 10 && s.grab, s);
-    await p.keyboard.press("Space"); await sleep(120); s = await see(); T("P5", "Space로 떨어짐", !s.grab && !s.hid, s);
+    await p.keyboard.press("Space"); await sleep(120); s = await see(); T("P5", "Space로 떨어짐", !s.grab, s);
     // 멈춰 있으면 안전, 움직이는 것을 보이면 다가와 살핌
     await start(M, Q); await sleep(100); await only(0, { x: 560, dir: -1 }); await ev(() => { AU.World.player.x = 250; }); await sleep(80); await p.keyboard.press("Space"); await sleep(1500); s = await see(); T("P6", "경비가 상자를 보고 있어도 멈춰 있으면 안전", s.grab && !s.sus && s.tries === 0, s);
     await p.keyboard.down("ArrowRight"); s = await until((v) => v.sus === "go", 2500); await p.keyboard.up("ArrowRight"); T("P7", "움직이는 상자를 보면 '?' 하고 다가옴(바로 들키지는 않음)", !!s && s.tries === 0, s);
@@ -56,17 +56,29 @@ const URL = (process.env.GAME_URL || "http://localhost:8801") + "/index.html?dev
     s = await until((v) => v.tries === 1 && !v.caught, 2500); T("P10", "앞부분에서 들키면 입구에서, 상자도 처음 자리에서 다시", s && s.x === 120 && s.h[0] === 340, s);
     // 상자가 시선을 가림
     await start(M, Q); await sleep(100); await only(0, { x: 520, dir: -1 }); await ev(() => { AU.World.player.x = 235; }); await sleep(900); const c1 = await see(); await ev(() => { AU.World.map.hideSpots[0].x = 800; const m = AU.World.monsters.find((v) => v.alive); m.x = 380; m.notice = 0; }); const c2 = await until((v) => v.caught || v.tries === 1, 1500); T("P11", "상자 뒤에 서 있으면 안 보이고, 상자가 없으면 들킴", c1.tries === 0 && !c1.caught && !!c2, { c1, c2 });
+    // 경비와 같은 쪽이면 상자에 붙어 웅크려 있어도 들킴 / 등을 돌리고 있어도 몸이 닿을 만큼 가까우면 들킴 / 떨어져 있으면 등 뒤는 안전
+    const side = async (i, o, x, h, g) => { await start(M, Q); await sleep(80); await only(i, o); await ev(([x, h, g]) => { const W = AU.World; W.map.hideSpots[0].x = h; W.player.x = x; if (g) AU.PushCrate.grab(W.map.hideSpots[0]); }, [x, h, g]); return until((v) => v.caught, 1300); };
+    const q1 = await side(0, { x: 600, dir: -1 }, 430, 360, true), q2 = await side(0, { x: 600, dir: -1 }, 430, 510, true), q3 = await side(0, { x: 600, dir: 1 }, 530, 360, false), q4 = await side(0, { x: 600, dir: 1 }, 470, 360, false);
+    T("R1", "경비와 같은 쪽에 웅크리면 들키고, 상자가 사이를 가리면 안전", !!q1 && !q2, [q1, q2]); T("R2", "등 뒤라도 닿을 만큼 가까우면 들키고, 떨어져 있으면 안전", !!q3 && !q4, [q3, q4]);
+    // 들킨 순간: 누구에게 들켰는지 보이도록 0.6초 멈춘 뒤 다시 시작. 의심할 때는 화면이 붉어지지 않음
+    await side(0, { x: 600, dir: -1 }, 430, 360, true); const hold1 = await ev(() => ({ by: AU.World.monsters.indexOf(AU.World.trans.by), hold: AU.World.trans.hold, px: AU.World.player.x })); await sleep(250); T("R3", "들킨 순간 멈춰서 들킨 상대를 보여 줌", hold1.by === 0 && hold1.hold >= 0.5 && Math.abs((await see()).x - hold1.px) < 3, hold1);
+    // 경비 다섯을 90초 돌려 보며 화면 점검: 경비는 상자를 넘지 않고(간격 110 이상), 안 들킨 채로 주인공과 겹치지 않음. 상자를 여러 자리에 두고 봄
+    const pat = await ev(() => { const W = AU.World, out = { n: 0, cross: 0, touch: 0, came: [0, 0, 0, 0], caught: 0 }; for (const [hx, i] of [[340, 0], [520, 0], [650, 0], [700, 0], [830, 0], [1500, 1], [1640, 1], [1770, 1], [1900, 1], [2010, 1], [2110, 1], [2240, 1]]) { AU.G.S.flags.stealth_tries_hide_outer = 0; W.trans = null; W.enterMap("hide_outer", 120, true); const h = W.map.hideSpots[i]; h.x = hx; W.player.x = hx - 90; AU.PushCrate.grab(h); W.player.x = hx - 34; const sd = {}; for (let k = 0; k < 1800 && !W.trans; k++) { W.updateMonsters(1 / 60); W.monsters.forEach((m, j) => { if (m.post && (m.inside || m.fade < 0.6)) { delete sd[j]; return; } if (j < 4) out.came[j]++; const a = Math.sign(m.x - h.x); if (Math.abs(m.x - h.x) < 110 && Math.abs(m.x - h.x) > 0 && a > 0 && !W.trans) out.cross++; if (sd[j] && sd[j] !== a) out.cross++; sd[j] = a; if (Math.abs(m.x - W.player.x) < 90 && !W.trans) out.touch++; }); } if (W.trans) out.caught++; W.trans = null; out.n++; } return out; });
+    T("R4", "경비는 상자를 넘거나 안 들킨 주인공과 겹치지 않음(상자 자리 12곳, 각 30초)", pat.cross === 0 && pat.touch === 0 && pat.came.every((v) => v > 100), pat);
+    // 초소: 안에 있을 때는 못 보고, 나오기 전에 신호가 있음
+    const po = await ev(() => { const W = AU.World; W.trans = null; W.enterMap("hide_outer", 120, true); const m = W.monsters[0], r = {}; r.in = m.inside && W.sightOf(m) === 0; let near = 0; for (let k = 0; k < 600 && m.inside; k++) { W.updateMonsters(1 / 60); if (m.inside && m.ps.near > 0) near++; } r.sign = near; for (let k = 0; k < 40; k++) W.updateMonsters(1 / 60); r.out = !m.inside && W.sightOf(m) === 210; return r; });
+    T("R5", "초소 안에서는 못 보고, 나오기 1초쯤 전에 불빛과 발소리로 알림", po.in && po.sign >= 55 && po.out, po);
     // 갈라진 바닥
-    await start(M, Q); await sleep(100); await only(0, { x: 1500, dir: 1 }); await ev(() => { AU.World.map.hideSpots[0].x = 780; AU.World.player.x = 700; }); await sleep(80); await p.keyboard.press("Space"); await sleep(100); await hold("ArrowRight", 1200); s = await see(); T("P12", "바닥이 갈라진 곳에서 상자가 멈춤", s.h[0] === 800 && s.grab, s);
+    await start(M, Q); await sleep(100); await only(0, { x: 1500, dir: 1 }); await ev(() => { AU.World.map.hideSpots[0].x = 820; AU.World.player.x = 740; }); await sleep(80); await p.keyboard.press("Space"); await sleep(100); await hold("ArrowRight", 1200); s = await see(); T("P12", "바닥이 갈라진 곳에서 상자가 멈춤", s.h[0] === 840 && s.grab, s);
     // 중간에 다시 시작
-    await start(M, Q); await ev(() => { AU.G.completeSpot("hide_cargo"); AU.World.player.x = 1800; AU.World.caught(AU.World.monsters[3]); }); s = await until((v) => v.tries === 1 && !v.caught, 2500); T("P13", "수송 우리를 살핀 뒤에는 그 옆(1500)에서 다시", s && s.x === 1500, s);
-    await sleep(2500); s = await see(); T("P14", "다시 시작하는 자리는 안전함(가만히 있어도 안 들킴)", s.tries === 1 && !s.caught, s);
-    const re = await ev(() => { const S = AU.G.S; S.x = 2000; AU.World.init(); const a = AU.World.player.x; S.quests.q_h1a.spots = {}; S.x = 2000; AU.World.init(); return [a, AU.World.player.x]; }); T("P15", "잠입 도중 저장을 이어 하면 다시 시작하는 자리에서", re[0] === 1500 && re[1] === 120, re);
+    await start(M, Q); await ev(() => { AU.G.completeSpot("hide_cargo"); AU.World.player.x = 1900; AU.World.caught(AU.World.monsters[3]); }); s = await until((v) => v.tries === 1 && !v.caught, 2500); T("P13", "수송 우리를 살핀 뒤에는 그 옆(1290)에서 다시", s && s.x === 1290, s);
+    await sleep(9000); s = await see(); T("P14", "다시 시작하는 자리는 안전함(가만히 있어도 안 들킴)", s.tries === 1 && !s.caught, s);
+    const re = await ev(() => { const S = AU.G.S; S.x = 2000; AU.World.init(); const a = AU.World.player.x; S.quests.q_h1a.spots = {}; S.x = 2000; AU.World.init(); return [a, AU.World.player.x]; }); T("P15", "잠입 도중 저장을 이어 하면 다시 시작하는 자리에서", re[0] === 1290 && re[1] === 120, re);
     // 끝까지: 보너스와 다음 구역
     await start(M, Q); await ev(() => { const S = AU.G.S; S.flags.hide_sneak_bonus = false; S.silver = 0; AU.World.monsters.forEach((m) => { m.alive = false; m.respawnT = -1; }); AU.G.completeSpot("hide_cargo"); AU.World.player.x = 2310; }); s = await until((v) => v.map === "hide_duel", 4000); const sv = await ev(() => ({ s: AU.G.S.silver, c: AU.G.S.flags.hide_outer_clear })); T("P16", "한 번도 안 들키고 끝에 닿으면 보너스 +100, 결투 필드로", !!s && sv.s === 100 && sv.c, sv);
     await ev(() => { AU.UI.dialog = null; AU.World.trans = null; AU.World.enterMap("hide_outer", 300, true); }); await sleep(200); await p.keyboard.press("Space"); await sleep(150); s = await see(); T("P17", "지난 뒤에는 잠입이 꺼지고 상자에 붙지 않음", !(await ev(() => AU.World.stealthOn())) && !s.grab, s);
     // 잠입 중에는 다섯 경비 모두 싸움으로 넘어가지 않고, 지난 뒤에는 보초도 쫓아와 때리고 쓰러뜨릴 수 있음
-    const no = await ev(async () => { const W = AU.World, S = AU.G.S, out = []; for (let i = 0; i < 5; i++) { S.flags.hide_outer_clear = false; S.quests.q_h1a = { state: "active", prog: [0, 0], spots: {} }; W.trans = null; W.enterMap("hide_outer", 120, true); const m = W.monsters[i], q = W.player; W.map.hideSpots.forEach((h) => { h.x = -900; }); q.invuln = 0; const hp = (S.hp = AU.G.d().maxHp), seen = new Set(); for (let k = 0; k < 400 && !W.trans; k++) { q.x = m.x + m.dir * 70; W.updateMonsters(1 / 60); seen.add(m.state + (m.atk ? "공격" : "")); } out.push([[...seen].join(), !!(W.trans && W.trans.caught), S.hp === hp]); W.trans = null; } return out; });
+    const no = await ev(async () => { const W = AU.World, S = AU.G.S, out = []; for (let i = 0; i < 5; i++) { S.flags.hide_outer_clear = false; S.quests.q_h1a = { state: "active", prog: [0, 0], spots: {} }; W.trans = null; W.enterMap("hide_outer", 120, true); const m = W.monsters[i], q = W.player; W.map.hideSpots.forEach((h) => { h.x = -900; }); q.invuln = 0; const hp = (S.hp = AU.G.d().maxHp), seen = new Set(); for (let k = 0; k < 900 && !W.trans; k++) { q.x = m.inside ? 5 : m.x + m.dir * 110; W.updateMonsters(1 / 60); seen.add(m.state + (m.atk ? "공격" : "")); } out.push([[...seen].join(), !!(W.trans && W.trans.caught), S.hp === hp]); W.trans = null; } return out; });
     T("P18", "잠입 중에는 어느 경비도 공격하지 않고 들킨 것으로만 끝남", no.every((v) => v[0] === "patrol" && v[1] && v[2]), no);
     const fi = await ev(() => { const W = AU.World, S = AU.G.S, out = []; for (let i = 0; i < 5; i++) { S.flags.hide_outer_clear = true; S.quests.q_h1a = { state: "active", prog: [1, 0], spots: { hide_cargo: true } }; W.trans = null; W.enterMap("hide_outer", 120, true); W.monsters.forEach((v, k) => { if (k !== i) { v.alive = false; v.respawnT = -1; } }); const m = W.monsters[i], q = W.player, seen = new Set(), x0 = m.x; let hit = 0; for (let k = 0; k < 300; k++) W.updateMonsters(1 / 60); const walked = Math.abs(m.x - x0) > 1 || m.dir; q.x = m.x + m.dir * 110; q.vx = 0; for (let k = 0; k < 900; k++) { q.invuln = 0; S.hp = AU.G.d().maxHp; const h = S.hp; W.updateMonsters(1 / 60); if (S.hp < h) hit++; q.dead = false; seen.add(m.state); } S.hp = AU.G.d().maxHp; m.hp = 1; W.hurtMonster(m, 5, 1, 0); out.push([[...seen].join(), hit, m.alive, !!walked]); } S.flags.hide_outer_clear = false; return out; });
     T("P19", "잠입을 지난 뒤에는 보초도 쫓아와 때리고, 쓰러뜨릴 수 있음", fi.every((v) => /chase/.test(v[0]) && v[1] > 0 && v[2] === false), fi);
@@ -93,9 +105,32 @@ const URL = (process.env.GAME_URL || "http://localhost:8801") + "/index.html?dev
       }
       await keep(null); return { ok: false, at: await see() };
     };
+    /* 외곽: 화면에 보이는 것(경비가 보는 쪽, 돌아서기 표시, 초소 불빛)만 보고 상자를 밀며 감 */
+    const runOuter = async (limit) => {
+      await start("hide_outer", "q_h1a"); const t0 = Date.now(), inAt = {}; let held = null, plan = null; const keep = async (k) => { if (held === k) return; if (held) await p.keyboard.up(held); if (k) await p.keyboard.down(k); held = k; };
+      while (Date.now() - t0 < limit) {
+        const v = await ev(() => { const W = AU.World, p = W.player; return { t: W.time, map: W.mapId, tr: !!W.trans, dlg: !!AU.UI.dialog, x: p.x, g: p.grab ? W.map.hideSpots.indexOf(p.grab.h) : -1, cargo: !AU.G.spotObjective("hide_cargo"), near: !!W.nearSpot, h: (W.map.hideSpots || []).map((c) => ({ x: c.x, end: c.push && c.push[1] })), m: W.monsters.map((m) => ({ x: m.x, d: m.dir, in: !!m.inside, glow: !!(m.ps && m.ps.near > 0), turn: !!m.turn, sus: !!m.sus, L: W.sightOf(m) * W.sightMul(), door: m.post ? m.post.door : null, wt: m.wt2 || 0 })) }; });
+        if (v.map === "hide_duel") { await keep(null); return { ok: true, sec: Math.round((Date.now() - t0) / 1000), tries: await ev(() => AU.G.S.flags.stealth_tries_hide_outer || 0) }; }
+        if (v.dlg) { await keep(null); await p.keyboard.press("Space"); await sleep(120); continue; } if (v.tr || v.map !== "hide_outer") { await keep(null); plan = null; await sleep(60); continue; }
+        v.m.forEach((m, i) => { if (m.in && inAt[i] == null) inAt[i] = v.t; if (!m.in) inAt[i] = null; }); const vis = v.m.filter((m) => !m.in), fresh = (i) => v.m[i].in && !v.m[i].glow && v.t - inAt[i] < 0.9;
+        const looks = (m, x, pad) => Math.abs(x - m.x) < m.L + pad && (Math.sign(x - m.x) === m.d || m.turn);
+        if (v.g >= 0) {
+          const h = v.h[v.g], di = v.m.findIndex((m, i) => i !== 1 && m.door && m.door > h.x - 126 && m.door < h.end), nd = v.m[di], back = vis.find((m) => m.x < v.x && looks(m, v.x, 40));
+          let go = !vis.some((m) => looks(m, h.x, 82) || Math.abs(m.x - h.x) < 182 || m.sus); if (go && nd) { if (h.x > nd.door + 34) go = nd.in; else if (h.x > nd.door - 170) go = nd.in && !nd.glow && (h.x < nd.door - 24 || fresh(di) && !vis.some((m) => looks(m, nd.door + 125, 80))); } if (back) go = true;
+          const end = h.x >= h.end - 2, E = v.m[4]; if (end) go = false; await keep(go ? "ArrowRight" : null);
+          if (v.g === 0 && end && (fresh(1) || back && v.m[1].in)) { await p.keyboard.press("Space"); plan = 1290; } if (v.g === 1 && h.x > 2235 && E.d > 0 && E.wt < 1) { await p.keyboard.press("Space"); plan = 2340; }
+          await sleep(25); continue;
+        }
+        if (plan == null) { if (v.x < 900) plan = v.h[0].x - 90; else plan = v.cargo ? v.h[1].x - 90 : 1290; }
+        if (!v.cargo && v.x > 1000 && Math.abs(v.x - 1290) < 45 && v.near) { await keep(null); plan = null; await p.keyboard.press("Space"); await sleep(150); continue; }
+        if (Math.abs(plan - v.x) < 12) { await keep(null); plan = null; const c = v.h.find((c) => Math.abs(c.x - v.x) < 108); if (c && (v.x < 900 || v.cargo)) { await p.keyboard.press("Space"); await sleep(60); } continue; }
+        await keep(plan > v.x ? "ArrowRight" : "ArrowLeft"); await sleep(20);
+      }
+      await keep(null); return { ok: false, at: await see() };
+    };
     if (LOG) await ev(() => { const c = AU.World.caught; AU.World.log = []; AU.World.caught = function (m) { if (!this.trans) this.log.push([Math.round(this.player.x), this.player.grab ? "밀기 " + Math.round(this.player.grab.h.x) : "달리기", this.monsters.indexOf(m), Math.round(m.x), m.dir, m.sus ? m.sus.ph : ""].join(" ")); return c.call(this, m); }; });
     const only1 = process.env.MAP; const a = only1 === "outer" ? { ok: true, skip: true } : await run("yard", "q_a3_recon", (v) => v.map === "valley", 170000); if (!a.skip) T("K1", "하차장: 키보드로 장부를 살피고 입구로 나옴", a.ok && await ev(() => !!AU.G.S.flags.yard_clear && AU.G.questStatus("q_a3_recon") === "ready"), a);
-    if (only1 !== "yard") { const c = await run("hide_outer", "q_h1a", (v) => v.map === "hide_duel", +process.env.LIMIT || 170000); T("K2", "아지트 외곽: 키보드로 상자를 밀며 갱도 입구까지 감", c.ok && await ev(() => !!AU.G.S.flags.hide_outer_clear && AU.G.spotDone("hide_cargo")), c); }
+    if (only1 !== "yard") { const c = await runOuter(+process.env.LIMIT || 170000); T("K2", "아지트 외곽: 키보드로 상자를 밀며 갱도 입구까지 감", c.ok && await ev(() => !!AU.G.S.flags.hide_outer_clear && AU.G.spotDone("hide_cargo")), c); }
   }
   if (LOG && PART === "play") console.log(await ev(() => AU.World.log));
   T("E", "페이지 오류 없음", errs.length === 0, errs);
