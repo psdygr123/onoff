@@ -13,6 +13,7 @@ window.AU = window.AU || {};
   const RES = { name: "연구원 비렌", portrait: "pt_researcher" }, MUT = { name: "변형된 비렌", portrait: "pt_researcher" };
   Object.assign(AU.ASSETS, {   // 쇠문은 아직 임시 그림(12-29). 그림을 바꿀 때는 같은 이름의 파일만 바꾸면 됨. cut_inject는 주사 장면에 화면 가득(1280×720) 나오는 그림
     fa_inject: { path: "assets/char/faustos_inject.webp", frames: 9, optional: true },   // 0 뒤로 감춘 주사기 · 1 꺼내 듦 · 2 꽂음 · 3 밀어 넣음 · 4 빈손으로 섬 · 5~8 걸음
+    viren_crystal: { path: "assets/char/viren_crystal.webp", optional: true },   // 검은 결정이 되어 굳은 비렌
     viren_scene: { path: "assets/char/viren_scene.webp", frames: 3, optional: true },   // 무릎 꿇은 비렌: 0 앞치마를 붙듦 · 1 핏줄이 번짐 · 2 부풀어 오름
     cut_inject: { path: "assets/cut/inject.webp", optional: true },
     ob_syringe: { path: "assets/object/syringe.webp", frames: 5, optional: true }, ob_door_iron: { path: "assets/object/door_iron.webp", optional: true } });
@@ -87,6 +88,10 @@ window.AU = window.AU || {};
     if (a.pose === "walk") { const out = clamp((1262 - x) / 60, 0, 1), st = go ? Math.sin((W.time - a.t0) * 9) : 0; if (out <= 0) return; ctx.save(); ctx.globalAlpha = out; shade(ctx, x, 34); image(ctx, "mon_researcher", x, 78, a.dir, { rot: a.dir * 0 + 0.09 + 0.05 * st, dy: 2 + 3 * Math.abs(st) }); ctx.restore(); return; }   // 절뚝이며 걸음
     shade(ctx, x, 34); const jx = a.shake ? Math.sin(W.time * 52) * a.shake : 0, hard = a.pose === "crystal" ? (a.t == null ? 1 : clamp((W.time - a.t) / 1.8, 0, 1)) : 0;
     if (hard) glow(ctx, x, FLOOR - 60, 120, 0.18 + 0.05 * Math.sin(W.time * 1.6), "120,70,190");
+    if (hard && AU.Img.has("viren_crystal")) {   // 무릎 꿇은 모습 위로, 발끝에서 얼굴까지 결정이 차오름
+      const im = AU.Img.get("viren_crystal"), h = 141, w = h * im.naturalWidth / im.naturalHeight, up = h * ease(hard) + 1; if (hard < 1) kneel(ctx, x + jx, a.dir, a.f == null ? 1 : a.f, { dark: 0.45 * hard });
+      ctx.save(); ctx.translate(x, FLOOR + 3); ctx.scale(a.dir < 0 ? -1 : 1, 1); ctx.beginPath(); ctx.rect(-w, -up, w * 2, up + 4); ctx.clip(); ctx.drawImage(im, -w / 2, -h, w, h); if (hard < 1) { ctx.fillStyle = "rgba(214,176,255,.55)"; ctx.fillRect(-w * 0.34, -up, w * 0.68, 2); } ctx.restore(); return;
+    }
     kneel(ctx, x + jx, a.dir, a.f == null ? 1 : a.f, { dark: 0.62 * hard });
     if (hard) crystal(ctx, x, hard);
   };
@@ -273,7 +278,7 @@ window.AU = window.AU || {};
         L(RES, "봐라. 나는 번호가 아니야. 그분이 눈을 뜨시면... 내 이름을 제일 먼저...")]);
       c.viren.shake = 0; c.viren.pose = "crystal"; c.viren.t = W.time; play("mon_trial_boss"); await X.wait(2);
       await X.say(HERO, [
-        "말이 끊깁니다. 검은 결정이 손끝에서 얼굴까지 번집니다. 비렌은 병을 쥔 모습 그대로 굳었습니다.",
+        "말이 끊깁니다. 검은 결정이 무릎에서 얼굴까지 차오릅니다. 비렌은 병을 쥔 모습 그대로 굳었습니다.",
         "굳은 비렌의 발치에 번호표 두 장이 떨어져 있습니다. 사백열하나. 사백열둘.",
         L(HERO, "(두 장의 글씨가 다르다. 사백열둘은 파우스토스가 쓴 거야.)"),
         L(HERO, "(그런데 ‘그분’이 누구지? 파우스토스를 말한 게 아니었어.)"),
