@@ -14,6 +14,7 @@ window.AU = window.AU || {};
     // 1막
     fox: D("#E8A15A", "dust", "claw"), wild_boar: D("#B08A5A", "dust", "bash"), snake: D("#8BCF5A", "dust", "fang"), rat: D("#A79C8E", "dust", "claw"), crab: D("#7CC7F2", "water", "bash"),
     trial_boss: D("#8C6CD6", "shadow", "bash", "shadow", "shadow"), umbra_boss: D("#8C6CD6", "shadow", "bash", "shadow", "shadow"),
+    lab_thrower: D("#A66BE8", "dust", "bash"), lab_injector: D("#A66BE8", "dust", "bash"), lab_summoner: D("#A66BE8", "dust", "bash"), hide_viren_mut: D("#A66BE8", "dust", "bash", "crystal"),
     hide_researcher: D("#A66BE8", "dust", "bash", null, "flask"), hide_viren2: D("#A66BE8", "dust", "bash", null, "flask"),   // 바닥에 약병을 굴림
     green_guard: D("#7FC4A4", "dust", "bash", "rock", "surge"), vasan_gate: D("#7CC7E6", "dust", "bash", "rock", "surge"),   // 바닥을 훑는 물살
     // 2막 서부

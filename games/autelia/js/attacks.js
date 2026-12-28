@@ -286,7 +286,7 @@ window.AU = window.AU || {};
     } else if (q.own === "stuck") {   // 바닥에 비스듬히 박혀 떨다가 사라짐
       ctx.globalAlpha = Math.min(1, (q.life - q.t) * 4); ctx.beginPath(); ctx.rect(q.x - 60, q.y - 80, 120, 82); ctx.clip(); ctx.translate(q.x, q.y + 1); ctx.scale(q.dir, 1); ctx.rotate(0.62 + 0.13 * Math.sin(q.t * 60) * Math.exp(-q.t * 9)); ctx.translate(-20, 0); kunai(ctx);
     } else if (q.own === "flask") {   // 포물선: 지나온 길에 색이 옅게 번짐
-      ribbon(ctx, q.trail, q.s.rock ? 46 : 17, q.s.rock ? "150,136,140" : "166,96,236", q.s.rock ? 0.22 : 0.5); ctx.translate(q.x, q.y); ctx.rotate(q.t * (q.s.rock ? 3.4 : 8) * q.dir); if (q.s.rock) rock(ctx); else flask(ctx);
+      ribbon(ctx, q.trail, q.s.rock ? 50 : 21, q.s.rock ? "168,152,160" : "186,116,250", q.s.rock ? 0.3 : 0.75); ctx.translate(q.x, q.y); ctx.rotate(q.t * (q.s.rock ? 3.4 : 8) * q.dir); if (q.s.rock) rock(ctx); else flask(ctx);
     } else if (q.own === "pool") {   // 독 웅덩이: 울퉁불퉁한 가장자리, 가운데가 짙고 거품이 오름
       const a = Math.min(1, q.t * 6) * Math.min(1, (q.life - q.t) * 3), grow = Math.min(1, 0.45 + q.t * 4), w = q.w * grow; ctx.translate(q.x, q.y + 3); ctx.globalAlpha = a;
       const g = pic("atk_pool", 24); if (g) ctx.drawImage(g.im, -w * 1.1, -14, w * 2.2, 24); else {
@@ -311,7 +311,7 @@ window.AU = window.AU || {};
   A.drawFx = function (ctx, f) {
     const k = clamp(f.t / f.dur, 0, 1), x = f.m ? f.m.x : f.x; ctx.save(); ctx.translate(x, f.y); ctx.scale(f.dir, 1); ctx.lineCap = "round";
     if (f.kind === "cloud") {   // 확 뿌린 약: 앞으로 퍼지는 보랏빛 안개
-      for (let i = 0; i < 15; i++) { const a = -0.55 + ((i * 0.37) % 1) * 1.2, d = f.r * (0.22 + 0.72 * ((i * 0.61) % 1)) * ease(Math.min(1, k * 2.2)), x = Math.cos(a) * d, y = Math.sin(a) * d * 0.8 + 26 * k * k, r = 15 + (i % 4) * 7 + 22 * k, g = ctx.createRadialGradient(x, y, 0, x, y, r), c = i % 3 ? "150,84,224" : "214,178,255"; g.addColorStop(0, "rgba(" + c + "," + (0.6 * (1 - k)).toFixed(3) + ")"); g.addColorStop(1, "rgba(" + c + ",0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+      for (let i = 0; i < 15; i++) { const a = -0.55 + ((i * 0.37) % 1) * 1.2, d = f.r * (0.22 + 0.72 * ((i * 0.61) % 1)) * (0.4 + 0.6 * ease(Math.min(1, k * 2.6))), x = Math.cos(a) * d, y = Math.sin(a) * d * 0.8 + 26 * k * k, r = (11 + (i % 4) * 6 + 26 * k) * Math.min(1, 0.4 + k * 5), g = ctx.createRadialGradient(x, y, 0, x, y, r), c = i % 3 ? "150,84,224" : "214,178,255"; g.addColorStop(0, "rgba(" + c + "," + (0.42 * (1 - k)).toFixed(3) + ")"); g.addColorStop(1, "rgba(" + c + ",0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
       ctx.fillStyle = "#A45BEB"; for (let i = 0; i < 12; i++) { const a = -0.5 + ((i * 0.29) % 1) * 0.95, d = f.r * (0.3 + 0.8 * ((i * 0.43) % 1)) * Math.min(1, k * 2.4); ctx.globalAlpha = 0.9 * (1 - k); ctx.beginPath(); ctx.arc(Math.cos(a) * d, Math.sin(a) * d + 90 * k * k, 1.8 + (i % 3) * 1.2, 0, 7); ctx.fill(); }
     } else if (f.kind === "splash") { const g = pic("atk_splash", f.r * 1.9); if (g) { const e = 0.7 + 0.3 * ease(Math.min(1, k * 3)); ctx.globalAlpha = Math.min(1, (1 - k) * 2.2); ctx.drawImage(g.im, -g.w * e / 2, -g.h * e + 4, g.w * e, g.h * e); }
     } else if (f.kind === "arc") {   // 머리 위에서 앞 아래로 훑는 초승달 자국(up이면 아래에서 위로)
