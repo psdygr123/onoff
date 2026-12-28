@@ -46,7 +46,7 @@ window.AU = window.AU || {};
   };
   const R = (a, b) => a + Math.random() * (b - a), MAX = 360;
   // GPT로 받은 이펙트 그림(assets/fx/mfx_*.webp). 아직 못 불러왔으면 캔버스 도형으로 대신 그림
-  const IMG = {}; for (const n of ["flame", "spore", "holy", "shadow", "water", "star", "page", "dirt", "claw", "blade", "burst", "slam", "p_slash", "p_strike", "p_spin", "p_heal", "p_guard", "p_hit", "levelup", "summon", "boss_in", "dash", "potion", "death"]) { const im = new Image(); im.onload = () => { IMG[n] = im; }; im.src = "assets/fx/mfx_" + n + ".webp?v=1"; }
+  const IMG = {}; AU.Img.after(() => { for (const n of ["flame", "spore", "holy", "shadow", "water", "star", "page", "dirt", "claw", "blade", "burst", "slam", "p_slash", "p_strike", "p_spin", "p_heal", "p_guard", "p_hit", "levelup", "summon", "boss_in", "dash", "potion", "death"]) { const im = new Image(); im.onload = () => { IMG[n] = im; }; im.src = "assets/fx/mfx_" + n + ".webp?v=1"; } });   // 12-29 첫 장소의 그림이 다 온 뒤에 받음
   const TINT = {};   // 몬스터 색으로 물들인 그림(그림·색·세기별로 한 번만 만듦)
   const tinted = (n, c, a) => { const im = IMG[n]; if (!im) return null; if (!c || !a) return im; const key = n + c + a; if (TINT[key]) return TINT[key]; const cv = document.createElement("canvas"); cv.width = im.width; cv.height = im.height; const x = cv.getContext("2d"); x.drawImage(im, 0, 0); x.globalCompositeOperation = "source-atop"; x.globalAlpha = a; x.fillStyle = c; x.fillRect(0, 0, cv.width, cv.height); return (TINT[key] = cv); };
   const img = (w, n, x, y, o) => { if (!IMG[n]) return false; push(w, Object.assign({ kind: "mimg", n, x, y, t: 0, dur: 0.35, w: 120, dir: 1, tint: null, ta: 0, grow: 0.3, base: false }, o)); return true; };
@@ -188,11 +188,12 @@ window.AU = window.AU || {};
     ctx.restore();
   };
 
+  for (const k in AU.MON_FX) { const a = { surge: "atk_surge", iron: "atk_ironwave" }[AU.MON_FX[k].pj], d = AU.MONSTERS[k]; if (a && d) d.pjArt = a; }   // 장소별 그림 목록이 미리 받게 함
   /* ---------- 쏘는 공격의 모양 ---------- */
   // 물살: 바닥을 훑고 오는 물결 하나. 결마다 겹쳐 칠하고 앞 끝이 말려 부서짐(그림 atk_surge가 오면 그것을 씀)
   const surge = (ctx, q, c) => {
     const T = q.t, born = Math.min(1, T / 0.2), end = Math.max(0, Math.min(1, (q.life - T) / 0.25)), k = born * (0.6 + 0.4 * end), wob = Math.sin(T * 13) * 3; ctx.save(); ctx.globalAlpha = end; ctx.translate(q.x, q.y + 3); ctx.scale(q.dir, 1);
-    if (AU.Img.has("atk_surge")) { const im = AU.Img.get("atk_surge"), h = 92 * k, w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, -w * 0.6, -h, w, h); ctx.restore(); return; }
+    if (AU.Img.has("atk_surge")) { const im = AU.Img.get("atk_surge"), h = 100 * k, w = h * 0.74 * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, 62 - w, 4 - h + Math.sin(q.t * 16) * 2, w, h); ctx.restore(); return; }
     ctx.scale(1, k); const body = (o, a) => { ctx.beginPath(); ctx.moveTo(-104 + o, 2); ctx.bezierCurveTo(-70 + o, -8, -36 + o, -26 + a, -8 + o, -58 + a + wob); ctx.bezierCurveTo(8 + o, -80 + a, 44 + o, -82 + a, 54, -50 + a * 0.5); ctx.bezierCurveTo(42, -60 + a, 30, -50 + a, 30, -32); ctx.bezierCurveTo(30, -14, 44, -4, 66, 2); ctx.closePath(); };
     let g = ctx.createLinearGradient(0, -84, 0, 2); g.addColorStop(0, "#EAF7FC"); g.addColorStop(0.28, c); g.addColorStop(1, "#2C5F7E"); body(0, 0); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "rgba(38,66,84,.75)"; ctx.lineWidth = 2; ctx.stroke();
     ctx.save(); body(0, 0); ctx.clip(); ctx.lineCap = "round"; for (let i = 0; i < 5; i++) { ctx.strokeStyle = i % 2 ? "rgba(255,255,255,.4)" : "rgba(30,72,98,.28)"; ctx.lineWidth = 5 - i * 0.6; ctx.beginPath(); ctx.moveTo(-92 + i * 12, 2 - i * 3); ctx.bezierCurveTo(-50 + i * 9, -14 - i * 5, -22 + i * 9, -34 - i * 5 + wob, 6 + i * 8, -66 + i * 9); ctx.stroke(); } ctx.restore();
@@ -209,7 +210,7 @@ window.AU = window.AU || {};
       if (f.pj === "crescent" && !IMG.blade) { rest.push(q); continue; }
       const T = q.t, x = q.x, y = q.y - 30, c = f.c; ctx.save();
       try {
-        const PJ = { flame: ["flame", 120], spore: ["spore", 100], holy: ["holy", 140], star: ["star", 110], shadow: ["shadow", 138], page: ["page", 110], dirt: ["dirt", 100], water: ["water", 100], orb: ["water", 100], iron: ["blade", 104], crescent: ["blade", 90] }[f.pj], im = PJ && tinted(PJ[0], f.pj === "iron" ? "#AEBED2" : /shadow|orb|crescent/.test(f.pj) ? c : null, { shadow: 0.12, orb: 0.55, iron: 0.72, crescent: 0.45 }[f.pj] || 0);
+        const PJ = { flame: ["flame", 120], spore: ["spore", 100], holy: ["holy", 140], star: ["star", 110], shadow: ["shadow", 138], page: ["page", 110], dirt: ["dirt", 100], water: ["water", 100], orb: ["water", 100], iron: ["blade", 104], crescent: ["blade", 90] }[f.pj], im = f.pj === "iron" && AU.Img.has("atk_ironwave") ? AU.Img.get("atk_ironwave") : PJ && tinted(PJ[0], f.pj === "iron" ? "#AEBED2" : /shadow|orb|crescent/.test(f.pj) ? c : null, { shadow: 0.12, orb: 0.55, iron: 0.72, crescent: 0.45 }[f.pj] || 0);
         if (im) {   // 손끝에서 커지며 나가고, 살아 움직이다가, 끝에서 흩어짐
           const born = Math.min(1, T / 0.16), end = Math.min(1, (q.life - T) / 0.22), w = PJ[1] * (0.45 + 0.55 * born * (2 - born)) * (1 + 0.035 * Math.sin(T * 23 + (q.seed || 0))), h = w * im.height / im.width, bob = f.pj === "spore" ? Math.sin(T * 9) * 6 : f.pj === "page" ? Math.sin(T * 7) * 5 : f.pj === "dirt" ? 0 : Math.sin(T * 6 + (q.seed || 0)) * 2.5;
           ctx.globalAlpha = Math.max(0, end); ctx.translate(x, (f.pj === "dirt" ? q.y - h / 2 + 4 - Math.abs(Math.sin(T * 11)) * 7 : y - (f.pj === "iron" ? 18 : 0)) + bob); ctx.scale(q.dir, 1); ctx.rotate(f.pj === "dirt" ? 0.06 * Math.sin(T * 22) : 0.03 * Math.sin(T * 8)); if (f.pj === "shadow") { const g = ctx.createRadialGradient(w * 0.12, 0, 6, w * 0.12, 0, h * 0.95); g.addColorStop(0, "rgba(170,112,255,.85)"); g.addColorStop(0.55, "rgba(140,84,236,.42)"); g.addColorStop(1, "rgba(120,70,220,0)"); ctx.fillStyle = g; ctx.fillRect(-w * 0.7, -h, w * 1.4, h * 2); }   // 어두운 바닥에서도 보이게 뒤에서 비추는 보랏빛

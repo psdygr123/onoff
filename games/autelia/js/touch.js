@@ -130,5 +130,5 @@ window.AU = window.AU || {};
     const P = AU.Prologue; if (!P || P._touchPatched) return; P._touchPatched = true;
     const h = P.hint; P.hint = function (text, sec, center) { return h.call(this, tidy(text), sec, center); };
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", patch); else patch();
+  if (document.readyState !== "complete") document.addEventListener("DOMContentLoaded", patch); else patch();
 })();

@@ -6,7 +6,7 @@ const saves = async (s) => (await s.server()).filter((x) => x[0] !== 'addEvents'
 (async () => {
   const part = process.env.PART || 'all', on = (p) => part === 'all' || part === p;
   if (on('rapid')) {
-    const s = await L.open('admin'); await s.title(); await L.sleep(2500); const real = await s.real(), srv = (await saves(s)).length, b = s.errors.length;
+    const s = await L.open('admin'); await s.title(); await L.sleep(5000); const real = await s.real(), srv = (await saves(s)).length, b = s.errors.length;
     const seq = ['umbra', 'q_first:active', 'pro:5', 'q_h1d:active', 'warehouse-choice', 'pro:1', 'umbra-after-take', 'q_a3_scout:active', 'viren-mut', 'q_v2:active', 'nikos', 'q_h1a:active', 'pro:8', 'lab-records', 'researcher', 'q_v1:ready', 'pro:3', 'lab-cell', 'q_s1_silver:offer', 'umbra'];
     for (let i = 0; i < 20; i++) { await s.until((id) => !!(window.AU && AU.main && AU.Test && AU.Test.go(id)), seq[i]); await L.sleep([0, 120, 700, 1600, 60][i % 5]); }   // 여는 도중·컷신·대화·전투 중에 옮김
     ok('20번 연달아 옮긴 뒤 마지막에 고른 장면', await s.until(() => !!(window.AU && AU.Test && AU.Test.ready && AU.Test.scene.id === 'umbra' && !AU.Test.leaving)), await s.G(() => [AU.Test.scene && AU.Test.scene.id, AU.Test.ready])); await L.sleep(1200);
@@ -16,7 +16,7 @@ const saves = async (s) => (await s.server()).filter((x) => x[0] !== 'addEvents'
     ok('콘솔 오류 없음', !errs(s, b).length, errs(s, b)); ok('원래 저장 그대로', (await s.real()) === real); ok('서버로 보낸 저장 없음', (await saves(s)).length === srv); await s.browser.close();
   }
   if (on('use')) {
-    const s = await L.open('admin'); await s.title(); await L.sleep(2500); const real = await s.real(), srv = await saves(s), b = s.errors.length, ev0 = (await s.server()).filter((x) => x[0] === 'addEvents').length;
+    const s = await L.open('admin'); await s.title(); await L.sleep(5000); const real = await s.real(), srv = await saves(s), b = s.errors.length, ev0 = (await s.server()).filter((x) => x[0] === 'addEvents').length;
     ok('움브라전 열림', await s.jump('umbra')); const frame = s.page.frameLocator('iframe'); await L.sleep(300);
     const x0 = await s.G(() => AU.World.player.x); await s.page.keyboard.down('ArrowRight'); await s.until((x) => AU.World.player.x > x + 20, x0, 5000); await s.page.keyboard.up('ArrowRight'); const x1 = await s.G(() => AU.World.player.x); ok('열리자마자 키보드가 먹음', x1 > x0 + 20, [x0, x1]);
     // 전투 중 목록을 열면 멈추고, 닫으면 이어짐
@@ -40,6 +40,6 @@ const saves = async (s) => (await s.server()).filter((x) => x[0] !== 'addEvents'
     await s.G(() => location.reload()); await L.sleep(1200); await s.title(); ok('시험 중 그냥 새로고침해도 원래 캐릭터', await s.G(() => !AU.Test.on)); 
     ok('콘솔 오류 없음', !errs(s, b).length, errs(s, b)); await s.browser.close();
   }
-  if (on('new')) { const s = await L.open('admin', { save: null }); await s.title(); await L.sleep(1500); const real = await s.real(); ok('저장이 하나도 없는 관리자도 열림', await s.jump('q_h1f:active')); ok('이름·모습은 기본값', await s.G(() => AU.G.S.profile.name === '시험이')); await L.sleep(500); ok('저장이 생기지 않음', (await s.real()) === real); await s.browser.close(); }
+  if (on('new')) { const s = await L.open('admin', { save: null }); await s.title(); await L.sleep(5000); const real = await s.real(); ok('저장이 하나도 없는 관리자도 열림', await s.jump('q_h1f:active')); ok('이름·모습은 기본값', await s.G(() => AU.G.S.profile.name === '시험이')); await L.sleep(500); ok('저장이 생기지 않음', (await s.real()) === real); await s.browser.close(); }
   console.log(pass + '/' + (pass + fail) + ' 통과'); process.exit(fail ? 1 : 0);
 })();

@@ -22,6 +22,7 @@ mkdir -p /tmp/shots
 | `prologue/obstacle_tests.js` | 폭이 넓은 장애물에 점프로 올라서서 건너기(옆으로 튕겨 나가던 충돌 버그 회귀 시험) |
 | `prologue/optional_npc.js` | 선택 NPC와 대화하지 않아도 진행(T07) |
 | `monster_attacks.js` | 몬스터 공격 방식(js/attacks.js): 두 가지 이상·준비 0.5초 이상·서 있으면 맞음·알맞게 피하면 안 맞음 |
+| `place_art.js` | 장소별 그림 목록: 모든 맵과 장면 이동의 모든 장면을 열어, 목록에 없던 그림을 화면이 갑자기 찾으면 실패. `PART=1/4`처럼 나눠 돌릴 수 있음(`docs/그림_불러오기.md`) |
 | `regression_main.js` | 본편 회귀 18항목(이동·전투·레벨·스탯·전직·저장·키 설정 등, T21) |
 
 `playthrough.js`는 상단 `walkJ` 보조 함수가 막힌 곳에서 점프하며 이동합니다. 스크린샷은 눈으로 직접 확인해야 합니다.
