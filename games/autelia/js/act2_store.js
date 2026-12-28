@@ -167,7 +167,8 @@ window.AU = window.AU || {};
   const HW = 1279, wet = [];
   const splash = (W, x) => { W.fx.push({ kind: "ring", x, y: 586, t: 0, dur: 0.4, r: 60, color: "#7CC4E8" }); W.floater(x, 520, "와장창!", "#BFE6F7"); wet.push({ x, t: 9 }); if (wet.length > 4) wet.shift(); };
   M.vasan = { name: "창고 감독 바산", lv: 17, hp: 3400, atk: 64, cd: 2.2, cdRage: 1.5, patterns: ["lunge", "wave", "slam", "wave"], ragePatterns: ["chain", "wave"], slamR: 190, speed: 95, chase: 1300, chargeT: 0.42, w: 70, h: 172, exp: 5000, silver: [120, 160], silverRate: 1, drops: [["potion", 1, 2, 3]], color: "#7A4A2A", boss: true, motion: "swing", sprite: "npc_vasan", sw: 72, ring: "#E9C38A",
-    projDraw: (ctx, q) => { ctx.save(); ctx.translate(q.x, q.y - 32); ctx.rotate(q.dir * q.t * 7.5); const k = "ob_jar_a"; if (AU.Img.has(k)) { const im = AU.Img.get(k), h = 74, w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, -w / 2, -h / 2, w, h); } else { ctx.fillStyle = "#B8683A"; ctx.beginPath(); ctx.arc(0, 0, 32, 0, 7); ctx.fill(); } ctx.restore(); },
+    projDraw: (ctx, q) => { ctx.save(); ctx.translate(q.x, q.y - 32 - 118 * Math.max(0, 1 - Math.pow(q.t / 0.24, 2)) - Math.abs(Math.sin(Math.max(0, q.t - 0.24) * 8)) * 12 * Math.max(0.2, 1.1 - q.t)); ctx.rotate(q.dir * q.t * 7.5);   // 머리 위에서 던져 바닥에 튕기며 굴러옴
+      const k = "ob_jar_a"; if (AU.Img.has(k)) { const im = AU.Img.get(k), h = 74, w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, -w / 2, -h / 2, w, h); } else { ctx.fillStyle = "#B8683A"; ctx.beginPath(); ctx.arc(0, 0, 32, 0, 7); ctx.fill(); } ctx.restore(); },
     projEnd: (W, q) => splash(W, Math.max(60, Math.min(HW - 60, q.x))) };
   const hall = AU.MAPS[HALL] = {
     name: "초록 창고 안쪽", bg: "d_store", width: HW, safe: false, hidden: true, start: 300, platforms: [{ x: 0, y: 590, w: HW }], ropes: [], npcs: [], spawns: [], portals: [], bgm: "boss",
