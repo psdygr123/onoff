@@ -123,7 +123,8 @@ window.AU = window.AU || {};
   wrap("hurtPlayer", function (m) { return AU.G && AU.G.S ? AU.G.S.hp : 0; }, function (hp0, r, a) {
     const m = a[0], S = AU.G.S, p = this.player; if (!m || !(S.hp < hp0)) return;
     const f = fxOf(m), x = p.x, y = p.y - 64, dir = Math.sign(x - m.x) || 1;
-    if (m.state === "lunge") {
+    if (m.atk && m.atk.fx) f.hit = m.atk.fx;
+    if (m.state === "lunge" || (m.atk && m.atk.fx && (m.state === "strike" || m.state === "recover"))) {
       if (f.hit === "claw") img(this, "claw", x, y, { w: 120, dir: -dir, tint: f.c, ta: 0.35, dur: 0.3, grow: 0.15 }) || push(this, { kind: "mclaw", x, y, t: 0, dur: 0.32, dir, color: "#FFFFFF", glow: f.c, n: 3 });
       else if (f.hit === "blade") img(this, "blade", x - dir * 10, y, { w: 140, dir, tint: f.c, ta: 0.3, dur: 0.28, grow: 0.2 }) || push(this, { kind: "mclaw", x, y, t: 0, dur: 0.28, dir, color: "#FFFFFF", glow: f.c, n: 1, wide: true });
       else if (f.hit === "fang") { push(this, { kind: "mbite", x, y, t: 0, dur: 0.35, color: f.c }); for (let i = 0; i < 5; i++) bit(this, x + R(-10, 10), y + 10, { vx: R(-40, 40), vy: R(-60, 0), g: 700, dur: 0.5, size: 3.5, shape: "drop", color: f.c }); }

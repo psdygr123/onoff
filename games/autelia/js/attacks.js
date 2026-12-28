@@ -1,0 +1,284 @@
+/* 몬스터 공격 방식 모음: 실제 짐승·사람의 몸에 맞는 공격을 만들어 두고, 몬스터마다 두세 가지씩 나눠 줍니다.
+   몬스터 정의에 attacks: [[공격 이름, 뽑힐 비중, { 바꿀 값 }], ...] 이 있으면 이 파일이 싸움을 맡고, 없으면 world.js의 예전 방식(돌진·내려치기·충격파)을 그대로 씁니다.
+   흐름: 다가감(chase) → 준비(windup, 0.5초 이상. 자세와 "!"로 알림) → 공격(strike, 몸이 달려 나가는 공격은 lunge) → 빈틈(recover) → 쉬는 시간(cd)
+
+   값의 뜻(거리는 몬스터 가운데에서 잰 px, atkScale로 몸집에 맞춰 커짐)
+     use 공격을 시작하는 거리 / minD·maxD 이 거리 안에서만 고름 / wt 준비 시간 / lock 준비 시간 중 방향을 정하는 때(0~1, 그 뒤로는 돌아보지 않아 뒤로 돌아가면 안 맞음)
+     act 공격 시간 / rec 빈틈 / cyc 공격 한 번의 전체 길이(남는 시간은 cd) / mult 공격력 배수
+     hits [[시작, 끝, 배수]] 실제로 맞는 순간 / reach 닿는 끝 / dead 이보다 붙으면 안 맞음 / back 등 뒤로 닿는 거리 / jump 발이 바닥에서 이만큼 뜨면 안 맞음(0이면 점프로 못 피함)
+     step 공격하며 앞으로 나아가는 거리(음수면 물러남) */
+window.AU = window.AU || {};
+(function () {
+  const C = AU.CONFIG, GROUND = C.GROUND, A = AU.Attacks = {};
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sign = (n) => (n > 0 ? 1 : n < 0 ? -1 : 0), ease = (k) => k * k * (3 - 2 * k), HALF = C.player.halfW;
+  const play = (n) => { try { if (AU.Sfx) AU.Sfx.play(n); } catch (e) { /* 소리 실패는 무시 */ } };
+
+  /* ---------- 공격 종류 ----------
+     answer = 피하는 법(시험과 설명용): back 물러서기 · jump 뛰어넘기 · past 뒤로 지나가기 · close 붙기 */
+  A.KINDS = {
+    // 물기: 고개를 들었다가 목만 뻗어 짧고 빠르게. 낮으므로 뛰어도 피함
+    bite: { answer: "back", wt: 0.55, act: 0.2, hits: [[0.03, 0.16]], reach: 98, jump: 55, use: 84, step: 14, rec: 0.4, fx: "fang", pose: "bite" },
+    // 길게 물기: 몸을 더 오래 웅크렸다가 앞으로 쭉 뻗음
+    longbite: { answer: "jump", wt: 0.85, act: 0.28, hits: [[0.04, 0.24]], reach: 104, jump: 50, use: 135, step: 62, rec: 0.7, fx: "fang", pose: "bite" },
+    // 잇달아 물기: 한 발씩 다가서며 세 번
+    nibble: { answer: "back", wt: 0.6, act: 0.75, hits: [[0.03, 0.14], [0.29, 0.4, 0.8], [0.55, 0.68, 0.8]], reach: 78, jump: 50, use: 80, step: 66, rec: 0.65, fx: "fang", pose: "nibble" },
+    // 집게 내려찍기: 큰 집게를 번쩍 들었다가 바로 앞을 찍음. 등 뒤에는 닿지 않음
+    claw: { answer: "past", wt: 0.8, lock: 0.22, back: 0, act: 0.26, hits: [[0.05, 0.2, 1.1]], reach: 104, use: 128, step: 44, rec: 0.75, fx: "claw", pose: "claw" },
+    // 집게로 두 번 집기: 앞으로 나오며 두 번
+    snap: { answer: "back", wt: 0.6, act: 0.62, hits: [[0.05, 0.18, 0.8], [0.42, 0.56, 0.8]], reach: 98, use: 112, step: 54, rec: 0.6, fx: "claw", pose: "snap" },
+    // 돌진: 정한 쪽으로 곧장 달림. 뛰어넘을 수 있음. speed는 걷는 속도의 배수
+    charge: { answer: "jump", move: "run", wt: 0.6, lock: 0.8, speed: 3.1, dur: 0.5, jump: 45, use: 118, rec: 0.35, fx: "bash" },
+    // 물러났다가 돌진: 뒤로 훌쩍 뛴 다음 달려듦
+    backcharge: { answer: "jump", move: "run", wt: 0.8, lock: 0.9, hop: 70, speed: 3.5, dur: 0.62, jump: 45, use: 95, rec: 0.55, fx: "bash" },
+    // 지나쳤다가 되돌아 돌진
+    turncharge: { answer: "jump", move: "run", wt: 0.6, lock: 0.8, speed: 3.1, dur: 0.74, again: 1, againWt: 0.5, jump: 45, use: 118, rec: 0.6, fx: "bash" },
+    // 엄니 쳐올리기: 고개를 숙였다가 위로 걷어 올림. 짧지만 뛰면 오히려 맞음
+    toss: { answer: "back", wt: 0.6, act: 0.28, hits: [[0.05, 0.2]], reach: 112, use: 88, step: 18, rec: 0.6, fx: "bash", pose: "toss", up: 330 },
+    // 덮치기: 높이 뛰어올라 주인공이 서 있던 자리에 내려앉음. 떠 있는 동안 밑으로 지나갈 수 있음
+    pounce: { answer: "past", move: "leap", wt: 0.75, lock: 0.9, hop: 55, dur: 0.6, high: 105, land: 62, use: 210, far: 230, rec: 0.6, fx: "claw" },
+    // 휘두르기: 무기를 머리 위로 들었다가 앞을 크게 훑음. 뛰어서는 못 피함
+    swing: { answer: "back", wt: 0.65, lock: 0.45, act: 0.3, hits: [[0.06, 0.22]], reach: 122, use: 100, step: 16, rec: 0.55, fx: "blade", pose: "swing", arc: 1 },
+    // 두 번 휘두르기: 내려친 무기를 되돌려 한 번 더. 두 번째가 조금 늦게 옴
+    swing2: { answer: "back", wt: 0.7, lock: 0.45, act: 0.95, hits: [[0.06, 0.2], [0.68, 0.84, 0.9]], reach: 118, use: 98, step: 58, rec: 0.8, fx: "blade", pose: "swing2", arc: 1 },
+    // 찌르기: 긴 창을 곧게 뻗음. 멀리 닿지만 창날보다 안쪽으로 붙으면 안 맞음
+    thrust: { answer: "close", wt: 0.65, lock: 0.5, act: 0.32, hits: [[0.05, 0.24]], reach: 158, dead: 66, jump: 78, use: 138, minD: 70, step: 10, rec: 0.65, fx: "bash", pose: "thrust", streak: 1 },
+    // 자루로 밀치기: 붙은 상대를 짧게 밀어냄. 약하지만 멀리 밀림
+    shove: { answer: "back", wt: 0.5, act: 0.22, hits: [[0.03, 0.16, 0.6]], reach: 88, use: 74, maxD: 92, step: 10, rec: 0.6, fx: "bash", pose: "shove", push: 420 },
+    // 달려들어 찌르기: 한 걸음 크게 내디디며 찌름
+    dashstab: { answer: "back", wt: 0.7, lock: 0.7, act: 0.34, hits: [[0.05, 0.28]], reach: 108, jump: 80, use: 165, minD: 80, step: 96, rec: 0.75, fx: "bash", pose: "thrust", streak: 1 },
+    // 짧게 두 번 찌르기
+    jab2: { answer: "back", wt: 0.55, act: 0.6, hits: [[0.04, 0.16, 0.7], [0.38, 0.52, 0.7]], reach: 112, use: 92, step: 26, rec: 0.55, fx: "bash", pose: "jab2", streak: 1 },
+    // 꼬리 찌르기(전갈): 머리 위로 넘긴 꼬리를 앞에 내리꽂음. 바로 앞은 비어 있음
+    sting: { answer: "close", wt: 0.75, lock: 0.5, act: 0.32, hits: [[0.07, 0.22, 1.1]], reach: 168, dead: 70, use: 145, minD: 60, step: 6, rec: 0.75, fx: "fang", pose: "sting" },
+    // 바닥 치기: 앞쪽 땅에서 결정이 차례로 솟음. 뛰어넘음. n 개수, gap 간격, every 솟는 간격(초), both면 양쪽
+    quake: { answer: "jump", wt: 0.8, lock: 0.4, act: 0.35, at: 0.08, rec: 0.75, use: 210, shoot: "spikes", n: 4, gap: 58, every: 0.13, from: 70, pose: "swing", mult: 0.9, spikeH: 44, spikeJump: 30 },
+    // 던지기: 짧은 칼(쿠나이)을 가슴 높이로 곧게. n개를 every초마다
+    kunai: { answer: "jump", wt: 0.6, lock: 0.85, act: 0.3, at: 0.05, rec: 0.5, use: 340, minD: 130, shoot: "blades", n: 1, every: 0.16, speed: 400, range: 560, hgt: 46, mult: 0.75, pose: "throw" },
+    // 포물선 던지기: 주인공이 있던 자리에 떨어져 깨지고, 잠시 독 웅덩이가 남음
+    lob: { answer: "back", wt: 0.75, lock: 0.9, act: 0.3, at: 0.05, rec: 0.6, use: 420, minD: 0, shoot: "flask", fly: 0.8, burst: 52, pool: 1.6, poolW: 48, mult: 0.8, poolMult: 0.4, pose: "throw" },
+    // 굴려 던지기: 바닥을 따라 곧장 굴러옴(예전 약병 던지기)
+    roll: { answer: "jump", wt: 0.7, lock: 0.3, act: 0.4, at: 0, rec: 0.3, use: 460, minD: 60, shoot: "roll", pose: "throw" },
+    // 불러내기(예전 소환)
+    summon: { answer: "", wt: 0.9, lock: 1, act: 0.4, at: 0, rec: 0.2, use: 460, shoot: "summon", pose: "cast" }
+  };
+
+  /* ---------- 1막 몬스터에게 나눠 주기 ----------
+     처음 만나는 뱀·여우는 천천히 알리고, 뒤로 갈수록 두 가지를 섞음. 레벨·체력·공격력은 그대로 둠 */
+  const TABLE = A.TABLE = {
+    snake: [["bite", 7, { wt: 0.65, use: 128, step: 48 }], ["longbite", 3, { wt: 0.95 }]],
+    fox: [["charge", 7, { wt: 0.6 }], ["backcharge", 3]],
+    rat: [["bite", 6, { reach: 86, use: 74, wt: 0.5, step: 20 }], ["nibble", 4]],
+    crab: [["claw", 6], ["snap", 4]],
+    wild_boar: [["charge", 7, { wt: 0.8, speed: 3.5, dur: 0.95, jump: 48, use: 185, rec: 1.2, minD: 70, heavy: 1, tired: 1, cyc: 3.9 }], ["toss", 3, { cyc: 2.6 }]],
+    merc: [["swing", 6], ["swing2", 4]],
+    merc_sentry: [["swing", 6], ["swing2", 4]],
+    mutfox: [["charge", 5, { wt: 0.5, use: 125 }], ["turncharge", 3], ["pounce", 3, { high: 90, use: 190 }]],
+    wolf: [["bite", 5, { reach: 112, use: 96, step: 22, wt: 0.5, jump: 60 }], ["pounce", 5]],
+    hide_guard: [["thrust", 7, { cyc: 2.5, mult: 0.85 }], ["shove", 4]],
+    hide_beast: [["bite", 4, { reach: 112, use: 96, step: 22, wt: 0.5, jump: 60 }], ["nibble", 3, { reach: 104, use: 96, jump: 60, step: 90 }], ["pounce", 5]],
+    hide_keeper: [["swing", 6, { reach: 136, use: 112 }], ["quake", 4]],
+    lab_thrower: [["lob", 6], ["roll", 4]],
+    lab_injector: [["dashstab", 6], ["jab2", 4, { reach: 124 }]],
+    lab_summoner: [["summon", 5], ["quake", 5, { n: 3, use: 190, from: 62, pose: "cast", mult: 0.75 }]],
+    hide_mutfox: [["charge", 6, { wt: 0.55 }], ["pounce", 3, { high: 90, use: 190 }]],
+    ash_fox: [["charge", 4, { wt: 0.5 }], ["backcharge", 3, { wt: 0.7 }], ["turncharge", 3]],
+    dark_boar: [["charge", 6, { wt: 0.75, speed: 3.6, dur: 0.95, jump: 48, use: 185, rec: 1.1, minD: 70, heavy: 1, tired: 1, cyc: 4.4 }], ["toss", 3, { cyc: 3.8 }]],
+    crystal_boar: [["charge", 5, { wt: 0.75, speed: 4, dur: 0.95, jump: 50, use: 200, rec: 1.1, minD: 80, heavy: 1, tired: 1, cyc: 3.6 }], ["toss", 3, { wt: 0.75, reach: 98, cyc: 3 }], ["quake", 4, { n: 5, cyc: 3 }]]
+  };
+  const SCALE = { crystal_boar: 1.3, ash_fox: 1.08 };
+  A.apply = function (table) { for (const k in table) { const d = AU.MONSTERS[k]; if (!d) continue; d.attacks = table[k]; if (SCALE[k]) d.atkScale = SCALE[k]; } };
+  A.apply(TABLE);
+
+  /* ---------- 고르기·시작 ---------- */
+  const CYC = 2.1;   // 공격 한 번의 기본 길이(초): 예전 돌진과 같은 간격이라 난이도가 크게 흔들리지 않음
+  const spec = (m, row) => {
+    const [kind, , over] = row, s = Object.assign({ kind, mult: 1, act: 0.3, rec: 0.4, lock: 0.45 }, A.KINDS[kind], over), k = m.d.atkScale || 1;
+    if (k !== 1) for (const n of ["reach", "use", "dead", "minD", "maxD", "land"]) if (s[n]) s[n] *= k;
+    s.wt = Math.max(0.5, s.wt); return s;
+  };
+  const summons = (W) => W.monsters.filter((q) => q.alive && q.tag === "sum").length;
+  const sumMax = (m) => (m.rage && m.d.summonMaxRage) || m.d.summonMax || 3;
+  const pick = (W, m, dist) => {
+    const rage = m.rage = !!(m.d.boss && m.hp <= m.maxHp * 0.5), all = (rage && m.d.rageAttacks) || m.d.attacks;
+    let pool = all.map((r) => spec(m, r)).map((s, i) => [s, all[i][1]]).filter(([s]) => (s.kind !== "summon" || summons(W) < sumMax(m)));
+    const fit = pool.filter(([s]) => !(s.minD && dist < s.minD) && !(s.maxD && dist > s.maxD)); if (fit.length) pool = fit;
+    if (pool.length > 1 && m.lastPat && m.same >= 2) { const o = pool.filter(([s]) => s.kind !== m.lastPat); if (o.length) pool = o; }   // 같은 공격은 두 번까지만 잇달아
+    if (!pool.length) return null;
+    let r = Math.random() * pool.reduce((a, [, w]) => a + w, 0); for (const [s, w] of pool) if ((r -= w) <= 0) return s;
+    return pool[pool.length - 1][0];
+  };
+  const bad = (s, dist) => (s.minD && dist < s.minD * 0.9) || (s.maxD && dist > s.maxD * 1.1);
+  // 다가가는 동안(쉬는 시간이 끝나면 공격을 하나 골라, 그 공격이 닿는 거리까지 감)
+  A.chase = function (W, m, dt, dx, dist) {
+    const d = m.d;
+    if (m.cd <= 0) { if (!m.nextAtk || bad(m.nextAtk, dist)) { m.nextAtk = pick(W, m, dist); m.nextT = 0; } else if ((m.nextT += dt) > 0.7) { m.nextT = 0; const n = pick(W, m, dist); if (n && n.use > m.nextAtk.use) m.nextAtk = n; } } else m.nextAtk = null;   // 계속 밀려나 못 다가가면 더 멀리 닿는 공격으로 바꿈
+    const s = m.nextAtk;
+    if (s && dist <= s.use) { W.startAttack(m); return; }
+    if (d.kite) { if (dist < d.kite) m.x -= sign(dx) * d.speed * dt; if (d.arena) m.x = clamp(m.x, d.arena[0], d.arena[1]); return; }
+    if (dist > (s ? Math.min(s.use, d.w / 2 + 40) : d.w / 2 + 40)) m.x += m.dir * d.speed * dt;
+  };
+  A.start = function (W, m) {
+    const p = W.player, s = m.nextAtk || pick(W, m, Math.abs(p.x - m.x)); m.nextAtk = null; if (!s) { m.cd = 0.5; return; }
+    m.same = m.lastPat === s.kind ? (m.same || 0) + 1 : 1; m.lastPat = m.pat = s.kind; m.atk = s; m.wt = Math.max(0.5, s.wt * (m.rage && m.d.rageWt ? m.d.rageWt : 1));
+    m.state = "windup"; m.st = 0; m.hitN = 0; m.again = 0; m.lift = 0; m.shot = false; m.dir = sign(p.x - m.x) || m.dir;
+  };
+
+  /* ---------- 진행 ---------- */
+  const bound = (W, m) => { const a = m.d.arena; return a ? a : m.ledge ? [m.min, m.max] : [m.d.w / 2, W.map.width - m.d.w / 2]; };
+  const enter = (m, st) => { m.state = st; m.st = 0; };
+  const over = (m) => { const s = m.atk, used = m.wt + (s.move ? s.dur : s.act) + s.rec; m.cd = Math.max(0.45, (s.cyc || (m.d.boss ? (m.rage ? m.d.cycRage || 2.4 : m.d.cyc || 3) : CYC)) - used); enter(m, "chase"); m.atk = null; m.lift = 0; };
+  const body = (W, m, s) => { const p = W.player; return Math.abs(p.x - m.x) < m.d.w / 2 + HALF * 0.8 && m.y - p.y < (s.jump || 60) && p.y - m.y < 40; };
+  // 앞쪽 공격이 닿았는가. 그림 속 무기 끝(reach)까지만 맞고, 발이 jump보다 높이 떠 있으면 안 맞음
+  A.inReach = function (W, m, s) {
+    const p = W.player, f = (p.x - m.x) * m.dir, up = m.y - p.y; if (up < -40 || up > (s.jump || 118)) return false;
+    return f + HALF * 0.6 > (s.dead ? s.dead : -(s.back == null ? 12 : s.back)) && f - HALF * 0.6 < s.reach;
+  };
+  const strike = (W, m, s, k) => {
+    const p = W.player, hp0 = AU.G.S.hp; W.hurtPlayer(m, s.mult * k); if (AU.G.S.hp >= hp0 || p.dead) return;
+    if (s.push) p.vx = m.dir * s.push; if (s.up) p.vy = -s.up;   // 밀치기·쳐올리기
+  };
+  A.tick = function (W, m, dt) {
+    const s = m.atk, p = W.player, d = m.d; m.st += dt;
+    if (m.state === "windup") {
+      const k = m.st / m.wt; if (k < s.lock) m.dir = sign(p.x - m.x) || m.dir;
+      if (s.hop && k > 0.12 && k < 0.5) { const [lo, hi] = bound(W, m); m.x = clamp(m.x - m.dir * s.hop / (0.38 * m.wt) * dt, lo, hi); m.lift = Math.sin((k - 0.12) / 0.38 * Math.PI) * 26; } else if (s.hop) m.lift = 0;
+      if (m.st < m.wt) return;
+      if (s.move === "leap") { const [lo, hi] = bound(W, m), far = s.far || 230; m.x0 = m.x; m.x1 = clamp(clamp(p.x, m.x - far, m.x + far), lo, hi); m.dir = sign(m.x1 - m.x) || m.dir; }
+      enter(m, s.move ? "lunge" : "strike"); m.hitN = 0; m.shot = false; if (s.arc || s.streak) A.trail(W, m, s, 0); if (!s.move || s.move === "leap") play("swing");
+    } else if (m.state === "strike") {
+      const u = Math.min(1, m.st / s.act); if (s.step) { const [lo, hi] = bound(W, m); m.x = clamp(m.x + m.dir * s.step * dt / s.act * (u < 1 ? 1 : 0), Math.min(lo, m.x), Math.max(hi, m.x)); }
+      if (s.shoot && !m.shot && m.st >= s.at) { m.shot = true; SHOOT[s.shoot](W, m, s); }
+      const hs = s.hits || []; for (let i = m.hitN; i < hs.length; i++) {   // 순간마다 한 번씩만 맞음
+        const h = hs[i]; if (m.st < h[0]) break; if (i > 0 && !(m.trailN >= i)) { m.trailN = i; if (s.arc || s.streak) A.trail(W, m, s, i); play("swing"); }
+        if (m.st > h[1] + dt) { m.hitN = i + 1; continue; }
+        if (A.inReach(W, m, s)) { m.hitN = i + 1; strike(W, m, s, h[2] || 1); } break;
+      }
+      if (m.st >= s.act) { m.trailN = 0; enter(m, "recover"); }
+    } else if (m.state === "lunge") {
+      const [lo, hi] = bound(W, m);
+      if (s.move === "leap") {
+        const u = Math.min(1, m.st / s.dur); m.x = m.x0 + (m.x1 - m.x0) * u; m.lift = Math.sin(u * Math.PI) * s.high;
+        if (u >= 1) { m.lift = 0; land(W, m, s); enter(m, "recover"); }
+        return;
+      }
+      const nx = m.x + m.dir * d.speed * s.speed * dt, wall = nx < lo || nx > hi; m.x = clamp(nx, lo, hi);
+      if (!m.hitN && body(W, m, s)) { m.hitN = 1; strike(W, m, s, m.again ? 0.8 : 1); }
+      if (wall && s.crash) { A.crash(W, m, s); return; }
+      if (m.st >= s.dur || wall) {
+        if (m.again < (s.again || 0)) { m.again++; m.hitN = 0; m.wt = Math.max(0.5, s.againWt || 0.5); m.state = "windup"; m.st = 0; m.dir = sign(p.x - m.x) || m.dir; return; }
+        enter(m, "recover"); if (s.tired) W.floater(m.x, m.y - d.h - 30, "헉헉…", "#FFE9A8");
+      }
+    } else if (m.state === "recover") { m.lift = 0; if (m.st >= (m.stun || s.rec)) { m.stun = 0; over(m); } }
+  };
+  const land = (W, m, s) => {
+    const p = W.player, r = s.land; W.fx.push({ kind: "wave", x: m.x, y: m.y - 4, t: 0, dur: 0.35, r, color: "#E8D9B8" }); play("land");
+    if (Math.abs(p.x - m.x) < r + HALF * 0.6 && m.y - p.y < 60 && p.y - m.y < 40) strike(W, m, s, 1);
+  };
+  A.crash = function (W, m, s) { m.stun = s.crash; enter(m, "recover"); W.fx.push({ kind: "sparks", x: m.x + m.dir * m.d.w * 0.5, y: m.y - m.d.h * 0.5, dir: -m.dir, t: 0, dur: 0.5, n: 12, color: "#FFE9A8", spread: 90 }); play("hit_impact"); };
+
+  /* ---------- 날리는 공격·바닥에 남는 것: W.projs에 담겨 맵을 나가거나 장면이 시작되면 함께 사라짐 ---------- */
+  const near = (p, x, w) => Math.abs(p.x - x) < w + HALF * 0.6;
+  const SHOOT = A.SHOOT = {
+    blades(W, m, s) { const h = s.hgt * (m.d.atkScale || 1); for (let i = 0; i < s.n; i++) W.projs.push({ own: "blade", x: m.x + m.dir * 34, y: m.y, h, dir: m.dir, vx: m.dir * s.speed, t: -i * s.every, life: s.range / s.speed, owner: m, mult: s.mult }); },
+    flask(W, m, s) { const p = W.player, lead = clamp(p.x - m.x, -430, 430), x0 = m.x + m.dir * 30, y0 = m.y - m.d.h * 0.95; W.projs.push({ own: "flask", x: x0, y: y0, x0, y0, x1: m.x + lead, y1: m.y, dir: m.dir, vx: 0, t: 0, life: s.fly, owner: m, s, mult: s.mult }); },
+    roll(W, m) { const pat = m.pat, n = W.projs.length; m.pat = "wave"; W.bossStrike(m); m.pat = pat; if (W.projs[n]) W.projs[n].flask = true; },
+    summon(W, m) { const pat = m.pat; m.pat = "summon"; W.bossStrike(m); m.pat = pat; },
+    spikes(W, m, s) { for (const dir of s.both ? [1, -1] : [m.dir]) for (let i = 0; i < s.n; i++) W.projs.push({ own: "spike", x: m.x + dir * (s.from + i * s.gap), y: m.y, dir, vx: 0, t: -i * s.every, life: 0.5, owner: m, mult: s.mult, h: s.spikeH, jump: s.spikeJump, w: s.gap * 0.42, seed: i }); W.fx.push({ kind: "ring", x: m.x + m.dir * 60, y: m.y - 4, t: 0, dur: 0.35, r: 60, color: "#C9A7F5" }); play("hit_impact"); }
+  };
+  A.proj = function (W, q, dt) {
+    q.t += dt; if (q.t < 0) return; const p = W.player, ok = !p.dead && !q.done;
+    if (q.own === "blade") { q.x += q.vx * dt; if (ok && near(p, q.x, 14) && q.y - p.y < q.h && p.y - q.y < 40) { W.hurtPlayer(q.owner, q.mult); q.t = q.life; } if (q.x < 0 || q.x > W.map.width) q.t = q.life; }
+    else if (q.own === "flask") {
+      const u = Math.min(1, q.t / q.life); q.x = q.x0 + (q.x1 - q.x0) * u; q.y = q.y0 + (q.y1 - q.y0) * u - Math.sin(u * Math.PI) * (q.high || 120);
+      if (u >= 1) { const s = q.s; if (ok && near(p, q.x1, s.burst) && q.y1 - p.y < 70 && p.y - q.y1 < 40) W.hurtPlayer(q.owner, q.mult); q.done = true; W.fx.push({ kind: "ring", x: q.x1, y: q.y1 - 6, t: 0, dur: 0.35, r: s.burst, color: "#B07AE8" }, { kind: "sparks", x: q.x1, y: q.y1 - 16, dir: 1, t: 0, dur: 0.4, n: 9, color: "#CFA8FF", spread: 60 }, { kind: "sparks", x: q.x1, y: q.y1 - 16, dir: -1, t: 0, dur: 0.4, n: 9, color: "#CFA8FF", spread: 60 }); play("fragment");
+        if (s.pool) W.projs.push({ own: "pool", x: q.x1, y: q.y1, dir: 1, vx: 0, t: 0, life: s.pool, owner: q.owner, mult: s.poolMult, w: s.poolW }); }
+    } else if (q.own === "pool") { if (ok && q.t > 0.35 && near(p, q.x, q.w * 0.8) && q.y - p.y < 12 && p.y - q.y < 20) W.hurtPlayer(q.owner, q.mult); }
+    else if (q.own === "spike") { if (ok && q.t > 0.1 && q.t < 0.32 && near(p, q.x, q.w) && q.y - p.y < q.jump && p.y - q.y < 40) { q.done = true; W.hurtPlayer(q.owner, q.mult); } }
+  };
+
+  /* ---------- 그리기: 날아가는 것 ---------- */
+  const flask = (ctx) => { ctx.lineWidth = 2.5; ctx.strokeStyle = "#3A2A48"; ctx.fillStyle = "rgba(226,216,240,.9)"; ctx.fillRect(-4, -18, 8, 9); ctx.strokeRect(-4, -18, 8, 9); ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fill(); ctx.fillStyle = "#9A4FE0"; ctx.beginPath(); ctx.arc(0, 1, 8.5, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.stroke(); ctx.fillStyle = "#F2E6FF"; ctx.beginPath(); ctx.arc(-3, -3, 2.4, 0, 7); ctx.fill(); };
+  A.drawProj = function (ctx, W, q) {
+    if (q.t < 0) return; ctx.save();
+    if (q.flask) {   // 바닥을 구르는 약병: 빙글 돌며 보랏빛 거품을 흘림
+      ctx.translate(q.x, q.y - 13); for (let i = 1; i < 5; i++) { ctx.globalAlpha = 0.5 - i * 0.1; ctx.fillStyle = "#C99BFF"; ctx.beginPath(); ctx.arc(-q.dir * i * 15, 6 - ((q.t * 60 + i * 7) % 14), 6 - i, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; ctx.scale(1.25, 1.25); ctx.rotate(q.t * 14 * q.dir); flask(ctx);
+    } else
+    if (q.own === "blade") {   // 쿠나이: 뾰족한 날 + 감은 손잡이 + 고리, 뒤로 흐르는 바람 자국
+      ctx.translate(q.x, q.y - q.h - 4); ctx.scale(q.dir, 1); ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-26, -3); ctx.lineTo(-58, -3); ctx.moveTo(-28, 3); ctx.lineTo(-46, 3); ctx.stroke();
+      ctx.lineJoin = "round"; ctx.lineWidth = 2.2; ctx.strokeStyle = "#2B2530"; ctx.fillStyle = "#8E95A3"; ctx.beginPath(); ctx.moveTo(26, 0); ctx.lineTo(4, -7); ctx.lineTo(-3, 0); ctx.lineTo(4, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#D5DAE3"; ctx.beginPath(); ctx.moveTo(24, 0); ctx.lineTo(4, -5); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#5A3A34"; ctx.fillRect(-16, -2.8, 14, 5.6); ctx.strokeRect(-16, -2.8, 14, 5.6); ctx.beginPath(); ctx.arc(-20, 0, 4, 0, 7); ctx.stroke();
+    } else if (q.own === "flask") {
+      ctx.translate(q.x, q.y); ctx.rotate(q.t * 9 * q.dir); flask(ctx);
+    } else if (q.own === "pool") {   // 독 웅덩이: 보글거리다 스러짐
+      const a = Math.min(1, q.t * 6) * Math.min(1, (q.life - q.t) * 3); ctx.translate(q.x, q.y + 2); ctx.globalAlpha = a; ctx.fillStyle = "rgba(120,60,190,.6)"; ctx.beginPath(); ctx.ellipse(0, 0, q.w, 9, 0, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(190,130,250,.7)"; ctx.beginPath(); ctx.ellipse(-4, -1, q.w * 0.66, 5, 0, 0, 7); ctx.fill();
+      for (let i = 0; i < 5; i++) { const u = (q.t * 1.3 + i * 0.21) % 1; ctx.globalAlpha = a * (1 - u); ctx.fillStyle = "#C99BFF"; ctx.beginPath(); ctx.arc(Math.sin(i * 2.6) * q.w * 0.7, -4 - u * 26, 3.5 * (1 - u * 0.4), 0, 7); ctx.fill(); }
+    } else if (q.own === "spike") {   // 바닥에서 솟는 결정
+      const u = q.t < 0.1 ? q.t / 0.1 : q.t < 0.3 ? 1 : 1 - (q.t - 0.3) / 0.2, h = q.h * u; ctx.translate(q.x, q.y + 3); ctx.lineJoin = "round"; ctx.lineWidth = 2; ctx.strokeStyle = "#2B1238";
+      for (const [ox, k, w, c] of [[-13, 0.62, 9, "#4A2468"], [13, 0.7, 9, "#5A2E7C"], [0, 1, 12, "#8E5BD0"]]) { const lean = ox * 0.5; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(ox - w, 0); ctx.lineTo(ox + lean, -h * k * 1.15); ctx.lineTo(ox + w, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    }
+    ctx.restore();
+  };
+
+  /* ---------- 무기가 지나간 자국 ---------- */
+  A.trail = function (W, m, s, i) {
+    const k = m.d.atkScale || 1;
+    W.fx.push(s.arc ? { kind: "arc", x: m.x, y: m.y - m.d.h * 0.62, m, t: -0.02, dur: 0.26, r: s.reach * 0.86, dir: m.dir, up: i % 2 === 1, h: m.d.h, color: "#FFF1D0" } : { kind: "stab", x: m.x, y: m.y - m.d.h * 0.66, m, t: -0.02, dur: 0.24, r: s.reach, dir: m.dir, color: "#FFFFFF", k });
+  };
+  A.drawFx = function (ctx, f) {
+    const k = clamp(f.t / f.dur, 0, 1), x = f.m ? f.m.x : f.x; ctx.save(); ctx.translate(x, f.y); ctx.scale(f.dir, 1); ctx.lineCap = "round";
+    if (f.kind === "arc") {   // 머리 위에서 앞 아래로 훑는 초승달 자국(up이면 아래에서 위로)
+      const a0 = -1.35, a1 = 0.62, e = ease(Math.min(1, k * 1.7)), tail = ease(Math.max(0, k * 1.5 - 0.45)), s = f.up ? a1 - (a1 - a0) * tail : a0 + (a1 - a0) * tail, t = f.up ? a1 - (a1 - a0) * e : a0 + (a1 - a0) * e;
+      const n = 14; ctx.globalAlpha = 0.75 * (1 - k); ctx.fillStyle = f.color; ctx.beginPath(); for (let i = 0; i <= n; i++) { const a = s + (t - s) * i / n; ctx.lineTo(Math.cos(a) * f.r, Math.sin(a) * f.r * 0.9); } for (let i = n; i >= 0; i--) { const u = i / n, a = s + (t - s) * u, r = f.r * (1 - 0.3 * Math.sin(u * Math.PI * 0.85)); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.9); } ctx.closePath(); ctx.fill();
+    } else {   // 곧게 뻗은 찌르기 자국
+      const e = Math.min(1, k * 3); ctx.globalAlpha = 0.8 * (1 - k); ctx.fillStyle = f.color; ctx.beginPath(); ctx.moveTo(f.r * 0.35, -3); ctx.lineTo(f.r * (0.4 + 0.6 * e), 0); ctx.lineTo(f.r * 0.35, 3); ctx.closePath(); ctx.fill(); ctx.strokeStyle = f.color; ctx.lineWidth = 1.6; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(f.r * 0.5, s * 9); ctx.lineTo(f.r * (0.5 + 0.35 * e), s * 5); ctx.stroke(); }
+    }
+    ctx.restore();
+  };
+
+  /* ---------- 자세: 어떤 그림을 어떻게 기울이고 뻗을지 ----------
+     key: idle(평소) wind(준비) hit(공격). 몬스터 정의의 pWind·pLunge 그림을 씀. 준비 그림은 처음 자세에서 살짝 더 움츠려 힘을 모으는 느낌을 줌 */
+  const P = (key, o) => Object.assign({ key, sx: 1, sy: 1, rot: 0, ox: 0, up: 0 }, o);
+  const spring = (u) => (u < 0.35 ? ease(u / 0.35) : 1 - ease((u - 0.35) / 0.65));   // 뻗었다가 돌아옴
+  const pulse = (st, hs, len) => { for (const h of hs) { const u = (st - h[0] + 0.05) / len; if (u >= 0 && u <= 1) return u; } return -1; };
+  const POSE = {
+    bite: (m, s, u) => { const e = spring(u); return P(u < 0.85 ? "hit" : "idle", { sx: 1 + 0.16 * e, sy: 1 - 0.05 * e, ox: 16 * e, rot: 0.05 * e }); },
+    nibble: (m, s) => { const u = pulse(m.st, s.hits, 0.2); if (u < 0) return P("wind", { ox: -2 }); const e = spring(u); return P("hit", { sx: 1 + 0.1 * e, ox: 12 * e, rot: 0.04 * e }); },
+    claw: (m, s, u) => P("hit", { sy: 1 - 0.07 * spring(u), sx: 1 + 0.06 * spring(u), ox: 4 }),
+    snap: (m, s) => { const u = pulse(m.st, s.hits, 0.24); return u < 0 ? P("wind") : P("hit", { ox: 8 * spring(u), sx: 1 + 0.05 * spring(u) }); },
+    toss: (m, s, u) => { const e = ease(Math.min(1, u * 2)); return P("idle", { rot: 0.16 - 0.42 * e, ox: 12, up: 5 * e, sy: 1 + 0.05 * e }); },
+    swing: (m, s, u) => P("hit", { ox: 6 * spring(u), rot: 0.05 * spring(u) }),
+    swing2: (m, s) => { const b = s.hits[1][0]; return m.st < 0.4 || m.st >= b - 0.05 ? P("hit", { rot: 0.05 }) : P("wind", { rot: -0.05 * Math.min(1, (m.st - 0.4) / 0.2) }); },
+    thrust: (m, s, u) => P("hit", { ox: 10 * spring(u) }),
+    jab2: (m, s) => { const u = pulse(m.st, s.hits, 0.24); return u < 0 ? P(m.d.pWind === m.d.pLunge ? "hit" : "wind", { ox: -12 }) : P("hit", { ox: 12 * spring(u) }); },
+    shove: (m, s, u) => P("wind", { ox: 20 * spring(u), rot: 0.09 * spring(u) }),
+    sting: (m, s, u) => P("hit", { rot: 0.1 * spring(u), ox: 12 * spring(u) }),
+    throw: (m, s, u) => P(m.d.pLunge ? "hit" : "wind", { rot: 0.12 * ease(Math.min(1, u * 2)), ox: 6 }),
+    cast: () => P("wind", { up: 2 })
+  };
+  const WIND = {   // 준비 자세: k 0→1
+    bite: (k) => P("wind", { ox: -10 * k, rot: -0.05 * k, sy: 1 + 0.05 * k }), nibble: (k, m) => P("wind", { ox: -5 * k + Math.sin(m.st * 60) * 1.2 * k }), claw: (k) => P("wind", { up: 3 * k, rot: -0.07 * k, sy: 1 + 0.05 * k }), snap: (k, m) => P(Math.sin(m.st * 18) > 0 ? "wind" : "idle"),
+    toss: (k) => P("wind", { rot: 0.1 * k, ox: -8 * k }), swing: (k) => P("wind", { rot: -0.08 * k, ox: -6 * k }), swing2: (k) => P("wind", { rot: -0.08 * k, ox: -9 * k }), thrust: (k, m) => (m.d.pWind === m.d.pLunge ? P("idle", { rot: -0.1 * k, ox: -12 * k }) : P("wind", { ox: -14 * k })),
+    jab2: (k, m) => (m.d.pWind === m.d.pLunge ? P("idle", { rot: -0.06 * k, ox: -8 * k }) : P("wind", { ox: -8 * k })), shove: (k) => P("wind", { rot: -0.1 * k, ox: -8 * k }), sting: (k) => P("wind", { rot: -0.06 * k, up: 2 * k }), throw: (k) => P("wind", { rot: -0.08 * k, ox: -5 * k }), cast: (k, m) => P("wind", { up: 2 + 2 * Math.sin(m.st * 9) })
+  };
+  A.pose = function (m) {
+    const s = m.atk; if (!s) return null;
+    if (m.state === "windup") {
+      const k = Math.min(1, m.st / m.wt);
+      if (s.move === "leap") return P("wind", { sy: 1 - 0.1 * k, ox: -8 * k });
+      if (s.move) return s.hop && k < 0.5 ? P("idle", { rot: -0.06 }) : P("wind", { sy: 1 - 0.07 * k, ox: s.heavy ? -10 * k + Math.sin(m.st * 34) * 2 * k : -8 * k });
+      return (WIND[s.pose] || WIND.swing)(k, m);
+    }
+    if (m.state === "strike") return (POSE[s.pose] || POSE.swing)(m, s, Math.min(1, m.st / s.act));
+    if (m.state === "lunge") { const u = Math.min(1, m.st / s.dur); return s.move === "leap" ? P("hit", { rot: -0.32 + 0.64 * u }) : P("hit", { up: Math.abs(Math.sin(m.st * (s.heavy ? 15 : 19))) * (s.heavy ? 5 : 7) }); }
+    if (m.state === "recover") {   // 휘두른 자세로 잠깐 멈췄다가 숨을 고름
+      if (m.st < Math.min(0.28, s.rec * 0.5) && s.pose && s.pose !== "bite" && s.pose !== "toss") return s.pose === "shove" || s.pose === "cast" || (s.pose === "throw" && !m.d.pLunge) ? P("wind") : P("hit");
+      return P("idle", { sy: 0.96 + 0.025 * Math.sin(m.st * 13), sx: 1.02, rot: m.stun ? 0.12 : 0.03 });
+    }
+    return null;
+  };
+  // 그림 이름과 그릴 너비
+  A.art = function (m, a) {
+    const d = m.d, key = a.key === "wind" ? d.pWind : a.key === "hit" ? d.pLunge || d.pWind : d.walkIdle || d.sprite, k = key && AU.Img.has(key) ? key : d.sprite, im = AU.Img.get(k);
+    return { im, dw: k === d.sprite && !d.walkIdle ? d.sw : d.sw * im.naturalWidth / (d.walkRefW || im.naturalWidth) };
+  };
+})();
