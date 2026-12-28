@@ -111,7 +111,7 @@ window.AU = window.AU || {};
     const t = W.time; if (H.escapeStep() !== 1 && H.escapeStep() !== 2) return;
     if (layer === "back") {
       for (const z of ZONES) { if (Math.abs(z.x - W.camX - 640) > 1100) continue; ctx.save(); ctx.fillStyle = "rgba(20,14,26,.42)"; ctx.beginPath(); ctx.ellipse(z.x - RUN / 2, FLOOR + 8, RUN / 2, 15, 0, 0, 7); ctx.fill(); ctx.restore(); for (let i = 0; i < 9; i++) H.stone(ctx, z.x - 14 - seed(i + z.i * 20) * (RUN - 30), FLOOR + 4 + (i % 3) * 9, 6 + seed(i * 3 + z.i) * 11, i); }
-      if (T.slab) { const k = Math.min(1, (t - T.slab) / 0.7); for (let i = 0; i < 22; i++) { const r = Math.floor(i / 8); H.stone(ctx, FORK + 250 + (i % 8) * 38 + (r % 2) * 18, -160 + (532 - r * 40 + (i % 3) * 8 + 160) * k * k, 28 + ((i * 5) % 4) * 6, i * 1.7); } }
+      if (T.slab) { const k = Math.min(1, (t - T.slab) / 0.7); if (!H.pile(ctx, "ob_stone_pile", FORK + 395, -160 + 772 * k * k, 380)) for (let i = 0; i < 22; i++) { const r = Math.floor(i / 8); H.stone(ctx, FORK + 250 + (i % 8) * 38 + (r % 2) * 18, -160 + (532 - r * 40 + (i % 3) * 8 + 160) * k * k, 28 + ((i * 5) % 4) * 6, i * 1.7); } }
     }
     if (layer === "front") {
       for (const z of ZONES) { const c = ((t - T.t0 + z.i * 1.7) % CYC + CYC) % CYC, ph = phase(W, z); if (T.busy || Math.abs(z.x - W.camX - 640) > 1100) continue;

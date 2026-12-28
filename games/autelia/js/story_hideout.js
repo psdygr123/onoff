@@ -188,7 +188,7 @@ window.AU = window.AU || {};
     area: AREA(88, 72, "아지트의 가장 깊은 방입니다. 커다란 우리가 비어 있습니다.")
   };
   // 탈출한 뒤: 무너진 돌이 갱도 입구를 막음(x: 그림 안의 입구 가운데)
-  H.blockMouth = (ctx, x) => { for (let i = 0; i < 26; i++) { const r = Math.floor(i / 7), c = i % 7; H.stone(ctx, x - 92 + c * 31 + (r % 2) * 14, 552 - r * 44 + (c % 3) * 9, 30 + ((i * 7) % 4) * 5, i * 1.9, "warm"); } };
+  H.blockMouth = (ctx, x) => { if (H.pile(ctx, "ob_mouth_blocked", x, 616, 300)) return; for (let i = 0; i < 26; i++) { const r = Math.floor(i / 7), c = i % 7; H.stone(ctx, x - 92 + c * 31 + (r % 2) * 14, 552 - r * 44 + (c % 3) * 9, 30 + ((i * 7) % 4) * 5, i * 1.9, "warm"); } };
   AU.MAPS.hide_duel.deco = (ctx, W, layer) => { if (layer === "back" && H.escapeStep() >= 2) H.blockMouth(ctx, 1140); };
   AU.AREA_LINKS.push(["gorge", "hide_outer"], ["hide_outer", "hide_duel"], ["hide_duel", "hide_tunnel"], ["hide_tunnel", "hide_lab"], ["hide_lab", "hide_study"], ["hide_study", "hide_boss"]);
 

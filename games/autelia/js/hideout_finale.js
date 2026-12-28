@@ -326,5 +326,7 @@ window.AU = window.AU || {};
     ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.lineJoin = "round"; path(P); ctx.fillStyle = C[0]; ctx.fill(); ctx.save(); ctx.clip();
     path([P[0], P[1], P[2], P[3], [0.2, -0.22], [-0.3, -0.05]]); ctx.fillStyle = C[1]; ctx.fill(); path([P[n - 1], [-0.3, -0.05], [0.2, -0.22], P[4], [1.1, 1.1], [-1.1, 1.1]]); ctx.fillStyle = C[2]; ctx.globalAlpha *= 0.75; ctx.fill(); ctx.restore();
     ctx.strokeStyle = "#1B1422"; ctx.lineWidth = Math.max(1.5, w * 0.07); path(P); ctx.stroke(); ctx.restore(); };
+  // 쌓인 돌 그림(ob_stone_pile, ob_mouth_blocked)이 AU.ASSETS와 PLACE_ART에 들어오면 낱돌 대신 그 그림을 씀. x: 가운데, y: 바닥, w: 너비
+  H.pile = (ctx, key, x, y, w) => { if (!AU.ASSETS[key] || !AU.Img.has(key)) return false; const im = AU.Img.get(key), h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, x - w / 2, y - h, w, h); return true; };
   H.rubble = (ctx, t) => { for (let i = 0; i < 13; i++) { const x = 60 + (i * 397) % 1180, d = (i * 0.31) % 1.6, u = (t - d) / 0.9; if (u < 0) continue; const y = Math.min(FLOOR + (i % 3) * 14, -40 + 680 * u * u); H.stone(ctx, x, y, 12 + (i % 4) * 6, y >= FLOOR ? i : i + t * 4); } ctx.save(); for (let i = 0; i < 6; i++) glow(ctx, 120 + i * 210, 560, 190, 0.22 * Math.min(1, t), "120,108,128"); ctx.restore(); };
 })();
