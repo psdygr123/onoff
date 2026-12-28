@@ -135,7 +135,7 @@ window.AU = window.AU || {};
   const RUSH = [L(HERO, "(은화 궤짝을 그냥 지나친다? 비단도? ...저 작은 상자만 노리고 있다!)")];
   const startRun = (W, first) => {
     const p = W.player, b = bandits(W), m = b.sort((a, c) => Math.abs(a.x - 900) - Math.abs(c.x - 900))[0] || spawnAt(W, Math.max(900, p.x + 300));
-    STAY.attacks = M.n_bandit.attacks; b.forEach((q) => { q.atk = q.nextAtk = null; q.lift = 0; if (q !== m) { q.d = STAY; q.state = "patrol"; } }); m.atk = m.nextAtk = null; m.lift = 0;   // 하던 공격을 비우고 새 역할로
+    b.forEach((q) => { if (q !== m) { q.d = STAY; q.state = "patrol"; } });
     m.d = RUN; m.hp = m.maxHp; m.x = Math.min(END_X - 300, Math.max(first ? 900 : 1100, p.x + (first ? 240 : 420))); m.min = 400; m.max = END_X; m.dir = 1; m.state = "patrol"; m.pause = 0; m.kb = 0; runner = m;
   };
   const caught = (W) => {
