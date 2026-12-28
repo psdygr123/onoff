@@ -554,7 +554,7 @@ window.AU = window.AU || {};
     /* ---------- 보스 패턴: 돌진(lunge) · 내려치기(slam, 바닥 경고 후 범위 타격) · 충격파(wave, 바닥을 훑고 옴 → 점프로 회피) · 연속 돌진(chain, 체력 50% 이하) ---------- */
     attackCd(m) { return m.d.boss ? (m.rage ? (m.d.cdRage || 1.5) : (m.d.cd || 2.2)) : 1.3; }, // 보스 공격 사이 대기(초): 2페이즈에서 짧아짐
     startAttack(m) {
-      if (m.d.attacks) return AU.Attacks.start(this, m);
+      if (m.d.attacks) return AU.Attacks.start(this, m); m.atk = null;
       const d = m.d, rage = !!(d.boss && m.hp <= m.maxHp * 0.5); let pat = "lunge";
       if (d.patterns) { const pool = d.patterns.filter((k) => k !== m.lastPat || d.patterns.length === 1); if (rage && d.ragePatterns) pool.push(...d.ragePatterns, ...d.ragePatterns); pat = pool[Math.floor(Math.random() * pool.length)]; }
       const W = { lunge: 0.5, chain: 0.6, slam: 0.8, wave: 0.7, summon: 0.9 }; // 모든 패턴은 0.5초 이상 예고
@@ -960,7 +960,7 @@ window.AU = window.AU || {};
     },
     drawFx(ctx, f) {
       if (f.t < 0) return; // 지연 시작 이펙트
-      if (f.kind === "arc" || f.kind === "stab") return AU.Attacks.drawFx(ctx, f);
+      if (f.kind === "arc" || f.kind === "stab" || f.kind === "cloud") return AU.Attacks.drawFx(ctx, f);
       const k = f.t / f.dur; ctx.save(); ctx.globalAlpha = 1 - k;
       if (f.kind === "slash") {
         ctx.translate(f.x, f.y); ctx.scale(f.dir, 1); ctx.strokeStyle = f.color; ctx.lineWidth = (f.thin ? 6 : 12) * (1 - k * 0.6); ctx.lineCap = "round";
