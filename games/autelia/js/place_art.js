@@ -139,7 +139,7 @@ window.AU = window.AU || {};
     sceneArt(i) { const g = AU.PRO_GENDER === "f" ? "m" : "f", other = new RegExp("^(pc_player_|pt_pro_hero_)" + g + "(_|$)"); return (AU.PRO_SCENE_ART[AU.Prologue.ORDER[i]] || Object.keys(AU.ASSETS).filter((k) => /^(pc_|pt_pro|pb_|po_|fx_)/.test(k))).filter((k) => isKey(k) && !other.test(k)); },
     sceneSoon(i) { for (const k of this.sceneArt(i)) AU.Img.later(k); },
     async scene(i, maxMs, stale) {
-      const I = AU.Img, keys = this.sceneArt(i), t0 = Date.now(), left = () => keys.filter((k) => !I.settled(k)); me = this.waiting = {}; I.dropQueue(); keys.forEach((k) => I.need(k)); const n = left().length;
+      const I = AU.Img, keys = this.sceneArt(i), t0 = Date.now(), left = () => keys.filter((k) => !I.settled(k)); const me = this.waiting = {}; I.dropQueue(); keys.forEach((k) => I.need(k)); const n = left().length;
       while (left().length && Date.now() - t0 < maxMs && !stale()) { if (Date.now() - t0 > 250) this.cover(null, 1 - left().length / Math.max(1, n), "프롤로그"); await new Promise((r) => setTimeout(r, 50)); }
       if (this.waiting === me) { this.waiting = null; this.cover(null); } if (stale()) return; for (let j = i + 1; j < AU.Prologue.ORDER.length; j++) for (const k of this.sceneArt(j)) I.later(k);
       if (i >= AU.Prologue.ORDER.length - 2) for (const k of this.must("porto")) I.later(k);   // 끝 무렵: 본편의 첫 장소
