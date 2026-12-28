@@ -193,12 +193,12 @@ window.AU = window.AU || {};
       if (!this.on) return; const sc = this.scene, G = AU.G, W = AU.World, P = AU.Prologue, m = M(), cover = el("div", { class: "testcover", text: "시험 장면을 준비하고 있어요…" });
       this.stage().append(cover); this.bar(); document.getElementById("title").classList.add("hidden");
       await new Promise((r) => setTimeout(r, 260));   // 막마다 있는 "맵에 들어오면 대사" 장치가 켜질 때까지(파일을 읽은 뒤 0.2초). 그림이 이미 받아져 있으면 이보다 빨리 시작해 첫 대사가 빠졌음
-      await AU.Img.whenSettled(() => true, 6000);   // 상태를 만든 뒤에는 쉬지 않고 바로 그 맵으로 들어감(그 사이 다른 장치가 끼어들지 않게)
       try { this.quiet(() => this.build(sc)); } catch (e) { console.error("[시험 모드] 장면을 만들지 못했습니다:", sc.id, e); }
       AU.Profile.apply(); G.syncUnlockedState();
       window.focus(); m.running = true;
       if (sc.pro != null) P.onGameStart();
-      else { if (!sc.legacy) { const at = this.place(sc); W.enterMap(at.map, at.x); W.player.dir = at.x > W.map.width - 400 ? -1 : 1; } else AU.UI.mapBanner(AU.MAPS[W.mapId].name); G.changed(); if (sc.run) sc.run(G, W); }
+      else { if (!sc.legacy) { const at = this.place(sc); W.enterMap(at.map, at.x); W.player.dir = at.x > W.map.width - 400 ? -1 : 1; } else { AU.Place.enter(W.mapId); AU.UI.mapBanner(AU.MAPS[W.mapId].name); } G.changed(); if (sc.run) sc.run(G, W); }
+      if (sc.pro == null) await new Promise((r) => AU.Place.whenReady(r));   // 그 장소의 그림이 다 올 때까지 가림막을 둠(그동안 게임은 멈춰 있음)
       cover.remove(); this.ready = true;
     },
 

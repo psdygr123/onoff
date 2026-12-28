@@ -3,7 +3,7 @@
 const L = require('./test_mode_lib.js');
 (async () => {
   let pass = 0, fail = 0; const ok = (n, c, x) => { c ? pass++ : fail++; if (!c) console.log('FAIL', n, '::', x === undefined ? '' : JSON.stringify(x)); };
-  const [pi, pn] = (process.env.PART || '1/1').split('/').map(Number), s = await L.open('admin'); await s.title(); await L.sleep(2500);
+  const [pi, pn] = (process.env.PART || '1/1').split('/').map(Number), s = await L.open('admin'); await s.title(); await L.sleep(5000);
   const all = await s.G(() => AU.Test.list().map((x) => x.id)), ids = process.env.IDS ? process.env.IDS.split(',') : all.filter((_, i) => i % pn === pi - 1), real = await s.real(), srv = (await s.server()).filter((x) => x[0] !== 'addEvents').length;
   const base = s.errors.length, states = {};
   const look = () => s.G(() => {

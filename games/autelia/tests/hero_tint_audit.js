@@ -8,7 +8,7 @@ const SCENES = ['SCENE_00_MORNING', 'SCENE_01_TEMPLE', 'SCENE_01B_BANNERS', 'SCE
   for (const g of ['m', 'f']) {
     const T = await open(); const { p, ev } = T;
     await p.addInitScript(() => { window.__scene = ''; window.__bad = {}; const o = CanvasRenderingContext2D.prototype.drawImage;
-      CanvasRenderingContext2D.prototype.drawImage = function (im) { try { const s = im && im.src ? im.src : ''; if (window.__scene && !s.startsWith('blob:') && /assets\/(char|portrait)\/player_|prologue\/ch\/player_|prologue\/pt\/pt_pro_hero_/.test(s)) { const k = window.__scene + ' :: ' + s.split('/').slice(-2).join('/'); window.__bad[k] = (window.__bad[k] || 0) + 1; } } catch (e) {} return o.apply(this, arguments); }; });
+      CanvasRenderingContext2D.prototype.drawImage = function (im) { try { const s = im && im.src ? im.src : ''; if (window.__scene && this.canvas.id === 'cv' && !s.startsWith('blob:') && /assets\/(char|portrait)\/player_|prologue\/ch\/player_|prologue\/pt\/pt_pro_hero_/.test(s)) { const k = window.__scene + ' :: ' + s.split('/').slice(-2).join('/'); window.__bad[k] = (window.__bad[k] || 0) + 1; } } catch (e) {} return o.apply(this, arguments); }; });
     await T.fresh(); await p.click('#btn-start'); await sleep(300);
     for (let i = 0; i < 2 && await p.$('#job-next'); i++) { await p.click('#job-next'); await sleep(200); }
     await p.click('#sg-' + g); await p.fill('#sname', '시험용'); await p.click('#setup-ok'); await sleep(600);

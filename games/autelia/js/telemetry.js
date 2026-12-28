@@ -41,5 +41,5 @@ window.AU = window.AU || {};
     }
   }
   // 다른 스크립트가 모두 읽힌 뒤 연결
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hook); else setTimeout(hook, 0);
+  if (document.readyState !== "complete") document.addEventListener("DOMContentLoaded", hook); else setTimeout(hook, 0);
 })();
