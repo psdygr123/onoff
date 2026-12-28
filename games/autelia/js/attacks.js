@@ -102,13 +102,19 @@ window.AU = window.AU || {};
     hide_keeper: [["swing", 6, { reach: 136, use: 112 }], ["quake", 4]],
     lab_thrower: [["lob", 6, { cyc: 1.9 }], ["roll", 4, { cyc: 1.9 }]],
     lab_injector: [["dashstab", 6, { mult: 1.15 }], ["jab2", 4, { reach: 124, mult: 1.2 }]],
-    lab_summoner: [["summon", 7], ["quake", 5, { n: 4, use: 230, from: 62, pose: "cast", mult: 1 }]],
+    lab_summoner: [["summon", 7], ["quake", 5, { n: 4, use: 230, from: 62, pose: "plant", mult: 1 }]],
     hide_mutfox: [["charge", 6, { wt: 0.55 }], ["pounce", 3, { high: 90, use: 190 }]],
     ash_fox: [["charge", 4, { wt: 0.5 }], ["backcharge", 3, { wt: 0.7 }], ["turncharge", 3]],
     dark_boar: [["charge", 6, { wt: 0.75, speed: 3.6, dur: 0.95, jump: 48, use: 185, rec: 1.1, minD: 70, heavy: 1, tired: 1, cyc: 4.4 }], ["toss", 3, { cyc: 3.8 }]],
     crystal_boar: [["charge", 5, { wt: 0.75, speed: 4, dur: 0.95, jump: 50, use: 200, rec: 1.1, minD: 80, heavy: 1, tired: 1, cyc: 3.6 }], ["toss", 3, { wt: 0.75, reach: 98, cyc: 3 }], ["quake", 4, { n: 5, cyc: 3 }]]
   };
   A.apply(TABLE);
+
+  /* ---------- 공격 전용 그림 ----------
+     pT1 던지기 직전(물건을 손에 쥠) · pT2 던진 순간(빈손) · pRoll 굴려 보낸 순간 · pUp 엄니를 쳐올린 순간 · pDown 지팡이로 바닥을 찍은 순간. 파일은 assets/monster/이름.webp이고, 없으면 있던 그림을 기울여 씀 */
+  A.art0 = function (table) { for (const k in table) { const d = AU.MONSTERS[k]; if (!d) continue; for (const p in table[k]) { const n = table[k][p]; AU.ASSETS["mon_" + n] = { path: "assets/monster/" + n + ".webp", optional: true }; d[p] = "mon_" + n; } } };
+  const BOAR = { pUp: "boar_a3" };
+  A.art0({ lab_thrower: { pT1: "lab_thrower_t1", pT2: "lab_thrower_t2" }, lab_summoner: { pDown: "lab_summoner_a2" }, wild_boar: BOAR, dark_boar: BOAR, crystal_boar: BOAR });
 
   /* ---------- 고르기·시작 ---------- */
   const CYC = 2.1;   // 공격 한 번의 기본 길이(초): 예전 돌진과 같은 간격이라 난이도가 크게 흔들리지 않음
@@ -202,8 +208,8 @@ window.AU = window.AU || {};
     const p = W.player, gap = (p.x - m.x) * m.dir; if (!m.hitN && gap > 0 && gap < 190 && m.y - p.y < (s.jump || 60) && p.y - m.y < 40) { m.hitN = 1; strike(W, m, s, 1); }   // 벽과 보스 사이에 숨어 있으면 부딪히는 충격에 맞음(구석이 늘 안전한 자리가 되지 않게)
     m.stun = s.crash; enter(m, "recover"); W.fx.push({ kind: "sparks", x: m.x + m.dir * m.d.w * 0.5, y: m.y - m.d.h * 0.5, dir: -m.dir, t: 0, dur: 0.5, n: 12, color: "#FFE9A8", spread: 90 }); play("hit_impact"); };
 
-  /* ---------- 던지는 손: 준비 그림에서 물건을 쥔 손의 자리(가운데에서 앞으로 x, 바닥에서 위로 y). 물건이 이 자리에서 나감 ---------- */
-  const HAND = A.HAND = { lab_thrower: [-46, 164], hide_researcher: [45, 184], hide_viren2: [45, 184], hide_viren_mut: [34, 282] };
+  /* ---------- 던지는 손: 팔을 휘두르다 물건을 놓는 자리(가운데에서 앞으로 x, 바닥에서 위로 y). 물건이 이 자리에서 나감 ---------- */
+  const HAND = A.HAND = { lab_thrower: [12, 172], hide_researcher: [45, 184], hide_viren2: [45, 184], hide_viren_mut: [34, 282] };
   const hand = (m) => { const h = HAND[m.type], k = m.d.elite ? 1.3 : 1; return h ? { x: m.x + m.dir * h[0] * k, y: m.y - h[1] * k } : { x: m.x + m.dir * 30, y: m.y - m.d.h * 0.95 }; };
   const FX = () => AU.MFX, rnd = (a, b) => a + Math.random() * (b - a);
   const bits = (W, n, x, y, f) => { const F = FX(); if (F) for (let i = 0; i < n; i++) F.bit(W, x, y, f(i)); };
@@ -254,7 +260,7 @@ window.AU = window.AU || {};
   /* ---------- 그리기: 날아가는 것 ----------
      그림 파일이 있으면 그림을 쓰고, 없거나 아직 안 불러왔으면 아래의 도형으로 그림. 새로 그린 그림은 같은 이름으로 바꿔 넣으면 됨.
      spike 바닥에서 솟는 결정(아래 가운데가 땅) · flask 약병 · rock 돌덩이 · kunai 쿠나이(끝이 오른쪽) */
-  Object.assign(AU.ASSETS, { atk_spike: { path: "assets/fx/atk_spike.webp", optional: true }, atk_flask: { path: "assets/fx/atk_flask.webp", optional: true }, atk_rock: { path: "assets/fx/atk_rock.webp", optional: true } });   // atk_kunai·atk_splash·atk_pool·atk_surge는 그림이 오면 같은 모양으로 한 줄씩 더함. 던지는 사람 그림은 몬스터 정의에 pT1(던지기 직전)·pT2(던진 순간)·pRoll로 적음
+  Object.assign(AU.ASSETS, { atk_spike: { path: "assets/fx/atk_spike.webp", optional: true }, atk_flask: { path: "assets/fx/atk_flask.webp", optional: true }, atk_rock: { path: "assets/fx/atk_rock.webp", optional: true }, atk_splash: { path: "assets/fx/atk_splash.webp", optional: true }, atk_pool: { path: "assets/fx/atk_pool.webp", optional: true } });   // atk_kunai·atk_surge는 그림이 오면 같은 모양으로 한 줄씩 더함. 던지는 사람 그림은 위의 art0에 적음
   const pic = (key, h) => { if (!AU.Img || !AU.Img.has(key)) return null; const im = AU.Img.get(key), k = h / im.naturalHeight; return { im, w: im.naturalWidth * k, h }; };
   const flask = (ctx) => { const g = pic("atk_flask", 40); if (g) { ctx.drawImage(g.im, -g.w / 2, -g.h * 0.58, g.w, g.h); return; } ctx.lineWidth = 2.5; ctx.strokeStyle = "#3A2A48"; ctx.fillStyle = "rgba(226,216,240,.9)"; ctx.fillRect(-4, -18, 8, 9); ctx.strokeRect(-4, -18, 8, 9); ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fill(); ctx.fillStyle = "#9A4FE0"; ctx.beginPath(); ctx.arc(0, 1, 8.5, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.stroke(); ctx.fillStyle = "#F2E6FF"; ctx.beginPath(); ctx.arc(-3, -3, 2.4, 0, 7); ctx.fill(); };
   const rock = (ctx) => { const g = pic("atk_rock", 86); if (g) { ctx.drawImage(g.im, -g.w / 2, -g.h / 2, g.w, g.h); return; } ctx.lineJoin = "round"; ctx.lineWidth = 3; ctx.strokeStyle = "#2E2622"; ctx.fillStyle = "#6E6257"; ctx.beginPath(); [[-34, -8], [-18, -30], [12, -32], [33, -12], [30, 16], [8, 30], [-24, 24]].forEach(([x, y]) => ctx.lineTo(x, y)); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#8C7F71"; ctx.beginPath(); [[-18, -28], [11, -30], [20, -12], [-8, -8]].forEach(([x, y]) => ctx.lineTo(x, y)); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#8E5BD0"; ctx.beginPath(); [[2, 4], [14, -4], [18, 12], [6, 18]].forEach(([x, y]) => ctx.lineTo(x, y)); ctx.closePath(); ctx.fill(); };
@@ -270,6 +276,13 @@ window.AU = window.AU || {};
   A.held = function (ctx, W, m) {
     const s = m.atk; if (!s || !s.rock || m.state !== "windup" || (m.d.pT1 && AU.Img.has(m.d.pT1))) return; const k = clamp(m.st / m.wt, 0, 1), u = ease(clamp((k - 0.12) / 0.5, 0, 1)), H = hand(m), gx = m.x + m.dir * 88;
     ctx.save(); ctx.globalAlpha = Math.min(1, k * 9); ctx.translate(gx + (H.x - gx) * u, m.y - 26 + (H.y - m.y + 6) * u + Math.sin(m.st * 40) * 1.4 * (1 - u)); ctx.rotate(-0.7 * u * m.dir); rock(ctx); ctx.restore();
+  };
+  // 바산이 항아리를 들어 올림: 앞에 놓인 항아리를 집어 머리 위로 치켜듦(항아리를 든 그림이 오면 그리지 않음)
+  A.lifted = function (ctx, m, h) {
+    const d = m.d, key = d.lift; if (!key || m.pat !== "wave" || m.state !== "windup" || (d.pPat && d.pPat.wave && AU.Img.has(d.pPat.wave[0])) || !AU.Img.has(key)) return;
+    const k = clamp(m.st / m.wt, 0, 1), u = ease(clamp((k - 0.16) / 0.42, 0, 1)), go = ease(clamp((k - 0.86) / 0.14, 0, 1)), b = A.bigMove(m, false), im = AU.Img.get(key), jh = 74, jw = jh * im.naturalWidth / im.naturalHeight;
+    const r = h + 24, tx = Math.sin(b.rot) * r + b.ox, ty = Math.cos(b.rot) * r, x = 62 + (tx - 62) * u, y = 36 + (ty - 36) * u + Math.sin(u * Math.PI) * 18;
+    ctx.save(); ctx.globalAlpha = Math.min(1, k * 10); ctx.translate(m.x + m.dir * x, m.y - y); ctx.rotate(m.dir * (b.rot * 0.8 * u + 0.5 * go)); ctx.drawImage(im, -jw / 2, -jh / 2, jw, jh); ctx.restore();
   };
   // 구르는 약병: 물방울을 흘리고, 멈추거나 맞으면 깨짐
   A.rolling = function (W, q, dt) {
@@ -289,7 +302,7 @@ window.AU = window.AU || {};
       ribbon(ctx, q.trail, q.s.rock ? 50 : 21, q.s.rock ? "168,152,160" : "186,116,250", q.s.rock ? 0.3 : 0.75); ctx.translate(q.x, q.y); ctx.rotate(q.t * (q.s.rock ? 3.4 : 8) * q.dir); if (q.s.rock) rock(ctx); else flask(ctx);
     } else if (q.own === "pool") {   // 독 웅덩이: 울퉁불퉁한 가장자리, 가운데가 짙고 거품이 오름
       const a = Math.min(1, q.t * 6) * Math.min(1, (q.life - q.t) * 3), grow = Math.min(1, 0.45 + q.t * 4), w = q.w * grow; ctx.translate(q.x, q.y + 3); ctx.globalAlpha = a;
-      const g = pic("atk_pool", 24); if (g) ctx.drawImage(g.im, -w * 1.1, -14, w * 2.2, 24); else {
+      const g = pic("atk_pool", 24); if (g) ctx.drawImage(g.im, -w * 1.12, -w * 0.2 - 2, w * 2.24, w * 0.4); else {
         const blob = (k, o) => { ctx.beginPath(); for (let i = 0; i <= 28; i++) { const t = i / 28 * Math.PI * 2, r = 1 + 0.09 * Math.sin(t * 3 + q.x + o) + 0.05 * Math.sin(t * 7 + q.x * 2 + q.t * 3); ctx.lineTo(Math.cos(t) * w * 1.04 * k * r, Math.sin(t) * 10.5 * k * r + o); } ctx.closePath(); };
         const gr = ctx.createRadialGradient(0, 0, 2, 0, 0, w); gr.addColorStop(0, "#5B1F97"); gr.addColorStop(0.65, "#7D36C4"); gr.addColorStop(1, "#A565E6"); blob(1, 0); ctx.fillStyle = gr; ctx.fill(); ctx.strokeStyle = "rgba(58,24,88,.8)"; ctx.lineWidth = 1.6; ctx.stroke();
         ctx.fillStyle = "rgba(226,194,255,.55)"; ctx.beginPath(); ctx.ellipse(-w * 0.32, -4, w * 0.34, 1.9, -0.03, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(w * 0.36, 2.5, w * 0.2, 1.4, 0, 0, 7); ctx.fill(); }
@@ -313,7 +326,7 @@ window.AU = window.AU || {};
     if (f.kind === "cloud") {   // 확 뿌린 약: 앞으로 퍼지는 보랏빛 안개
       for (let i = 0; i < 15; i++) { const a = -0.55 + ((i * 0.37) % 1) * 1.2, d = f.r * (0.22 + 0.72 * ((i * 0.61) % 1)) * (0.4 + 0.6 * ease(Math.min(1, k * 2.6))), x = Math.cos(a) * d, y = Math.sin(a) * d * 0.8 + 26 * k * k, r = (11 + (i % 4) * 6 + 26 * k) * Math.min(1, 0.4 + k * 5), g = ctx.createRadialGradient(x, y, 0, x, y, r), c = i % 3 ? "150,84,224" : "214,178,255"; g.addColorStop(0, "rgba(" + c + "," + (0.42 * (1 - k)).toFixed(3) + ")"); g.addColorStop(1, "rgba(" + c + ",0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
       ctx.fillStyle = "#A45BEB"; for (let i = 0; i < 12; i++) { const a = -0.5 + ((i * 0.29) % 1) * 0.95, d = f.r * (0.3 + 0.8 * ((i * 0.43) % 1)) * Math.min(1, k * 2.4); ctx.globalAlpha = 0.9 * (1 - k); ctx.beginPath(); ctx.arc(Math.cos(a) * d, Math.sin(a) * d + 90 * k * k, 1.8 + (i % 3) * 1.2, 0, 7); ctx.fill(); }
-    } else if (f.kind === "splash") { const g = pic("atk_splash", f.r * 1.9); if (g) { const e = 0.7 + 0.3 * ease(Math.min(1, k * 3)); ctx.globalAlpha = Math.min(1, (1 - k) * 2.2); ctx.drawImage(g.im, -g.w * e / 2, -g.h * e + 4, g.w * e, g.h * e); }
+    } else if (f.kind === "splash") { const g = pic("atk_splash", f.r * 1.6); if (g) { const e = 0.7 + 0.3 * ease(Math.min(1, k * 3)); ctx.globalAlpha = Math.min(1, (1 - k) * 2.2); ctx.drawImage(g.im, -g.w * e / 2, -g.h * e + 4, g.w * e, g.h * e); }
     } else if (f.kind === "arc") {   // 머리 위에서 앞 아래로 훑는 초승달 자국(up이면 아래에서 위로)
       const bl = AU.MFX && AU.MFX.tinted("blade", f.color, f.color === "#D9B8FF" ? 0.55 : 0);
       if (bl) { const e = ease(Math.min(1, k * 2.4)), w = f.r * 0.92, h = f.r * 1.55; ctx.scale(1, f.up ? -1 : 1); ctx.rotate(-0.75 + 0.95 * e); ctx.globalAlpha = Math.min(1, k * 8) * (k < 0.45 ? 0.95 : 0.95 * (1 - (k - 0.45) / 0.55)); ctx.drawImage(bl, f.r * 1.06 - w, -h / 2, w, h); ctx.restore(); return; }   // 그림이 있으면 붓으로 그린 자국을 휘두름
@@ -336,7 +349,7 @@ window.AU = window.AU || {};
     nibble: (m, s) => { const u = pulse(m.st, s.hits, 0.2); if (u < 0) return P("wind", { ox: -2 }); const e = spring(u); return P("hit", { sx: 1 + 0.1 * e, ox: 12 * e, rot: 0.04 * e }); },
     claw: (m, s, u) => P("hit", { sy: 1 - 0.07 * spring(u), sx: 1 + 0.06 * spring(u), ox: 4 }),
     snap: (m, s) => { const u = pulse(m.st, s.hits, 0.24); return u < 0 ? P("wind") : P("hit", { ox: 8 * spring(u), sx: 1 + 0.05 * spring(u) }); },
-    toss: (m, s, u) => { const e = ease(Math.min(1, u * 2)); return P("idle", { rot: 0.16 - 0.42 * e, ox: 12, up: 5 * e, sy: 1 + 0.05 * e }); },
+    toss: (m, s, u) => { const e = ease(Math.min(1, u * 2)); if (has(m.d.pUp)) return u < 0.12 ? P("wind", { ox: 6 }) : P("up", { rot: 0.1 - 0.14 * e, ox: 10 * e, up: 6 * Math.sin(Math.min(1, u * 1.3) * Math.PI), sy: 1 + 0.04 * e }); return P("idle", { rot: 0.16 - 0.42 * e, ox: 12, up: 5 * e, sy: 1 + 0.05 * e }); },
     swing: (m, s, u) => P("hit", { ox: 6 * spring(u), rot: 0.05 * spring(u) }),
     swing2: (m, s) => { const b = s.hits[1][0]; return m.st < 0.4 || m.st >= b - 0.05 ? P("hit", { rot: 0.05 }) : P("wind", { rot: -0.05 * Math.min(1, (m.st - 0.4) / 0.2) }); },
     thrust: (m, s, u) => P("hit", { ox: 10 * spring(u) }),
@@ -344,9 +357,10 @@ window.AU = window.AU || {};
     shove: (m, s, u) => P("wind", { ox: 20 * spring(u), rot: 0.09 * spring(u) }),
     sting: (m, s, u) => P("hit", { rot: 0.1 * spring(u), ox: 12 * spring(u) }),
     // 던지기: 젖혔던 몸이 앞으로 확 넘어가며 놓고, 그대로 따라 나감. t2 = 던진 순간의 그림(있으면)
-    throw: (m, s, u) => { if (has(m.d.pT2)) return P("t2", { ox: 8 * spring(Math.min(1, u * 1.2)), rot: 0.04 * spring(u) }); const e = ease(Math.min(1, u * 3.2)); return m.d.pLunge ? P("hit", { rot: 0.05 * e, ox: 10 * e }) : u < 0.2 ? P("wind", { rot: 0.2 * u / 0.2, ox: 12 * u / 0.2 }) : P("idle", { rot: 0.24 - 0.16 * u, ox: 18 - 6 * u, sy: 0.95 }); },
+    throw: (m, s, u) => { if (has(m.d.pT2)) return m.st < s.at ? P(has(m.d.pT1) ? "t1" : "wind", { rot: 0.08, ox: 5 }) : P("t2", { ox: 8 * spring(Math.min(1, u * 1.2)), rot: 0.04 * spring(u) }); const e = ease(Math.min(1, u * 3.2)); return m.d.pLunge ? P("hit", { rot: 0.05 * e, ox: 10 * e }) : u < 0.13 ? P(has(m.d.pT1) ? "t1" : "wind", { rot: 1.1 * u, ox: 60 * u }) : P("idle", { rot: 0.24 - 0.16 * u, ox: 18 - 6 * u, sy: 0.95 }); },
     rollout: (m, s, u) => (has(m.d.pRoll) ? P("roll", { ox: 6 }) : P("idle", { rot: 0.27 - 0.12 * u, ox: 18, sy: 0.88, sx: 1.05 })),
     cast: () => P("wind", { up: 2 }),
+    plant: (m, s, u) => (has(m.d.pDown) ? P("down", { ox: 4, sy: 1 - 0.04 * spring(u) }) : P("wind", { up: 2 })),   // 치켜든 지팡이를 바닥에 내리찍음
     // 거대한 몸: 결정 팔을 치켜든 그림에서 앞으로 확 기울여 내려치는 느낌을 냄(전용 그림이 생기면 pSwing 등으로 바꿈)
     heavy: (m, s, u) => { const e = ease(Math.min(1, u * 3)); return P(u < 0.2 ? "wind" : "idle", { rot: 0.26 * e, ox: 24 * e, sy: 1 - 0.05 * e }); },
     rampage: (m, s) => { const u = pulse(m.st, s.hits, 0.3); if (u < 0) return P("wind", { rot: -0.1, ox: -6 }); const e = spring(u); return P(u < 0.12 ? "wind" : "idle", { rot: 0.26 * e, ox: 22 * e, sy: 1 - 0.05 * e }); },
@@ -355,7 +369,7 @@ window.AU = window.AU || {};
   const WIND = {   // 준비 자세: k 0→1
     bite: (k) => P("wind", { ox: -10 * k, rot: -0.05 * k, sy: 1 + 0.05 * k }), nibble: (k, m) => P("wind", { ox: -5 * k + Math.sin(m.st * 60) * 1.2 * k }), claw: (k) => P("wind", { up: 3 * k, rot: -0.07 * k, sy: 1 + 0.05 * k }), snap: (k, m) => P(Math.sin(m.st * 18) > 0 ? "wind" : "idle"),
     toss: (k) => P("wind", { rot: 0.1 * k, ox: -8 * k }), swing: (k) => P("wind", { rot: -0.08 * k, ox: -6 * k }), swing2: (k) => P("wind", { rot: -0.08 * k, ox: -9 * k }), thrust: (k, m) => (m.d.pWind === m.d.pLunge ? P("idle", { rot: -0.17 * ease(k), ox: -20 * k, sy: 1 - 0.07 * k }) : P("wind", { ox: -14 * k })),
-    jab2: (k, m) => (m.d.pWind === m.d.pLunge ? P("idle", { rot: -0.13 * ease(k), ox: -15 * k, sy: 1 - 0.09 * k }) : P("wind", { ox: -8 * k })), shove: (k) => P("wind", { rot: -0.1 * k, ox: -8 * k }), sting: (k) => P("wind", { rot: -0.06 * k, up: 2 * k }), throw: (k, m) => P(has(m.d.pT1) ? "t1" : "wind", { rot: -0.13 * ease(k), ox: -10 * k, sy: 1 + 0.02 * k }), rollout: (k) => P("idle", { sy: 1 - 0.13 * ease(k), sx: 1 + 0.06 * k, rot: 0.13 * k, ox: -14 * k }), cast: (k, m) => P("wind", { up: 2 + 2 * Math.sin(m.st * 9) }),
+    jab2: (k, m) => (m.d.pWind === m.d.pLunge ? P("idle", { rot: -0.13 * ease(k), ox: -15 * k, sy: 1 - 0.09 * k }) : P("wind", { ox: -8 * k })), shove: (k) => P("wind", { rot: -0.1 * k, ox: -8 * k }), sting: (k) => P("wind", { rot: -0.06 * k, up: 2 * k }), throw: (k, m) => (has(m.d.pT1) ? P("t1", { rot: -0.06 * ease(k), ox: -8 * k, sy: 1 + 0.02 * k }) : P("wind", { rot: -0.13 * ease(k), ox: -10 * k, sy: 1 + 0.02 * k })), rollout: (k) => P("idle", { sy: 1 - 0.13 * ease(k), sx: 1 + 0.06 * k, rot: 0.13 * k, ox: -14 * k }), cast: (k, m) => P("wind", { up: 2 + 2 * Math.sin(m.st * 9) }), plant: (k) => P("wind", { up: 5 * ease(k), rot: -0.05 * k, sy: 1 + 0.02 * k }),
     heavy: (k) => P("wind", { rot: -0.12 * k, ox: -10 * k }), rampage: (k) => P("wind", { rot: -0.12 * k, ox: -10 * k }), roar: (k) => P("idle", { sy: 1 - 0.08 * k, sx: 1 + 0.04 * k })
   };
   A.pose = function (m) {
@@ -370,14 +384,28 @@ window.AU = window.AU || {};
     if (m.state === "lunge") { const u = Math.min(1, m.st / s.dur); return s.move === "leap" ? P("hit", { rot: -0.32 + 0.64 * u }) : P(m.d.pWind === m.d.pLunge ? "idle" : "hit", { rot: m.d.pWind === m.d.pLunge ? 0.2 : 0, up: Math.abs(Math.sin(m.st * (s.heavy ? 15 : 19))) * (s.heavy ? 5 : 7) }); }
     if (m.state === "recover") {   // 휘두른 자세로 잠깐 멈췄다가 숨을 고름
       if ((s.pose === "heavy" || s.pose === "rampage") && m.st < 0.35) return P("idle", { rot: 0.22, ox: 18, sy: 0.96 });
-      if (m.st < Math.min(0.28, s.rec * 0.5) && s.pose && s.pose !== "bite" && s.pose !== "toss") return s.pose === "shove" || s.pose === "cast" ? P("wind") : s.pose === "rollout" || (s.pose === "throw" && !m.d.pLunge && !has(m.d.pT2)) ? P("idle", { rot: 0.08, ox: 8, sy: 0.96 }) : s.pose === "throw" && has(m.d.pT2) ? P("t2") : P("hit");
+      if (s.pose === "toss" && has(m.d.pUp) && m.st < 0.22) return P("up", { rot: -0.03 }); if (s.pose === "plant" && has(m.d.pDown) && m.st < 0.4) return P("down");
+      if (m.st < Math.min(0.28, s.rec * 0.5) && s.pose && s.pose !== "bite" && s.pose !== "toss") return s.pose === "shove" || s.pose === "cast" || s.pose === "plant" ? P("wind") : s.pose === "rollout" || (s.pose === "throw" && !m.d.pLunge && !has(m.d.pT2)) ? P("idle", { rot: 0.08, ox: 8, sy: 0.96 }) : s.pose === "throw" && has(m.d.pT2) ? P("t2") : P("hit");
       return P("idle", { sy: 0.96 + 0.025 * Math.sin(m.st * 13), sx: 1.02, rot: m.stun ? 0.12 : 0.03 });
+    }
+    return null;
+  };
+  // 예전 방식의 보스가 던지거나 내려칠 때: 몸을 낮췄다가 뒤로 크게 젖히고, 놓는 순간 앞으로 넘어가 한 걸음 따라 나감. 자세 그림(posed)이 있으면 조금만 움직임
+  A.bigMove = function (m, posed) {
+    const q = posed ? 0.3 : 1, W0 = { sx: 1, sy: 1, rot: 0, ox: 0, up: 0 }, slam = m.pat === "slam";
+    if (m.state === "windup") {
+      const k = Math.min(1, m.st / (m.wt || 0.5)), dip = Math.sin(clamp(k / 0.3, 0, 1) * Math.PI), back = ease(clamp((k - 0.16) / 0.5, 0, 1)), go = ease(clamp((k - 0.86) / 0.14, 0, 1)), shake = back * (1 - go) * Math.sin(m.st * 46) * 0.012;
+      return Object.assign(W0, { rot: q * (0.12 * dip - (slam ? 0.3 : 0.36) * back + 0.42 * go) + shake, ox: q * (-20 * back + 22 * go), sy: 1 - q * 0.12 * dip + q * 0.08 * back, sx: 1 + q * 0.06 * dip - q * 0.04 * back, up: slam ? q * 12 * back * (1 - go) : 0 });
+    }
+    if (m.state === "strike") {
+      const t = m.pat === "wave" && m.rage && m.st >= 0.3 ? Math.max(0, m.st - 0.31) : m.st, f = ease(clamp(t / 0.08, 0, 1)), e = f * (1 - ease(clamp((t - 0.2) / 0.2, 0, 1)));   // 성난 때는 한 번 더 던짐
+      return Object.assign(W0, { rot: q * (0.06 * (1 - f) + 0.4 * e), ox: q * (2 + 40 * e), sy: 1 - q * 0.09 * e, sx: 1 + q * 0.05 * e });
     }
     return null;
   };
   // 그림 이름과 그릴 너비
   A.art = function (m, a) {
-    const d = m.d, key = a.key === "wind" ? d.pWind : a.key === "hit" ? d.pLunge || d.pWind : a.key === "t1" ? d.pT1 : a.key === "t2" ? d.pT2 : a.key === "roll" ? d.pRoll : d.walkIdle || d.sprite, k = key && AU.Img.has(key) ? key : d.sprite, im = AU.Img.get(k);
+    const d = m.d, key = a.key === "wind" ? d.pWind : a.key === "hit" ? d.pLunge || d.pWind : a.key === "t1" ? d.pT1 : a.key === "t2" ? d.pT2 : a.key === "roll" ? d.pRoll : a.key === "up" ? d.pUp : a.key === "down" ? d.pDown : d.walkIdle || d.sprite, k = key && AU.Img.has(key) ? key : d.sprite, im = AU.Img.get(k);
     return { im, dw: k === d.sprite && !d.walkIdle ? d.sw : d.sw * im.naturalWidth / (d.walkRefW || im.naturalWidth) };
   };
 })();
