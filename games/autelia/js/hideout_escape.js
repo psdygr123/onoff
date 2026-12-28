@@ -17,8 +17,24 @@ window.AU = window.AU || {};
   });
   const leo = { id: "esc_leo", x: 0 }, kaya = { id: "kaya", x: 0 }, porter = { id: "esc_porter", x: 0 }, CREW = [kaya, leo, porter], GAP = [100, 205, 310];
   // 감방 앞에서 숨어 기다림: 카야를 만난 뒤부터 문을 살필 때까지
-  const WAIT = [{ id: "kaya", x: 2190 }, { id: "esc_leo", x: 2075 }, { id: "esc_porter", x: 2280 }];
+  const WAIT = [{ id: "kaya", x: 2160 }, { id: "esc_leo", x: 1950 }, { id: "esc_porter", x: 2262 }];
   Object.defineProperty(AU.MAPS.hide_lab, "npcs", { enumerable: true, configurable: true, get: () => (S_() && F_().kaya_met && H.escapeStep() < 1 ? WAIT : []) });
+
+  /* 쇠창살 감방과 그 안의 세 사람(12-29). 처음에는 창살 너머로 보이고, 자물쇠를 풀면 창살이 걷히고, '밖으로 나옵니다'에서 레오와 짐꾼이, 이름을 나눌 때 카야가 걸어 나옴 */
+  { const CX = 2050, CW = 330, K = CW / 500, X0 = CX - CW / 2, TOP = 442, BOT = 538, m = AU.MAPS.hide_lab, old = m.deco;
+    const HOLE = [[74, 164], [214, 308], [368, 460]].map((h) => h.map((v) => X0 + v * K)), IN = [["leo", 0, 1950, 141], ["npc_oldporter", 1, 2262, 141], ["npc_kaya", 2, 2160, 133]]; let out = {};
+    const at = (re) => { const d = AU.UI.dialog; if (!d || !d.lines) return false; const k = d.lines.findIndex((l) => re.test(typeof l === "string" ? l : (l && l.t) || "")); return k >= 0 && d.i >= k; };
+    m.deco = (ctx, W, layer) => {
+      if (old) old(ctx, W, layer); if ((layer !== "back" && layer !== "front") || !S_()) return; const q = S_().quests.q_h1c, inside = !F_().kaya_met && !!q && q.state === "active", now = performance.now();
+      if (layer === "back") { const im = AU.Img.has("ob_lab_cell") && AU.Img.get("ob_lab_cell"); if (im) { const h = CW * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, X0, FLOOR + 6 - h, CW, h); } }
+      if (!inside) { out = {}; return; } if (!AU.UI.dialog) out = {}; else { if (!out.key && at(/자물쇠를 풉니다/)) out.key = now; if (!out.a && at(/^레오와 늙은 짐꾼이 밖으로 나옵니다/)) out.a = now; if (!out.b && at(/^이름이 뭐예요\?/)) out.b = now; }
+      for (const [key, i, x1, h] of IN) { const t0 = key === "npc_kaya" ? out.b : out.a, [a, b] = HOLE[i], x0 = (a + b) / 2, len = Math.abs(x1 - x0), k = t0 ? Math.min(1, (now - t0) / 1000 * 95 / Math.max(40, len)) : 0, walk = k > 0 && k < 1 && len > 20; if ((layer === "front") !== (k > 0)) continue;
+        const face = W.player.x < x0 ? -1 : 1; ctx.save();
+        if (!k) { ctx.beginPath(); ctx.rect(a, TOP, b - a, BOT - TOP); ctx.clip(); W.sprite(ctx, key, x0 + (key === "npc_kaya" ? 6 : 0), TOP + 14 + h, h, key === "npc_kaya" ? 1 : face, 0); ctx.fillStyle = "rgba(24,14,34,.34)"; ctx.fillRect(a, TOP, b - a, BOT - TOP); }
+        else { const wk = walk && AU.Img.has(key + "_walk"), x = x0 + (x1 - x0) * k; W.sprite(ctx, wk ? key + "_walk" : key, x, FLOOR + 2 - (walk && !wk ? Math.abs(Math.sin(now / 130)) * 3 : 0), h, walk ? Math.sign(x1 - x0) : W.player.x < x ? -1 : 1, wk ? Math.floor(now / 170) % 4 : 0); }
+        ctx.restore(); }
+      if (layer === "back" && AU.Img.has("ob_lab_cell_bars")) { const k = out.key ? Math.min(1, (now - out.key) / 600) : 0, im = AU.Img.get("ob_lab_cell_bars"), h = CW * im.naturalHeight / im.naturalWidth; if (k < 1) { ctx.save(); ctx.globalAlpha = 1 - k; ctx.drawImage(im, X0, FLOOR + 6 - h, CW, h); ctx.restore(); } }
+    }; }
 
   /* ---------- 무너지는 길 ---------- */
   const W_ = 3835, START = (H.FALL_X = 3620), RUN = 330;

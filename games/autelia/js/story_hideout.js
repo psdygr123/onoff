@@ -16,7 +16,7 @@ window.AU = window.AU || {};
      12-29 함께 갇혀 있던 카야(돌을 닦던 우물 집 손녀, 새 친구)와 늙은 짐꾼도 이 방에서 만나 끝에 함께 탈출. 초록 밀랍 원석 장부 + 레오 증언(사막 카라반 짐)으로 다음 막의 이유.
      레오 그림: assets/portrait/leo.webp(초상화), assets/char/leo.webp(서 있는 그림) */
   Object.assign(AU.ASSETS, { pt_leo: { path: "assets/portrait/leo.webp" }, leo: { path: "assets/char/leo.webp" } });   // 12-12 레오 그림(C안: 납작 모자·반창고)
-  Object.assign(AU.ASSETS, { pt_kaya: { path: "assets/portrait/npc_kaya.webp" }, npc_kaya: { path: "assets/char/npc_kaya.webp" }, npc_kaya_walk: { path: "assets/char/walk/npc_kaya.webp", frames: 4, optional: true }, npc_oldporter: { path: "assets/char/npc_oldporter.webp" } });   // 12-29 카야의 얼굴은 새 그림, 서 있는 두 사람은 임시 그림
+  Object.assign(AU.ASSETS, { pt_kaya: { path: "assets/portrait/npc_kaya.webp" }, ob_lab_cell: { path: "assets/object/lab_cell.webp" }, ob_lab_cell_bars: { path: "assets/object/lab_cell_bars.webp" }, npc_kaya: { path: "assets/char/npc_kaya.webp" }, npc_kaya_walk: { path: "assets/char/walk/npc_kaya.webp", frames: 4, optional: true }, npc_oldporter: { path: "assets/char/npc_oldporter.webp" } });   // 12-29 카야의 얼굴은 새 그림, 서 있는 두 사람은 임시 그림
   const KA = { name: "카야", portrait: "pt_kaya" }, KA0 = { name: "벽에 귀를 댄 사람", portrait: "pt_kaya" };
   const LEO = { name: "레오", portrait: "pt_leo" }, NIK = { name: "니코스", portrait: "pt_nikos" };
 
@@ -131,7 +131,7 @@ window.AU = window.AU || {};
           { label: "기록을 챙긴다", key: null, fn: () => { AU.G.S.flags.choice_faustos_records = "take"; AU.UI.say(HERO, [L(HERO, "(제페토 씨라면 읽어 낼 수 있을지도 몰라. 가져가자.)")]); AU.G.save("choice"); } },
           { label: "기록을 불태운다", key: null, fn: () => { AU.G.S.flags.choice_faustos_records = "burn"; AU.UI.say(HERO, [L(HERO, "(기록이 불길 속에서 검게 말려 들어간다. 이런 건 남겨 둘 수 없어.)")]); AU.G.save("choice"); } }] }), 300) },
       /* 갇힌 사람들: 연구원을 모두 물리치면 열림. 12-29 레오 + 새 친구 카야와의 첫 만남(벽 뒤의 숨소리 = 닫힌 문의 복선). 사람들은 여기 숨어 기다리다 끝에 함께 탈출 */
-      { id: "lab_cell", img: "ob_spot_tun_cages", w: 220, x: 2050, kind: "investigate", label: "쇠창살 감방", needFlag: "lab_cleared", lines: [
+      { id: "lab_cell", img: "ob_none", tagUp: 148, x: 2050, kind: "investigate", label: "쇠창살 감방", needFlag: "lab_cleared", lines: [
         "실험 구역 구석, 쇠창살 안에 사람 셋이 웅크리고 있습니다. 연구원들이 쓰러지자 한 청년이 창살에 매달립니다.",
         L(LEO, "구, 구해 주러 온 거예요? 저는 레오예요. 포르투 노바 부두에서 짐을 나르던..."),
         L(HERO, "니코스 씨 동생이죠? 형이 부두에서 많이 찾고 있어요."),
