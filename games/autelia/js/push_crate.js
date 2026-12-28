@@ -30,7 +30,7 @@ window.AU = window.AU || {};
   const init0 = W.init;   // 잠입 도중에 저장한 자리는 경비 앞일 수 있어, 이어 할 때는 다시 시작하는 자리에서
   W.init = function () {
     const S = AU.G.S, m = AU.MAPS[S.map], sm = m && m.stealthMission;
-    if (sm && sm.reload && AU.G.questStatus(sm.quest) === "active" && !S.flags[sm.flag]) S.x = this.stealthStart(m);
+    if (sm && sm.reload && ["active", "ready"].includes(AU.G.questStatus(sm.quest)) && !S.flags[sm.flag]) S.x = this.stealthStart(m);
     return init0.apply(this, arguments);
   };
 

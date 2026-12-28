@@ -26,6 +26,18 @@ const URL = (process.env.GAME_URL || "http://localhost:8801") + "/index.html?dev
     // 옛 저장: 궤짝까지 살핀 상태, 장부까지 살핀 상태
     const old = await ev(() => { const S = AU.G.S, o = {}; S.quests.q_a3_recon = { state: "active", prog: [1], spots: { yard_crates: true } }; AU.G.refreshQuest("q_a3_recon"); o.a = S.quests.q_a3_recon.state; o.need = !!AU.G.spotObjective("yard_ledger"); S.quests.q_a3_recon = { state: "active", prog: [1], spots: { yard_ledger: true } }; S.map = "yard"; S.x = 3500; AU.World.init(); o.x = AU.World.player.x; AU.G.refreshQuest("q_a3_recon"); o.b = S.quests.q_a3_recon.state; return o; });
     T("Y5", "예전 저장 이어 하기: 궤짝만 본 저장은 장부가 남고, 장부를 본 저장은 보고로 넘어가며 자리는 입구로", old.a === "active" && old.need && old.b === "ready" && old.x === 120, old);
+    // 예전 저장이 새 폭(2480) 밖에 있을 때: 임무 중 / 보고만 남음 / 이미 끝냄. 끝냄은 화면 안으로 들어와 걸어 나갈 수 있어야 함
+    const far = {}; for (const [k, st, clear] of [["임무 중", "active", false], ["장부까지 살핌", "ready", false], ["끝냄", "done", true]]) {
+      await ev(([st, clear]) => { const S = AU.G.S; AU.UI.dialog = null; AU.World.trans = null; S.flags.yard_clear = clear; S.quests.q_a3_recon = { state: st, prog: [st === "active" ? 0 : 2], spots: st === "active" ? {} : { yard_crates: true, yard_ledger: true } }; S.map = "yard"; S.x = 3500; S.hp = AU.G.d().maxHp; AU.World.init(); }, [st, clear]);
+      if (clear) await ev(() => AU.World.monsters.forEach((m) => { m.alive = false; m.respawnT = -1; }));
+      await sleep(1200); const at = await ev(() => ({ x: Math.round(AU.World.player.x), sx: Math.round(AU.World.player.x - AU.World.camX), cam: Math.round(AU.World.camX) })); await hold("ArrowLeft", 500); far[k] = Object.assign(at, { moved: at.x - (await see()).x }); }
+    const okf = (v) => v.x >= 0 && v.x <= 2480 && v.sx >= 0 && v.sx <= 1280 && v.cam <= 1200 && v.moved > 40;
+    T("Y6", "x 3500에 저장된 예전 기록도 화면 안에서 시작하고 걸을 수 있음(임무 중·보고 앞은 입구)", Object.values(far).every(okf) && far["임무 중"].x === 120 && far["장부까지 살핌"].x === 120, far);
+    // 궤짝만 살핀 예전 저장: 장부를 실제로 살피고 나가면 끝남
+    await ev(() => { const S = AU.G.S; S.flags.yard_clear = false; S.quests.q_a3_recon = { state: "active", prog: [1], spots: { yard_crates: true } }; S.x = 2100; AU.World.init(); AU.World.monsters.forEach((m) => { m.alive = false; m.respawnT = -1; }); AU.World.player.x = 2340; }); await sleep(150);
+    await p.keyboard.press("Space"); await sleep(250); for (let i = 0; i < 12 && await ev(() => !!AU.UI.dialog); i++) { await p.keyboard.press("Space"); await sleep(130); }
+    const mid = await ev(() => { AU.World.player.x = 50; return AU.G.questStatus("q_a3_recon"); }); await sleep(150); await p.keyboard.press("ArrowUp"); s = await until((v) => v.map === "valley", 3000);
+    T("Y7", "궤짝만 살핀 예전 저장: 장부를 살피면 보고로 넘어가고 나가면 잠입 성공", mid === "ready" && !!s && await ev(() => AU.G.S.flags.yard_clear), { mid, s });
   }
 
   if (!PART || PART === "push") {
@@ -53,6 +65,11 @@ const URL = (process.env.GAME_URL || "http://localhost:8801") + "/index.html?dev
     // 끝까지: 보너스와 다음 구역
     await start(M, Q); await ev(() => { const S = AU.G.S; S.flags.hide_sneak_bonus = false; S.silver = 0; AU.World.monsters.forEach((m) => { m.alive = false; m.respawnT = -1; }); AU.G.completeSpot("hide_cargo"); AU.World.player.x = 2310; }); s = await until((v) => v.map === "hide_duel", 4000); const sv = await ev(() => ({ s: AU.G.S.silver, c: AU.G.S.flags.hide_outer_clear })); T("P16", "한 번도 안 들키고 끝에 닿으면 보너스 +100, 결투 필드로", !!s && sv.s === 100 && sv.c, sv);
     await ev(() => { AU.UI.dialog = null; AU.World.trans = null; AU.World.enterMap("hide_outer", 300, true); }); await sleep(200); await p.keyboard.press("Space"); await sleep(150); s = await see(); T("P17", "지난 뒤에는 잠입이 꺼지고 상자에 붙지 않음", !(await ev(() => AU.World.stealthOn())) && !s.grab, s);
+    // 잠입 중에는 다섯 경비 모두 싸움으로 넘어가지 않고, 지난 뒤에는 보초도 쫓아와 때리고 쓰러뜨릴 수 있음
+    const no = await ev(async () => { const W = AU.World, S = AU.G.S, out = []; for (let i = 0; i < 5; i++) { S.flags.hide_outer_clear = false; S.quests.q_h1a = { state: "active", prog: [0, 0], spots: {} }; W.trans = null; W.enterMap("hide_outer", 120, true); const m = W.monsters[i], q = W.player; W.map.hideSpots.forEach((h) => { h.x = -900; }); q.invuln = 0; const hp = (S.hp = AU.G.d().maxHp), seen = new Set(); for (let k = 0; k < 400 && !W.trans; k++) { q.x = m.x + m.dir * 70; W.updateMonsters(1 / 60); seen.add(m.state + (m.atk ? "공격" : "")); } out.push([[...seen].join(), !!(W.trans && W.trans.caught), S.hp === hp]); W.trans = null; } return out; });
+    T("P18", "잠입 중에는 어느 경비도 공격하지 않고 들킨 것으로만 끝남", no.every((v) => v[0] === "patrol" && v[1] && v[2]), no);
+    const fi = await ev(() => { const W = AU.World, S = AU.G.S, out = []; for (let i = 0; i < 5; i++) { S.flags.hide_outer_clear = true; S.quests.q_h1a = { state: "active", prog: [1, 0], spots: { hide_cargo: true } }; W.trans = null; W.enterMap("hide_outer", 120, true); W.monsters.forEach((v, k) => { if (k !== i) { v.alive = false; v.respawnT = -1; } }); const m = W.monsters[i], q = W.player, seen = new Set(), x0 = m.x; let hit = 0; for (let k = 0; k < 300; k++) W.updateMonsters(1 / 60); const walked = Math.abs(m.x - x0) > 1 || m.dir; q.x = m.x + m.dir * 110; q.vx = 0; for (let k = 0; k < 900; k++) { q.invuln = 0; S.hp = AU.G.d().maxHp; const h = S.hp; W.updateMonsters(1 / 60); if (S.hp < h) hit++; q.dead = false; seen.add(m.state); } S.hp = AU.G.d().maxHp; m.hp = 1; W.hurtMonster(m, 5, 1, 0); out.push([[...seen].join(), hit, m.alive, !!walked]); } S.flags.hide_outer_clear = false; return out; });
+    T("P19", "잠입을 지난 뒤에는 보초도 쫓아와 때리고, 쓰러뜨릴 수 있음", fi.every((v) => /chase/.test(v[0]) && v[1] > 0 && v[2] === false), fi);
   }
 
   if (!PART || PART === "play") {   // 키보드만으로 끝까지. 화면에 보이는 것(경비가 보는 쪽, 돌아서기 표시)만 보고 판단
