@@ -202,7 +202,7 @@ window.AU = window.AU || {};
 
   /* ==================== 9-5. 수문 앞의 바산 ==================== */
   const SW = 1484, FL = { y: 640, st: "low", t: 0 }, TOP = 508, TK = { on: false };
-  M.vasan_gate = Object.assign({}, M.vasan, { name: "수문 앞의 바산", lv: 19, hp: 3700, atk: 66, patterns: ["lunge", "slam", "wave", "lunge"], ragePatterns: ["chain", "wave", "slam"], exp: 6500, projEnd: null,
+  M.vasan_gate = Object.assign({}, M.vasan, { name: "수문 앞의 바산", lift: null, pPat: Object.assign({}, M.vasan.pPat, { wave: M.vasan.pPat.slam }), lv: 19, hp: 3700, atk: 66, patterns: ["lunge", "slam", "wave", "lunge"], ragePatterns: ["chain", "wave", "slam"], exp: 6500, projEnd: null,
     projDraw: (ctx, q) => { ctx.save(); ctx.translate(q.x, q.y); ctx.scale(q.dir, 1); const g = ctx.createLinearGradient(0, -76, 0, 6); g.addColorStop(0, "rgba(226,246,253,.95)"); g.addColorStop(0.4, "rgba(116,186,220,.85)"); g.addColorStop(1, "rgba(58,122,166,.7)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-76, 4); ctx.quadraticCurveTo(-30, -18, 4, -66); ctx.quadraticCurveTo(40, -86, 46, -44); ctx.quadraticCurveTo(30, -58, 24, -34); ctx.quadraticCurveTo(26, -8, 52, 4); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2.5; ctx.stroke(); ctx.restore(); } });
   const ledge = (x) => ({ x, y: 506, w: 190, thin: true, skin: "pf_iron" });
   const slu = AU.MAPS[SLU] = {

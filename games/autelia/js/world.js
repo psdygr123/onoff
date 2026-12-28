@@ -1050,7 +1050,7 @@ window.AU = window.AU || {};
         ctx.save(); ctx.translate(x + (m.dir < 0 ? -1 : 1) * 14 * lunge, y - (m.state === "chase" || m.state === "patrol" ? Math.abs(Math.sin(this.time * 7)) * 3 : 0)); ctx.scale(m.dir < 0 ? -1 : 1, 1);
         ctx.drawImage(im, -dw / 2, -dh, dw, dh); ctx.restore(); th = dh * 0.92;
       } else if (sp) { // 정식 그림: 한 장을 코드로 움직임(걷기 통통, 준비 동작 웅크림, 돌진 늘어남, 피격 번쩍임)
-        const pose = d.pWind && ((m.state === "windup" && d.pWind) || (m.state === "lunge" && d.pLunge)) ? (m.state === "windup" ? d.pWind : d.pLunge) : null, posed = !!(pose && AU.Img.has(pose)), atk = m.atk && !this.cutting() ? AU.Attacks.pose(m) : null, art = atk && AU.Attacks.art(m, atk), im = art ? art.im : AU.Img.get(posed ? pose : (wk || d.sprite)), dw = art ? art.dw : wk || posed ? d.sw * im.naturalWidth / (d.walkRefW || im.naturalWidth) : d.sw, dh = dw * im.naturalHeight / im.naturalWidth; let sx = 1, sy = 1, rot = 0;
+        const pp = d.pPat && d.pPat[m.pat], pose = pp && ((m.state === "windup" && !(d.lift && m.pat === "wave" && m.st < 0.3 * (m.wt || 0.5))) || m.state === "lunge" || (m.state === "strike" && m.st < 0.42)) ? pp[m.state === "windup" || (m.state === "strike" && !m.did) ? 0 : 1] : d.pWind && ((m.state === "windup" && d.pWind) || (m.state === "lunge" && d.pLunge)) ? (m.state === "windup" ? d.pWind : d.pLunge) : null, posed = !!(pose && AU.Img.has(pose)), atk = m.atk && !this.cutting() ? AU.Attacks.pose(m) : null, art = atk && AU.Attacks.art(m, atk), im = art ? art.im : AU.Img.get(posed ? pose : (wk || d.sprite)), dw = art ? art.dw : wk || posed ? d.sw * im.naturalWidth / (d.walkRefW || im.naturalWidth) : d.sw, dh = dw * im.naturalHeight / im.naturalWidth; let sx = 1, sy = 1, rot = 0;
         const mo = d.motion || "", tt = this.time, ph = x * 0.013; let ox = 0, up = 0;
         sy += 0.018 * Math.sin(tt * 3 + ph); sx -= 0.01 * Math.sin(tt * 3 + ph); // 숨쉬기
         if (m.state === "chase" || m.state === "patrol") {
@@ -1064,7 +1064,6 @@ window.AU = window.AU || {};
           else if (m.state === "chase") { rot += 0.035 * Math.sin(tt * 13 + ph); sy += 0.025 * Math.sin(tt * 13 + ph + 1); }     // 기본: 달려드는 흔들림
         }
         if (m.state === "recover") { sy = 0.93 + 0.03 * Math.sin(m.st * 14); sx = 1.04; rot = -0.05; up = -1; } // 숨을 몰아쉬며 멈춤
-        if (m.state === "strike" && !d.pWind && m.st < 0.4 && (m.pat === "wave" || m.pat === "slam")) { const e = 1 - m.st / 0.4; rot = 0.3 * e; ox = 20 * e; sx = 1; sy = 1 - 0.05 * e; }   // 던지거나 내려친 몸이 앞으로 따라 나감
         if (m.state === "windup") {
           const k = Math.min(1, m.st / (m.wt || 0.5));
           if (mo === "coil") { sy = 1 + 0.18 * k; sx = 1 - 0.12 * k; rot = -0.28 * k; ox = -10 * k; }                              // 뱀: 머리를 뒤로 쳐듦
@@ -1084,13 +1083,16 @@ window.AU = window.AU || {};
           else if (mo === "swing") { sx = 1.06; sy = 0.96; rot = -0.3 + 0.62 * q; ox = 18 * q; }                        // 위에서 아래로 내려침
           else { sx = 1.14; sy = 0.9; rot = 0.1; }
         }
+        const big = !atk && (m.pat === "wave" || m.pat === "slam") && AU.Attacks.bigMove(m, posed); if (big) { sx = big.sx; sy = big.sy; rot = big.rot; ox = big.ox; up = big.up; hop = 0; }   // 던지기·내려치기: 몸 전체를 크게 씀
         if (atk) { sx = atk.sx; sy = atk.sy; rot = atk.rot; ox = atk.ox; up = atk.up + (m.lift || 0); hop = 0; }   // 12-29 공격마다 정해 둔 자세
-        else if (posed) { sx = 1; sy = 1; rot = 0; if (m.state === "windup") { ox = 0; up = 0; } else up *= 0.5; }   // 준비·공격 전용 그림: 코드 변형 없이 그림 자체가 동작(돌진 앞쏠림만 유지)
+        else if (posed && !big) { sx = 1; sy = 1; rot = 0; if (m.state === "windup") { ox = 0; up = 0; } else up *= 0.5; }   // 준비·공격 전용 그림: 코드 변형 없이 그림 자체가 동작(돌진 앞쏠림만 유지)
         if (m.flash > 0) { sx *= 0.92; sy *= 1.07; rot -= 0.1; ox -= 6; } // 맞았을 때 움찔
         ctx.save(); ctx.translate(x + ox * (m.dir < 0 ? -1 : 1), y - hop - up); ctx.scale(m.dir < 0 ? -1 : 1, 1); ctx.rotate(rot); ctx.scale(sx, sy);
         if (m.flash > 0 && "filter" in ctx) ctx.filter = "brightness(2.2)";
         else if (d.tint && "filter" in ctx) ctx.filter = d.tint;   // 12-01 변이종: 같은 그림에 색 필터(검은 결정에 물든 짐승)
-        ctx.drawImage(im, -dw / 2, -dh, dw, dh); ctx.restore(); th = d.pWind ? d.sw * AU.Img.get(d.sprite).naturalHeight / AU.Img.get(d.sprite).naturalWidth * sy : dh * sy;   // 준비·공격 그림은 칸이 커서, 이름표·체력바 높이는 기본 그림 기준
+        ctx.drawImage(im, -dw / 2, -dh, dw, dh); ctx.restore(); th = d.pWind || d.pPat ? d.sw * AU.Img.get(d.sprite).naturalHeight / AU.Img.get(d.sprite).naturalWidth * sy : dh * sy;
+        if (d.tall) { const want = Math.max(0, dh * sy + up - th - 6), gap = Math.max(0, Math.min(0.1, this.time - (m._tt || 0))); m._tt = this.time; m._tall = (m._tall || 0) + (want - (m._tall || 0)) * Math.min(1, gap * 14); th += m._tall; }   // 머리 위로 든 물건과 팔을 이름표가 가리지 않게 함께 올라감
+          // 준비·공격 그림은 칸이 커서, 이름표·체력바 높이는 기본 그림 기준
       } else if (!d.sprite || AU.Img.settled(d.sprite)) {   // 그림이 아직 오는 중이면 임시 도형을 그리지 않음
       ctx.save(); ctx.translate(x, y - hop); ctx.scale(m.dir < 0 ? -1 : 1, 1);
       const flash = m.flash > 0, body = flash ? "#FFFFFF" : d.color, line = "#5B4636";
@@ -1112,7 +1114,7 @@ window.AU = window.AU || {};
       if (!d.snake) { ctx.fillStyle = "#3B2A1E"; ctx.beginPath(); ctx.arc(d.w * 0.2, -d.h * (d.boss ? 0.62 : 0.6), d.boss ? 7 : 4, 0, 7); ctx.fill(); }
       ctx.restore();
       }
-      if (m.atk) AU.Attacks.held(ctx, this, m);
+      if (m.atk) AU.Attacks.held(ctx, this, m); else if (d.lift && sp) AU.Attacks.lifted(ctx, m, d.sw * AU.Img.get(d.sprite).naturalHeight / AU.Img.get(d.sprite).naturalWidth);
       if (this.cutting()) return;   // 장면 중에는 이름표·체력 바를 감춤
       // 준비 동작 표시와 체력 바
       if (m.state === "windup") { ctx.font = "700 30px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = "#6E1D1D"; const ey = y - th - (d.boss ? 62 : 54); ctx.strokeText("!", x, ey); ctx.fillStyle = "#FFD36B"; ctx.fillText("!", x, ey); }
