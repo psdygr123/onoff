@@ -97,7 +97,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const yp = await ev(() => { AU.World.scan(); const p = AU.World.nearPortal; return p && p.to === 'yard' && AU.World.portalOpen(p); });
   note('B12', '골짜기: 하차장 포털이 열림', yp === true, String(yp));
   // 하차장 잠입
-  await ev(() => { AU.World.spawn = AU.World._origSpawn; AU.World.enterMap('yard', 120, true); }); await sleep(500);
+  await ev(() => { AU.World.spawn = AU.World._origSpawn; AU.G.S.flags.stealthGuide_yard = true; AU.World.enterMap('yard', 120, true); }); await sleep(500);
   const ys = await ev(() => ({ on: AU.World.stealthOn(), n: AU.World.monsters.filter((m) => m.type === 'merc_sentry' && m.d.sight).length }));
   note('B12b', '하차장은 잠입 중(시야 있는 경계 용병 3명)', ys.on === true && ys.n === 3, JSON.stringify(ys));
   await ev(() => { AU.World.player.x = 700; AU.World.caught(AU.World.monsters[0]); }); await sleep(2200);
