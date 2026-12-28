@@ -108,6 +108,23 @@ window.AU = window.AU || {};
     dark_boar: [["charge", 6, { wt: 0.75, speed: 3.6, dur: 0.95, jump: 48, use: 185, rec: 1.1, minD: 70, heavy: 1, tired: 1, cyc: 4.4 }], ["toss", 3, { cyc: 3.8 }]],
     crystal_boar: [["charge", 5, { wt: 0.75, speed: 4, dur: 0.95, jump: 50, use: 200, rec: 1.1, minD: 80, heavy: 1, tired: 1, cyc: 3.6 }], ["toss", 3, { wt: 0.75, reach: 98, cyc: 3 }], ["quake", 4, { n: 5, cyc: 3 }]]
   };
+  /* 1막 마지막 보스 비렌: 연구원일 때는 멀리서 약병으로 자리를 빼앗고(다가가면 이김), 변한 뒤에는 머리 쓰는 공격이 사라지고 몸으로 덤빔(피하다가 빈틈을 노리면 이김).
+     rageAttacks = 체력이 절반 아래일 때. opener = 성나는 순간 한 번 */
+  A.VIREN = {
+    hide_researcher: { attacks: [["lob", 5, { pool: 2.6, poolW: 54 }], ["roll", 3], ["summon", 2], ["spray", 9]], rageAttacks: [["lob", 3, { pool: 2.6, poolW: 54 }], ["volley", 4], ["roll", 3], ["summon", 2], ["spray", 9]], cyc: 2.7, cycRage: 2.3 },
+    hide_viren2: { attacks: [["lob", 5, { pool: 2.8, poolW: 56 }], ["roll", 3], ["volley", 3], ["summon", 2], ["spray", 9]], rageAttacks: [["lob", 3, { pool: 3, poolW: 56 }], ["volley", 5], ["roll", 3], ["summon", 2], ["spray", 9]], cyc: 2.6, cycRage: 2.2, hp: 1800 },
+    hide_viren_mut: { attacks: [["sweep", 5], ["leapslam", 4], ["rush", 4]], rageAttacks: [["sweep", 3, { wt: 0.9 }], ["leapslam", 3, { wt: 0.75 }], ["rush", 4, { wt: 0.9 }], ["rampage", 4], ["boulder", 3], ["stomp", 3]], opener: "roar", cyc: 2.8, cycRage: 2.5, arena: [185, 1095], hp: 3800 }
+  };
+  for (const k in A.VIREN) if (AU.MONSTERS[k]) Object.assign(AU.MONSTERS[k], A.VIREN[k]);
+  // 2막 일반 몬스터: 도적은 멀면 쿠나이를 던지고 붙으면 칼로 벰, 전갈은 꼬리로 찌르고 집게로 집음, 상회 경비는 창
+  const BANDIT = (far, near, two) => [["kunai", far], ["swing", near, { reach: 132, use: 112, wt: 0.7 }], ["swing2", two, { reach: 128, use: 108 }]];
+  A.ACT2 = {
+    d_bandit: BANDIT(4, 5, 2), c_bandit: BANDIT(4, 5, 2), n_bandit: BANDIT(2, 6, 1), g_bandit: BANDIT(3, 4, 4),
+    d_scorpion: [["sting", 6], ["snap", 4, { reach: 104, use: 116 }]],
+    mine_scorp: [["sting", 5], ["snap", 3, { reach: 104, use: 116 }], ["quake", 3, { n: 3 }]],
+    store_guard: [["thrust", 7, { cyc: 2.4, mult: 0.9 }], ["shove", 4]], post_guard: [["thrust", 7, { cyc: 2.4, mult: 0.9 }], ["shove", 4]]
+  };
+  A.apply(A.ACT2);
   A.apply(TABLE);
 
   /* ---------- 고르기·시작 ---------- */
