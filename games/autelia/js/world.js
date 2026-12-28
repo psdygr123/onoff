@@ -494,7 +494,7 @@ window.AU = window.AU || {};
     updateMonsters(dt) {
       const p = this.player; if (this.cutting()) return;
       for (const m of this.monsters) {
-        if (!m.alive) { if (m.respawnT > 0) { m.respawnT -= dt; if (m.respawnT <= 0) { m.alive = true; m.hp = m.maxHp; m.x = m.home; m.state = "patrol"; m.flash = 0; } } continue; }
+        if (!m.alive) { if (m.respawnT > 0) { m.respawnT -= dt; if (m.respawnT <= 0) { m.alive = true; m.hp = m.maxHp; m.x = m.home; m.state = "patrol"; m.flash = 0; m.atk = null; m.nextAtk = null; m.lift = 0; } } continue; }
         m.flash = Math.max(0, m.flash - dt); m.cd = Math.max(0, m.cd - dt);
         if (Math.abs(m.kb) > 4) { m.x += m.kb * dt; m.kb *= Math.pow(0.02, dt); } else m.kb = 0;
         const dx = p.x - m.x, dist = Math.abs(dx);
@@ -511,7 +511,8 @@ window.AU = window.AU || {};
         if (m.state === "patrol" || m.state === "chase") {
           if (near) { m.state = "chase"; m.dir = sign(dx) || m.dir; }
           else { m.state = "patrol"; }
-          if (m.state === "chase" && m.d.kite) {   // 11-30 연구원: 가까이 오면 뒤로 물러나며 거리를 두고, 멀리서 변형체를 불러내거나 약병을 던짐
+          if (m.state === "chase" && m.d.attacks) AU.Attacks.chase(this, m, dt, dx, dist);   // 12-29 몸에 맞는 공격(attacks.js): 물기·집게·휘두르기·찌르기·던지기 등
+          else if (m.state === "chase" && m.d.kite) {   // 11-30 연구원: 가까이 오면 뒤로 물러나며 거리를 두고, 멀리서 변형체를 불러내거나 약병을 던짐
             if (dist < m.d.kite) m.x -= sign(dx) * m.d.speed * dt;
             if (m.d.arena) m.x = Math.max(m.d.arena[0], Math.min(m.d.arena[1], m.x));
             if (m.cd <= 0) this.startAttack(m);
@@ -524,7 +525,8 @@ window.AU = window.AU || {};
             if (m.x < m.min) { m.x = m.min; m.dir = 1; m.pause = rnd(0.3, 1.2); }
             if (m.x > m.max) { m.x = m.max; m.dir = -1; m.pause = rnd(0.3, 1.2); }
           }
-        } else if (m.state === "windup") {
+        } else if (m.atk) AU.Attacks.tick(this, m, dt);
+        else if (m.state === "windup") {
           m.st += dt; if (m.pat !== "wave" && m.pat !== "slam") m.dir = sign(dx) || m.dir; else if (m.st < 0.2) m.dir = sign(dx) || m.dir; // 내려치기·충격파는 시작 직후에만 방향을 잡음
           if (m.st >= (m.wt || 0.5)) { if (m.pat === "slam" || m.pat === "wave" || m.pat === "summon") { m.state = "strike"; m.st = 0; m.did = false; } else { m.state = "lunge"; m.st = 0; } }
         } else if (m.state === "strike") {
@@ -552,6 +554,7 @@ window.AU = window.AU || {};
     /* ---------- 보스 패턴: 돌진(lunge) · 내려치기(slam, 바닥 경고 후 범위 타격) · 충격파(wave, 바닥을 훑고 옴 → 점프로 회피) · 연속 돌진(chain, 체력 50% 이하) ---------- */
     attackCd(m) { return m.d.boss ? (m.rage ? (m.d.cdRage || 1.5) : (m.d.cd || 2.2)) : 1.3; }, // 보스 공격 사이 대기(초): 2페이즈에서 짧아짐
     startAttack(m) {
+      if (m.d.attacks) return AU.Attacks.start(this, m);
       const d = m.d, rage = !!(d.boss && m.hp <= m.maxHp * 0.5); let pat = "lunge";
       if (d.patterns) { const pool = d.patterns.filter((k) => k !== m.lastPat || d.patterns.length === 1); if (rage && d.ragePatterns) pool.push(...d.ragePatterns, ...d.ragePatterns); pat = pool[Math.floor(Math.random() * pool.length)]; }
       const W = { lunge: 0.5, chain: 0.6, slam: 0.8, wave: 0.7, summon: 0.9 }; // 모든 패턴은 0.5초 이상 예고
@@ -581,7 +584,8 @@ window.AU = window.AU || {};
     },
     updateProjs(dt) {
       const p = this.player;
-      for (const q of this.projs) {
+      for (const q of this.projs.slice()) {
+        if (q.own) { AU.Attacks.proj(this, q, dt); continue; }   // 쿠나이·약병·웅덩이·솟는 결정
         q.t += dt; q.x += q.vx * dt;
         if (!p.dead && Math.abs(p.x - q.x) < 34 + C.player.halfW && p.y >= q.y - 60 && p.y <= q.y + 40) { this.hurtPlayer(q.owner, q.mult); q.t = q.life; }
         if (q.x < 0 || q.x > this.map.width) q.t = q.life;
@@ -599,6 +603,7 @@ window.AU = window.AU || {};
     },
     drawProjs(ctx) {
       for (const q of this.projs) {
+        if (q.own || q.flask) { AU.Attacks.drawProj(ctx, this, q); continue; }
         if (q.owner.d.projDraw) { q.owner.d.projDraw(ctx, q); continue; }
         ctx.save(); ctx.translate(q.x, q.y - 6); ctx.scale(q.dir, 1);
         ctx.fillStyle = q.owner.d.proj || "rgba(190,150,245,.85)"; ctx.strokeStyle = q.owner.d.proj ? "#FFFFFF" : "#EBD9FF"; ctx.lineWidth = 3;
@@ -955,6 +960,7 @@ window.AU = window.AU || {};
     },
     drawFx(ctx, f) {
       if (f.t < 0) return; // 지연 시작 이펙트
+      if (f.kind === "arc" || f.kind === "stab") return AU.Attacks.drawFx(ctx, f);
       const k = f.t / f.dur; ctx.save(); ctx.globalAlpha = 1 - k;
       if (f.kind === "slash") {
         ctx.translate(f.x, f.y); ctx.scale(f.dir, 1); ctx.strokeStyle = f.color; ctx.lineWidth = (f.thin ? 6 : 12) * (1 - k * 0.6); ctx.lineCap = "round";
@@ -1049,7 +1055,7 @@ window.AU = window.AU || {};
         ctx.save(); ctx.translate(x + (m.dir < 0 ? -1 : 1) * 14 * lunge, y - (m.state === "chase" || m.state === "patrol" ? Math.abs(Math.sin(this.time * 7)) * 3 : 0)); ctx.scale(m.dir < 0 ? -1 : 1, 1);
         ctx.drawImage(im, -dw / 2, -dh, dw, dh); ctx.restore(); th = dh * 0.92;
       } else if (sp) { // 정식 그림: 한 장을 코드로 움직임(걷기 통통, 준비 동작 웅크림, 돌진 늘어남, 피격 번쩍임)
-        const pose = d.pWind && ((m.state === "windup" && d.pWind) || (m.state === "lunge" && d.pLunge)) ? (m.state === "windup" ? d.pWind : d.pLunge) : null, posed = !!(pose && AU.Img.has(pose)), im = AU.Img.get(posed ? pose : (wk || d.sprite)), dw = wk || posed ? d.sw * im.naturalWidth / (d.walkRefW || im.naturalWidth) : d.sw, dh = dw * im.naturalHeight / im.naturalWidth; let sx = 1, sy = 1, rot = 0;
+        const pose = d.pWind && ((m.state === "windup" && d.pWind) || (m.state === "lunge" && d.pLunge)) ? (m.state === "windup" ? d.pWind : d.pLunge) : null, posed = !!(pose && AU.Img.has(pose)), atk = m.atk && !this.cutting() ? AU.Attacks.pose(m) : null, art = atk && AU.Attacks.art(m, atk), im = art ? art.im : AU.Img.get(posed ? pose : (wk || d.sprite)), dw = art ? art.dw : wk || posed ? d.sw * im.naturalWidth / (d.walkRefW || im.naturalWidth) : d.sw, dh = dw * im.naturalHeight / im.naturalWidth; let sx = 1, sy = 1, rot = 0;
         const mo = d.motion || "", tt = this.time, ph = x * 0.013; let ox = 0, up = 0;
         sy += 0.018 * Math.sin(tt * 3 + ph); sx -= 0.01 * Math.sin(tt * 3 + ph); // 숨쉬기
         if (m.state === "chase" || m.state === "patrol") {
@@ -1082,7 +1088,8 @@ window.AU = window.AU || {};
           else if (mo === "swing") { sx = 1.06; sy = 0.96; rot = -0.3 + 0.62 * q; ox = 18 * q; }                        // 위에서 아래로 내려침
           else { sx = 1.14; sy = 0.9; rot = 0.1; }
         }
-        if (posed) { sx = 1; sy = 1; rot = 0; if (m.state === "windup") { ox = 0; up = 0; } else up *= 0.5; }   // 준비·공격 전용 그림: 코드 변형 없이 그림 자체가 동작(돌진 앞쏠림만 유지)
+        if (atk) { sx = atk.sx; sy = atk.sy; rot = atk.rot; ox = atk.ox; up = atk.up + (m.lift || 0); hop = 0; }   // 12-29 공격마다 정해 둔 자세
+        else if (posed) { sx = 1; sy = 1; rot = 0; if (m.state === "windup") { ox = 0; up = 0; } else up *= 0.5; }   // 준비·공격 전용 그림: 코드 변형 없이 그림 자체가 동작(돌진 앞쏠림만 유지)
         if (m.flash > 0) { sx *= 0.92; sy *= 1.07; rot -= 0.1; ox -= 6; } // 맞았을 때 움찔
         ctx.save(); ctx.translate(x + ox * (m.dir < 0 ? -1 : 1), y - hop - up); ctx.scale(m.dir < 0 ? -1 : 1, 1); ctx.rotate(rot); ctx.scale(sx, sy);
         if (m.flash > 0 && "filter" in ctx) ctx.filter = "brightness(2.2)";
@@ -1111,7 +1118,7 @@ window.AU = window.AU || {};
       }
       if (this.cutting()) return;   // 장면 중에는 이름표·체력 바를 감춤
       // 준비 동작 표시와 체력 바
-      if (m.state === "windup") { ctx.font = "700 30px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = "#6E1D1D"; ctx.strokeText("!", x, y - th - 24); ctx.fillStyle = "#FFD36B"; ctx.fillText("!", x, y - th - 24); }
+      if (m.state === "windup") { ctx.font = "700 30px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = "#6E1D1D"; const ey = y - th - (d.boss ? 62 : 54); ctx.strokeText("!", x, ey); ctx.fillStyle = "#FFD36B"; ctx.fillText("!", x, ey); }
       if (m.hp < m.maxHp || d.boss) {
         const bw = d.boss ? 160 : 60, by = y - th - (d.boss ? 18 : 12);
         ctx.fillStyle = "rgba(60,40,30,.8)"; this.rr(ctx, x - bw / 2 - 2, by - 2, bw + 4, 11, 5); ctx.fill();
