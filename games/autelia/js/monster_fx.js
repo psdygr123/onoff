@@ -85,7 +85,7 @@ window.AU = window.AU || {};
       }
     } else if (m.pat === "wave") {
       const q = this.projs[this.projs.length - 1]; if (q && q.owner === m) { q.fx = f; q.seed = Math.random() * 10; if (f.pj === "flask") q.flask = true; }
-      for (let i = 0; i < 6; i++) bit(this, m.x + m.dir * (m.d.w || 80) * 0.5, m.y - 30, { vx: m.dir * R(40, 160), vy: R(-120, 20), dur: 0.35, size: R(3, 5), shape: "glow", color: f.c });
+      if (!m.d.lift && !m.atk) for (let i = 0; i < 6; i++) bit(this, m.x + m.dir * ((m.d.w || 80) * 0.5 + i * 7), m.y - 30, f.pj === "surge" ? { vx: m.dir * R(40, 180), vy: R(-260, -80), g: 760, dur: 0.5, size: R(3, 6), shape: "drop", color: "#E6F6FC" } : { vx: m.dir * R(40, 160), vy: R(-120, 20), dur: 0.35, size: R(3, 5), shape: "glow", color: f.c });   // 손으로 던지는 물건에는 빛 알갱이를 붙이지 않음
     }
   });
 
