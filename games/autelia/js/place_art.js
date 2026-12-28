@@ -9,7 +9,7 @@ window.AU = window.AU || {};
   const WAIT_MAX = 15000;   // 접속이 끊겼을 때 로딩 화면에 갇히지 않게: 이만큼 기다린 뒤에는 그냥 들어감(그림은 오는 대로 보임)
   /* 맵 데이터만 보고는 알 수 없는 그림(장면 함수가 직접 그리는 물건·인물) */
   AU.PLACE_ART = {
-    porto: ["leo"], hide_study: ["faustos", "faustos_run", "mon_viren_mut"], hide_boss: ["faustos", "mon_hide_beast", "porto_foreman", "barsha"],
+    porto: ["leo"], west_town: ["npc_leandro", "npc_leandro_walk"], hide_study: ["faustos", "faustos_run", "mon_viren_mut"], hide_boss: ["faustos", "mon_hide_beast", "porto_foreman", "barsha"],
     d_city: ["ob_board_tm", "ob_jar_a", "ob_well_lid", "ob_well_open", "ob_dry_fountain", "ob_dry_channel", "ob_dry_channel_b", "ob_dry_channel_c", "ob_yard_ledger", "npc_tm_woman", "npc_tm_mother", "npc_tm_man", "npc_tm_clerk"],
     d_city_night: ["ob_well_lid", "ob_well_wax"], d_well: ["ob_well_lid", "ob_well_wax"], d_wellnight: ["ob_well_open", "ob_bandit_sword"],
     d_store: ["ob_yard_ledger"], d_dust: ["npc_mine_kid"], d_domegate: ["npc_vasan"], d_understone: ["ob_stele_wave"]
