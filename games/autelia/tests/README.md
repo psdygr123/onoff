@@ -21,6 +21,7 @@ mkdir -p /tmp/shots
 | `prologue/skip_tests.js` | 컷신 건너뛰기: 일반 주소(처음 하는 사람)에는 없고 '프롤로그 다시 보기'에서만 동작 |
 | `prologue/obstacle_tests.js` | 폭이 넓은 장애물에 점프로 올라서서 건너기(옆으로 튕겨 나가던 충돌 버그 회귀 시험) |
 | `prologue/optional_npc.js` | 선택 NPC와 대화하지 않아도 진행(T07) |
+| `act1_finale.js` | 1막 끝(연구실 → 주사 → 변형된 비렌 → 닫힌 문 → 탈출 → 협곡 → 카야). `PART=1` 흐름, `PART=2` 도중에 나간 경우, `PART=3` 예전 저장 열 가지. 저장소 맨 위에서 8800 서버 필요 |
 | `monster_attacks.js` | 몬스터 공격 방식(js/attacks.js): 두 가지 이상·준비 0.5초 이상·서 있으면 맞음·알맞게 피하면 안 맞음 |
 | `regression_main.js` | 본편 회귀 18항목(이동·전투·레벨·스탯·전직·저장·키 설정 등, T21) |
 

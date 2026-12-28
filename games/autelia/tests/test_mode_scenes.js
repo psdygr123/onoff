@@ -1,5 +1,5 @@
 /* 장면 이동: 목록의 모든 장면을 앞에서 뒤로, 다시 뒤에서 앞으로 옮겨 다니며 상태·오류·원래 저장을 확인.
-   PART=1/3 처럼 나누어 돌릴 수 있음(장면을 몇 개씩 건너뛰며 나눔), IDS=umbra,night-raid 처럼 고를 수도 있음. 저장소 맨 위에서 http.server 8800 필요 */
+   PART=1/3 처럼 나누어 돌릴 수 있음(장면을 몇 개씩 건너뛰며 나눔), IDS=viren-mut,night-raid 처럼 고를 수도 있음. 저장소 맨 위에서 http.server 8800 필요 */
 const L = require('./test_mode_lib.js');
 (async () => {
   let pass = 0, fail = 0; const ok = (n, c, x) => { c ? pass++ : fail++; if (!c) console.log('FAIL', n, '::', x === undefined ? '' : JSON.stringify(x)); };

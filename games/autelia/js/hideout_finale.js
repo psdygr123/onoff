@@ -12,6 +12,7 @@ window.AU = window.AU || {};
   const FA = { name: "파우스토스", portrait: "pt_faustos" }, FA_DOOR = { name: "파우스토스 (문 너머)", portrait: "pt_faustos" };
   const RES = { name: "연구원 비렌", portrait: "pt_researcher" }, MUT = { name: "변형된 비렌", portrait: "pt_researcher" };
   Object.assign(AU.ASSETS, {   // 임시 그림(12-29). 새 그림이 오면 같은 이름의 파일만 바꾸면 됨. cut_inject(화면 가득, 1280×720)가 있으면 주사 장면에 그 그림을 씀
+    fa_inject: { path: "assets/char/faustos_inject.webp", frames: 6, optional: true },   // 0 뒤로 감춘 주사기 · 1 꺼내 듦 · 2 꽂음 · 3 밀어 넣음 · 4 빈손으로 섬 · 5 걸음(4와 번갈아)
     ob_syringe: { path: "assets/object/syringe.webp", frames: 5, optional: true }, ob_door_iron: { path: "assets/object/door_iron.webp", optional: true } });
   const play = (n) => { try { if (AU.Sfx) AU.Sfx.play(n); } catch (e) { /* 소리 실패는 무시 */ } };
   const F = () => AU.G.S.flags, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => ease(clamp((t - a) / (b - a), 0, 1));
@@ -59,9 +60,14 @@ window.AU = window.AU || {};
     if (a.gone) return; const x = posX(W, a), z = posZ(W, a), go = a.t1 != null && W.time < a.t1, fr = go ? Math.floor((W.time - a.t0) * 4.2) % 4 : 0, breathe = go ? 0 : Math.sin(W.time * 2.4) * 1.2;
     const y = FLOOR - 152 * z, s = 1 - 0.46 * z, out = (a.exit ? clamp((1262 - x) / 60, 0, 1) : 1) * (1 - clamp((z - 0.86) / 0.14, 0, 1)); if (out <= 0) return;
     ctx.save(); ctx.globalAlpha = out; ctx.save(); ctx.fillStyle = "rgba(20,10,30,.35)"; ctx.beginPath(); ctx.ellipse(x, y - 1, 40 * s, 6 * s, 0, 0, 7); ctx.fill(); ctx.restore();
-    const held = a.syringe && (() => { const up = a.raise || 0, st = a.stab || 0, hx = x + a.dir * (34 + 10 * st) * s, hy = y - (88 + 34 * up - 6 * st) * s; ctx.save(); ctx.translate(hx, hy); ctx.scale(a.dir, 1); glow(ctx, 14, -6, 46 * s, 0.3 + 0.12 * Math.sin(W.time * 5), "150,80,230"); syringe(ctx, 0, 0, 104 * s, 0.75 * (1 - up) * (1 - st) - 1.15 * up * (1 - st) + 0.1 * st, a.push); ctx.restore(); });
-    if (held && !a.raise && !a.stab) held();   // 들고 걸을 때는 옷자락 뒤에
-    W.sprite(ctx, "faustos", x, y, (190 + breathe) * s, a.dir, fr); if (held && (a.raise || a.stab)) held(); ctx.restore();
+    if (AU.Img.has("fa_inject")) {
+      const f = go ? (Math.floor((W.time - a.t0) * 2.6) % 2 ? 4 : 5) : a.push ? 3 : a.stab > 0.6 ? 2 : a.raise > 0.45 ? 1 : a.syringe && !a.used ? 0 : 4, bob = go && f === 5 ? 2 : 0;
+      W.sprite(ctx, "fa_inject", x, y + bob * s, (190 + breathe) * s, a.dir, f); if (f === 1 || f === 2) glow(ctx, x + a.dir * (f === 1 ? 32 : 76) * s, y - (f === 1 ? 152 : 113) * s, 50 * s, 0.26 + 0.12 * Math.sin(W.time * 5), "150,80,230");
+    } else {
+      const held = a.syringe && (() => { const up = a.raise || 0, st = a.stab || 0, hx = x + a.dir * (34 + 10 * st) * s, hy = y - (88 + 34 * up - 6 * st) * s; ctx.save(); ctx.translate(hx, hy); ctx.scale(a.dir, 1); glow(ctx, 14, -6, 46 * s, 0.3 + 0.12 * Math.sin(W.time * 5), "150,80,230"); syringe(ctx, 0, 0, 104 * s, 0.75 * (1 - up) * (1 - st) - 1.15 * up * (1 - st) + 0.1 * st, a.push); ctx.restore(); });
+      if (held && !a.raise && !a.stab) held();   // 들고 걸을 때는 옷자락 뒤에
+      W.sprite(ctx, "faustos", x, y, (190 + breathe) * s, a.dir, fr); if (held && (a.raise || a.stab)) held(); }
+    ctx.restore();
   };
   // 검은 결정: 굳은 비렌의 몸을 감싸고 돋음
   const SHARD = [[-44, 0, -1.95, 74, 13], [-26, 4, -1.72, 118, 15], [40, 2, -1.2, 86, 14], [22, 5, -1.42, 104, 13], [-60, 5, -2.3, 48, 11], [58, 6, -0.85, 52, 11], [0, 8, -1.55, 58, 16], [-14, 8, -1.95, 46, 12], [30, 9, -1.05, 42, 12]];
@@ -224,9 +230,9 @@ window.AU = window.AU || {};
         L(RES, "아, 안 됩니다. 사람 몸은 못 버팁니다. 그 기록을 제가 적었습니다!"),
         L(HERO, "그만둬요!"),
         L(FA, "가만히 있게. 금방 끝나니까.")]);
-      fa.x = VX + 62; v.shake = 1.6; await X.tween(0.5, (k) => { fa.stab = ease(k); });
+      v.shake = 1.6; await X.tween(0.5, (k) => { fa.stab = ease(k); fa.x = FX0 + (VX + 106 - FX0) * ease(k); }); await X.wait(0.25);
       await effect(W, X, closeUp, CLOSE_T, [[TOUCH, () => play("fragment")], [PUSH0, () => { fa.push = 1; }], [PUSH0 + 0.9, () => play("mon_trial_boss")]]);   // 2·3. 꽂고 끝까지 밀어 넣음
-      fa.raise = fa.stab = 0; c.viren = null; const walkOut = (async () => { await X.wait(1.5); move(W, fa, DX, 74, 1); })();
+      fa.raise = fa.stab = fa.push = 0; fa.used = true; c.viren = null; const walkOut = (async () => { await X.wait(1.5); move(W, fa, DX, 74, 1); })();
       // 4·5. 핏줄이 번지고 등불이 하나씩 꺼지며 몸이 부풂. 그 사이 파우스토스는 결과를 끝까지 보지도 않고 쇠문으로 걸어감
       look = Object.assign({ t0: W.time }, mutate(VX, -1)); const at = (t) => X.until(() => W.time >= look.t0 + t);
       await at(0.5); lampOff(0); await at(1.2); lampOff(1);
