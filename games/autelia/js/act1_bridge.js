@@ -1,13 +1,13 @@
 /* 12-27 1막 끝에서 2막으로 이어지는 장면(4화 끝~5화 앞)
-   흐름: 움브라 처치·초록 밀랍 장부(q_h1f) → 아지트를 나오는 길(q_h1w: 들것 위의 비렌, "젖어서 왔어") → 부두의 재회(q_h1g)
+   흐름: 닫힌 문·탈출(q_h1f) → 협곡에서 동료들과 초록 밀랍 장부 읽기(q_h1f 끝) → 아지트를 나오는 길(q_h1w: 돌 상자 곁의 카야, "늘 젖어서 와요") → 부두의 재회(q_h1g)
         → 빈 상자(q_h1h: 레오와 공터를 조사, 상자 바닥의 물결 = 아버지의 금속 조각) → 카시안의 방(q_v1: 조각을 보여 줄지 고름)
    사막의 첫날 밤(q_v2n)은 act2_night.js. 대사 원본: 2막 문서 '1막 끝에서 타마리스까지 대사 초안'
    이 파일의 AU.Scene은 맵에 들어올 때마다(저장을 이어할 때도) 한 번, 머무는 동안 계속 불리는 작은 장치 */
 window.AU = window.AU || {};
 (function () {
-  const L = (npc, t) => ({ npc, t });
+  const L = (npc, t) => ({ npc, t }), ST = (t) => ({ npc: { name: "", portrait: "" }, t, stage: true });
   const HERO = { get name() { return AU.Profile.name(); }, get portrait() { return AU.Profile.portraitKey(); } };
-  const KAS = { name: "길드장 카시안", portrait: "pt_porto_foreman" }, RES = { name: "연구원 비렌", portrait: "pt_researcher" }, LEO = { name: "레오", portrait: "pt_leo" }, NIK = { name: "니코스", portrait: "pt_nikos" };
+  const KAS = { name: "길드장 카시안", portrait: "pt_porto_foreman" }, KA = { name: "카야", portrait: "pt_kaya" }, LEO = { name: "레오", portrait: "pt_leo" }, NIK = { name: "니코스", portrait: "pt_nikos" };
   const DA = { name: "다프네", portrait: "pt_villager_b" }, BAR = { name: "정보상 바르샤", portrait: "pt_barsha" }, J = { name: "도편수 제페토", portrait: "pt_jepeto" };
   const S_ = () => AU.G && AU.G.S, rec = (id) => { const S = S_(); return S && S.quests[id]; }, qs = (id) => { const r = rec(id); return r ? r.state : null; };
   const got = (qid, spot) => { const r = rec(qid); return !!(r && (r.state === "done" || (r.spots && r.spots[spot]))); };
@@ -33,55 +33,115 @@ window.AU = window.AU || {};
 
   /* ==================== 1. 아지트를 나오는 길 ==================== */
   Object.assign(AU.NPCS, {
-    exit_kas: { name: "카시안", title: "길드장", sprite: "porto_foreman", portrait: "pt_porto_foreman", idle: ["천천히 가세. 서두르면 저 사람이 못 버티네.", "항구까지는 내리막이네. 조금만 더 가세."] },
-    exit_bearer_a: { name: "들것을 든 길드원", title: "길드원", sprite: "npc_alexios", portrait: "pt_npc_alexios", idle: ["숨은 붙어 있어요. 흔들리지 않게 잡고 있습니다."] },
-    exit_bearer_b: { name: "들것을 든 길드원", title: "길드원", sprite: "npc_sailor", portrait: "pt_npc_sailor", idle: ["손끝이 얼음장 같아요. 빨리 치료실에 눕혀야겠어요."] }
+    exit_kas: { name: "카시안", title: "길드장", sprite: "porto_foreman", portrait: "pt_porto_foreman", idle: ["천천히 가세. 오늘은 다들 많이 뛰었으니까.", "항구까지는 내리막이네. 조금만 더 가세."] },
+    exit_bearer_a: { name: "길드원", title: "짐 나르는", sprite: "npc_alexios", portrait: "pt_npc_alexios", idle: ["이상하네요. 분명히 닦았는데 상자 바닥이 또 젖었어요."] },
+    exit_bearer_b: { name: "길드원", title: "짐 나르는", sprite: "npc_sailor", portrait: "pt_npc_sailor", idle: ["돌 몇 개인데 이렇게 무겁다니. 물을 먹은 것처럼 무거워요."] }
   });
-  const exKas = { id: "exit_kas", x: 2150 }, EXIT_NPCS = [exKas, { id: "exit_bearer_a", x: 1375 }, { id: "exit_bearer_b", x: 1745 }];
+  const exKas = { id: "exit_kas", x: 2150 }, EXIT_NPCS = [exKas, { id: "exit_bearer_a", x: 1345 }, { id: "exit_bearer_b", x: 1760 }, { id: "kaya", x: 1475 }];
+  // 12-29 탈출한 직후: 레오·늙은 짐꾼·카야가 밖에 있고, 카시안·제페토·바르샤가 왼쪽에서 걸어옴
+  const gLeo = { id: "esc_leo", x: 2270 }, ALLIES = [{ id: "porto_foreman", x: 1910 }, { id: "jepeto", x: 1785 }, { id: "barsha", x: 1660 }], GATHER = [gLeo, { id: "esc_porter", x: 2190 }, { id: "kaya", x: 2105 }];
   const exit = AU.MAPS.hide_exit = {
     name: "아지트를 나오는 길", bg: "bg_hideout_outer_1", bgs: ["bg_hideout_outer_1", "bg_hideout_outer_2"], width: 2558, safe: true, hidden: true, start: 2380,
     platforms: [{ x: 0, y: 590, w: 2558 }], ropes: [], spawns: [],
-    portals: [{ x: 45, to: "porto", toX: 420, label: "항구로 내려가는 길", reqQuest: "q_h1w", reqIn: ["done"], reqText: "들것과 함께 내려가야 합니다. 비렌의 상태를 먼저 살펴보세요." }],
+    portals: [{ x: 45, to: "porto", toX: 420, label: "항구로 내려가는 길", reqQuest: "q_h1w", reqIn: ["done"], reqText: "함께 내려가야 합니다. 상자 곁의 카야에게 먼저 말을 걸어 보세요." }],
     spots: [
-      { id: "ex_biren", img: "ob_stretcher", w: 300, x: 1560, kind: "investigate", verb: "살피기", label: "들것 위의 비렌", portrait: "pt_researcher", lines: [
-        "비렌의 손끝이 검게 물들어 있습니다. 입술이 조금씩 움직입니다.",
-        L(RES, "...물소리가... 났어. 상자에 귀를 대면..."),
-        L(HERO, "비렌? 정신이 들어요?"),
-        L(RES, "돌인데... 젖어 있었어. 늘... 젖어서 왔어..."),
-        "비렌의 눈이 다시 감깁니다.",
+      { id: "boss_ledger", img: "ob_none", x: 2010, kind: "investigate", verb: "함께 읽기", label: "초록 밀랍 장부", lines: [
+        ST("바위 위에 가죽 장부를 내려놓습니다. 표지는 초록 밀랍으로 봉해져 있고, 밀랍에는 낯선 문양이 찍혀 있습니다."),
+        ST("'검은 원석 열두 상자 ― 대금 은화 삼천. 카라반으로 인도.' 같은 줄이 달마다 이어집니다. 받는 이의 이름 칸은 비어 있고, 초록 도장만 찍혀 있습니다."),
+        L(HERO, "(원석은 이 아지트에서 만든 게 아니었어. 누군가 돈을 받고 팔아 왔다. 이 초록 도장의 주인이...)")],
+        onDone: () => setTimeout(() => AU.UI.say(BAR, [
+          L(BAR, "어디 보세... 초록 밀랍이라. 블랙 웨이브 것이 아니야. 그 상단은 짐을 나르는 심부름꾼일 뿐이니까."),
+          L(BAR, "원석을 파는 쪽이 따로 있다는 뜻이지. 그것도 달마다 은화 삼천을 받을 만큼 큰 손이."),
+          L(HERO, "레오가 밤마다 원석 상자를 직접 날랐어요. 어디서 넘겨받았는지 알지도 몰라요."),
+          L(KAS, "그 얘기는 형을 만난 뒤에 듣지. 부두에서 목이 빠지게 기다리고 있을 걸세."),
+          L(J, "그럼 그대가 가서 형제를 만나 보게. 이 장부 이야기도 물어보고. 이 늙은이는 남은 일을 정리해 두겠네."),
+          L(HERO, "북쪽으로 갔다고 했어요. 지금 쫓아가면 안 돼요?"),
+          L(KAS, "북쪽은 넓네. 손에 잡히는 것부터 따라가세. 지금 우리 손에 있는 건 이 장부야."),
+          L(HERO, "(도대체 무엇을 위해서 이렇게까지 하는 거지?)")], { end: () => SC.leaveHideout() }), 300) },
+      { id: "ex_biren", img: "ob_hide_crate", w: 150, x: 1560, kind: "investigate", verb: "말 걸기", label: "상자 곁의 카야", portrait: "pt_kaya", lines: [
+        ST("길드 사람 둘이 입구에 남아 있던 돌 상자를 내려놓고 숨을 돌립니다. 카야가 상자에 나팔을 대고 있습니다."),
+        L(HERO, "뭐가 들려요?"),
+        L(KA, "물소리요. 아주 작게."),
+        L(HERO, "돌이잖아요."),
+        L(KA, "네. 그런데 늘 젖어서 와요. 닦아서 선반에 올리는 게 제 일이었어요. 다음 날 보면 또 젖어 있었고요."),
         L(HERO, "(젖은 돌? 장부에는 그런 말이 없었는데.)"),
-        L(KAS, "치료실에 눕혀 두겠네. 저 사람이 사람들을 살렸다지. 이번엔 우리 차례일세."),
-        L(KAS, "그 장부는 자네가 들고 있게. 찾은 사람이 끝까지 읽는 게 맞아."),
+        L(KA, "우리 집은 우물을 팠어요. 물이 있는 땅은 이런 소리가 나요. 그런데 제가 아는 우물은 다 말랐거든요."),
+        L(KA, "이 돌은 어디서 젖었을까요?"),
+        L(HERO, "파우스토스는 어떤 사람이었어요?"),
+        L(KA, "가까운 걸 못 봐요. 안경 왼쪽 알이 더 두꺼워요. 병에 붙은 글자는 제가 읽어 줬어요."),
+        L(KA, "그런데도 늘 등불을 낮추라고 했어요. 글자가 안 보이는 사람이요. 이상하죠?"),
+        ST("카야가 말을 하다 기침을 합니다. 손끝이 검게 물들어 있습니다."),
+        L(KAS, "치료실에 자리를 봐 두겠네. 이름이 뭔가? 장부에 적어야 해서."),
+        ST("카야는 바로 대답하지 못합니다. 입술이 숫자를 말하려다 멈춥니다."),
+        L(KA, "...카야. 카야예요."),
+        L(KAS, "카야. 그렇게 적겠네."),
+        L(KAS, "그리고 그 초록 장부는 자네가 들고 있게. 찾은 사람이 끝까지 읽는 게 맞아."),
         L(HERO, "(초록 밀랍이 아직 손끝에 묻어난다. 차갑고, 조금 끈적하다.)")] },
       { id: "ex_out", img: "ob_none", x: 230, kind: "investigate", verb: "나가기", label: "협곡 밖", lines: ["협곡 밖으로 나오자 멀리 항구의 불빛이 보입니다.", L(HERO, "(레오는 벌써 형을 만났을까.)")],
         onDone: (W) => setTimeout(() => { if (W.mapId === "hide_exit") W.travel("porto", dockX() - 330); }, 100) }
     ],
-    area: { x: 88, y: 4, desc: "검은 아지트에서 협곡 밖으로 나가는 바위틈 길입니다. 길드 사람들이 비렌을 들것에 눕혀 옮기고 있습니다." }
+    area: { x: 88, y: 4, desc: "검은 아지트에서 협곡 밖으로 나가는 바위틈 길입니다. 등 뒤의 갱도 입구는 무너진 돌에 막혔습니다." }
   };
-  gate(exit.spots[1], () => got("q_h1w", "ex_biren"));
-  Object.defineProperty(exit, "npcs", { enumerable: true, configurable: true, get: () => (qs("q_h1w") === "active" || AU.lingerHere("hide_exit", (s) => s.q.q_h1w === "done") ? EXIT_NPCS : []) });
+  exit.deco = (ctx, W, layer) => {
+    if (layer !== "back") return; AU.Hideout.blockMouth(ctx, 2418); if (AU.Hideout.escapeStep() !== 2 || !S_().flags.gorge_met) return; const x = 2010;   // 바위 위의 초록 밀랍 장부
+    ctx.save(); ctx.fillStyle = "rgba(20,12,14,.35)"; ctx.beginPath(); ctx.ellipse(x, 592, 66, 9, 0, 0, 7); ctx.fill(); AU.Hideout.stone(ctx, x, 566, 58, 0.04, "warm"); ctx.translate(x - 2, 522); ctx.rotate(-0.06); ctx.lineJoin = "round"; ctx.strokeStyle = "#1F120C"; ctx.lineWidth = 2.5;
+    const box = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.rect(a, b, w, h); ctx.fill(); ctx.stroke(); }; box(-34, -4, 68, 13, "#E9D9B4"); box(-37, -11, 74, 8, "#6B4226"); box(-37, 8, 74, 6, "#4E2F1B"); ctx.fillStyle = "#2F8F5B"; ctx.beginPath(); ctx.arc(20, 0, 8, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+  };
+  gate(exit.spots[0], () => S_().flags.gorge_met);
+  gate(exit.spots[2], () => got("q_h1w", "ex_biren"));
+  const gathering = () => AU.Hideout.escapeStep() === 2 || (qs("q_h1f") === "done" && AU.lingerHere("hide_exit", (s) => s.q.q_h1f === "done"));   // 장부를 읽는 대화가 끝날 때까지 그대로 서 있음
+  Object.defineProperty(exit, "npcs", { enumerable: true, configurable: true, get: () => (!S_() ? [] : gathering() ? (S_().flags.gorge_met || SC.gorge ? GATHER.concat(ALLIES) : GATHER) : qs("q_h1w") === "active" || AU.lingerHere("hide_exit", (s) => s.q.q_h1w === "done") ? EXIT_NPCS : []) });
   const dockX = () => { const n = AU.MAPS.porto.npcs.find((v) => v.id === "porto_dock"); return n ? n.x : 950; };
   // 다른 길(귀환 주문서·협곡 쪽)로 먼저 항구에 온 경우: 들것 장면은 지난 것으로 하고 부두의 재회로 이어감
   const finishExit = () => { const r = rec("q_h1w"); r.spots = { ex_biren: true, ex_out: true }; r.prog = [1, 1]; AU.G.refreshQuest("q_h1w"); AU.G.save("quest"); AU.G.changed(); };
+  /* 탈출한 네 사람이 숨을 돌리고, 길드 사람들이 달려옴(예전에는 움브라를 쓰러뜨린 방에서 나누던 이야기) */
+  const gorgeScene = (W) => AU.Hideout.scene(W, async (X) => {
+    const p = W.player, S = S_(), r = S.flags.choice_faustos_records; p.dir = -1; await X.wait(0.4);
+    await X.say(LEO, [
+      ST("네 사람이 밖으로 뛰어나오자마자 등 뒤에서 갱도 입구가 무너집니다."),
+      L(LEO, "...하늘이다."),
+      ST("레오가 바닥에 주저앉아 웃다가 웁니다. 카야는 아직 나팔을 땅에 대고 있습니다."),
+      L(KA, "아까 그 숨소리요. 묻히지 않았어요. 북쪽으로 가고 있어요.")]);
+    SC.gorge = W.monsters; ALLIES.forEach((n, i) => { SC.place(n, [1910, 1785, 1660][i]); n.walkIn = [1240, 1110, 990][i]; n._home = null; n.walkSpeed = 190; });
+    await X.wait(0.2); const t = W.time + 8; await X.until(() => ALLIES.every((n) => !n._walk) || W.time > t); await X.wait(0.2);
+    await X.say(J, [
+      ST("해가 지는 협곡입니다. 등불을 든 길드 사람들이 달려옵니다."),
+      L(J, "무사했군! 협곡까지 울리는 울음소리에 다들 서둘러 왔네."),
+      L(KAS, "넷이 다 나왔나. 잘했네. 참 잘했어."),
+      L(J, "그 소리는 무엇이었나?"),
+      L(HERO, "모르겠어요. 문 너머에 있었어요. 파우스토스가 데리고 떠났어요."),
+      L(BAR, "'모른다'라. 그대로 적어 두지. 짐작해서 적은 것보다 훨씬 비싸게 쳐 주거든."),
+      L(HERO, "이름은 봤어요. 움브라. 전부 번호로 부르는 곳인데 그것만 이름이 있었어요."),
+      L(J, "이름을 붙였다는 건 오래 곁에 둘 생각이라는 뜻일세."),
+      L(HERO, "비렌은... 손을 내밀었는데 병을 잡았어요. 저 안에 남았어요."),
+      L(KAS, "자네는 손을 내밀었고, 고른 건 그자일세."),
+      ...(r === "take" ? [L(HERO, "실험 기록은 챙겨 왔어요."), L(J, "한 장이 찢겨 나갔군. 급히 찢은 게 아닐세. 자를 대고 반듯하게 뜯었어. 무엇을 위한 실험인지, 자기들끼리도 말하지 않는다는 뜻이지.")]
+        : r === "burn" ? [L(HERO, "실험 기록은 태웠어요."), L(J, "태웠다고... 아깝지만 다른 자의 손에 넘어가지 않았다니 다행이군.")]
+        : [L(J, "기록은 가져오지 못했나. 괜찮네. 그대가 무사한 게 먼저일세.")]),
+      L(BAR, "그런데 품에 안은 그건 뭔가? 초록 밀랍 같은데."),
+      L(HERO, "(무너질 때 주운 장부다. 이제는 읽어 볼 수 있어.)")]);
+    S.flags.gorge_met = true; AU.G.save("escape"); AU.G.changed();
+  });
   SC.on("hide_exit", {
     enter(W) {
+      if (AU.Hideout.escapeStep() === 2) { SC.gorge = null; GATHER.forEach((n, i) => SC.place(n, [2270, 2190, 2105][i])); ALLIES.forEach((n, i) => SC.place(n, [1910, 1785, 1660][i])); if (!S_().flags.gorge_met) gorgeScene(W); return; }
       SC.place(exKas, Math.min(2430, W.player.x > 1900 ? 2180 : W.player.x + 150)); if (qs("q_h1w") !== "active" || got("q_h1w", "ex_biren")) return;
-      SC.when(() => AU.UI.say(KAS, ["해가 지는 협곡의 바위틈 길입니다. 길드 사람 둘이 들것을 들고 앞서 걷습니다.", L(KAS, "천천히 가세. 서두르면 저 사람이 못 버티네."), L(HERO, "레오와 다른 분들은요?"), L(KAS, "먼저 항구로 내려갔네. 지금쯤 부두 냄새를 맡고 있겠지.")]), 700);
+      SC.when(() => AU.UI.say(KAS, ["협곡의 바위틈 길입니다. 길드 사람 둘이 돌 상자를 들고 앞서 걷고, 카야가 그 곁을 따라갑니다.", L(KAS, "천천히 가세. 오늘은 다들 많이 뛰었으니까."), L(HERO, "레오와 할아버지는요?"), L(KAS, "먼저 항구로 내려갔네. 지금쯤 부두 냄새를 맡고 있겠지.")]), 700);
     },
-    tick() { SC.follow(exKas, 120); }
+    tick() { if (!gathering()) SC.follow(exKas, 120); }
   });
-  // 심부에서 나가는 길: 이 장면이 남아 있는 동안만 보임
-  const bossP = AU.MAPS.hide_boss.portals, outP = { x: 1235, to: "hide_exit", toX: 2380, label: "밖으로 나가는 길" }, bossPlus = bossP.concat([outP]);
-  Object.defineProperty(AU.MAPS.hide_boss, "portals", { enumerable: true, configurable: true, get: () => (qs("q_h1w") === "active" ? bossPlus : bossP) });
-  AU.AREA_LINKS.push(["hide_boss", "hide_exit"]);
-  // 장부를 두고 나눈 대화가 끝나면 함께 길을 나섬(story_hideout.js boss_ledger에서 부름)
-  SC.leaveHideout = () => { const W = AU.World; if (qs("q_h1w") === "active" && W.mapId === "hide_boss") W.travel("hide_exit", 2380); };
+  // 협곡에서 바로 들어오는 길: 장부를 읽거나 카야와 이야기할 일이 남았을 때만 보임(다른 길로 마을에 다녀온 저장용)
+  { const g = AU.MAPS.gorge, base = g.portals, plus = base.concat([{ x: 2650, to: "hide_exit", toX: 2380, label: "무너진 갱도 입구" }]); Object.defineProperty(g, "portals", { enumerable: true, configurable: true, get: () => (S_() && (AU.Hideout.escapeStep() === 2 || qs("q_h1w") === "active") ? plus : base) }); }
+  // 탈출한 뒤 갱도는 돌에 막힘
+  { const pt = AU.MAPS.hide_duel.portals.find((p) => p.to === "hide_tunnel"); Object.defineProperty(pt, "lock", { enumerable: true, configurable: true, get: () => (S_() && AU.Hideout.escapeStep() >= 2 ? "무너진 돌에 막혀 있습니다." : undefined) }); }
+  // 장부를 두고 나눈 대화가 끝나면 함께 길을 나섬
+  SC.leaveHideout = () => { const W = AU.World; if (qs("q_h1w") === "active" && W.mapId === "hide_exit") W.travel("hide_exit", 2380); };
 
   AU.QUESTS.q_h1w = {
     type: "main", giver: "jepeto", minLevel: 10, title: "아지트를 나오는 길", pre: ["q_h1f"], area: "hide_exit", noWhere: true, autoDone: true, stepwise: true, next: "q_h1g",
-    desc: "길드 사람들과 함께 아지트를 빠져나갑니다. 들것에 실린 비렌을 살피고 협곡 밖으로 나가세요.",
-    objectives: [{ kind: "investigate", targets: ["ex_biren"], label: "들것 위의 비렌 살피기" }, { kind: "investigate", targets: ["ex_out"], label: "협곡 밖으로 나가기" }],
-    offer: [L(KAS, "들것이 준비됐네. 천천히 내려가세.")], reminder: ["천천히 가세."],
+    desc: "길드 사람들과 함께 협곡을 내려갑니다. 돌 상자 곁의 카야와 이야기하고 협곡 밖으로 나가세요.",
+    objectives: [{ kind: "investigate", targets: ["ex_biren"], label: "상자 곁의 카야에게 말 걸기" }, { kind: "investigate", targets: ["ex_out"], label: "협곡 밖으로 나가기" }],
+    offer: [L(KAS, "이제 천천히 내려가세.")], reminder: ["천천히 가세."],
     reward: { exp: 100, silver: 0, items: [] }
   };
   AU.QUESTS.q_h1f.next = "q_h1w";
@@ -116,7 +176,7 @@ window.AU = window.AU || {};
         "풀숲에 상자 하나가 뒤집혀 있습니다. 바닥 널이 하나 깨져 있습니다.",
         L(LEO, "이거예요. 그날 제가 떨어뜨린 거. ...그날 처음 맞았어요."),
         "주인공이 상자 안을 들여다봅니다. 안쪽 나무에 하얀 얼룩이 띠처럼 남아 있습니다. 물이 스몄다가 마른 자국입니다.",
-        L(HERO, "(젖어서 왔다던 비렌의 말이 헛소리가 아니었어. 그런데 사막에서 온 상자가 왜 젖어 있지?)"),
+        L(HERO, "(늘 젖어서 왔다던 카야의 말 그대로야. 그런데 사막에서 온 상자가 왜 젖어 있지?)"),
         L(LEO, "바닥에 뭐가 찍혀 있었던 것 같아요. 다 둘러보고 나면 같이 뒤집어 볼까요?")] },
       { id: "cl_wave", img: "ob_crate_fallen", w: 150, x: 1400, kind: "investigate", verb: "함께 뒤집기", label: "상자 바닥", cuts: [{ at: 6, src: "assets/cut/wave_match.webp" }, { at: 11, src: null }], lines: [
         "두 사람이 힘을 모아 상자를 뒤집습니다. 상자 바닥에 파도 같은 물결이 검게 그을려 있습니다.",
@@ -166,7 +226,7 @@ window.AU = window.AU || {};
     desc: "레오와 함께 항구 바깥 공터를 살핍니다. 사막에서 온 카라반이 원석 상자를 내려놓던 곳입니다. 동쪽 해안 절벽길 들머리에서 들어갈 수 있습니다.",
     objectives: [{ kind: "investigate", targets: ["cl_track", "cl_fire", "cl_crate"], label: "공터 살피기" }, { kind: "investigate", targets: ["cl_wave"], label: "레오와 함께 상자 뒤집기" }, { kind: "choice", id: "leo_words", target: "leo", label: "레오에게 말 건네기" }],
     offer: TO_CLEARING, reminder: ["레오와 공터에 다녀와요. 해 지기 전에요."],
-    choice: { prompt: [L(LEO, "저도 나른 거잖아요. 이걸로 비렌 씨가 그렇게 됐는데. 저는 일당이 세 배라고 좋아했어요."), L(HERO, "(레오에게 무슨 말을 할까?)")], options: [
+    choice: { prompt: [L(LEO, "저도 나른 거잖아요. 카야 씨는 이 돌을 닦느라 손이 까매졌는데. 저는 일당이 세 배라고 좋아했어요."), L(HERO, "(레오에게 무슨 말을 할까?)")], options: [
       { label: "몰랐잖아요. 속인 사람이 잘못한 거예요.", flag: "fooled", reply: [L(LEO, "...형도 그렇게 말했어요. 그래도 두 사람한테 들으니까 조금 낫네요.")].concat(LEO_END) },
       { label: "이제 알았으니까, 같이 찾아요.", flag: "together", reply: [L(LEO, "네. 저 상자는 잘 세니까요. 셀 게 있으면 불러 주세요.")].concat(LEO_END) },
       { label: "(아무 말 없이, 넘어진 상자를 함께 바로 세운다.)", flag: "silent", reply: [L(LEO, "...고마워요. 이상하게 지금 게 제일 나았어요.")].concat(LEO_END) }] },

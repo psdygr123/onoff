@@ -22,7 +22,7 @@ window.AU = window.AU || {};
   N("yard_vasan", "바산", "창고 감독", "npc_vasan", ["타."], { portrait: "pt_vasan" });
   N("mine_old", "늙은 일꾼", "일꾼", "npc_mine_old", ["...띠를 찬 사람하고는 할 말이 없소."]);
   N("mine_a", "돌 나르는 사람", "일꾼", "npc_mine_a", ["말 걸지 마시오. 세던 걸 잊소."]);
-  N("mine_b", "체 치는 사람", "일꾼", "npc_mine_b", ["물소리는 이렇게 큰데, 마실 물은 하루 두 그릇이에요."]);
+  N("mine_b", "체 치는 사람", "일꾼", "npc_mine_b", ["물소리는 이렇게 큰데, 마실 물은 하루 두 그릇이에요.", "검은 돌을 캐는 날은 등을 두 배로 걸어요. 그래도 어두워요."]);
   N("mine_guard", "상회 경비", "경비", "mon_store_guard", ["문 앞에서 물러나."], { scale: 1.16 });
   N("mine_kalim", "칼림", "젊은이", "npc_tm_youth", ["물값만 다 갚으면 올라가요. 그렇죠?"], { portrait: "pt_tm_youth" });
   N("kalim", "칼림", "젊은이", "npc_tm_youth", ["호위 일이요? 저도 다음엔 가 볼까 해요. 두 배잖아요."], { portrait: "pt_tm_youth", quests: ["sq_kalim"] });
