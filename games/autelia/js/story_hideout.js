@@ -71,7 +71,7 @@ window.AU = window.AU || {};
   const FLOOR = { x: 0, y: 590, w: 2558 };
   const AREA = (x, y, d) => ({ x, y, desc: d });
   AU.MAPS.hide_outer = {
-    name: "검은 아지트 외곽", bg: "bg_hideout_outer_1", bgs: ["bg_hideout_outer_1", "bg_hideout_outer_2"], width: 2558, safe: false, stealth: true,
+    name: "검은 아지트 외곽", bg: "bg_hideout_outer_1", bgs: ["bg_hideout_outer_1", "bg_hideout_outer_2"], width: 2558, safe: false, stealth: true, art: ["pc_player_m_push", "pc_player_f_push"],
     // 12-29 두 번째 잠입: 상자를 밀며 숨어 감(js/push_crate.js). 상자가 경비와 주인공 사이를 가릴 때만 안전하고, 경비가 초소에 들어간 사이에 그 앞을 지나감
     stealthMission: { quest: "q_h1a", next: "q_h1b", flag: "hide_outer_clear", start: 120, notice: 0.35, sight: 210, reload: true, check: { spot: "hide_cargo", x: 1290, text: "수송 우리 옆" } },
     hideSpots: [{ x: 340, push: [330, 840] }, { x: 1500, push: [1490, 2245] }], cracks: [965],

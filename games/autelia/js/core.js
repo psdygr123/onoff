@@ -4,27 +4,61 @@ window.AU = window.AU || {};
 (function () {
   const C = AU.CONFIG;
 
-  /* ---------- 이미지 로더: 파일이 없어도 게임은 멈추지 않음 ---------- */
+  /* ---------- 이미지 로더: 파일이 없어도 게임은 멈추지 않음 ----------
+     12-29 그림을 한꺼번에 받지 않음. 게임을 열 때는 이름표(map)만 만들고, 실제로 받는 때는
+       1) js/place_art.js가 지금 장소의 그림을 먼저(need), 옆 장소의 그림을 뒤에서(later) 부탁할 때
+       2) 아무 목록에도 없던 그림을 화면이 처음 찾을 때(has·get·onReady) — 그 자리에서 받기 시작하고, 도착하면 다음 화면부터 저절로 보임
+     has()가 false여도 done이 false면 "아직 오는 중"이고, done이 true면 "파일이 없음"입니다. 한 번 정하면 안 바뀌는 판단은 done을 보고 하세요. */
   AU.Img = {
-    map: {}, missing: new Set(),
-    load() {
-      for (const [key, spec] of Object.entries(AU.ASSETS)) {
-        const im = new Image(); const rec = { image: im, ok: false, frames: spec.frames || 1 };
-        im.onload = () => { rec.ok = true; rec.done = true; if (!rec.orig) rec.orig = im; if (AU.Tint) AU.Tint.onLoaded(key); const w = rec.waiters; rec.waiters = null; if (w) w.forEach((f) => { try { f(); } catch (e) { /* 무시 */ } }); };
-        im.onerror = () => { rec.done = true; if (spec.optional) { console.info("[아우텔리아] 선택 그림 없음(임시 도형으로 표시):", spec.path); return; } this.missing.add(key); console.warn("[아우텔리아] 이미지 누락, 대체 그래픽으로 표시:", spec.path); };
-        im.src = spec.path; this.map[key] = rec;
-      }
+    map: {}, missing: new Set(), queue: [], back: 0, urgent: 0, BACK_MAX: 4, onAsk: null, _after: [],
+    load() { for (const key of Object.keys(AU.ASSETS)) this.rec(key); },
+    rec(key) {
+      if (this.map[key]) return this.map[key]; const spec = AU.ASSETS[key]; if (!spec) return null;
+      return (this.map[key] = { key, image: new Image(), ok: false, done: false, st: 0, frames: spec.frames || 1 });   // st: 0 안 부름 · 1 뒤에서 기다림 · 2 받는 중 · 3 끝남
     },
-    // 그림이 모두 불러와질 때까지(성공이든 실패든) 기다림. 느린 접속에서 장면이 대체 그림(옛 주민 그림)으로 만들어지는 것을 막음
+    /* 지금 받기 */
+    need(key) { const r = this.rec(key); if (r && r.st < 2) this._start(r, false); return r; },
+    /* 급한 그림이 끝난 뒤 차례로 받기 */
+    later(key) { const r = this.rec(key); if (r && r.st === 0) { r.st = 1; this.queue.push(r); this._pump(); } return r; },
+    dropQueue() { for (const r of this.queue) if (r.st === 1) r.st = 0; this.queue = []; },
+    /* 급한 그림이 모두 끝난 다음에 한 번 실행(이펙트 그림처럼 첫 화면에 필요 없는 것) */
+    after(fn) { this._after.push(fn); },
+    _pump() {
+      if (this.urgent > 0) return;
+      while (this.back < this.BACK_MAX && this.queue.length) { const r = this.queue.shift(); if (r.st === 1) this._start(r, true); }
+    },
+    _start(rec, back) {
+      const key = rec.key, spec = AU.ASSETS[key], im = rec.image; rec.st = 2; rec.done = false; if (back) this.back++; else this.urgent++;
+      const end = (ok) => {
+        rec.st = 3; rec.ok = ok; rec.done = true; if (!ok) { this.missingAny = true; rec.fails = (rec.fails || 0) + 1; rec.failAt = Date.now(); } if (back) this.back--; else this.urgent--;
+        if (ok) { this.missing.delete(key); if (!rec.orig) rec.orig = im; if (AU.Tint) { const t = AU.Tint.onLoaded(key); if (t && t.then) { rec.painting = true; const f = () => { rec.painting = false; }; t.then(f, f); } } }
+        const w = rec.waiters; rec.waiters = null; if (w) w.forEach((f) => { try { f(); } catch (e) { /* 무시 */ } });
+        if (!this.urgent) { const l = this._after; this._after = []; l.forEach((f) => { try { f(); } catch (e) { /* 무시 */ } }); }
+        this._pump();
+      };
+      let tries = 0;
+      im.onload = () => end(true);
+      im.onerror = () => {
+        if (!tries++) { setTimeout(() => { im.src = spec.path; }, 700); return; }   // 접속이 잠깐 끊긴 것일 수 있어 한 번 더
+        if (spec.optional) console.info("[아우텔리아] 선택 그림 없음(임시 도형으로 표시):", spec.path); else { this.missing.add(key); console.warn("[아우텔리아] 이미지 누락, 대체 그래픽으로 표시:", spec.path); }
+        end(false);
+      };
+      try { im.fetchPriority = back ? "low" : "high"; } catch (e) { /* 모르는 브라우저는 그대로 */ }
+      im.src = spec.path;
+    },
+    _ask(key) { const r = this.rec(key); if (r && r.st < 2) { if (r.st === 0 && this.onAsk) this.onAsk(key); this._start(r, false); } return r; },
+    /* 그림이 더 기다릴 것 없이 쓸 수 있는 상태인지(파일이 없는 것으로 끝난 경우도 포함, 주인공 색 입히기까지) */
+    settled(key) { const r = this.map[key]; return !AU.ASSETS[key] || !!(r && r.done && !r.painting); },
+    // 고른 그림을 모두 받을 때까지(성공이든 실패든) 기다림. 느린 접속에서 장면이 대체 그림(옛 주민 그림)으로 만들어지는 것을 막음
     whenSettled(match, maxMs) {
-      const keys = Object.keys(this.map).filter((k) => match(k));
+      const keys = Object.keys(this.map).filter((k) => match(k)); keys.forEach((k) => this.need(k));
       const open = () => keys.filter((k) => !(this.map[k].done));
       return new Promise((res) => { const t0 = Date.now(); const tick = () => { if (!open().length || Date.now() - t0 > (maxMs || 10000)) res(open().length); else setTimeout(tick, 80); }; tick(); });
     },
-    has(key) { return !!(this.map[key] && this.map[key].ok); },
+    has(key) { const r = this._ask(key); return !!(r && r.ok); },
     /* 아직 불러오는 중인 그림이 도착하면 fn 실행(대화창이 대체 그림으로 굳는 것을 막음). 이미 끝났으면 false */
-    onReady(key, fn) { const r = this.map[key]; if (!r || r.done) return false; (r.waiters = r.waiters || []).push(fn); return true; },
-    get(key) { return this.map[key] && this.map[key].image; }
+    onReady(key, fn) { const r = this._ask(key); if (!r || r.done) return false; (r.waiters = r.waiters || []).push(fn); return true; },
+    get(key) { const r = this._ask(key); return r && r.image; }
   };
 
   /* ---------- 저장소 어댑터: localStorage가 막혀 있으면 메모리로 대체하고 사용자에게 알림 ---------- */

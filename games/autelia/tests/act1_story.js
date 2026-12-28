@@ -7,6 +7,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }); const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/ERR_TUNNEL|Failed to load resource/.test(m.text())) errs.push('CONSOLE ' + m.text()); });
   const ev = (fn, a) => p.evaluate(fn, a);
+  const ready = () => p.waitForFunction(() => !(AU.Place && AU.Place.busy), null, { timeout: 20000 });   // 그 장소의 그림이 다 올 때까지(로딩 화면이 걷힐 때까지) 기다림
   await p.goto(URL); await ev(() => localStorage.clear()); await p.goto(URL); await p.waitForSelector('#btn-start'); await p.click('#btn-start'); await sleep(300);
   for (let i = 0; i < 2 && await p.$('#job-next'); i++) { await p.click('#job-next'); await sleep(200); } if (await p.$('#charsetup')) { await p.fill('#sname', '시험용'); await p.click('#setup-ok'); await sleep(300); }
   await ev(() => AU.Prologue.debugComplete('arche')); await sleep(200);
@@ -51,7 +52,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const tr = await ev(() => !AU.QUESTS.q_a1_traces.done.some((l) => /쇳조각/.test(l)));
   note('B1', '십장 완료 대사에 쇳조각·정보상 구매 안내가 없음(개편)', tr, String(tr));
   // 포르투 노바 → 잔다리 골목 포털
-  await ev(() => AU.World.enterMap('porto', AU.PORTO_OFF + 215, true)); await sleep(300);
+  await ev(() => AU.World.enterMap('porto', AU.PORTO_OFF + 215, true)); await ready(); await sleep(300);
   const pp = await ev(() => { AU.World.scan(); return AU.World.nearPortal && AU.World.nearPortal.to; });
   note('B2', '포르투 노바에 잔다리 골목 출입구', pp === 'jandari', String(pp));
   await key('ArrowUp'); await sleep(1500);
@@ -83,21 +84,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await ev(() => { AU.World.player.x = 1460; AU.World.player.vx = 0; AU.World.scan(); }); await sleep(100);
   const po = await ev(() => AU.World.portalOpen(AU.World.nearPortal));
   note('B8', '정찰 퀘스트를 받기 전에는 북쪽 포털 닫힘', po === false, String(po));
-  await ev(() => AU.World.enterMap('jandari_shop', 940, true)); await sleep(200);
+  await ev(() => AU.World.enterMap('jandari_shop', 940, true)); await ready(); await sleep(200);
   await talk('barsha');
   note('B9', '보고하면 완료 + 양피지 지도', (await st('q_a2_secret')) === 'done' && (await ev(() => AU.G.count('barsha_map'))) === 1, await st('q_a2_secret'));
   await accept('barsha');
   note('B10', '하차장 잠입 퀘스트 수락(레벨 8 이상)', (await st('q_a3_recon')) === 'active' && (await st('q_a3_crystal')) !== 'active', await st('q_a3_recon'));
   // 수락 후 골목 북쪽 포털 확인(공방에서 나와 이동)
-  await ev(() => AU.World.enterMap('jandari', 1460, true)); await sleep(200); await ev(() => AU.World.scan());
+  await ev(() => AU.World.enterMap('jandari', 1460, true)); await ready(); await sleep(200); await ev(() => AU.World.scan());
   const po3 = await ev(() => AU.World.portalOpen(AU.World.nearPortal));
   note('B11', '수락 후 북쪽 포털 열림', po3 === true, String(po3));
   // 검은 골짜기: 하차장 포털
-  await ev(() => { AU.World.enterMap('valley', 560, true); AU.World.monsters = []; AU.World.spawn = () => null; }); await sleep(300);
+  await ev(() => { AU.World.enterMap('valley', 560, true); AU.World.monsters = []; AU.World.spawn = () => null; }); await ready(); await sleep(300);
   const yp = await ev(() => { AU.World.scan(); const p = AU.World.nearPortal; return p && p.to === 'yard' && AU.World.portalOpen(p); });
   note('B12', '골짜기: 하차장 포털이 열림', yp === true, String(yp));
   // 하차장 잠입
-  await ev(() => { AU.World.spawn = AU.World._origSpawn; AU.G.S.flags.stealthGuide_yard = true; AU.World.enterMap('yard', 120, true); }); await sleep(500);
+  await ev(() => { AU.World.spawn = AU.World._origSpawn; AU.G.S.flags.stealthGuide_yard = true; AU.World.enterMap('yard', 120, true); }); await ready(); await sleep(500);
   const ys = await ev(() => ({ on: AU.World.stealthOn(), n: AU.World.monsters.filter((m) => m.type === 'merc_sentry' && m.d.sight).length }));
   note('B12b', '하차장은 잠입 중(시야 있는 경계 용병 3명)', ys.on === true && ys.n === 3, JSON.stringify(ys));
   await ev(() => { AU.World.player.x = 700; AU.World.caught(AU.World.monsters[0]); }); await sleep(2200);
@@ -109,13 +110,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const clr = await ev(() => ({ f: !!AU.G.S.flags.yard_clear, d: AU.G.S.silver }));
   note('B12e', '입구로 나가면 잠입 성공(깃발 기록·두 번째 이후라 보너스 없음)', clr.f === true && clr.d === sb, JSON.stringify(clr));
   // 정보상에게 보고 → 변형의 증거 수락
-  await ev(() => { AU.World.enterMap('jandari_shop', 940, true); AU.World.monsters = []; AU.World.spawn = () => null; }); await sleep(300);
+  await ev(() => { AU.World.enterMap('jandari_shop', 940, true); AU.World.monsters = []; AU.World.spawn = () => null; }); await ready(); await sleep(300);
   await ev(() => { AU.World.player.x = 940; AU.World.player.vx = 0; AU.World.scan(); });
   await talk('barsha');
   note('B13d', '정보상에게 보고하면 잠입 완료', (await st('q_a3_recon')) === 'done', await st('q_a3_recon'));
   await accept('barsha');
   note('B13e', '정보상에게서 변형의 증거 퀘스트를 받음', (await st('q_a3_crystal')) === 'active' && (await st('q_a3_scout')) !== 'active', await st('q_a3_crystal'));
-  await ev(() => { AU.World.enterMap('valley', 1400, true); AU.World.monsters = []; AU.World.spawn = () => null; }); await sleep(300);
+  await ev(() => { AU.World.enterMap('valley', 1400, true); AU.World.monsters = []; AU.World.spawn = () => null; }); await ready(); await sleep(300);
   const hero = await ev(() => { const all = [].concat(AU.QUESTS.q_a3_scout.done, AU.QUESTS.q_a2_secret.done, AU.QUESTS.q_a3_jepeto.done).filter((x) => typeof x === 'object'); const l = all.find((x) => /{이름/.test(x.t)); return l ? AU.Profile.fmt(l.t) : ''; });
   note('B14', '주인공 대사에 닉네임이 들어감', /시험용/.test(hero), hero.slice(0, 30));
   for (let i = 0; i < 5; i++) await ev(() => AU.G.onKill('mutfox'));
@@ -123,19 +124,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   note('B15b', '여우는 검은 결정을 떨굼(변형의 증거 진행 중에만)', await ev(() => AU.MONSTERS.mutfox.drops.some((d) => d[0] === 'black_crystal' && d[4] === 'q_a3_crystal')), '');
   await ev(() => AU.G.giveItem('black_crystal', 3, true));
   note('B16', '결정 3개를 모으면 보고 가능', (await st('q_a3_crystal')) === 'ready', await st('q_a3_crystal'));
-  await ev(() => { AU.World.enterMap('jandari_shop', 940, true); AU.World.monsters = []; AU.World.spawn = () => null; }); await sleep(300);
+  await ev(() => { AU.World.enterMap('jandari_shop', 940, true); AU.World.monsters = []; AU.World.spawn = () => null; }); await ready(); await sleep(300);
   await ev(() => { AU.World.player.x = 940; AU.World.player.vx = 0; AU.World.scan(); });
   await talk('barsha');
   note('B17', '정보상에게 보고하면 변형의 증거 완료', (await st('q_a3_crystal')) === 'done', await st('q_a3_crystal'));
   await accept('barsha');
   note('B17b', '정보상에게서 중심 천막 퀘스트를 받음', (await st('q_a3_scout')) === 'active', await st('q_a3_scout'));
   // 천막 엿보기 → 컷신 → 협곡
-  await ev(() => { AU.World.enterMap('valley', 1700, true); AU.World.monsters = []; AU.World.spawn = () => null; }); await sleep(300);
+  await ev(() => { AU.World.enterMap('valley', 1700, true); AU.World.monsters = []; AU.World.spawn = () => null; }); await ready(); await sleep(300);
   const g0 = await ev(() => { AU.World.player.x = 3150; AU.World.player.vx = 0; AU.World.scan(); return AU.World.portalOpen(AU.World.nearPortal); });
   note('B18', '천막을 보기 전에는 협곡 포털 닫힘', g0 === false, String(g0));
   const rp = await ev(() => { AU.World.player.x = 1700; AU.World.player.vx = 0; AU.World.scan(); const pt = AU.World.nearPortal; return pt && pt.to + ':' + AU.World.portalOpen(pt); });
   note('B18b', '골짜기 중심 천막이 천막 위 바위틈 포털로 열림', rp === 'ridge:true', String(rp));
-  await ev(() => { AU.World.enterMap('ridge', 90, true); AU.World.monsters = []; AU.World.spawn = () => null; }); await sleep(300);
+  await ev(() => { AU.World.enterMap('ridge', 90, true); AU.World.monsters = []; AU.World.spawn = () => null; }); await ready(); await sleep(300);
   const rbg = await ev(() => ({ w: AU.MAPS.ridge.width, bgm: AU.BGM && AU.BGM.groupOf ? AU.BGM.groupOf('ridge') : null }));
   await ev(() => { AU.World.player.x = 470; AU.World.player.vx = 0; AU.World.scan(); }); await sleep(100);
   const lab = await ev(() => AU.World.nearSpot && AU.World.nearSpot.id);
@@ -153,7 +154,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const gm = await ev(() => ({ map: AU.World.mapId, st: AU.G.questStatus('q_a3_scout') }));
   note('B13c', '컷신이 끝나면 협곡 바위틈으로 이동하고 보고 가능 상태', gm.map === 'gorge' && gm.st === 'ready', JSON.stringify(gm));
   // 협곡: 제페토에게 보고
-  await ev(() => { AU.World.enterMap('gorge', 740, true); AU.World.monsters = []; AU.World.spawn = () => null; }); await sleep(300);
+  await ev(() => { AU.World.enterMap('gorge', 740, true); AU.World.monsters = []; AU.World.spawn = () => null; }); await ready(); await sleep(300);
   const before = await ev(() => AU.G.S.silver);
   await talk('jepeto');
   note('B19', '제페토에게 보고하면 정찰 완료·은화 +120', (await st('q_a3_scout')) === 'done' && (await ev(() => AU.G.S.silver)) - before === 120, (await st('q_a3_scout')) + ' ' + ((await ev(() => AU.G.S.silver)) - before));

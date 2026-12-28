@@ -31,12 +31,13 @@ window.AU = window.AU || {};
       this.monsters = []; this.projs = []; this.fx = []; this.floaters = []; this.drops = []; this.nearDrop = null; this.work = null; this.nearSpot = null;
       (m.spawns || []).forEach((sp, i) => { const q = this.spawn(sp.type, sp.x, sp.y, sp.min, sp.max, "s" + i); if (sp.y && sp.y < GROUND) q.ledge = true; if (sp.elite && AU.eliteOf) { q.d = AU.eliteOf(sp.type); q.hp = q.maxHp = q.d.hp; } });   // ledge: 발판 위 몬스터는 발판 밖으로 나가지 않음 · elite: 정예
       this.bossCheckT = 0; this.syncBoss();
+      if (AU.Place) AU.Place.enter(id);   // 12-29 이 장소의 그림부터 받기(place_art.js)
       if (!silent) { AU.G.save("map"); AU.Ev.emit("mapchange", { id }); }
     },
     travel(to, x) {
       if (this.trans) return;
       if (AU.Hideout && AU.Hideout.onTravel) AU.Hideout.onTravel(this, to);
-      this.trans = { t: 0, dur: 0.55, to, x, swapped: false };
+      this.trans = { t: 0, dur: 0.55, to, x, swapped: false }; if (AU.Place) AU.Place.leave(to);
     },
     syncBoss() {
       const m = this.map; if (!m.boss) return;
@@ -88,6 +89,7 @@ window.AU = window.AU || {};
       // 전환 연출
       if (this.trans) {
         const t = this.trans; t.t += dt;
+        if (!t.swapped && t.t >= t.dur / 2 && AU.Place && !AU.Place.arrived(t.to, t.wait || 0)) { t.t = t.dur / 2; t.wait = (t.wait || 0) + dt; return; }   // 그곳 그림이 아직이면 하얀 화면에서 기다림(그동안 적도 멈춤)
         if (!t.swapped && t.t >= t.dur / 2) { t.swapped = true; this.enterMap(t.to, t.x); if (t.caught) this.onCaught(); }
         if (t.t >= t.dur) this.trans = null;
       }
@@ -678,7 +680,7 @@ window.AU = window.AU || {};
         const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#BFE6F7"); g.addColorStop(1, "#FFE9B8");
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
         ctx.fillStyle = "#C9E2A0"; ctx.fillRect(0, GROUND, W, H - GROUND);
-        ctx.fillStyle = "#8A6F57"; ctx.font = "20px sans-serif"; ctx.textAlign = "center"; ctx.fillText("배경 이미지 없음: " + key + " (대체 그래픽)", W / 2, 80);
+        if (AU.Img.settled(key)) { ctx.fillStyle = "#8A6F57"; ctx.font = "20px sans-serif"; ctx.textAlign = "center"; ctx.fillText("배경 이미지 없음: " + key + " (대체 그래픽)", W / 2, 80); }
       }
       // 12-11 배경 위 은은한 불빛(맵의 glow: [{x, y, r, a, c}] 또는 그걸 돌려주는 함수). 예: 7막 뒤 다시 켜진 등대 렌즈
       const gl = typeof this.map.glow === "function" ? this.map.glow() : this.map.glow;
@@ -849,7 +851,7 @@ window.AU = window.AU || {};
       if (this.npcEdit) { const ny = n.npcY || GROUND; ctx.save(); ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeStyle = "#FFE08A"; ctx.strokeRect(n.x - 55, ny - 190, 110, 220); ctx.setLineDash([]); ctx.font = "700 14px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(30,22,15,.8)"; ctx.fillRect(n.x - 52, ny + 34, 104, 20); ctx.fillStyle = "#FFE08A"; ctx.fillText(Math.round(n.x) + " , " + Math.round(ny), n.x, ny + 49); ctx.restore(); }
       const d0 = AU.NPCS[n.id], y = n.npcY || GROUND, face = n.patrol && n._walk ? n._f : (this.player.x < n.x ? -1 : 1);
       /* 걷기 그림(<그림 이름>_walk, 4칸)이 있으면 걸은 거리에 맞춰 한 칸씩 넘김. 없을 때만 예전처럼 한 장을 기울여 걷는 흉내 */
-      const wkey = d0.sprite + "_walk", real = n.patrol && n._walk && AU.Img.has(wkey), wf = real ? Math.floor((n._step || 0) / NPC_STRIDE) % (AU.Img.map[wkey].frames || 4) : 0;
+      const wkey = d0.sprite + "_walk", real = n.patrol && n._walk && AU.Img.has(wkey) && AU.Img.has(d0.sprite), wf = real ? Math.floor((n._step || 0) / NPC_STRIDE) % (AU.Img.map[wkey].frames || 4) : 0;
       const d = real ? Object.assign({}, d0, { sprite: wkey }) : d0, sf = wf;
       const fit = real ? this.walkFit(d0.sprite, wkey) : null;   // 걷기 그림을 서 있는 그림의 실제 몸 높이·발 위치에 맞춤(커졌다 작아졌다 하지 않게)
       const bob = fit ? fit.gap * 150 * (d0.scale || 1) : n.patrol && n._walk && !real ? Math.abs(Math.sin((n._step || 0) * 0.11)) * 3 * Math.min(1, n._v / 20) : 0;
@@ -863,7 +865,8 @@ window.AU = window.AU || {};
         else { ctx.shadowColor = "rgba(255,244,214,.95)"; ctx.shadowBlur = 14; this.sprite(ctx, d.sprite, n.x, y - bob, hh, face, sf); ctx.shadowColor = "rgba(22,14,6,.85)"; ctx.shadowBlur = 3; this.sprite(ctx, d.sprite, n.x, y - bob, hh, face, sf); }
         ctx.restore();
       }
-      if (!lit && !this.sprite(ctx, d.sprite, n.x, y - bob, hh, face, sf)) { ctx.fillStyle = "#C9B8A0"; this.rr(ctx, n.x - 30, y - 130, 60, 130, 20); ctx.fill(); ctx.fillStyle = "#5B4636"; ctx.font = "14px sans-serif"; ctx.textAlign = "center"; ctx.fillText("이미지 없음", n.x, y - 60); }
+      if (!lit && !this.sprite(ctx, d.sprite, n.x, y - bob, hh, face, sf) && AU.Img.settled(d.sprite)) {   // 아직 오는 중이면 아무것도 그리지 않음
+        ctx.fillStyle = "#C9B8A0"; this.rr(ctx, n.x - 30, y - 130, 60, 130, 20); ctx.fill(); ctx.fillStyle = "#5B4636"; ctx.font = "14px sans-serif"; ctx.textAlign = "center"; ctx.fillText("이미지 없음", n.x, y - 60); }
       if (wk) ctx.restore();
     },
     /* 서 있는 그림과 걷기 그림의 '실제로 그려진 몸'(투명 부분 제외)을 재서, 걷기 그림의 크기(k)와 발 위치(gap: 서 있는 그림 아래 여백 비율)를 맞춤. 그림마다 한 번만 잼 */
@@ -947,7 +950,7 @@ window.AU = window.AU || {};
       if (p.invuln > 0 && Math.floor(this.time * 20) % 2 === 0 && !p.dead) ctx.globalAlpha = 0.45;
       if (p.hidden) ctx.globalAlpha = 0.3;
       if (p.dead) ctx.globalAlpha = 0.5;
-      const gk = AU.Profile.gender() === "f" ? ["player_female", "player_male"] : ["player_male", "player_female"], key = AU.Img.has(gk[0]) ? gk[0] : gk[1], moving = Math.abs(p.vx) > 20 && p.onGround;
+      const gk = AU.Profile.gender() === "f" ? ["player_female", "player_male"] : ["player_male", "player_female"], moving = Math.abs(p.vx) > 20 && p.onGround;
       const frame = moving ? Math.floor(p.anim * 9 * 22 / C.move.speed) % 4 : (p.rope ? Math.floor(p.anim) % 2 : 0);
       const lean = p.atkT > 0 ? p.dir * 6 : 0, PR = AU.Prologue, pro = !!(PR && PR.on), pose = pro ? PR.poseOf(p) : null;
       let skm = null; if (p.sk && !pro && !AU.Img.has("pc_player_" + AU.Profile.gender() + "_combat")) { const q = p.sk.t / p.sk.dur, e = Math.sin(Math.min(1, q) * Math.PI); skm = p.sk.id === "strike" ? { dx: p.dir * 16 * e, rot: p.dir * (q < 0.35 ? -0.1 * (q / 0.35) : 0.2 * e), sx: 1 + 0.06 * e, sy: 1 - 0.04 * e } : p.sk.id === "spin" ? { dx: 0, rot: 0, sx: Math.cos(q * Math.PI * 4), sy: 1 + 0.03 * e } : { dx: 0, rot: 0, sx: 1 + 0.03 * e, sy: 1 - 0.07 * e }; if (Math.abs(skm.sx) < 0.12) skm.sx = skm.sx < 0 ? -0.12 : 0.12; }
@@ -956,7 +959,7 @@ window.AU = window.AU || {};
       const cr = p.crouch && this.listen && !pro && !AU.Img.has("pc_player_" + AU.Profile.gender() + "_actions"); if (cr) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(-p.dir * 0.06); ctx.scale(1.04, 0.8); ctx.translate(-p.x, -p.y); }   // 엿듣다 몸을 숙인 모습
       if (pro && PR.drawHero(ctx, p, pose, moving)) { /* 프롤로그 정식 그림 */ }
       else if (!pro && this.drawHeroArt(ctx, p, lean, moving)) { /* 프롤로그와 같은 주인공 그림 */ }
-      else if (!this.sprite(ctx, key, p.x + lean, p.y, C.player.spriteHeight, p.dir, frame)) { ctx.fillStyle = "#FFB3C7"; this.rr(ctx, p.x - 22, p.y - 118, 44, 118, 16); ctx.fill(); }
+      else if (!this.sprite(ctx, AU.Img.has(gk[0]) || !AU.Img.settled(gk[0]) ? gk[0] : gk[1], p.x + lean, p.y, C.player.spriteHeight, p.dir, frame) && AU.Img.settled(gk[0])) { ctx.fillStyle = "#FFB3C7"; this.rr(ctx, p.x - 22, p.y - 118, 44, 118, 16); ctx.fill(); }
       if (cr) ctx.restore();
       if (pose) ctx.restore();
       if (!pro && AU.Profile.name()) { ctx.globalAlpha = 1; this.nameTag(ctx, AU.Profile.name(), p.x, p.y + 17, "rgba(70,52,20,.7)"); }
@@ -1100,7 +1103,7 @@ window.AU = window.AU || {};
         if (m.flash > 0 && "filter" in ctx) ctx.filter = "brightness(2.2)";
         else if (d.tint && "filter" in ctx) ctx.filter = d.tint;   // 12-01 변이종: 같은 그림에 색 필터(검은 결정에 물든 짐승)
         ctx.drawImage(im, -dw / 2, -dh, dw, dh); ctx.restore(); th = d.pWind ? d.sw * AU.Img.get(d.sprite).naturalHeight / AU.Img.get(d.sprite).naturalWidth * sy : dh * sy;   // 준비·공격 그림은 칸이 커서, 이름표·체력바 높이는 기본 그림 기준
-      } else {
+      } else if (!d.sprite || AU.Img.settled(d.sprite)) {   // 그림이 아직 오는 중이면 임시 도형을 그리지 않음
       ctx.save(); ctx.translate(x, y - hop); ctx.scale(m.dir < 0 ? -1 : 1, 1);
       const flash = m.flash > 0, body = flash ? "#FFFFFF" : d.color, line = "#5B4636";
       ctx.lineWidth = 4; ctx.strokeStyle = line; ctx.fillStyle = body;
