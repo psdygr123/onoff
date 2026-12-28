@@ -83,7 +83,10 @@ window.AU = window.AU || {};
   };
 
   const SCALE = { crystal_boar: 1.3, ash_fox: 1.08 };
-  A.apply = function (table) { for (const k in table) { const d = AU.MONSTERS[k]; if (!d) continue; d.attacks = table[k]; if (SCALE[k]) d.atkScale = SCALE[k]; } };
+  // 그 몬스터가 던지거나 솟게 하는 물건의 그림 이름. 장소별 그림 목록이 몬스터 칸의 글자를 보고 미리 받아 둠(docs/그림_불러오기.md)
+  const ITEMS = { lob: ["atk_flask", "atk_splash", "atk_pool"], volley: ["atk_flask", "atk_splash", "atk_pool"], roll: ["atk_flask", "atk_splash"], quake: ["atk_spike"], stomp: ["atk_spike"], leapslam: ["atk_spike"], boulder: ["atk_rock"], kunai: ["atk_kunai"] };
+  A.items = function (d) { d.atkArt = [...new Set((d.attacks || []).concat(d.rageAttacks || []).flatMap((r) => ITEMS[r[0]] || []))]; };
+  A.apply = function (table) { for (const k in table) { const d = AU.MONSTERS[k]; if (!d) continue; d.attacks = table[k]; if (SCALE[k]) d.atkScale = SCALE[k]; A.items(d); } };
 
   /* ---------- 1막 몬스터에게 나눠 주기 ----------
      처음 만나는 뱀·여우는 천천히 알리고, 뒤로 갈수록 두 가지를 섞음. 레벨·체력·공격력은 그대로 둠 */
