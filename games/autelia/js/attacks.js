@@ -54,7 +54,7 @@ window.AU = window.AU || {};
     quake: { answer: "jump", wt: 0.8, lock: 0.4, act: 0.35, at: 0.08, rec: 0.75, use: 210, shoot: "spikes", n: 4, gap: 58, every: 0.13, from: 70, pose: "swing", mult: 0.9, spikeH: 44, spikeJump: 30 },
     // 던지기: 짧은 칼(쿠나이)을 가슴 높이로 곧게. n개를 every초마다
     kunai: { answer: "jump", wt: 0.6, lock: 0.85, act: 0.3, at: 0.05, rec: 0.5, use: 340, minD: 130, shoot: "blades", n: 1, every: 0.16, speed: 400, range: 560, hgt: 46, mult: 0.75, pose: "throw" },
-    // 포물선 던지기: 주인공이 있던 자리에 떨어져 깨지고, 잠시 독 웅덩이가 남음
+    // 포물선 던지기: 주인공이 가던 쪽으로 조금 앞서 던져, 떨어진 자리에 잠시 독 웅덩이가 남음
     lob: { answer: "back", wt: 0.75, lock: 0.9, act: 0.3, at: 0.05, rec: 0.6, use: 420, minD: 0, shoot: "flask", fly: 0.8, burst: 52, pool: 1.6, poolW: 48, mult: 0.8, poolMult: 0.4, pose: "throw" },
     // 굴려 던지기: 바닥을 따라 곧장 굴러옴(예전 약병 던지기)
     roll: { answer: "jump", wt: 0.7, lock: 0.3, act: 0.4, at: 0, rec: 0.3, use: 460, minD: 60, shoot: "roll", pose: "throw" },
@@ -77,9 +77,9 @@ window.AU = window.AU || {};
     hide_guard: [["thrust", 7, { cyc: 2.5, mult: 0.85 }], ["shove", 4]],
     hide_beast: [["bite", 4, { reach: 112, use: 96, step: 22, wt: 0.5, jump: 60 }], ["nibble", 3, { reach: 104, use: 96, jump: 60, step: 90 }], ["pounce", 5]],
     hide_keeper: [["swing", 6, { reach: 136, use: 112 }], ["quake", 4]],
-    lab_thrower: [["lob", 6], ["roll", 4]],
-    lab_injector: [["dashstab", 6], ["jab2", 4, { reach: 124 }]],
-    lab_summoner: [["summon", 5], ["quake", 5, { n: 3, use: 190, from: 62, pose: "cast", mult: 0.75 }]],
+    lab_thrower: [["lob", 6, { cyc: 1.9 }], ["roll", 4, { cyc: 1.9 }]],
+    lab_injector: [["dashstab", 6, { mult: 1.15 }], ["jab2", 4, { reach: 124, mult: 1.2 }]],
+    lab_summoner: [["summon", 7], ["quake", 5, { n: 4, use: 230, from: 62, pose: "cast", mult: 1 }]],
     hide_mutfox: [["charge", 6, { wt: 0.55 }], ["pounce", 3, { high: 90, use: 190 }]],
     ash_fox: [["charge", 4, { wt: 0.5 }], ["backcharge", 3, { wt: 0.7 }], ["turncharge", 3]],
     dark_boar: [["charge", 6, { wt: 0.75, speed: 3.6, dur: 0.95, jump: 48, use: 185, rec: 1.1, minD: 70, heavy: 1, tired: 1, cyc: 4.4 }], ["toss", 3, { cyc: 3.8 }]],
@@ -180,7 +180,7 @@ window.AU = window.AU || {};
   const near = (p, x, w) => Math.abs(p.x - x) < w + HALF * 0.6;
   const SHOOT = A.SHOOT = {
     blades(W, m, s) { const h = s.hgt * (m.d.atkScale || 1); for (let i = 0; i < s.n; i++) W.projs.push({ own: "blade", x: m.x + m.dir * 34, y: m.y, h, dir: m.dir, vx: m.dir * s.speed, t: -i * s.every, life: s.range / s.speed, owner: m, mult: s.mult }); },
-    flask(W, m, s) { const p = W.player, lead = clamp(p.x - m.x, -430, 430), x0 = m.x + m.dir * 30, y0 = m.y - m.d.h * 0.95; W.projs.push({ own: "flask", x: x0, y: y0, x0, y0, x1: m.x + lead, y1: m.y, dir: m.dir, vx: 0, t: 0, life: s.fly, owner: m, s, mult: s.mult }); },
+    flask(W, m, s) { const p = W.player, lead = clamp(p.x + p.vx * s.fly * 0.6 - m.x, -430, 430), x0 = m.x + m.dir * 30, y0 = m.y - m.d.h * 0.95; W.projs.push({ own: "flask", x: x0, y: y0, x0, y0, x1: m.x + lead, y1: m.y, dir: m.dir, vx: 0, t: 0, life: s.fly, owner: m, s, mult: s.mult }); },
     roll(W, m) { const pat = m.pat, n = W.projs.length; m.pat = "wave"; W.bossStrike(m); m.pat = pat; if (W.projs[n]) W.projs[n].flask = true; },
     summon(W, m) { const pat = m.pat; m.pat = "summon"; W.bossStrike(m); m.pat = pat; },
     spikes(W, m, s) { for (const dir of s.both ? [1, -1] : [m.dir]) for (let i = 0; i < s.n; i++) W.projs.push({ own: "spike", x: m.x + dir * (s.from + i * s.gap), y: m.y, dir, vx: 0, t: -i * s.every, life: 0.5, owner: m, mult: s.mult, h: s.spikeH, jump: s.spikeJump, w: s.gap * 0.42, seed: i }); W.fx.push({ kind: "ring", x: m.x + m.dir * 60, y: m.y - 4, t: 0, dur: 0.35, r: 60, color: "#C9A7F5" }); play("hit_impact"); }
