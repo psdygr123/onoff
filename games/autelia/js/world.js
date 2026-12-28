@@ -1090,7 +1090,9 @@ window.AU = window.AU || {};
         ctx.save(); ctx.translate(x + ox * (m.dir < 0 ? -1 : 1), y - hop - up); ctx.scale(m.dir < 0 ? -1 : 1, 1); ctx.rotate(rot); ctx.scale(sx, sy);
         if (m.flash > 0 && "filter" in ctx) ctx.filter = "brightness(2.2)";
         else if (d.tint && "filter" in ctx) ctx.filter = d.tint;   // 12-01 변이종: 같은 그림에 색 필터(검은 결정에 물든 짐승)
-        ctx.drawImage(im, -dw / 2, -dh, dw, dh); ctx.restore(); th = d.pWind ? d.sw * AU.Img.get(d.sprite).naturalHeight / AU.Img.get(d.sprite).naturalWidth * sy : dh * sy;   // 준비·공격 그림은 칸이 커서, 이름표·체력바 높이는 기본 그림 기준
+        ctx.drawImage(im, -dw / 2, -dh, dw, dh); ctx.restore(); th = d.pWind || d.pPat ? d.sw * AU.Img.get(d.sprite).naturalHeight / AU.Img.get(d.sprite).naturalWidth * sy : dh * sy;
+        if (d.tall) { const want = Math.max(0, dh * sy + up - th - 6), gap = Math.max(0, Math.min(0.1, this.time - (m._tt || 0))); m._tt = this.time; m._tall = (m._tall || 0) + (want - (m._tall || 0)) * Math.min(1, gap * 14); th += m._tall; }   // 머리 위로 든 물건과 팔을 이름표가 가리지 않게 함께 올라감
+          // 준비·공격 그림은 칸이 커서, 이름표·체력바 높이는 기본 그림 기준
       } else if (!d.sprite || AU.Img.settled(d.sprite)) {   // 그림이 아직 오는 중이면 임시 도형을 그리지 않음
       ctx.save(); ctx.translate(x, y - hop); ctx.scale(m.dir < 0 ? -1 : 1, 1);
       const flash = m.flash > 0, body = flash ? "#FFFFFF" : d.color, line = "#5B4636";

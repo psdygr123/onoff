@@ -115,7 +115,7 @@ window.AU = window.AU || {};
 
   /* ---------- 공격 전용 그림 ----------
      pT1 던지기 직전(물건을 손에 쥠) · pT2 던진 순간(빈손) · pRoll 굴려 보낸 순간 · pUp 엄니를 쳐올린 순간 · pDown 지팡이로 바닥을 찍은 순간. 파일은 assets/monster/이름.webp이고, 없으면 있던 그림을 기울여 씀 */
-  A.art0 = function (table) { for (const k in table) { const d = AU.MONSTERS[k]; if (!d) continue; for (const p in table[k]) { const n = table[k][p]; AU.ASSETS["mon_" + n] = { path: "assets/monster/" + n + ".webp", optional: true }; d[p] = "mon_" + n; } } };
+  A.art0 = function (table) { for (const k in table) { const d = AU.MONSTERS[k]; if (!d) continue; for (const p in table[k]) { const n = table[k][p]; AU.ASSETS["mon_" + n] = { path: "assets/monster/" + n + ".webp", optional: true }; d[p] = "mon_" + n; if (p === "pT1" || p === "pT2") d.tall = true; } } };
   const BOAR = { pUp: "boar_a3" };
   A.art0({ lab_thrower: { pT1: "lab_thrower_t1", pT2: "lab_thrower_t2" }, lab_summoner: { pDown: "lab_summoner_a2" }, wild_boar: BOAR, dark_boar: BOAR, crystal_boar: BOAR });
 
