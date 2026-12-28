@@ -1061,7 +1061,7 @@ window.AU = window.AU || {};
           else if (m.state === "chase") { rot += 0.035 * Math.sin(tt * 13 + ph); sy += 0.025 * Math.sin(tt * 13 + ph + 1); }     // 기본: 달려드는 흔들림
         }
         if (m.state === "recover") { sy = 0.93 + 0.03 * Math.sin(m.st * 14); sx = 1.04; rot = -0.05; up = -1; } // 숨을 몰아쉬며 멈춤
-        if (m.state === "recover" && !d.pWind && m.st < 0.4 && (m.pat === "wave" || m.pat === "slam")) { const e = 1 - m.st / 0.4; rot = 0.3 * e; ox = 20 * e; sx = 1; sy = 1 - 0.05 * e; }   // 던지거나 내려친 몸이 앞으로 따라 나감
+        if (m.state === "strike" && !d.pWind && m.st < 0.4 && (m.pat === "wave" || m.pat === "slam")) { const e = 1 - m.st / 0.4; rot = 0.3 * e; ox = 20 * e; sx = 1; sy = 1 - 0.05 * e; }   // 던지거나 내려친 몸이 앞으로 따라 나감
         if (m.state === "windup") {
           const k = Math.min(1, m.st / (m.wt || 0.5));
           if (mo === "coil") { sy = 1 + 0.18 * k; sx = 1 - 0.12 * k; rot = -0.28 * k; ox = -10 * k; }                              // 뱀: 머리를 뒤로 쳐듦
