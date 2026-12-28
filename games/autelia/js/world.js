@@ -554,7 +554,7 @@ window.AU = window.AU || {};
     /* ---------- 보스 패턴: 돌진(lunge) · 내려치기(slam, 바닥 경고 후 범위 타격) · 충격파(wave, 바닥을 훑고 옴 → 점프로 회피) · 연속 돌진(chain, 체력 50% 이하) ---------- */
     attackCd(m) { return m.d.boss ? (m.rage ? (m.d.cdRage || 1.5) : (m.d.cd || 2.2)) : 1.3; }, // 보스 공격 사이 대기(초): 2페이즈에서 짧아짐
     startAttack(m) {
-      if (m.d.attacks) return AU.Attacks.start(this, m);
+      if (m.d.attacks) return AU.Attacks.start(this, m); m.atk = null;
       const d = m.d, rage = !!(d.boss && m.hp <= m.maxHp * 0.5); let pat = "lunge";
       if (d.patterns) { const pool = d.patterns.filter((k) => k !== m.lastPat || d.patterns.length === 1); if (rage && d.ragePatterns) pool.push(...d.ragePatterns, ...d.ragePatterns); pat = pool[Math.floor(Math.random() * pool.length)]; }
       const W = { lunge: 0.5, chain: 0.6, slam: 0.8, wave: 0.7, summon: 0.9 }; // 모든 패턴은 0.5초 이상 예고
@@ -589,17 +589,10 @@ window.AU = window.AU || {};
         q.t += dt; q.x += q.vx * dt;
         if (!p.dead && Math.abs(p.x - q.x) < 34 + C.player.halfW && p.y >= q.y - 60 && p.y <= q.y + 40) { this.hurtPlayer(q.owner, q.mult); q.t = q.life; }
         if (q.x < 0 || q.x > this.map.width) q.t = q.life;
+        if (q.flask) AU.Attacks.rolling(this, q, dt);
       }
       for (const q of this.projs) if (q.t >= q.life && q.owner.d.projEnd) q.owner.d.projEnd(this, q);   // 굴러온 항아리: 깨진 자리에 물이 남음
       this.projs = this.projs.filter((q) => q.t < q.life);
-    },
-    drawBossWarn(ctx, m) {
-      if (m.state !== "windup" || !(m.d.boss || m.d.warn)) return;   // warn: 보스가 아니어도 예고 표시(실험 구역 연구원)
-      const k = Math.min(1, m.st / (m.wt || 0.5)), pulse = 0.5 + 0.5 * Math.sin(m.st * 28);
-      ctx.save();
-      // 11-30 공격 범위 빨간 표시(내려치기 원·충격파·돌진 띠)는 모두 없앰 — 몬스터 동작(준비 자세)을 보고 피하도록. 소환 웅덩이(보라)만 연출로 남김
-      if (m.pat === "summon") { ctx.fillStyle = "rgba(176,122,232," + (0.18 + 0.25 * k * pulse) + ")"; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(m.x + s * 140, m.y - 4, 60 * k + 10, 14, 0, 0, 7); ctx.fill(); } }   // 소환 예고: 양옆 바닥에 보랏빛 웅덩이
-      ctx.restore();
     },
     drawProjs(ctx) {
       for (const q of this.projs) {
@@ -634,7 +627,6 @@ window.AU = window.AU || {};
         const L = this.sightOf(m) * this.sightMul(), g = ctx.createLinearGradient(m.x, 0, m.x + m.dir * L, 0); g.addColorStop(0, m.notice > 0 ? "rgba(255,196,70,.45)" : "rgba(255,70,60,.32)"); g.addColorStop(1, "rgba(255,70,60,0)");
         ctx.save(); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(m.x, m.y - 70); ctx.lineTo(m.x + m.dir * L, m.y - 4); ctx.lineTo(m.x + m.dir * L, m.y + 6); ctx.lineTo(m.x, m.y - 40); ctx.closePath(); ctx.fill(); ctx.restore();
       }
-      for (const m of this.monsters) if (m.alive) this.drawBossWarn(ctx, m);
       for (const m of this.monsters) if (m.alive) this.drawMonster(ctx, m);
       if (map.deco) map.deco(ctx, this, "front");
       this.drawProjs(ctx);
@@ -960,7 +952,7 @@ window.AU = window.AU || {};
     },
     drawFx(ctx, f) {
       if (f.t < 0) return; // 지연 시작 이펙트
-      if (f.kind === "arc" || f.kind === "stab") return AU.Attacks.drawFx(ctx, f);
+      if (f.kind === "arc" || f.kind === "stab" || f.kind === "cloud" || f.kind === "splash") return AU.Attacks.drawFx(ctx, f);
       const k = f.t / f.dur; ctx.save(); ctx.globalAlpha = 1 - k;
       if (f.kind === "slash") {
         ctx.translate(f.x, f.y); ctx.scale(f.dir, 1); ctx.strokeStyle = f.color; ctx.lineWidth = (f.thin ? 6 : 12) * (1 - k * 0.6); ctx.lineCap = "round";
@@ -1116,6 +1108,7 @@ window.AU = window.AU || {};
       if (!d.snake) { ctx.fillStyle = "#3B2A1E"; ctx.beginPath(); ctx.arc(d.w * 0.2, -d.h * (d.boss ? 0.62 : 0.6), d.boss ? 7 : 4, 0, 7); ctx.fill(); }
       ctx.restore();
       }
+      if (m.atk) AU.Attacks.held(ctx, this, m);
       if (this.cutting()) return;   // 장면 중에는 이름표·체력 바를 감춤
       // 준비 동작 표시와 체력 바
       if (m.state === "windup") { ctx.font = "700 30px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = "#6E1D1D"; const ey = y - th - (d.boss ? 62 : 54); ctx.strokeText("!", x, ey); ctx.fillStyle = "#FFD36B"; ctx.fillText("!", x, ey); }
