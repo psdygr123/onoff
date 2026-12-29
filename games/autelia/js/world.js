@@ -188,12 +188,13 @@ window.AU = window.AU || {};
     scan() {
       const p = this.player, map = this.map; this.nearNpc = null; this.nearPortal = null; this.nearDrop = null; this.nearSpot = null;
       for (const d of this.drops) if (Math.abs(p.x - d.x) < 64 && Math.abs(p.y - d.y) < 110 && d.vy > -50) { if (!this.nearDrop || Math.abs(p.x - d.x) < Math.abs(p.x - this.nearDrop.x)) this.nearDrop = d; }
-      for (const n of map.npcs || []) if (Math.abs(p.x - n.x) < 90) { if (!this.nearNpc || Math.abs(p.x - n.x) < Math.abs(p.x - this.nearNpc.x)) this.nearNpc = n; }
+      for (const n of (map.noTalk ? null : map.npcs) || []) if (Math.abs(p.x - n.x) < 90) { if (!this.nearNpc || Math.abs(p.x - n.x) < Math.abs(p.x - this.nearNpc.x)) this.nearNpc = n; }
       for (const pt of map.portals || []) if (Math.abs(p.x - pt.x) < 70 && p.onGround) this.nearPortal = pt;
       if (this.stealthOn() || this.sneakOn()) for (const hs of map.hideSpots || []) if (Math.abs(p.x - hs.x) < 60 && p.onGround) this.nearHide = hs;
       for (const sp of map.spots || []) if (Math.abs(p.x - sp.x) < 70 && p.onGround && (sp.ambient || AU.G.spotObjective(sp.id)) && (!sp.needFlag || AU.G.S.flags[sp.needFlag])) this.nearSpot = sp;   // 진행 중인 조사·수리 목표가 있는 지점만
       this.prompt = this.listen ? (this.listen.ph === "look" ? this.listen.tx.look : "귀 기울이는 중… (Space를 계속 누르세요 · 눈이 빨개지면 손 떼기)") : this.work ? "수리 중… (움직이면 멈춥니다)" : this.nearDrop ? "Space 줍기: " + AU.ITEMS[this.nearDrop.id].name.replace(" (임시)", "") + (this.nearDrop.n > 1 ? " ×" + this.nearDrop.n : "") : this.nearSpot ? "Space " + (this.nearSpot.verb ? this.nearSpot.verb : this.nearSpot.kind === "repair" ? "수리" : this.nearSpot.listen ? "길게 눌러 귀 기울이기" : this.nearSpot.crouch ? "숨기" : "조사") + ": " + this.nearSpot.label : this.nearNpc ? "Space 대화: " + AU.NPCS[this.nearNpc.id].name : this.nearPortal ? "↑ 이동: " + this.nearPortal.label : "";
       if (this.nearHide && !this.work && !p.dead) this.prompt = p.hidden ? "숨는 중… (움직이거나 Space로 나오기)" : "Space 숨기"; else if (p.hidden) this.prompt = "숨는 중… (움직이거나 Space로 나오기)";
+      if (map.noTalk && !this.nearSpot) this.prompt = map.noTalk.trim();   // 12-29 달리며 빠져나가는 곳: 말 걸기 대신 할 일 한 줄
       if (AU.Prologue && AU.Prologue.on) AU.Prologue.scan(this);
     },
 

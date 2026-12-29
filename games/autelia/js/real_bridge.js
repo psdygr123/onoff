@@ -26,7 +26,7 @@ window.AU = window.AU || {};
       "act1-q_a3_jepeto-start": {"missionId":"m_m1","moment":"제페토의 부탁","story":"제페토의 부탁을 받아 새로운 조사에 나섭니다.","mode":"journal","questId":"q_a3_jepeto","phase":"start"},
       "act1-q_w3-done": {"missionId":"m_m6","moment":"2막 · 셀레네와의 대화","story":"숨길 것과 보여 줄 것을 스스로 골랐습니다.","mode":"journal","questId":"q_w3","phase":"done"},
       "act1-q_w7-done": {"missionId":"m_m5","moment":"2막 1장 완료","story":"외면했던 이야기를 마주하고 돌아왔습니다.","mode":"journal","questId":"q_w7","phase":"done"},
-      "act1-q_h1f-done": {"missionId":"m_m4","moment":"1막 4장 · 닫힌 문 너머","story":"긴 조사를 마치고 다음 여정을 준비할 시간이 되었습니다.","mode":"journal","questId":"q_h1f","phase":"done"}
+      "act1-q_h1f-done": {"missionId":"m_m4","moment":"1막 4장 · 무너지는 아지트","story":"긴 조사를 마치고 다음 여정을 준비할 시간이 되었습니다.","mode":"journal","questId":"q_h1f","phase":"done"}
     }),
     suggestions() {
       const flags = AU.G && AU.G.S && AU.G.S.flags;

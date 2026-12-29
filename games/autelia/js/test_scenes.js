@@ -65,7 +65,7 @@ window.AU = window.AU || {};
     { id: "viren-inject", quest: "q_h1d", flags: { study_met: true, study_left: true }, map: "hide_boss", x: 90, name: "안쪽 방: 파우스토스가 비렌에게 주사를 놓는 장면" },
     { id: "viren-mut", quest: "q_h1d", flags: { study_met: true, study_left: true, viren_mutated: true }, map: "hide_boss", x: 200, boss: true, name: "보스: 변형된 비렌 바로 시작" },
     { id: "viren-end", quest: "q_h1f", map: "hide_boss", x: 420, flags: { viren_crystal: false }, name: "비렌의 끝 (손과 검은 병)", run: (G, W) => AU.Hideout.virenDown(W, { x: 620 }) },
-    { id: "boss-door", quest: "q_h1f", map: "hide_boss", x: 640, name: "닫힌 쇠문과 숨소리" },
+    { id: "boss-door", quest: "q_h1f", map: "hide_boss", x: 640, name: "잠긴 쇠문과 무너지기 시작하는 아지트" },
     { id: "escape", quest: "q_h1f", upto: 1, map: "hide_fall", x: 3620, name: "무너지는 아지트에서 탈출" },
     { id: "gorge-take", ...GORGE("take"), name: "협곡에서 만난 사람들 (기록을 챙김)" },
     { id: "gorge-burn", ...GORGE("burn"), name: "협곡에서 만난 사람들 (기록을 태움)" },

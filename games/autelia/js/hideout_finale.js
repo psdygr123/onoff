@@ -1,7 +1,7 @@
 /* 1막 4장 끝: 파우스토스의 연구실(hide_study) → 아지트 심부의 안쪽 방(hide_boss)
    연구실: 파우스토스와 비렌이 서서 주인공을 맞음(대사) → 비렌과 끝까지 싸움 → 파우스토스가 먼저 안쪽 방으로 걸어 나가고 비렌이 절뚝이며 뒤따름(study_left)
    안쪽 방: 파우스토스가 비렌에게 주사를 놓음(꺼내 듦 → 꽂음 → 밀어 넣음 → 핏줄이 번짐 → 등불이 꺼짐 → 변함) → 그 사이 쇠문으로 걸어 나감 → 변형된 비렌과 싸움
-           → 비렌이 검은 병을 마시고 결정 속에 굳음 → 닫힌 문(움브라는 소리로만) → 아지트가 무너짐 → 탈출(hideout_escape.js)
+           → 비렌이 검은 병을 마시고 결정 속에 굳음 → 잠긴 쇠문(파우스토스는 이미 나감) → 아지트가 무너짐 → 탈출(hideout_escape.js)
    파우스토스는 한 무리의 우두머리: 어느 장면에서도 뛰거나 당황하지 않음(12-29 사용자 지시)
    장면이 이어지는 동안(W.cut)에는 주인공과 적이 모두 멈추고, 걷기·주사·그림자는 W.time으로 움직여 다른 창을 열면 함께 멈춤.
    깃발: study_met(첫 대사를 봄) · study_left(둘이 안쪽 방으로 감) · viren_mutated(변형됨) · viren_crystal(굳음). 장면 도중에 끄면 그 장면의 처음부터 다시 */
@@ -9,12 +9,13 @@ window.AU = window.AU || {};
 (function () {
   const H = AU.Hideout, FLOOR = 590, HOME = 1140, L = (npc, t) => ({ npc, t }), ST = (t) => ({ npc: { name: "", portrait: "" }, t, stage: true });
   const HERO = { get name() { return AU.Profile.name(); }, get portrait() { return AU.Profile.portraitKey(); } };
-  const FA = { name: "파우스토스", portrait: "pt_faustos" }, FA_DOOR = { name: "파우스토스 (문 너머)", portrait: "pt_faustos" };
+  const FA = { name: "파우스토스", portrait: "pt_faustos" };
   const RES = { name: "연구원 비렌", portrait: "pt_researcher" }, MUT = { name: "변형된 비렌", portrait: "pt_researcher" };
   Object.assign(AU.ASSETS, {   // 쇠문은 아직 임시 그림(12-29). 그림을 바꿀 때는 같은 이름의 파일만 바꾸면 됨. cut_inject는 주사 장면에 화면 가득(1280×720) 나오는 그림
     fa_inject: { path: "assets/char/faustos_inject.webp", frames: 9, optional: true },   // 0 뒤로 감춘 주사기 · 1 꺼내 듦 · 2 꽂음 · 3 밀어 넣음 · 4 빈손으로 섬 · 5~8 걸음
     viren_crystal: { path: "assets/char/viren_crystal.webp", optional: true },   // 검은 결정이 되어 굳은 비렌
     viren_scene: { path: "assets/char/viren_scene.webp", frames: 3, optional: true },   // 무릎 꿇은 비렌: 0 앞치마를 붙듦 · 1 핏줄이 번짐 · 2 부풀어 오름
+    cut_brand_lamp: { path: "assets/cut/brand_lamp.webp", optional: true }, cut_brand_lamp_f: { path: "assets/cut/brand_lamp_f.webp", optional: true },
     cut_inject: { path: "assets/cut/inject.webp", optional: true },
     ob_syringe: { path: "assets/object/syringe.webp", frames: 5, optional: true }, ob_door_iron: { path: "assets/object/door_iron.webp", optional: true }, ob_hide_stones: { path: "assets/object/hide_stones.webp", optional: true } });
   const play = (n) => { try { if (AU.Sfx) AU.Sfx.play(n); } catch (e) { /* 소리 실패는 무시 */ } };
@@ -27,7 +28,7 @@ window.AU = window.AU || {};
     const until = (ok) => new Promise((res) => { const iv = setInterval(() => { if (W.monsters !== tok) { clearInterval(iv); return; } if (ok()) { clearInterval(iv); res(); } }, 30); });
     const X = {
       until, wait: (sec) => { const t = W.time + sec; return until(() => W.time >= t); },
-      async say(who, lines) { await until(() => !W.trans && !AU.UI.anyOpen()); AU.UI.say(who, lines); const d = AU.UI.dialog; await until(() => AU.UI.dialog !== d && !AU.UI.anyOpen()); },
+      async say(who, lines, opt) { await until(() => !W.trans && !AU.UI.anyOpen()); AU.UI.say(who, lines, opt); const d = AU.UI.dialog; await until(() => AU.UI.dialog !== d && !AU.UI.anyOpen()); },
       async walk(a, x, speed, z) { if (Math.abs(x - a.x) < 4 && z == null) return; move(W, a, x, speed, z); await until(() => W.time >= a.t1); a.x = x; if (z != null) a.z = z; a.t1 = null; },
       async tween(sec, fn) { const t0 = W.time; await until(() => { const k = clamp((W.time - t0) / sec, 0, 1); fn(k); return k >= 1; }); },
       async hero(x) { const p = W.player; if (p.x < x - 6) { W.virt = { dir: 1 }; const t = W.time + 3; await until(() => p.x >= x || W.time > t); } W.virt = null; p.vx = 0; p.dir = 1; }
@@ -63,6 +64,8 @@ window.AU = window.AU || {};
     if (a.gone) return; const x = posX(W, a), z = posZ(W, a), go = a.t1 != null && W.time < a.t1, fr = go ? Math.floor((W.time - a.t0) * 4.2) % 4 : 0, breathe = go ? 0 : Math.sin(W.time * 2.4) * 1.2;
     const y = FLOOR - 152 * z, s = 1 - 0.46 * z, out = (a.exit ? clamp((1262 - x) / 60, 0, 1) : 1) * (1 - clamp((z - 0.86) / 0.14, 0, 1)); if (out <= 0) return;
     ctx.save(); ctx.globalAlpha = out; ctx.save(); ctx.fillStyle = "rgba(20,10,30,.35)"; ctx.beginPath(); ctx.ellipse(x, y - 1, 40 * s, 6 * s, 0, 0, 7); ctx.fill(); ctx.restore();
+    if (a.candle) { const hx = x + a.dir * 40 * s, hy = y - 104 * s, fl = 1 + 0.12 * Math.sin(W.time * 13) + 0.08 * Math.sin(W.time * 29); glow(ctx, hx, hy - 34, 150, 0.34 * fl, "255,186,96"); glow(ctx, hx, hy - 34, 46, 0.6 * fl, "255,226,160");   // 책상에서 집어 든 촛대
+      ctx.save(); ctx.translate(hx, hy); ctx.lineJoin = "round"; ctx.strokeStyle = "#2B1A10"; ctx.lineWidth = 2; ctx.fillStyle = "#B98A3C"; ctx.beginPath(); ctx.roundRect(-3, -4, 6, 26, 2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, 23, 11, 3.6, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, -5, 9, 3, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#F2E6CC"; ctx.beginPath(); ctx.roundRect(-3.5, -25, 7, 20, 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#FF9A2E"; ctx.beginPath(); ctx.moveTo(0, -42 * fl); ctx.quadraticCurveTo(7, -31, 0, -26); ctx.quadraticCurveTo(-7, -31, 0, -42 * fl); ctx.fill(); ctx.fillStyle = "#FFF0B8"; ctx.beginPath(); ctx.ellipse(0, -30, 2, 4, 0, 0, 7); ctx.fill(); ctx.restore(); }
     if (AU.Img.has("fa_inject")) {
       const f = go ? 5 + Math.floor((W.time - a.t0) * 2.8) % 4 : a.push ? 3 : a.stab > 0.6 ? 2 : a.raise > 0.45 ? 1 : a.syringe && !a.used ? 0 : 4;
       W.sprite(ctx, "fa_inject", x, y, (190 + breathe) * s, a.dir, f); if (f === 1 || f === 2) glow(ctx, x + a.dir * (f === 1 ? 32 : 76) * s, y - (f === 1 ? 152 : 113) * s, 50 * s, 0.26 + 0.12 * Math.sin(W.time * 5), "150,80,230");
@@ -180,21 +183,35 @@ window.AU = window.AU || {};
       if (met) { await X.wait(0.4); await X.say(FA, [L(FA, "다시 왔군. 비렌, 아직 끝나지 않았네. 계속하게."), L(RES, "물론입니다. 금방 끝내겠습니다.")]); return; }
       await X.hero(Math.max(p.x, 330)); await X.wait(0.2);
       await X.say(FA, [
-        L(HERO, "(검은 결정이 박힌 팔을 한 백발 사내... 기록장마다 서명돼 있던 그 이름, 파우스토스다. 곁에는 갱도 입구에서 달아난 비렌이 서 있다.)"),
-        L(FA, "호오, 낙인을 단 손님이로군. 밖이 조용해졌길래 올 줄 알았네."),
-        L(HERO, "'짐승으로 증명되면 다음은 사람이다.' 당신이 쓴 거죠? 사람은 실험 재료가 아니에요."),
+        L(HERO, "(검은 결정이 박힌 팔을 한 백발 사내... 기록에 서명돼 있던 파우스토스다. 곁에는 갱도 입구에서 달아난 비렌이 서 있다.)"),
+        L(FA, "밖이 조용해졌길래 누가 오나 했네."),
+        L(HERO, "사람한테 약을 놓았죠? 하룻밤을 못 넘겼다고, 당신이 적었잖아요."),
+        L(FA, "글씨가 엉망이지. 어두운 데서 적는 버릇이 있어서."),
+        L(HERO, "사람은 실험 재료가 아니에요!"),
         L(FA, "재료라네. 사람만큼 귀한 재료가 또 있겠나."),
-        L(HERO, "왜 이런 짓을 하는 거예요?"),
-        L(FA, "자네는 아직 밝은 곳에서만 살았군."),
         "파우스토스가 눈이 부신 듯 책상 위의 촛불에서 고개를 돌립니다.",
-        L(RES, "보십시오, 파우스토스 님. 말씀드린 그 낙인입니다. 번호표도 벌써 써 두었습니다."),
-        L(FA, "비렌. 갱도에서 한 번 졌다고 들었네만."),
-        L(RES, "방심했을 뿐입니다! 이번에는 산 채로 눕혀 놓겠습니다. 그러니 다음 실험은 제게 맡겨 주십시오."),
-        L(FA, "그러게나. 지켜보고 있겠네."),
-        L(RES, "들었지, 사백열하나? 얌전히 누우면 덜 아플 거야."),
-        L(HERO, "내 이름은 그게 아니에요."),
-        L(RES, "이름은 여기서 나갈 사람한테나 필요한 거야."),
-        L(HERO, "(파우스토스가 비렌을 보는 눈이 이상하다. 우리를 재료라고 부를 때와 똑같은 눈이야.)")]);
+        L(RES, "파우스토스 님, 저놈은 제게 맡겨 주십시오! 재료는 몸만 튼튼하면 되지 않습니까. 손목에 흉터가 하나 있는 것 말고는 흠도 없습니다."),
+        L(FA, "...흉터?")]);
+      await X.wait(0.4); await X.walk(c.fa, Math.min(c.fa.x, 520), 82); c.fa.dir = -1; await X.wait(0.35); c.fa.candle = true; play("pick"); await X.wait(0.35); await X.walk(c.fa, p.x + 118, 62); c.fa.dir = -1; await X.wait(0.6);   // 눈부신 촛불을 스스로 들고 천천히 다가옴
+      await X.say(FA, [
+        "파우스토스가 촛대를 들고 다가옵니다. 눈을 찡그리면서도 불빛을 주인공의 손목에 바짝 가져다 댑니다.",
+        ST("손목을 한 바퀴 두른 검은 고리가 불빛에 드러납니다."),
+        L(FA, "낙인?"),
+        ST("파우스토스가 한참 말이 없습니다. 찡그렸던 눈이 천천히 커집니다."),
+        L(FA, "...그렇군. 자네, 용사였군."),
+        "주인공이 손목을 잡아 뺍니다. 파우스토스가 촛대를 내리고, 처음으로 주인공의 얼굴을 똑바로 봅니다.",
+        L(HERO, "(낙인을 알아봤다. 그날 밤 우리 마을에 왔던 자들처럼.)"),
+        L(RES, "용사요? 파우스토스 님, 그게 뭡니까?"),
+        L(FA, "자네는 몰라도 되네."),
+        L(HERO, "당신이 용사를 어떻게 알아요?"),
+        L(FA, "계곡 마을 하나를 태웠다는 보고는 받았네. 살아서 나간 아이가 있다는 말은 빠져 있더군."),
+        L(HERO, "(...우리 마을이다. 그날 밤 일이 이 사람에게 보고됐어.)")], { cuts: [{ at: 1, src: "assets/cut/brand_lamp.webp", hero: true }, { at: 5, src: null }] });
+      await X.wait(0.3); await X.walk(c.fa, 470, 78); c.fa.candle = false; play("pick"); await X.wait(0.25); await X.walk(c.fa, HOME, 78); c.fa.dir = -1; await X.wait(0.3);
+      await X.say(FA, [
+        L(FA, "비렌, 상대해 드리게. 용사가 어느 정도인지 봐 두고 싶군."),
+        L(RES, "예! 산 채로 눕혀 놓겠습니다. 이번에 이기면 다음 실험은 제게 맡겨 주십시오."),
+        L(FA, "그러지. 지켜보고 있겠네."),
+        L(RES, "들었지? 얌전히 누우면 덜 아플 거야.")]);
       F().study_met = true; await X.walk(c.fa, HOME, 150); c.fa.dir = -1; G.save("viren");
     });
   };
@@ -211,7 +228,7 @@ window.AU = window.AU || {};
     await X.say(RES, [
       "비렌이 무릎을 꿇습니다.",
       L(RES, "크윽... 파우스토스 님, 한 번만 더 기회를 주십시오!"),
-      L(FA, "됐네. 여기서 볼 것은 다 봤어.")]);
+      L(FA, "됐네. 보통 사람 몸으로는 용사를 못 당하는군. 그것만 알면 됐어.")]);
     fa.dir = -1; await X.wait(0.3); fa.syringe = true; fa.exit = true; p.dir = 1; await X.wait(0.4); await X.walk(fa, 1272, 82); fa.gone = true; play("mapchange");
     await X.say(RES, [L(RES, "파우스토스 님? 저를 두고 가시면 안 됩니다!")]);
     H.dust(W, x, 586, 34, 9);
@@ -239,7 +256,7 @@ window.AU = window.AU || {};
       await X.say(FA, [
         "방 안쪽의 쇠문이 열려 있습니다. 그 앞에서 비렌이 파우스토스의 앞치마 자락을 붙들고 있습니다.",
         L(RES, "저도 데려가 주십시오! 시키시는 일은 뭐든지 하겠습니다!"),
-        L(FA, "마침 잘 왔네. 저 용사를 붙잡아 둘 것이 필요했거든."),
+        L(FA, "마침 잘 왔네. 용사를 상대로 시험해 볼 기회는 흔치 않거든."),
         L(RES, "가, 감방에 셋이나 있지 않습니까! 저 말고 그것들을 쓰십시오!"),
         L(HERO, "감방은 비었어요. 제가 문을 열었어요."),
         L(RES, "...뭐?"),
@@ -248,8 +265,8 @@ window.AU = window.AU || {};
       await X.say(FA, [
         L(HERO, "(저 주사기... 안에 검은 액체가 들어 있어!)"),
         L(RES, "저는 연구원입니다! 재료가 아니라 연구원이라고요!"),
-        L(FA, "자네 번호도 벌써 써 두었네. 사백열둘."),
-        L(RES, "아, 안 됩니다. 사람 몸은 못 버팁니다. 그 기록을 제가 적었습니다!"),
+        L(FA, "자네가 그랬지. 재료는 몸만 튼튼하면 된다고."),
+        L(RES, "아, 안 됩니다. 사람 몸은 못 버팁니다. 다들 하룻밤도 못 넘겼습니다! 제가 치웠습니다!"),
         L(HERO, "그만둬요!"),
         L(FA, "가만히 있게. 금방 끝나니까.")]);
       v.dir = -1; v.shake = 1.6; await X.wait(0.35); await X.tween(0.5, (k) => { fa.stab = ease(k); fa.x = FX0 + (VX + 103 - FX0) * ease(k); }); await X.wait(0.25);
@@ -258,7 +275,7 @@ window.AU = window.AU || {};
       // 4·5. 핏줄이 번지고 등불이 하나씩 꺼지며 몸이 부풂. 그 사이 파우스토스는 결과를 끝까지 보지도 않고 쇠문으로 걸어감
       look = Object.assign({ t0: W.time }, mutate(VX, -1)); const at = (t) => X.until(() => W.time >= look.t0 + t);
       await at(0.5); lampOff(0); await at(1.2); lampOff(1);
-      await X.say(FA, [L(FA, "보게, 겨우 한 병으로 이렇게 달라지네. 용사, 자네는 이 아이와 놀고 있게. 나는 데리러 갈 아이가 있어서.")]);
+      await X.say(FA, [L(FA, "겨우 한 병으로 이렇게 달라진다네. 용사, 비렌을 이기거든 다음에 또 보세.")]);
       await at(2); lampOff(2); await at(2.4); play("mon_trial_boss"); H.burstOut(W, VX, 588);
       await walkOut; await at(MUT_T); look = null; F().viren_mutated = true; const m = W.spawn("hide_viren_mut", VX, undefined, 200, 1000, "boss"); m.dir = p.x < VX ? -1 : 1; m.cd = 1.4;
       await X.until(() => fa.t1 != null && W.time >= fa.t1); fa.gone = true; play("fragment"); await X.tween(0.8, (k) => { room.door = ease(k); }); room.shake = 2; await X.wait(0.2); room.shake = 0;
@@ -285,47 +302,29 @@ window.AU = window.AU || {};
       c.bottle = null; play("fragment"); c.viren.shake = 2.4; await X.wait(0.5);
       await X.say(RES, [
         "비렌이 병을 움켜쥐고 단숨에 마십니다.",
-        L(RES, "봐라. 나는 번호가 아니야. 그분이 눈을 뜨시면... 내 이름을 제일 먼저...")]);
+        L(RES, "봐라. 나는 버텨. 나는 다르다고. 나는...")]);
       c.viren.shake = 0; c.viren.pose = "crystal"; c.viren.t = W.time; play("mon_trial_boss"); await X.wait(2);
       await X.say(HERO, [
         "말이 끊깁니다. 검은 결정이 무릎에서 얼굴까지 차오릅니다. 비렌은 병을 쥔 모습 그대로 굳었습니다.",
-        ST("굳은 비렌의 발치에 번호표 두 장이 떨어져 있습니다. 사백열하나. 사백열둘."),
-        L(HERO, "(두 장의 글씨가 다르다. 사백열둘은 파우스토스가 쓴 거야.)"),
-        L(HERO, "(그런데 ‘그분’이 누구지? 파우스토스를 말한 게 아니었어.)"),
-        L(HERO, "(파우스토스는 저 쇠문 너머로 갔다. 문을 살펴보자.)")]);
+        L(HERO, "(...끝까지 병을 놓지 않았어.)"),
+        L(HERO, "(파우스토스는 저 쇠문으로 나갔다. 아직 따라잡을 수 있을지도 몰라.)")]);
       AU.G.save("viren");
     });
   };
 
-  /* ---------- 닫힌 문 ---------- */
+  /* ---------- 쇠문: 잠겨 있고, 파우스토스는 이미 빠져나감. 나가면서 무너뜨린 길 때문에 아지트가 흔들리기 시작 ---------- */
   H.doorScene = (W) => scene(W, async (X) => {
-    const p = W.player; stage(W); p.vx = 0; p.dir = p.x < DX ? 1 : -1;
+    const p = W.player; stage(W); p.vx = 0; p.dir = p.x < DX ? 1 : -1; room.shake = 0.5; play("hit"); await X.wait(0.45); room.shake = 0;
     await X.say(HERO, [
-      "벽 쪽의 커다란 쇠우리가 문짝이 뜯긴 채 비어 있습니다. 창살 안쪽에 발톱 자국이 네 줄로 나 있습니다.",
-      L(HERO, "(늑대의 발톱 자국이다. 그런데 이 크기는...)"),
-      "번호표가 붙은 다른 우리와 달리, 이 우리에는 번호가 없습니다. 작은 쇠판에 ‘움브라’라고만 새겨져 있습니다.",
-      L(HERO, "(사람한테도 번호를 붙이던 곳에서, 이것만 이름이 있어.)"),
-      L(HERO, "파우스토스! 문 열어요!"),
-      L(FA_DOOR, "힘 빼지 말게. 자네 힘으로 열릴 문이 아닐세."),
-      L(HERO, "비렌이 굳어 버렸어요. 그런데도 계속할 거예요?"),
-      L(FA_DOOR, "벌써 끝났나. 비렌은 그릇이 작았던 거야."),
-      L(HERO, "무엇을 위해서 이렇게까지 하는 거예요?")]);
-    play("mon_trial_boss"); room.back = null; room.off = []; room.shake = 1.2; await X.wait(0.7); lampOff(0); await X.wait(0.6); lampOff(1); await X.wait(0.6); lampOff(2); room.shake = 0; await X.wait(0.6);
+      "주인공이 온몸으로 쇠문을 밀어 봅니다. 꿈쩍도 하지 않습니다. 문틈으로 찬 바람이 들어옵니다.",
+      L(HERO, "(카야가 말한 바람이다. 이 문은 밖으로 나 있어. 파우스토스는 벌써 빠져나갔다.)")]);
+    play("mon_trial_boss"); room.back = null; room.off = []; room.shake = 1.2; await X.wait(0.7); lampOff(0); await X.wait(0.35); lampOff(1); await X.wait(0.35); room.shake = 0.6;
+    look = { t0: W.time, draw: (ctx, w, t) => H.rubble(ctx, t) }; play("mon_trial_boss"); room.shake = 1.5; await X.wait(1.2);
     await X.say(HERO, [
-      "대답 대신 거대한 울음소리가 들립니다. 방 안의 등불이 하나씩 꺼집니다.",
-      L(HERO, "(늑대 울음 같은데... 늑대가 아니야.)"),
-      "울음이 뚝 그칩니다. 문 바로 뒤에서 숨소리가 납니다. 무언가가 문틈으로 냄새를 맡습니다.",
-      L(HERO, "...거기 누구예요?")]);
-    await X.wait(0.9); room.shake = 2.2; play("hit"); await X.wait(0.45); room.shake = 0; await X.wait(0.5);
-    await X.say(HERO, [
-      "숨소리가 멈춥니다. 발톱이 문을 천천히, 딱 한 번 긁습니다.",
-      L(FA_DOOR, "그만. 아직은 때가 아니란다. 가자."),
-      "느긋한 발소리와 쇠사슬 끄는 소리가 함께 멀어집니다."]);
-    look = { t0: W.time, draw: (ctx, w, t) => H.rubble(ctx, t) }; play("mon_trial_boss"); room.shake = 1.5; await X.wait(1.4);
-    await X.say(HERO, [
-      "바닥이 크게 흔들리고 천장에서 돌이 떨어집니다. 선반이 쓰러지며 초록 밀랍으로 봉한 장부 하나가 발끝까지 미끄러져 옵니다.",
-      L(HERO, "(무너진다! 사람들이 아직 안에 있어!)"),
-      L(HERO, "(장부는 읽을 시간이 없어. 일단 가져가자.)")]);
+      "문 뒤에서 무언가가 무너지는 소리가 납니다. 바닥이 크게 흔들리고 천장에서 돌이 떨어집니다.",
+      L(HERO, "(나가면서 길을 무너뜨렸어. 이대로면 여기도 무너진다. 사람들이 아직 안에 있어!)"),
+      "선반이 쓰러지며 초록 밀랍으로 봉한 장부 하나가 발끝까지 미끄러져 옵니다.",
+      L(HERO, "(읽을 시간이 없어. 일단 가져가자.)")]);
     AU.G.completeSpot("boss_door"); AU.G.save("escape"); W.travel("hide_fall", H.FALL_X);
   });
   // 천장에서 떨어지는 돌과 먼지(화면 효과)
