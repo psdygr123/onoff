@@ -111,6 +111,15 @@ window.AU = window.AU || {};
     dark_boar: [["charge", 6, { wt: 0.75, speed: 3.6, dur: 0.95, jump: 48, use: 185, rec: 1.1, minD: 70, heavy: 1, tired: 1, cyc: 4.4 }], ["toss", 3, { cyc: 3.8 }]],
     crystal_boar: [["charge", 5, { wt: 0.75, speed: 4, dur: 0.95, jump: 50, use: 200, rec: 1.1, minD: 80, heavy: 1, tired: 1, cyc: 3.6 }], ["toss", 3, { wt: 0.75, reach: 98, cyc: 3 }], ["quake", 4, { n: 5, cyc: 3 }]]
   };
+  // 2막 일반 몬스터: 도적은 멀면 쿠나이를 던지고 붙으면 칼로 벰, 전갈은 꼬리로 찌르고 집게로 집음, 상회 경비는 창
+  const BANDIT = (far, near, two) => [["kunai", far], ["swing", near, { reach: 132, use: 112, wt: 0.7 }], ["swing2", two, { reach: 128, use: 108 }]];
+  A.ACT2 = {
+    d_bandit: BANDIT(4, 5, 2), c_bandit: BANDIT(4, 5, 2), n_bandit: BANDIT(2, 6, 1), g_bandit: BANDIT(3, 4, 4),
+    d_scorpion: [["sting", 6], ["snap", 4, { reach: 104, use: 116 }]],
+    mine_scorp: [["sting", 5], ["snap", 3, { reach: 104, use: 116 }], ["quake", 3, { n: 3 }]],
+    store_guard: [["thrust", 7, { cyc: 2.4, mult: 0.9 }], ["shove", 4]], post_guard: [["thrust", 7, { cyc: 2.4, mult: 0.9 }], ["shove", 4]]
+  };
+  A.apply(A.ACT2);
   A.apply(TABLE);
 
   /* ---------- 공격 전용 그림 ----------
@@ -118,6 +127,7 @@ window.AU = window.AU || {};
   A.art0 = function (table) { for (const k in table) { const d = AU.MONSTERS[k]; if (!d) continue; for (const p in table[k]) { const n = table[k][p]; AU.ASSETS["mon_" + n] = { path: "assets/monster/" + n + ".webp", optional: true }; d[p] = "mon_" + n; if (p === "pT1" || p === "pT2") d.tall = true; } } };
   const BOAR = { pUp: "boar_a3" };
   A.art0({ lab_thrower: { pT1: "lab_thrower_t1", pT2: "lab_thrower_t2" }, lab_summoner: { pDown: "lab_summoner_a2" }, wild_boar: BOAR, dark_boar: BOAR, crystal_boar: BOAR });
+  const KUNAI = { pT1: "w2_raider_t1", pT2: "w2_raider_t2" }; A.art0({ d_bandit: KUNAI, c_bandit: KUNAI, n_bandit: KUNAI, g_bandit: KUNAI });   // 쿠나이를 손가락 사이에 끼워 겨눔·던진 순간
 
   /* ---------- 고르기·시작 ---------- */
   const CYC = 2.1;   // 공격 한 번의 기본 길이(초): 예전 돌진과 같은 간격이라 난이도가 크게 흔들리지 않음
@@ -263,12 +273,12 @@ window.AU = window.AU || {};
   /* ---------- 그리기: 날아가는 것 ----------
      그림 파일이 있으면 그림을 쓰고, 없거나 아직 안 불러왔으면 아래의 도형으로 그림. 새로 그린 그림은 같은 이름으로 바꿔 넣으면 됨.
      spike 바닥에서 솟는 결정(아래 가운데가 땅) · flask 약병 · rock 돌덩이 · kunai 쿠나이(끝이 오른쪽) */
-  Object.assign(AU.ASSETS, { atk_spike: { path: "assets/fx/atk_spike.webp", optional: true }, atk_flask: { path: "assets/fx/atk_flask.webp", optional: true }, atk_rock: { path: "assets/fx/atk_rock.webp", optional: true }, atk_splash: { path: "assets/fx/atk_splash.webp", optional: true }, atk_pool: { path: "assets/fx/atk_pool.webp", optional: true }, atk_surge: { path: "assets/fx/atk_surge.webp", optional: true }, atk_ironwave: { path: "assets/fx/atk_ironwave.webp", optional: true } });   // surge 물살(앞 끝이 오른쪽, 아래가 땅) · ironwave 검기. 던지는 사람 그림은 위의 art0에 적음
+  Object.assign(AU.ASSETS, { atk_spike: { path: "assets/fx/atk_spike.webp", optional: true }, atk_flask: { path: "assets/fx/atk_flask.webp", optional: true }, atk_rock: { path: "assets/fx/atk_rock.webp", optional: true }, atk_splash: { path: "assets/fx/atk_splash.webp", optional: true }, atk_pool: { path: "assets/fx/atk_pool.webp", optional: true }, atk_surge: { path: "assets/fx/atk_surge.webp", optional: true }, atk_ironwave: { path: "assets/fx/atk_ironwave.webp", optional: true }, atk_kunai: { path: "assets/fx/atk_kunai.webp", optional: true } });   // surge 물살(앞 끝이 오른쪽, 아래가 땅) · ironwave 검기. 던지는 사람 그림은 위의 art0에 적음
   const pic = (key, h) => { if (!AU.Img || !AU.Img.has(key)) return null; const im = AU.Img.get(key), k = h / im.naturalHeight; return { im, w: im.naturalWidth * k, h }; };
   const flask = (ctx) => { const g = pic("atk_flask", 40); if (g) { ctx.drawImage(g.im, -g.w / 2, -g.h * 0.58, g.w, g.h); return; } ctx.lineWidth = 2.5; ctx.strokeStyle = "#3A2A48"; ctx.fillStyle = "rgba(226,216,240,.9)"; ctx.fillRect(-4, -18, 8, 9); ctx.strokeRect(-4, -18, 8, 9); ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fill(); ctx.fillStyle = "#9A4FE0"; ctx.beginPath(); ctx.arc(0, 1, 8.5, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.stroke(); ctx.fillStyle = "#F2E6FF"; ctx.beginPath(); ctx.arc(-3, -3, 2.4, 0, 7); ctx.fill(); };
   const rock = (ctx) => { const g = pic("atk_rock", 86); if (g) { ctx.drawImage(g.im, -g.w / 2, -g.h / 2, g.w, g.h); return; } ctx.lineJoin = "round"; ctx.lineWidth = 3; ctx.strokeStyle = "#2E2622"; ctx.fillStyle = "#6E6257"; ctx.beginPath(); [[-34, -8], [-18, -30], [12, -32], [33, -12], [30, 16], [8, 30], [-24, 24]].forEach(([x, y]) => ctx.lineTo(x, y)); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#8C7F71"; ctx.beginPath(); [[-18, -28], [11, -30], [20, -12], [-8, -8]].forEach(([x, y]) => ctx.lineTo(x, y)); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#8E5BD0"; ctx.beginPath(); [[2, 4], [14, -4], [18, 12], [6, 18]].forEach(([x, y]) => ctx.lineTo(x, y)); ctx.closePath(); ctx.fill(); };
   const kunai = (ctx) => {
-    const im = pic("atk_kunai", 19); if (im) { ctx.drawImage(im.im, -im.w / 2, -im.h / 2, im.w, im.h); return; }
+    const im = pic("atk_kunai", 15); if (im) { ctx.drawImage(im.im, -im.w / 2, -im.h / 2, im.w, im.h); return; }
     ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = "#33262A"; ctx.lineWidth = 4.6; ctx.beginPath(); ctx.arc(-25, 0, 4.6, 0, 7); ctx.stroke(); ctx.strokeStyle = "#8C93A0"; ctx.lineWidth = 2; ctx.stroke();   // 고리
     ctx.fillStyle = "#6B4636"; ctx.strokeStyle = "#33262A"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.rect(-20, -3, 17, 6); ctx.fill(); ctx.stroke(); ctx.strokeStyle = "#B08A68"; ctx.lineWidth = 1.3; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-18.5 + i * 4.2, 2.6); ctx.lineTo(-16 + i * 4.2, -2.6); ctx.stroke(); }   // 감은 가죽끈
     const up = ctx.createLinearGradient(0, -8, 0, 0), dn = ctx.createLinearGradient(0, 0, 0, 8); up.addColorStop(0, "#EEF2F8"); up.addColorStop(1, "#A4ADBC"); dn.addColorStop(0, "#5D6675"); dn.addColorStop(1, "#8791A2");
@@ -297,7 +307,7 @@ window.AU = window.AU || {};
     if (q.flask) {   // 바닥을 통통 튀며 구르는 약병
       const hop = Math.abs(Math.sin(q.t * 8.5)) * 11 * Math.max(0.35, 1 - q.t * 0.5), born = Math.min(1, 0.6 + q.t * 4); ctx.translate(q.x + (q.owner && (q.owner.d.pRoll || q.owner.d.pT2) ? q.dir * 52 * Math.max(0, 1 - q.t * 4) : 0), q.y - 15 - hop); ctx.scale(born, born); ctx.rotate(q.t * 13 * q.dir); flask(ctx);
     } else if (q.own === "blade") {   // 쿠나이: 뒤로 흐르는 가는 바람 자국
-      ctx.translate(q.x, q.y - q.h - 4); ctx.scale(q.dir, 1); ctx.rotate((q.dip || 0) + 0.035 * Math.sin(q.t * 38));
+      const out = q.owner && q.owner.d.pT2 ? Math.max(0, 1 - q.t / 0.2) : 0; ctx.translate(q.x + q.dir * 46 * out, q.y - q.h - 4 - 34 * out * (2 - out)); ctx.scale(q.dir, 1); ctx.rotate(0.22 * out + (q.dip || 0) + 0.035 * Math.sin(q.t * 38));
       const L = Math.min(92, q.t * 420), g = ctx.createLinearGradient(-20 - L, 0, -14, 0); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(240,246,255,.75)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-14, -3.4); ctx.quadraticCurveTo(-30 - L * 0.4, -2.4, -20 - L, 0); ctx.quadraticCurveTo(-30 - L * 0.4, 2.4, -14, 3.4); ctx.closePath(); ctx.fill(); kunai(ctx);
     } else if (q.own === "stuck") {   // 바닥에 비스듬히 박혀 떨다가 사라짐
       ctx.globalAlpha = Math.min(1, (q.life - q.t) * 4); ctx.beginPath(); ctx.rect(q.x - 60, q.y - 80, 120, 82); ctx.clip(); ctx.translate(q.x, q.y + 1); ctx.scale(q.dir, 1); ctx.rotate(0.62 + 0.13 * Math.sin(q.t * 60) * Math.exp(-q.t * 9)); ctx.translate(-20, 0); kunai(ctx);
