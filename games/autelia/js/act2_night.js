@@ -4,6 +4,9 @@
    단계는 퀘스트 기록(spots·prog)에서만 셈하므로, 맵을 나갔다 오거나 저장을 이어하거나 쓰러져도 하던 단계부터 이어짐
    장면 장치(AU.Scene)는 act1_bridge.js. 대사 원본: 2막 문서 '1막 끝에서 타마리스까지 대사 초안' 6번 장면 */
 window.AU = window.AU || {};
+/* 2막 사람들의 얼굴(12-29). 이름으로 찾아 대화창과 인물에 함께 씀. 모래 도적은 두건을 벗은 10화부터라 act2_bazaar.js·act2_dome.js에서만 */
+AU.FACES = { "메르바 할머니": "pt_npc_merva", "우물장이": "pt_npc_mine_well", "셈이 빠른 아이": "pt_npc_mine_kid", "라시드": "pt_npc_rashid", "나딤": "pt_npc_nadim", "배달꾼": "pt_npc_courier", "꽃 파는 아이": "pt_npc_flower_kid", "도적 두목": "pt_npc_bandit_boss" };
+for (const n of ["merva", "mine_well", "mine_kid", "rashid", "nadim", "courier", "flower_kid", "bandit", "bandit_boss"]) AU.ASSETS["pt_npc_" + n] = { path: "assets/portrait/npc_" + n + ".webp", optional: true };
 (function () {
   const L = (npc, t) => ({ npc, t }), SC = AU.Scene, Q = "q_v2n", MAP = "d_camp", W0 = 3540, FIRE = { x: 728, y: 378 };
   const HERO = { get name() { return AU.Profile.name(); }, get portrait() { return AU.Profile.portraitKey(); } };
