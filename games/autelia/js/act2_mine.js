@@ -116,7 +116,7 @@ window.AU = window.AU || {};
 
   /* ==================== 8-3~8-6. 우물 아래 ==================== */
   const M = AU.MONSTERS, SCORP = [1480, 1640, 1780, 1900, 2020], GATE_X = 420, OPEN = 790, CELL = 1285, WALL = 1500, SLUICE = 1745, FLOW = 1980;
-  M.mine_scorp = Object.assign({}, M.d_scorpion, { name: "결정 전갈", lv: 18, hp: 520, atk: 56, exp: 900, sprite: "mon_mine_scorp", walk: ["mon_mine_scorp_w1", "mon_mine_scorp", "mon_mine_scorp_w2", "mon_mine_scorp"], walkIdle: "mon_mine_scorp", pWind: "mon_mine_scorp_a1", pLunge: "mon_mine_scorp_a2", noRespawn: true, chase: 900 });
+  M.mine_scorp = Object.assign({}, M.d_scorpion, { name: "결정 전갈", lv: 18, hp: 520, atk: 56, exp: 900, sprite: "mon_mine_scorp", walk: ["mon_mine_scorp_w1", "mon_mine_scorp", "mon_mine_scorp_w2", "mon_mine_scorp"], walkIdle: "mon_mine_scorp", pWind: "mon_mine_scorp_a1", pLunge: "mon_mine_scorp_a2", noRespawn: true, chase: 900, sw: Math.round((M.d_scorpion.sw || 170) * 1.08) });
   const killed = () => { const r = rec("q_v16"); return r ? (r.state === "done" ? SCORP.length : r.prog[0] || 0) : 0; }, fighting = () => step("q_v16") === 0, kalDown = () => S_().flags.choice_kalim !== "read" && qs("sq_kalim") !== "active";
   const mine = AU.MAPS[MINE] = {
     name: "마른 우물 아래", bg: "d_mine", width: 2160, safe: true, hidden: true, start: GATE_X, platforms: [{ x: 0, y: 590, w: 2160 }], ropes: [], spawns: [], bgm: "hide_tunnel",

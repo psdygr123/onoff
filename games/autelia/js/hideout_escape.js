@@ -12,7 +12,7 @@ window.AU = window.AU || {};
   /* ---------- 사람들 ---------- */
   Object.assign(AU.NPCS, {
     esc_leo: { name: "레오", title: "부두 짐꾼", sprite: "leo", stride: 28, portrait: "pt_leo", quests: [], get idle() { return here("hide_lab") ? ["카야 씨가 조용히 하래요. 벽 너머를 듣고 있어요.", "할아버지가 다리를 다치셨어요. 제가 부축할게요."] : here(MAP) ? ["할아버지는 제가 부축할게요!"] : ["하늘이 이렇게 넓었나요."]; } },
-    kaya: { name: "카야", title: "귀가 밝은 사람", sprite: "npc_kaya", stride: 25, portrait: "pt_kaya", scale: 0.94, quests: [], get idle() { return here("hide_lab") ? ["여긴 내가 듣고 있을게. 다녀와.", "이쪽으로 오는 사람은 없어. 아직은."] : here(MAP) ? ["내가 멈추라면 멈춰."] : here("guild_hall") ? ["손끝은 아직 까매. 어제보단 나아.", "여기 우물은 소리가 맑아. 마셔도 돼.", "다녀와. 발소리는 외워 뒀으니까."] : ["아직 듣고 있어."]; } },
+    kaya: { name: "카야", title: "귀가 밝은 사람", get sprite() { return here("hide_exit") && AU.Hideout.kayaListens && AU.Hideout.kayaListens() ? "npc_kaya_listen" : "npc_kaya"; }, get faceFix() { return this.sprite === "npc_kaya_listen" ? 1 : 0; }, stride: 26, portrait: "pt_kaya", scale: 0.94, quests: [], get idle() { return here("hide_lab") ? ["여긴 내가 듣고 있을게. 다녀와.", "이쪽으로 오는 사람은 없어. 아직은."] : here(MAP) ? ["내가 멈추라면 멈춰."] : here("guild_hall") ? ["손끝은 아직 까매. 어제보단 나아.", "여기 우물은 소리가 맑아. 마셔도 돼.", "다녀와. 발소리는 외워 뒀으니까."] : ["아직 듣고 있어."]; } },
     esc_porter: { name: "늙은 짐꾼", title: "부두", sprite: "npc_oldporter", stride: 29, portrait: "", quests: [], get idle() { return here("hide_lab") ? ["젊은이들이 고생이지. 나는 이 다리만 말을 들으면 되는데."] : ["고맙네. 정말 고맙네."]; } }
   });
   const leo = { id: "esc_leo", x: 0 }, kaya = { id: "kaya", x: 0 }, porter = { id: "esc_porter", x: 0 }, CREW = [kaya, leo, porter], GAP = [100, 205, 310];
@@ -20,7 +20,7 @@ window.AU = window.AU || {};
   const WAIT = [{ id: "kaya", x: 2160 }, { id: "esc_leo", x: 1950 }, { id: "esc_porter", x: 2262 }];
   Object.defineProperty(AU.MAPS.hide_lab, "npcs", { enumerable: true, configurable: true, get: () => (S_() && F_().kaya_met && H.escapeStep() < 1 ? WAIT : []) });
 
-  /* 쇠창살 감방과 그 안의 세 사람(12-29). 처음에는 창살 너머로 보이고, 자물쇠를 풀면 창살이 걷히고, '밖으로 나옵니다'에서 레오와 짐꾼이, '카야가 창살 밖으로'에서 카야가 걸어 나옴 */
+  /* 쇠창살 감방과 그 안의 세 사람(12-29). 처음에는 창살 너머로 보이고(카야는 앉아서 벽 너머를 듣고 있음), 자물쇠를 풀면 창살이 걷히고, '밖으로 나옵니다'에서 레오와 짐꾼이, '카야가 창살 밖으로'에서 카야가 걸어 나옴 */
   { const CX = 2050, CW = 330, K = CW / 500, X0 = CX - CW / 2, TOP = 442, BOT = 538, m = AU.MAPS.hide_lab, old = m.deco;
     const HOLE = [[74, 164], [214, 308], [368, 460]].map((h) => h.map((v) => X0 + v * K)), IN = [["leo", 0, 1950, 141], ["npc_oldporter", 1, 2262, 141], ["npc_kaya", 2, 2160, 133]], STEP = { leo: 26, npc_oldporter: 28, npc_kaya: 24 }; let out = {};   // STEP: 이만큼 걸을 때마다 걷기 그림의 다음 칸(보폭에 맞춘 값)
     const at = (re) => { const d = AU.UI.dialog; if (!d || !d.lines) return false; const k = d.lines.findIndex((l) => re.test(typeof l === "string" ? l : (l && l.t) || "")); return k >= 0 && d.i >= k; };
@@ -30,7 +30,7 @@ window.AU = window.AU || {};
       if (!inside) { out = {}; return; } if (!AU.UI.dialog) out = {}; else { if (!out.key && at(/자물쇠를 풉니다/)) out.key = now; if (!out.a && at(/^레오와 늙은 짐꾼이 밖으로 나옵니다/)) out.a = now; if (!out.b && at(/^카야가 창살 밖으로/)) out.b = now; }
       for (const [key, i, x1, h] of IN) { const t0 = key === "npc_kaya" ? out.b : out.a, [a, b] = HOLE[i], x0 = (a + b) / 2, len = Math.abs(x1 - x0), k = t0 ? Math.min(1, (now - t0) / 1000 * 95 / Math.max(40, len)) : 0, walk = k > 0 && k < 1 && len > 20; if ((layer === "front") !== (k > 0)) continue;
         const face = W.player.x < x0 ? -1 : 1; ctx.save();
-        if (!k) { ctx.beginPath(); ctx.rect(a, TOP, b - a, BOT - TOP); ctx.clip(); W.sprite(ctx, key, x0 + (key === "npc_kaya" ? 6 : 0), TOP + 14 + h, h, key === "npc_kaya" ? 1 : face, 0); ctx.fillStyle = "rgba(24,14,34,.34)"; ctx.fillRect(a, TOP, b - a, BOT - TOP); }
+        if (!k) { ctx.beginPath(); ctx.rect(a, TOP, b - a, BOT - TOP); ctx.clip(); if (key === "npc_kaya" && AU.Img.has("npc_kaya_listen")) W.sprite(ctx, "npc_kaya_listen", x0 + 2, BOT + 1, h, 1, 0); else W.sprite(ctx, key, x0 + (key === "npc_kaya" ? 6 : 0), TOP + 14 + h, h, key === "npc_kaya" ? 1 : face, 0); ctx.fillStyle = "rgba(24,14,34,.34)"; ctx.fillRect(a, TOP, b - a, BOT - TOP); }
         else { const wk = walk && AU.Img.has(key + "_walk"), x = x0 + (x1 - x0) * k; W.sprite(ctx, wk ? key + "_walk" : key, x, FLOOR + 2 - (walk && !wk ? Math.abs(Math.sin(now / 130)) * 3 : 0), h, walk ? Math.sign(x1 - x0) : W.player.x < x ? -1 : 1, wk ? Math.floor(len * k / STEP[key]) % 4 : 0); }
         ctx.restore(); }
       if (layer === "back" && AU.Img.has("ob_lab_cell_bars")) { const k = out.key ? Math.min(1, (now - out.key) / 600) : 0, im = AU.Img.get("ob_lab_cell_bars"), h = CW * im.naturalHeight / im.naturalWidth; if (k < 1) { ctx.save(); ctx.globalAlpha = 1 - k; ctx.drawImage(im, X0, FLOOR + 6 - h, CW, h); ctx.restore(); } }
@@ -173,6 +173,7 @@ window.AU = window.AU || {};
   AU.MAPS.hide_fall.deco = (ctx, W, layer) => {
     if (H.escapeStep() !== 1 && H.escapeStep() !== 2) return; const t = clock(W), s = T.s;
     if (layer === "back") {
+      H.pile(ctx, "ob_stone_pile", W_ - 62, FLOOR + 14, 300);   // 등 뒤: 안쪽 방에서 나온 길은 이미 막힘
       for (const [a, b] of T.rub) { const n = Math.round((a - b) / 22); for (let i = 0; i < n; i++) H.stone(ctx, b + seed(i * 11 + a) * (a - b), FLOOR + 5 + (i % 3) * 9, 6 + seed(i * 3 + b) * 12, i); }
       const g = T.pit, f = g ? Math.max(0, Math.min(1, (t - g.b) / 0.45)) : 0;
       if (g && t > g.a) { const k = Math.min(1, (t - g.a) / (g.b - g.a)); ctx.save(); ctx.strokeStyle = "rgba(14,8,18," + (0.35 + 0.6 * k) + ")"; ctx.lineWidth = 2 + 2.5 * k; ctx.lineJoin = "round"; for (let j = 0; j < 3; j++) { ctx.beginPath(); const L0 = PIT[1] - 10, len = (PIT[1] - PIT[0] - 20) * Math.min(1, k * 1.7 - j * 0.12); for (let x = 0; x <= len; x += 24) ctx.lineTo(L0 - x, FLOOR + 6 + j * 16 + (seed(x + j * 50) - 0.5) * 15); ctx.stroke(); } ctx.restore(); }
