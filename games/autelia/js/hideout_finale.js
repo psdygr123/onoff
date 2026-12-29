@@ -13,6 +13,7 @@ window.AU = window.AU || {};
   const RES = { name: "연구원 비렌", portrait: "pt_researcher" }, MUT = { name: "변형된 비렌", portrait: "pt_researcher" };
   Object.assign(AU.ASSETS, {   // 쇠문은 아직 임시 그림(12-29). 그림을 바꿀 때는 같은 이름의 파일만 바꾸면 됨. cut_inject는 주사 장면에 화면 가득(1280×720) 나오는 그림
     fa_inject: { path: "assets/char/faustos_inject.webp", frames: 9, optional: true },   // 0 뒤로 감춘 주사기 · 1 꺼내 듦 · 2 꽂음 · 3 밀어 넣음 · 4 빈손으로 섬 · 5~8 걸음
+    fa_candle: { path: "assets/char/faustos_candle.webp", frames: 5, optional: true },   // 촛대를 든 파우스토스: 0 몸을 숙여 비춤 · 1~4 걸음(2는 서 있을 때도 씀). 칸 크기와 발 자리는 fa_inject와 같음
     viren_crystal: { path: "assets/char/viren_crystal.webp", optional: true },   // 검은 결정이 되어 굳은 비렌
     viren_scene: { path: "assets/char/viren_scene.webp", frames: 3, optional: true },   // 무릎 꿇은 비렌: 0 앞치마를 붙듦 · 1 핏줄이 번짐 · 2 부풀어 오름
     cut_brand_lamp: { path: "assets/cut/brand_lamp.webp", optional: true }, cut_brand_lamp_f: { path: "assets/cut/brand_lamp_f.webp", optional: true },
@@ -60,13 +61,15 @@ window.AU = window.AU || {};
     ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.drawImage(im, f * fw, 0, fw, im.naturalHeight, -w * 0.28, -h / 2, w, h); ctx.restore();
   };
 
+  const FLAME = [[426, 99], [368, 103], [368, 96], [368, 103], [368, 97]];   // fa_candle 칸마다 불꽃의 한가운데(칸 576×528 안의 자리)
   const drawFaustos = (ctx, W, a) => {
     if (a.gone) return; const x = posX(W, a), z = posZ(W, a), go = a.t1 != null && W.time < a.t1, fr = go ? Math.floor((W.time - a.t0) * 4.2) % 4 : 0, breathe = go ? 0 : Math.sin(W.time * 2.4) * 1.2;
     const y = FLOOR - 152 * z, s = 1 - 0.46 * z, out = (a.exit ? clamp((1262 - x) / 60, 0, 1) : 1) * (1 - clamp((z - 0.86) / 0.14, 0, 1)); if (out <= 0) return;
     ctx.save(); ctx.globalAlpha = out; ctx.save(); ctx.fillStyle = "rgba(20,10,30,.35)"; ctx.beginPath(); ctx.ellipse(x, y - 1, 40 * s, 6 * s, 0, 0, 7); ctx.fill(); ctx.restore();
-    if (a.candle) { const hx = x + a.dir * 40 * s, hy = y - 104 * s, fl = 1 + 0.12 * Math.sin(W.time * 13) + 0.08 * Math.sin(W.time * 29); glow(ctx, hx, hy - 34, 150, 0.34 * fl, "255,186,96"); glow(ctx, hx, hy - 34, 46, 0.6 * fl, "255,226,160");   // 책상에서 집어 든 촛대
-      ctx.save(); ctx.translate(hx, hy); ctx.lineJoin = "round"; ctx.strokeStyle = "#2B1A10"; ctx.lineWidth = 2; ctx.fillStyle = "#B98A3C"; ctx.beginPath(); ctx.roundRect(-3, -4, 6, 26, 2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, 23, 11, 3.6, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, -5, 9, 3, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#F2E6CC"; ctx.beginPath(); ctx.roundRect(-3.5, -25, 7, 20, 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#FF9A2E"; ctx.beginPath(); ctx.moveTo(0, -42 * fl); ctx.quadraticCurveTo(7, -31, 0, -26); ctx.quadraticCurveTo(-7, -31, 0, -42 * fl); ctx.fill(); ctx.fillStyle = "#FFF0B8"; ctx.beginPath(); ctx.ellipse(0, -30, 2, 4, 0, 0, 7); ctx.fill(); ctx.restore(); }
-    if (AU.Img.has("fa_inject")) {
+    if (a.candle && AU.Img.has("fa_candle")) {   // 책상에서 집어 든 촛대: 든 모습은 그림, 빛만 그 불꽃 자리에 얹음
+      const f = go ? 1 + Math.floor((W.time - a.t0) * 2.8) % 4 : a.light && a.light() ? 0 : 2, h = (190 + breathe) * s, k = h / 528, hx = x + a.dir * (FLAME[f][0] - 288) * k, hy = y - (528 - FLAME[f][1]) * k, fl = 1 + 0.12 * Math.sin(W.time * 13) + 0.08 * Math.sin(W.time * 29);
+      glow(ctx, hx, hy + 16 * s, 62 * s, 0.72, "34,14,22"); ctx.save(); ctx.globalCompositeOperation = "lighter"; glow(ctx, hx, hy, 130 * s, 0.24 * fl, "255,140,54"); ctx.restore(); W.sprite(ctx, "fa_candle", x, y, h, a.dir, f); ctx.save(); ctx.globalCompositeOperation = "lighter"; glow(ctx, hx, hy, 15 * s, 0.6 * fl, "255,170,70"); ctx.restore();   // 앞쪽 빛은 불꽃에만(촛대가 뿌옇게 묻히지 않게)
+    } else if (AU.Img.has("fa_inject")) {
       const f = go ? 5 + Math.floor((W.time - a.t0) * 2.8) % 4 : a.push ? 3 : a.stab > 0.6 ? 2 : a.raise > 0.45 ? 1 : a.syringe && !a.used ? 0 : 4;
       W.sprite(ctx, "fa_inject", x, y, (190 + breathe) * s, a.dir, f); if (f === 1 || f === 2) glow(ctx, x + a.dir * (f === 1 ? 32 : 76) * s, y - (f === 1 ? 152 : 113) * s, 50 * s, 0.26 + 0.12 * Math.sin(W.time * 5), "150,80,230");
     } else {
@@ -192,7 +195,7 @@ window.AU = window.AU || {};
         "파우스토스가 눈이 부신 듯 책상 위의 촛불에서 고개를 돌립니다.",
         L(RES, "파우스토스 님, 저놈은 제게 맡겨 주십시오! 재료는 몸만 튼튼하면 되지 않습니까. 손목에 흉터가 하나 있는 것 말고는 흠도 없습니다."),
         L(FA, "...흉터?")]);
-      await X.wait(0.4); await X.walk(c.fa, Math.min(c.fa.x, 520), 82); c.fa.dir = -1; await X.wait(0.35); c.fa.candle = true; play("pick"); await X.wait(0.35); await X.walk(c.fa, p.x + 118, 62); c.fa.dir = -1; await X.wait(0.6);   // 눈부신 촛불을 스스로 들고 천천히 다가옴
+      await X.wait(0.4); await X.walk(c.fa, Math.min(c.fa.x, 520), 82); c.fa.dir = -1; await X.wait(0.35); c.fa.candle = true; play("pick"); await X.wait(0.35); await X.walk(c.fa, p.x + 104, 62); c.fa.dir = -1; await X.wait(0.25); c.fa.light = () => !AU.UI.dialog || AU.UI.dialog.i < 5; await X.wait(0.55);   // 눈부신 촛불을 스스로 들고 천천히 다가옴
       await X.say(FA, [
         "파우스토스가 촛대를 들고 다가옵니다. 눈을 찡그리면서도 불빛을 주인공의 손목에 바짝 가져다 댑니다.",
         ST("손목을 한 바퀴 두른 검은 고리가 불빛에 드러납니다."),
@@ -206,7 +209,7 @@ window.AU = window.AU || {};
         L(HERO, "당신이 용사를 어떻게 알아요?"),
         L(FA, "계곡 마을 하나를 태웠다는 보고는 받았네. 살아서 나간 아이가 있다는 말은 빠져 있더군."),
         L(HERO, "(...우리 마을이다. 그날 밤 일이 이 사람에게 보고됐어.)")], { cuts: [{ at: 1, src: "assets/cut/brand_lamp.webp", hero: true }, { at: 5, src: null }] });
-      await X.wait(0.3); await X.walk(c.fa, 470, 78); c.fa.candle = false; play("pick"); await X.wait(0.25); await X.walk(c.fa, HOME, 78); c.fa.dir = -1; await X.wait(0.3);
+      c.fa.light = null; await X.wait(0.3); await X.walk(c.fa, 470, 78); await X.wait(0.25); c.fa.candle = false; play("pick"); await X.wait(0.25); await X.walk(c.fa, HOME, 78); c.fa.dir = -1; await X.wait(0.3);
       await X.say(FA, [
         L(FA, "비렌, 상대해 드리게. 용사가 어느 정도인지 봐 두고 싶군."),
         L(RES, "예! 산 채로 눕혀 놓겠습니다. 이번에 이기면 다음 실험은 제게 맡겨 주십시오."),
