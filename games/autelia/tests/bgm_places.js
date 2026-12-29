@@ -26,6 +26,8 @@ const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.
   const badReady = real.filter(([k, r]) => r !== fs.existsSync(path.join(ROOT, 'assets/audio/bgm', k + '.mp3'))).map(([k]) => k);
   note('A1', '준비됨 표시와 실제 파일이 맞음(준비된 곡 ' + real.filter((x) => x[1]).length + '/13)', real.length === 13 && !badReady.length, badReady.join(','));
 
+  const loud = await ev(() => AU.MUSIC.filter((x) => !(x.gain >= 1 && x.gain * AU.Bgm.cfg.vol <= 1)).map((x) => x.key)); note('A2', '소리 크기 보정이 최대 음량을 넘지 않음', !loud.length, loud.join(','));
+
   /* 묶음 고르기만 봄: 그 맵에 있다고 두고 장면(야영지·우물)은 bgm 값을 바꿔 확인 */
   const groupAt = (map, scene) => ev(([m, sc]) => { const W = AU.World, o = { map: W.map, id: W.mapId, mon: W.monsters }; let r;
     try { W.mapId = m; W.monsters = []; W.map = sc ? new Proxy(AU.MAPS[m], { get: (t, k) => k === 'bgm' ? sc : Reflect.get(t, k) }) : AU.MAPS[m]; r = AU.Bgm.pick(); } finally { W.map = o.map; W.mapId = o.id; W.monsters = o.mon; } return r; }, [map, scene]);
@@ -63,8 +65,8 @@ const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.
   /* E. 제작자 표시 */
   await ev(() => { AU.UI.close(); AU.UI.open('menu'); }); await sleep(150); const mb = await p.$('text=음악 제작자'); note('E1', '메뉴에 음악 제작자 단추', !!mb); if (mb) await mb.click(); await sleep(150);
   const rows = await ev(() => [...document.querySelectorAll('.musiclist li')].map((l) => ({ t: l.textContent, a: [...l.querySelectorAll('a')].map((x) => x.href) }))), all = await ev(() => AU.MUSIC.map((x) => ({ title: x.title, artist: x.artist, lic: x.license, url: x.url })));
-  const miss = all.filter((x) => !rows.some((q) => q.t.includes(x.title) && q.t.includes(x.artist) && q.t.includes(x.lic.name) && q.a.includes(x.lic.url) && q.a.some((u) => u.startsWith('https://')))); const by8 = all.filter((x) => x.lic.name === 'CC BY 4.0');
-  note('E2', '13곡의 곡·제작자·조건·조건 링크가 보임(CC BY 4.0 ' + by8.length + '곡)', !miss.length && rows.length === 13 && by8.length === 8, miss.map((x) => x.title).join(','));
+  const miss = all.filter((x) => !rows.some((q) => q.t.includes(x.title) && q.t.includes(x.artist) && q.t.includes(x.lic.name) && q.a.includes(x.lic.url) && q.a.some((u) => u.startsWith('https://')))); const free = all.filter((x) => x.lic.name === 'CC0 1.0');
+  note('E2', '13곡의 곡·제작자·조건·조건 링크가 보임(CC0 ' + free.length + '곡)', !miss.length && rows.length === 13 && free.length === 13, miss.map((x) => x.title).join(','));
   note('E3', '바꾼 점을 밝힘', await ev(() => document.querySelector('.win, #window, body').textContent.includes(AU.MUSIC.CHANGES)));
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/music_credits.png' });
   await set(false); await ev(() => { AU.UI.open('menu'); }); await sleep(100); note('E4', '준비된 곡이 없으면 단추도 없음', !(await p.$('text=음악 제작자')));

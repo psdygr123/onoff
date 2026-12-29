@@ -751,7 +751,7 @@ window.AU = window.AU || {};
     b.append(h("p", { class: "note", text: "저장 위치: 이 브라우저(" + (AU.Store.persistent ? "로컬 저장소" : "저장 공간을 쓸 수 없어 접속을 종료하면 사라집니다") + ") · 마지막 저장: " + (S.savedAt ? new Date(S.savedAt).toLocaleTimeString("ko-KR") : "없음") + " · 버전 " + AU.VERSION }));
   };
 
-  /* 12-30 음악 제작자: CC BY 4.0 곡은 곡, 제작자, 조건과 링크, 바꾼 점을 반드시 보여야 함(js/music_list.js) */
+  /* 12-30 음악 제작자: 지금 13곡은 CC0라 의무가 아님. CC BY 곡을 넣으면 곡, 제작자, 조건과 링크, 바꾼 점을 반드시 보여야 함(js/music_list.js) */
   R.music = function (b) {
     const link = (url, text) => h("a", { href: url, target: "_blank", rel: "noopener noreferrer", text });
     b.append(h("p", { class: "note", text: "아래 곡은 제작자가 자유롭게 쓰도록 나누어 준 곡입니다. " + AU.MUSIC.CHANGES }),
