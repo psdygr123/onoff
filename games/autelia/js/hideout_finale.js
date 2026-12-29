@@ -166,6 +166,7 @@ window.AU = window.AU || {};
   /* ---------- 둥근 고리 대신 쓰는 조각들(먼지·돌·결정). monster_fx.js의 조각을 빌려 씀 ---------- */
   const bits = (W, x, y, n, f) => { const M = AU.MFX; if (M) for (let i = 0; i < n; i++) M.bit(W, x, y, f(M.R, i)); };
   H.dust = (W, x, y, w, n) => bits(W, x, y, n || 8, (R, i) => ({ x: x + R(-w, w), vx: R(-70, 70), vy: R(-46, -12), dur: R(0.45, 0.75), size: R(7, 13), shape: "puff", color: "#A99CAD" }));
+  H.chips = (W, x, y, n, shape, color) => bits(W, x, y, n, (R, i) => { const s = i % 2 ? 1 : -1; return { x: x + s * R(4, 24), vx: s * R(40, 190), vy: R(-330, -120), g: shape === "ember" ? 420 : 1000, dur: R(0.4, 0.65), size: shape === "ember" ? R(2.5, 4.5) : R(5, 9), shape, color }; });
   H.vanish = (W, x, y) => { bits(W, x, y, 7, (R) => ({ x: x + R(-26, 26), y: y - R(4, 46), vx: R(-18, 18), vy: R(-60, -24), dur: R(0.5, 0.8), size: R(9, 15), shape: "smoke", color: "#5A3F78" })); bits(W, x, y, 6, (R) => ({ y: y - R(10, 40), vx: R(-130, 130), vy: R(-240, -90), g: 900, dur: R(0.45, 0.65), size: R(4, 7), shape: "shard", color: "#8E5BD0" })); };
   H.burstOut = (W, x, y) => {   // 비렌이 변하는 순간: 바닥이 갈라지고 결정 조각과 돌이 튐
     if (AU.MFX) AU.MFX.push(W, { kind: "mcrack", x, y: y + 2, t: 0, dur: 1.3, r: 150, color: "rgba(38,24,48,.8)", seed: 37.3 });

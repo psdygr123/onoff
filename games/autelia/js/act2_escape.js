@@ -156,7 +156,7 @@ window.AU = window.AU || {};
   const KX = 1500, ENDX = 2450, crew = [["es_damon", 95], ["bk_kid", 165], ["es_old", 235], ["es_a", 305], ["es_b", 375]].map(([id, gap]) => ({ id, gap, x: 200 })), RK = { list: [], next: 2, beat: 0, on: false };
   const rubble = (x, w, h) => ({ x, y: 590 - h, w, h, img: "ob_rock_mine" });
   const dust = AU.MAPS[DUST] = {
-    name: "숨이 막히는 갱", bg: "d_dust", width: 2558, safe: true, hidden: true, start: 200, platforms: [{ x: 0, y: 590, w: 2558 }, rubble(760, 130, 46), rubble(1150, 120, 52), rubble(1960, 130, 50)], ropes: [], spawns: [], portals: [], bgm: "hide_tunnel", get npcs() { return step("q_v22") >= 1 || qs("q_v22") === "done" ? crew.filter((n) => n.id !== "bk_kid") : crew; }, slowAt: () => 0.72,
+    name: "숨이 막히는 갱", bg: "d_dust", width: 2558, safe: true, hidden: true, noNames: true, start: 200, platforms: [{ x: 0, y: 590, w: 2558 }, rubble(760, 130, 46), rubble(1150, 120, 52), rubble(1960, 130, 50)], ropes: [], spawns: [], portals: [], bgm: "hide_tunnel", get npcs() { return step("q_v22") >= 1 || qs("q_v22") === "done" ? crew.filter((n) => n.id !== "bk_kid") : crew; }, slowAt: () => 0.72,
     deco: (ctx, W, layer) => {
       const t = performance.now() / 1000; if (layer === "front" && step("q_v22") >= 1 && AU.Img.has("npc_mine_kid")) { const im = AU.Img.get("npc_mine_kid"), h = 104, w = h * im.naturalWidth / im.naturalHeight, d = crew[0]; ctx.save(); ctx.translate(d.x, 536); ctx.scale(W.player.x < d.x ? -1 : 1, 1); ctx.rotate(0.12); ctx.drawImage(im, -w / 2 - 20, -h / 2 - 12, w, h); ctx.restore(); }   // 다몬이 업은 아이
       if (layer === "back" || layer === "front") return; ctx.save();
@@ -190,9 +190,9 @@ window.AU = window.AU || {};
       } else if ((RK.next -= dt) <= 0) { RK.next = 1.5 + Math.random() * 0.8; RK.list.push({ x: Math.max(80, Math.min(2480, p.x + p.vx * 0.9 + (Math.random() - 0.5) * 120)), y: 40, t: 0, warn: 0.95 }); }
       for (const r of RK.list) {
         r.t += dt; if (r.t < r.warn) continue; r.y += (r.big ? 230 : 620) * dt;
-        if (r.big && p.atkT > 0 && r.y > 270 && r.y < 520 && Math.abs(p.x - r.x) < 170) { r.gone = true; RK.hits = (RK.hits || 0) + 1; sfx("hit"); W.floater(r.x, r.y, ["", "쳐 냈다! 1/3", "쳐 냈다! 2/3", "쳐 냈다! 3/3"][RK.hits], "#FFE296"); W.fx.push({ kind: "ring", x: r.x, y: r.y, t: 0, dur: 0.35, r: 70, color: "#E7D3AC" }); }
+        if (r.big && p.atkT > 0 && r.y > 270 && r.y < 520 && Math.abs(p.x - r.x) < 170) { r.gone = true; RK.hits = (RK.hits || 0) + 1; sfx("hit"); W.floater(r.x, r.y, ["", "쳐 냈다! 1/3", "쳐 냈다! 2/3", "쳐 냈다! 3/3"][RK.hits], "#FFE296"); AU.Hideout.chips(W, r.x, r.y, 12, "rock", "#8C827C"); }
         else if (!r.big && r.y > 480 && Math.abs(p.x - r.x) < 52) { r.gone = true; if (!(p.invuln > 0)) { p.invuln = 0.8; hurt(W, 0.06); } }
-        else if (r.y > (r.big ? 520 : 575)) { r.gone = true; W.fx.push({ kind: "ring", x: r.x, y: 586, t: 0, dur: 0.35, r: 50, color: "#8A7A6A" }); if (r.big) hurt(W, 0.05, "몸으로 막았다!"); }
+        else if (r.y > (r.big ? 520 : 575)) { r.gone = true; AU.Hideout.chips(W, r.x, 586, 6, "rock", "#6A625E"); AU.Hideout.dust(W, r.x, 586, 24, 5); if (r.big) hurt(W, 0.05, "몸으로 막았다!"); }
       }
       RK.list = RK.list.filter((r) => !r.gone);
       if (s === 1 && RK.hits >= 3 && !RK.on) { RK.on = true; RK.list = []; SC.when(() => AU.UI.say(DM, [
@@ -232,7 +232,7 @@ window.AU = window.AU || {};
       if (s !== 1 || TK.on || W.isBlocked()) return; TK.on = true;
       SC.when(() => AU.UI.say(VA, [
         "바산의 무기가 물에 떨어집니다. 바산이 허리의 열쇠를 뜯어 물 위로 치켜듭니다.", L(VA, "이걸 던지면 다 끝나. 너도, 나도."),
-        ST("손이 멈춥니다. 젖은 소매가 흘러내리고, 팔 안쪽에 숫자가 보입니다. 서른하나."), L(HERO, "...그 번호, 계약서에 있던 거죠."),
+        ST("손이 멈춥니다. 젖은 소매가 흘러내리고, 팔 안쪽에 오래된 곡괭이 흉터가 보입니다."), L(HERO, "...갱에서 일했어요?"),
         L(VA, "나도 셈을 해 봤어. 십일 년 걸리더군. 띠를 차면 일 년이라길래... 찼지."), L(VA, "일 년이 지나니까 물값이 올랐어. 그다음 해에도. 나중엔 안 셌어."),
         L(DM, "벽에 있던 가장 오래된 자국. 그거 너였냐."), "바산이 대답 대신 열쇠를 주인공 쪽으로 던집니다."], { end: () => AU.UI.say(HERO, [L(HERO, "(무엇부터 할까?)")], { noCancel: true, choices: FIRST.map((o) => ({ label: o.label, key: null, fn: () => { S_().flags.choice_gate_first = o.flag; AU.G.log("선택 [수문 앞]: " + o.label); AU.G.save("choice"); AU.UI.say(VA, o.reply.concat(TURN), { end: () => AU.G.completeSpot("sl_key") }); } })) }) }), 900);
     }
@@ -251,7 +251,8 @@ window.AU = window.AU || {};
     box.innerHTML = '<div style="background:#F7ECD2;border:3px solid #A9763C;border-radius:14px;padding:14px 22px;width:min(560px,90%);color:#3A2816;box-shadow:0 14px 40px rgba(0,0,0,.45)"><div style="font-size:16px;margin-bottom:8px" class="pu-t"></div><div style="height:20px;border-radius:10px;background:#D8BF8E;overflow:hidden;border:2px solid #7A4E1E"><div class="pu-b" style="height:100%;width:0;background:#5FA7C9"></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span style="font-size:14px">Space를 여러 번 눌러 줄을 당기세요</span><button type="button" class="pu-go" style="font:inherit;font-weight:700;padding:8px 18px;border-radius:8px;border:2px solid #7A4E1E;background:#A9763C;color:#FFF8E6;cursor:pointer">당기기</button></div></div>';
     st.appendChild(box); box.querySelector(".pu-t").textContent = text; const bar = box.querySelector(".pu-b");
     const end = (ok) => { if (!PU.on) return; PU.on = false; clearInterval(iv); window.removeEventListener("keydown", kd, true); box.remove(); AU.UI.modal = false; if (ok) done(); };
-    const tug = () => { PU.k = Math.min(1, PU.k + 0.12); sfx("hit"); bar.style.width = PU.k * 100 + "%"; if (PU.k >= 1) setTimeout(() => end(true), 250); };
+    let et = 0, full = 0;   // 다 당긴 뒤에도 이어 누른 Space가 다음 대사의 첫 줄을 넘기지 않게, 손을 잠깐 멈출 때까지 기다림
+    const tug = () => { if (full) { clearTimeout(et); et = setTimeout(() => end(true), 400); return; } PU.k = Math.min(1, PU.k + 0.12); sfx("hit"); bar.style.width = PU.k * 100 + "%"; if (PU.k >= 1) { full = 1; box.querySelector(".pu-t").textContent = "두레박이 우물 밖으로 올라왔습니다."; et = setTimeout(() => end(true), 400); } };
     const kd = (e) => { if (e.code === "Space" || e.code === "Enter" || (AU.Input.bindings && e.code === AU.Input.bindings.interact)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) tug(); } };
     window.addEventListener("keydown", kd, true); box.querySelector(".pu-go").onclick = tug; const iv = setInterval(() => { if (!AU.UI.modal) return end(false); if (PU.k < 1) { PU.k = Math.max(0, PU.k - 0.012); bar.style.width = PU.k * 100 + "%"; } }, 100);
   };
@@ -289,10 +290,10 @@ window.AU = window.AU || {};
   const freed = () => qs("q_v24") === "done";
   get(city, "npcs", () => { let n = npcs0.call(city); if (freed()) n = n.concat([{ id: "es_damon", x: 2990 }, { id: "bk_nadim", x: 1440 }, { id: "bk_rashid", x: 2520 }, { id: "bk_well", x: 2230 }], kalDown() ? [{ id: "kalim", x: 1180 }] : []); return n; });
   AU.idlePhase("es_damon", [[(S) => S.quests.q_v24 && S.quests.q_v24.state === "done", ["햇빛이 이렇게 시끄러운 건 줄 몰랐네.", "방패부터 하나 구해야겠어. 손이 허전해서."]]]);
-  AU.idlePhase("bk_nadim", [[(S) => S.quests.q_v24 && S.quests.q_v24.state === "done", ["아딜이 저를 앉혀 놓고 글자를 가르쳐요. 제 이름 다음은 자기 이름이래요."]]]);
+  AU.idlePhase("bk_nadim", [[(S) => S.quests.q_v24 && S.quests.q_v24.state === "done", ["아딜을 앉혀 놓고 글자를 가르쳐요. 제 이름 다음은 자기 이름을 쓰겠대요."]]]);
   AU.idlePhase("bk_rashid", [[(S) => S.quests.q_v24 && S.quests.q_v24.state === "done", ["막내가 이제 문밖까지 걷소. 세 걸음, 네 걸음. 내가 매일 세고 있소."]]]);
-  AU.idlePhase("bk_well", [[(S) => S.quests.q_v24 && S.quests.q_v24.state === "done", ["쉰 해 만에 처음 보는 물빛일세. 아직 열 곳이 더 남았네."]]]);
-  AU.idlePhase("kalim", [[(S) => S.flags.choice_kalim === "read", ["형한테 편지를 써 보려고요. 글자는... 배우면 되겠죠.", "작은 글씨부터 읽는 버릇이 생겼어요."]], [(S) => S.quests.q_v24 && S.quests.q_v24.state === "done", ["일당은 한 닢도 못 받았어요. 그래도 하늘이 있네요.", "다음엔 아래에 적힌 것부터 읽을래요."]], [(S) => S.flags.choice_kalim && S.quests.q_v12 && S.quests.q_v12.state === "done", ["...길드 사람하고 말하면 물표를 못 받는대요."]]]);
+  AU.idlePhase("bk_well", [[(S) => S.quests.q_v35 && S.quests.q_v35.state === "done", ["파블로스네 늙은 마부가 어제 와서 물을 마시더군. 한 모금 머금고, 셋을 세고. 나랑 같이 우물 파던 친구일세.", "이제 일곱 곳이 남았네. 급할 것 없어."]], [(S) => S.quests.q_v27 && S.quests.q_v27.state === "done", ["넷이 살아났으니 이제 일곱 곳이 남았네."]], [(S) => S.quests.q_v24 && S.quests.q_v24.state === "done", ["쉰 해 만에 처음 보는 물빛일세. 아직 열 곳이 더 남았네."]]]);
+  AU.idlePhase("kalim", [[(S) => S.flags.choice_kalim === "read" && S.quests.q_v24 && S.quests.q_v24.state === "done", ["형이 올라왔어요. 말수는 줄었는데, 제가 글자를 배운다니까 웃더라고요.", "작은 글씨부터 읽는 버릇이 생겼어요."]], [(S) => S.flags.choice_kalim === "read", ["형한테 편지를 써 보려고요. 글자는... 배우면 되겠죠.", "작은 글씨부터 읽는 버릇이 생겼어요."]], [(S) => S.quests.q_v24 && S.quests.q_v24.state === "done", ["일당은 한 닢도 못 받았어요. 그래도 하늘이 있네요.", "형도 같이 올라왔어요. 제 바로 앞줄에 있었대요. 깜깜해서 서로 몰랐고요.", "다음엔 아래에 적힌 것부터 읽을래요."]], [(S) => S.flags.choice_kalim && S.quests.q_v12 && S.quests.q_v12.state === "done", ["...길드 사람하고 말하면 물표를 못 받는대요."]]]);
   AU.idlePhase("dt_adil", [[(S) => S.quests.q_v24 && S.quests.q_v24.state === "done", ["형이 코를 골아요. 이 년 만에 들으니까 음악 같네요.", "물 사세요! ...아, 오늘은 그냥 드릴까."]]]);
   { const old = SC.list[MINE], e0 = old.enter; old.enter = (W) => { if (rec("q_v19")) return back(); e0(W); }; }
   { const c = SC.list[CITY], t0 = c.tick; let wait = 0; c.tick = (W) => { if (t0) t0(W); if (qs("q_v18") === "done" && !rec("q_v19") && !W.isBlocked() && (wait += 0.1) > 1) { wait = 0; AU.G.startQuest("q_v19"); } }; }   // 8화까지 끝낸 저장: 도시로 들어오면 잠긴 방에서 이어짐
@@ -300,7 +301,7 @@ window.AU = window.AU || {};
   { const H = AU.Hideout, old = H.respawnAt; H.respawnAt = (id) => { const h = WHERE.find((w) => w[1] === id); return h ? { map: id, x: h[2], text: id === SLU ? "수문 앞에서 다시 일어났습니다." : "숨을 고르고 다시 일어났습니다." } : old(id); }; }
 
   Object.assign(AU.ITEMS, {
-    hat_well: { name: "우물장이의 두건", type: "equip", slot: "hat", reqLv: 18, rarity: "rare", sell: 0, stats: { hp: 95, def: 14 }, look: { h: 200, s: 0.3, v: 0.7 }, desc: "쉰 해 동안 우물을 지킨 사람의 두건입니다. 안쪽에 우물 열한 곳의 이름이 적혀 있습니다." },
+    hat_well: { name: "우물장이의 두건", type: "equip", slot: "hat", reqLv: 18, rarity: "rare", sell: 0, stats: { hp: 95, def: 14 }, look: { h: 200, s: 0.3, v: 0.7 }, desc: "쉰 해 동안 우물을 지킨 사람의 두건입니다. 안쪽에 우물 열한 곳의 자리가 그려져 있습니다." },
     top_rescued: { name: "여러 손이 기운 겉옷", type: "equip", slot: "top", reqLv: 18, rarity: "rare", sell: 0, stats: { hp: 150, def: 18 }, look: { h: 30, s: 0.35, v: 0.75 }, desc: "우물에서 나온 사람들이 저마다 자기 옷에서 한 조각씩 떼어 기워 준 겉옷입니다. 솜씨는 제각각인데 아주 따뜻합니다." }
   });
 

@@ -1,7 +1,7 @@
 /* 12-28 2막 11화 '초록 돔의 주인'(2막 4장 뒤, q_v30~q_v35). 2막의 마지막 화
    연기 속의 장부(q_v30: 불타는 서가를 올라 장부 다섯 권) → 이드라의 방(q_v31) → 초록 수문장(q_v32: 보스, 뒤 절반은 물 위 발판)
    → 돔 아래의 돌(q_v33) → 북쪽 장부(q_v34: 탄 조각 맞추기) → 물의 주인(q_v35: 갈림길, 귀환 칸)
-   곁의 이야기: 상자 세는 아이(sq_count, 10화 밤이 지난 뒤부터), 우물의 이름(sq_names, 11화 뒤)
+   곁의 이야기: 상자 세는 아이(sq_count, 10화 밤이 지난 뒤부터), 우물 뚜껑(sq_names, 11화 뒤. 12-29 이름패에서 뚜껑으로 바뀜. id와 깃발은 그대로)
    장면 장치(AU.Scene)는 act1_bridge.js, 작은 창(SC.panel)은 act2_bazaar.js. 대사 원본: 2막 문서 '4장 대사 초안' 11화 */
 window.AU = window.AU || {};
 (function () {
@@ -34,8 +34,8 @@ window.AU = window.AU || {};
   /* ==================== 11-1. 연기 속의 장부 ==================== */
   const shelf = (x, y, w) => ({ x, y, w, thin: true, shelf: true });
   const BOOKS = [
-    { id: "mul", x: 385, y: 506, burn: 30, name: "물표 장부", say: ["다섯 도시의 이름이 적혀 있습니다. 타마리스는 그 가운데 하나입니다."] },
-    { id: "deal", x: 1062, y: 306, burn: 50, name: "계약 장부", say: ["이름 이백마흔 개. 옆의 칸에는 숫자만 있습니다."] },
+    { id: "mul", x: 385, y: 506, burn: 30, name: "다섯 도시 장부", say: ["다섯 도시의 물값이 한 권에 묶여 있습니다. 타마리스는 그 가운데 하나입니다."] },
+    { id: "deal", x: 1062, y: 306, burn: 50, name: "계약 장부", say: ["계약서 이백마흔 장이 한데 묶여 있습니다. 장마다 남은 외상이 적혀 있습니다."] },
     { id: "mail", x: 1555, y: 468, burn: 70, name: "편지 장부", say: ["빈 편지지와 같은 글씨로 쓴 인사말이 끼워져 있습니다. '먼 데서 잘 지내고 있습니다.'"] },
     { id: "ore", x: 1985, y: 306, burn: 90, name: "원석 장부", say: ["달마다 늘어나는 숫자가 적혀 있습니다. 마지막 줄에는 '모자람'이라고 적혀 있습니다."] },
     { id: "north", x: 2450, y: 306, burn: 1e9, name: "북쪽 운송 장부" }];
@@ -73,7 +73,7 @@ window.AU = window.AU || {};
       const now = performance.now(), dt = Math.min(0.25, (now - fT) / 1000), p = W.player; fT = now; if (step("q_v30") !== 1 || W.isBlocked() || p.dead || EM.busy) return; EM.t += dt;
       for (const b of BOOKS) if (!have(b.id) && !EM.lost[b.id] && EM.t > b.burn) { EM.lost[b.id] = true; AU.G.toast(b.name + "가 재가 되어 무너집니다. 나머지를 건지세요.", "warn"); }
       if ((EM.next -= dt) <= 0) { EM.next = 1.5 + Math.random() * 0.7; EM.list.push({ x: Math.max(60, Math.min(2500, p.x + p.vx * 0.8 + (Math.random() - 0.5) * 130)), y: 30, t: 0, warn: 0.9 }); }
-      for (const e of EM.list) { e.t += dt; if (e.t < e.warn) continue; e.y += 600 * dt; if (!e.hit && Math.abs(p.x - e.x) < 48 && e.y > p.y - 120 && e.y < p.y + 10) { e.gone = true; if (!(p.invuln > 0)) { p.invuln = 0.8; hurt(W, 0.06); } } else if (e.y > 585) { e.gone = true; W.fx.push({ kind: "ring", x: e.x, y: 586, t: 0, dur: 0.35, r: 44, color: "#FFB040" }); } }
+      for (const e of EM.list) { e.t += dt; if (e.t < e.warn) continue; e.y += 600 * dt; if (!e.hit && Math.abs(p.x - e.x) < 48 && e.y > p.y - 120 && e.y < p.y + 10) { e.gone = true; if (!(p.invuln > 0)) { p.invuln = 0.8; hurt(W, 0.06); } } else if (e.y > 585) { e.gone = true; AU.Hideout.chips(W, e.x, 586, 5, "ember", "#FFB040"); } }
       EM.list = EM.list.filter((e) => !e.gone);
       if (p.y > 570 && FLAME.some(([a, b]) => p.x > a - 10 && p.x < b - 20)) { EM.hot += dt; if (EM.hot >= 0.5) { EM.hot = 0; hurt(W, 0.05, "뜨거워!"); p.vy = -330; p.onGround = false; } } else EM.hot = 0.4;
       for (const b of BOOKS) {
@@ -87,8 +87,9 @@ window.AU = window.AU || {};
   /* ==================== 11-2. 이드라의 방 ==================== */
   const ASK = [
     { k: "w", label: "물에 대해 묻는다.", reply: [L(ID, "십 년 전에 이 도시에서 하루에 열 사람씩 죽었어요. 저는 가마니를 꿰매는 일을 했지요. 곡식 가마니를요. 나중에는 곡식이 아닌 것을 담았어요."), L(ID, "그때 흰 로브를 입은 분이 왔어요. 물길이 있는 곳을 안다고. 돌을 조금 키워 주면 알려 주겠다고.")] },
-    { k: "p", label: "내려간 사람들에 대해 묻는다.", reply: [L(ID, "처음엔 열 사람이었어요. 열 사람이 내려가면 백 사람이 마셨지요. 저는 그 셈이 옳다고 생각했어요."), L(HERO, "지금은 이백마흔 명이에요."), L(ID, "...셈은 한 번 시작하면 멈추기가 어렵더군요.")] },
-    { k: "v", label: "물결무늬에 대해 묻는다.", reply: [L(ID, "그분은 이름을 말한 적이 없어요. 편지 끝에 그 무늬만 찍었지요."), L(ID, "얼마 전 밤에는 그 무늬를 단 수레가 천을 덮고 지나갔어요. 낙타가 모두 엎드렸지요. 아침에 보니 빗장이 안에서 풀려 있었대요."), L(ID, "그런데 당신의 손목을 봤을 때 알았어요. 그분이 오래 찾던 것이라고. ...그래서 멀리 보내지 않고 아래로 불렀어요. 제 눈이 닿는 곳에 두려고.")] }];
+    { k: "p", label: "내려간 사람들에 대해 묻는다.", reply: [L(ID, "처음엔 열 사람이었어요. 열 사람이 내려가면 백 사람이 마셨지요. 저는 그 셈이 옳다고 생각했어요."), L(HERO, "지금은 이백 명이 넘어요."), L(ID, "...셈은 한 번 시작하면 멈추기가 어렵더군요.")] },
+    { k: "v", label: "물결무늬에 대해 묻는다.", reply: [L(ID, "그분은 이름을 말한 적이 없어요. 편지 끝에 그 무늬만 찍었지요."), L(ID, "얼마 전 밤에는 그 무늬를 단 수레가 천을 덮고 지나갔어요. 북쪽으로 가는 수레는 여기서 물을 싣거든요."), L(ID, "곁에 선 어른이 등불을 낮추라고 했대요. 물값 적은 종이를 코앞에 대고 읽으면서요."), L(HERO, "(등불을 낮추라는 사람. 파우스토스다. 카야가 말한 그대로야.)"),
+      L(ID, "그 수레 곁에서는 낙타가 모두 엎드렸어요. 아침에 보니 빗장이 풀려 있었대요. 밖에서가 아니라, 안에서."), L(ID, "그런데 당신의 손목을 봤을 때 알았어요. 그분이 오래 찾던 것이라고. ...그래서 멀리 보내지 않고 아래로 불렀어요. 제 눈이 닿는 곳에 두려고.")] }];
   const ask = () => {
     const F = F_(), left = ASK.filter((a) => !(F.idra_asked || "").includes(a.k));
     if (left.length) return AU.UI.say(HERO, [L(HERO, left.length === 3 ? "(무엇부터 물을까?)" : "(또 무엇을 물을까?)")], { noCancel: true, choices: left.map((a) => ({ label: a.label, key: null, fn: () => { F.idra_asked = (F.idra_asked || "") + a.k; AU.G.save("choice"); AU.UI.say(ID, a.reply, { end: () => setTimeout(ask, 30) }); } })) });
@@ -188,13 +189,13 @@ window.AU = window.AU || {};
     const kd = (e) => { const c0 = e.code, b = AU.Input.bindings || {}; if (c0 === "ArrowLeft" || c0 === "ArrowRight") { e.preventDefault(); e.stopPropagation(); PZ.sel = (PZ.sel + (c0 === "ArrowLeft" ? 4 : 1)) % 5; draw(); } else if (c0 === "Space" || c0 === "Enter" || c0 === b.interact) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) press(); } };
     window.addEventListener("keydown", kd, true); P.cv.addEventListener("pointerdown", (e) => { const [x] = P.at(e), i = Math.floor((x - 38) / 129); if (i >= 0 && i < 5) { PZ.sel = i; press(); } }); const iv = setInterval(() => { if (!AU.UI.modal) end(false); }, 100); draw();
   };
-  const reading = () => qs("q_v34") === "active", READ = () => ["'상자 서른여섯. 사람 둘. 북쪽 숲 어귀에서 인도.' 사람의 칸에는 이름 대신 숫자 둘이 적혀 있습니다."].concat(
+  const reading = () => qs("q_v34") === "active", READ = () => ["'상자 서른여섯. 사람 둘. 북쪽 숲 어귀에서 인도.' 사람의 칸에는 짧은 줄 둘이 그어져 있습니다."].concat(
     qs("sq_count") === "done" ? [L(HERO, "(서른여섯. 레오가 센 수와 똑같다.)")] : [], [L(DM, "둘. 레안드로랑 코리나야.")], have("deal") ? [L(SB, "계약 장부와도 맞소. 이백마흔 줄 가운데, 그날로 숫자가 멈춘 줄이 꼭 둘이오.")] : [],
     ["장부 뒷장 구석에 아주 작은 세모가 있습니다. 위아래가 뒤집혀 있고, 안에 점이 찍혀 있습니다.", L(DM, "...코리나, 이 녀석. 남의 장부에다 그릴 틈은 있었네."), L(HERO, "(점이 있다. 실려 갈 때는 살아 있었어.)"), L(SB, "흰 로브를 입은 자는 어젯밤 북문으로 나갔다 하오. 문지기가 얼굴은 못 봤다더군.")],
-    have("ore") ? [L(DM, "원석 장부 마지막 줄은 '모자람'이래. 여기서 못 채운 걸 북쪽에서 채우겠다는 거네.")] : [], have("mail") ? [L(RS, "'먼 데서 잘 지내고 있습니다.' 같은 글씨로 쓴 편지가 백 통이 넘소. 받은 집마다 찾아가서 말해야겠소. 누가 썼는지.")] : [],
-    ["이드라가 처음으로 고개를 듭니다.", L(ID, "저는 여기 하나를 맡았을 뿐이에요. 물결을 찍는 사람들은 도시의 이름도 세지 않아요. 상자처럼 번호로 부르지요."), L(HERO, "타마리스는 몇 번이었는데요?"), L(ID, "...넷이요. 저는 매일 이름으로 불렀는데.")], have("mul") ? [L(HERO, "(물표 장부에는 다섯 도시가 있었어. 여기가 넷째라면... 이런 곳이 네 군데나 더 있다는 거잖아.)")] : []);
+    have("ore") ? [L(DM, "원석 장부 마지막 줄은 '모자람'이래. 여기서 못 채운 걸 북쪽에서 채우겠다는 거네.")] : [], have("mail") ? [L(RS, "'먼 데서 잘 지내고 있습니다.' 같은 글씨로 쓴 편지가 백 통이 넘소. 받은 집마다 찾아가서 말해야겠소. 누가 썼는지.")].concat(qs("sq_mail") === "done" ? [L(RS, "절벽길 옛 망루에도 한 통 갔더군. 거기부터 가겠소."), L(HERO, "(글씨가 영 딴사람 같다던 노인이다.)")] : []) : [],
+    ["이드라가 처음으로 고개를 듭니다.", L(ID, "저는 여기 하나를 맡았을 뿐이에요. 원석이 모자라면 편지가 왔어요. '다른 도시는 채웠습니다.' 하고."), L(HERO, "다른 도시요?"), L(ID, "...네 곳 더 있어요. 저도 가 본 적은 없어요.")], have("mul") ? [L(HERO, "(건져 온 장부에도 다섯 도시가 한 권에 묶여 있었어. 거기서도 누군가 우물 아래로 내려가고 있다는 거잖아.)")] : []);
   { const n0 = getter(room, "npcs"), h0 = getter(room, "hint"); get(room, "npcs", () => (reading() ? [{ id: "bk_rashid", x: 230 }, { id: "dm_idra", x: 420 }, { id: "es_damon", x: 760 }, { id: "room_saba", x: 900 }] : n0.call(room))); get(room, "hint", () => (reading() ? "탁자 위의 탄 장부를 맞춰 보세요" : h0.call(room))); }
-  room.spots.push({ id: "nl_book", img: "ob_none", x: 620, kind: "investigate", manual: true, verb: "맞춰 보기", label: "반쯤 탄 장부", portrait: "pt_saba", lines: [ST("길드 지부입니다. 이드라가 의자 앞에 서 있고, 문 앞에는 라시드가 서 있습니다. 팔에 띠는 없습니다."), "탁자 위에 까맣게 탄 북쪽 운송 장부가 놓여 있습니다. 다섯 조각으로 갈라져 있습니다."], onDone: () => PZ.open(() => AU.UI.say(SB, READ(), { end: () => AU.G.completeSpot("nl_book") })) });
+  room.spots.push({ id: "nl_book", img: "ob_none", x: 620, kind: "investigate", manual: true, verb: "맞춰 보기", label: "반쯤 탄 장부", portrait: "pt_saba", lines: [ST("길드 지부입니다. 이드라가 의자 앞에 서 있고, 문 앞에는 라시드가 서 있습니다. 팔에 띠는 없습니다."), L(RS, "꼭대기 방에 올라가 보니, 달아나지 않고 찻잔을 씻고 있더군. 두 개 다."), "탁자 위에 까맣게 탄 북쪽 운송 장부가 놓여 있습니다. 다섯 조각으로 갈라져 있습니다."], onDone: () => PZ.open(() => AU.UI.say(SB, READ(), { end: () => AU.G.completeSpot("nl_book") })) });
   SC.gate(room.spots.find((s) => s.id === "nl_book"), reading);
   addDeco(room, (ctx, W, layer) => { if (layer !== "back" || !reading()) return; ctx.save(); ctx.fillStyle = "#8A5A2C"; ctx.strokeStyle = "#3E2410"; ctx.lineWidth = 3; ctx.fillRect(560, 516, 120, 12); ctx.strokeRect(560, 516, 120, 12); for (const x of [568, 662]) { ctx.fillRect(x, 528, 10, 64); ctx.strokeRect(x, 528, 10, 64); } ctx.fillStyle = "#EADBB0"; for (let i = 0; i < 5; i++) { ctx.fillStyle = i % 2 ? "#5A4128" : "#D8C08A"; ctx.fillRect(578 + i * 17, 505 + (i % 2) * 3, 15, 10); }
     ctx.fillStyle = "#8A5A2C"; const x = 480; ctx.fillRect(x - 24, 544, 48, 8); ctx.strokeRect(x - 24, 544, 48, 8); for (const d of [-21, 15]) { ctx.fillRect(x + d, 552, 6, 40); ctx.strokeRect(x + d, 552, 6, 40); } ctx.fillRect(x - 24, 492, 6, 54); ctx.strokeRect(x - 24, 492, 6, 54); ctx.fillRect(x + 18, 492, 6, 54); ctx.strokeRect(x + 18, 492, 6, 54); ctx.fillRect(x - 24, 498, 48, 9); ctx.strokeRect(x - 24, 498, 48, 9); ctx.restore(); });
@@ -205,7 +206,7 @@ window.AU = window.AU || {};
     { label: "우물마다 이웃이 돌아가며 맡는다.", flag: "neighbors", reply: [L(HERO, "우물마다 이웃이 돌아가며 맡으면 어떨까요."), L(BREAD, "그럼 오늘은 우리 골목이 먼저. ...아니, 세 아이네가 먼저. 그렇게 정해요.")] },
     { label: "돌아온 일꾼들이 맡는다.", flag: "workers", reply: [L(HERO, "돌아온 분들이 맡으면 어떨까요."), L(OLD, "우리가? ...물소리라면 지긋지긋한데. 밝은 데서 들으면 다르려나.")] }];
   const LAST = [L(AD, "물 한 통에 얼마냐고? 그냥 가져가요! ...아, 이 말 꼭 한번 해 보고 싶었어요."), L(ND, "그럼 우리는 뭘 먹고살아?"), L(AD, "...어?"), "웃음소리가 퍼집니다. 그 가장자리에서 다몬이 사바에게 펜을 받아 듭니다. 타마리스 지부의 파견 장부입니다.", "'귀환' 칸에 이름 하나가 적힙니다. 다몬. 그 옆의 두 칸은 비어 있습니다.",
-    L(DM, "다프네한테 전해. 한 칸은 채웠다고. 나머지도 비워 두라고."), L(HERO, "같이 가세요?"), L(DM, "방패부터 구하고. 이 손목도 좀 아물어야 하고. ...먼저 가. 금방 따라갈 테니까."), "주인공이 카시안에게 보낼 편지를 펼칩니다.", ST("'다몬 씨를 찾았습니다. 레안드로 씨와 코리나 씨는 살아서 북쪽으로 실려 갔습니다.'"), "펜이 잠시 멈추었다가, 한 줄을 더 적습니다.", ST("'북쪽으로 가겠습니다.'")];
+    L(DM, "다프네한테 전해. 한 칸은 채웠다고. 나머지도 비워 두라고."), L(HERO, "같이 가세요?"), L(DM, "방패부터 구하고. 이 손목도 좀 아물어야 하고. ...먼저 가. 금방 따라갈 테니까."), "주인공이 카시안에게 보낼 편지를 펼칩니다.", ST("'다몬 씨를 찾았습니다. 레안드로 씨와 코리나 씨는 살아서 북쪽으로 실려 갔습니다.'"), "펜이 잠시 멈춥니다.", L(HERO, "(뒤집힌 세모도, 등불을 낮추라던 어른도 북쪽이다.)"), "한 줄을 더 적습니다.", ST("'북쪽으로 가겠습니다.'")];
   city.spots.push({ id: "wo_meet", img: "ob_none", x: BURST, kind: "investigate", manual: true, verb: "함께하기", label: "우물가에 모인 사람들", portrait: "pt_tm_mason", lines: ["바자르의 우물가입니다. 깃발은 모두 내려갔습니다. 사람들이 우물을 둘러싸고 서 있습니다.", L(WL, "물은 돌아왔어. 이제 누가 지킬지를 정해야 하네. 지난번에는 그걸 안 정해서 이렇게 됐으니."), L(MASON, "손님 생각도 들어 보세.")],
     onDone: () => AU.UI.say(HERO, [L(HERO, "(우물을 누가 맡으면 좋을까?)")], { noCancel: true, choices: KEEP.map((o) => ({ label: o.label, key: null, fn: () => { F_().choice_water_keeper = o.flag; AU.G.log("선택 [물의 주인]: " + o.label); AU.G.save("choice"); AU.UI.say(SB, o.reply.concat(LAST), { end: () => AU.G.completeSpot("wo_meet") }); } })) }) });
   SC.gate(city.spots.find((s) => s.id === "wo_meet"), () => step("q_v35") === 0);
@@ -215,15 +216,13 @@ window.AU = window.AU || {};
       if (S_() && countHere() && !l.some((v) => v.id === "sd_leo")) l = l.concat([{ id: "sd_leo", x: COUNTX }]); if ((qs("sq_names") || can("sq_names")) && !l.some((v) => v.id === "bk_well")) l = l.concat([{ id: "bk_well", x: 1700 }]); return l; });
     get(city, "hint", () => { const px = AU.World.player ? AU.World.player.x : 0, d = (x) => (x > px + 120 ? "▶ " : x < px - 120 ? "◀ " : ""); if (step("q_v30") === 0) return d(BACKX) + "거리 끝 초록 돔의 뒷문으로 가세요"; if (here()) return d(BACKX) + "돔의 뒷문으로 다시 들어가세요"; if (qs("q_v34") === "active") return d(3080) + "길드 지부로 가세요"; if (qs("q_v35") === "active") return d(BURST) + "바자르의 우물가로 가세요"; return h0.call(city); }); }
   /* 고른 사람들에 따라 달라지는 우물가 */
-  const lb = (ctx, x, y, w, t) => { ctx.fillStyle = "#C99653"; ctx.strokeStyle = "#4A2C12"; ctx.lineWidth = 3; ctx.fillRect(x - w / 2, y - 26, w, 30); ctx.strokeRect(x - w / 2, y - 26, w, 30); ctx.fillStyle = "#3A2008"; ctx.font = "700 15px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.fillText(t, x, y - 6); };
-  const NAMED = { back: "돌아온 우물", four: "넷을 세는 우물", achoo: "에취 우물" };
   addDeco(city, (ctx, W, layer) => {
     if (layer !== "back") return; ctx.save(); const k = done11() && F_().choice_water_keeper, x = BURST + 128;
     if (k) { ctx.fillStyle = "#8A5A2C"; ctx.strokeStyle = "#3E2410"; ctx.lineWidth = 3; ctx.fillRect(x - 5, 500, 10, 94); ctx.strokeRect(x - 5, 500, 10, 94);
       if (k === "guild") { ctx.beginPath(); ctx.moveTo(x - 38, 500); ctx.lineTo(x + 38, 490); ctx.lineTo(x + 38, 500); ctx.lineTo(x - 38, 510); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#F4E8C8"; ctx.beginPath(); ctx.moveTo(x - 32, 499); ctx.quadraticCurveTo(x - 14, 484, x, 494); ctx.quadraticCurveTo(x + 14, 480, x + 32, 489); ctx.lineTo(x + 32, 480); ctx.quadraticCurveTo(x + 14, 470, x, 484); ctx.quadraticCurveTo(x - 14, 474, x - 32, 490); ctx.closePath(); ctx.fill(); ctx.stroke(); }
       if (k === "neighbors") ["세 아이네", "빵집", "석공네", "메르바네"].forEach((t, i) => { ctx.fillStyle = ["#F2D9A0", "#E7B98A", "#CFE0C8", "#D9CBE6"][i]; ctx.fillRect(x - 38, 446 + i * 25, 76, 21); ctx.strokeRect(x - 38, 446 + i * 25, 76, 21); ctx.fillStyle = "#3A2008"; ctx.font = "700 13px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.fillText(t, x, 461 + i * 25); });
       if (k === "workers") { ctx.fillStyle = "#FFD46B"; ctx.beginPath(); ctx.arc(x, 486, 15, 0, 7); ctx.fill(); ctx.stroke(); ctx.strokeStyle = "#7A4E26"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(x + 40, 592); ctx.lineTo(x + 16, 520); ctx.stroke(); ctx.strokeStyle = "#7E858C"; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(x - 8, 532); ctx.quadraticCurveTo(x + 14, 508, x + 42, 516); ctx.stroke(); } }
-    if (got("sq_names", "wn_nap")) lb(ctx, W3, 416, 100, "낮잠 우물"); if (got("sq_names", "wn_three")) lb(ctx, W2, 416, 110, "세 아이 우물"); if (got("sq_names", "wn_new")) lb(ctx, W1, 416, 130, NAMED[F_().choice_well_name] || NAMED.back); ctx.restore();
+    for (const [id, x, kind] of [["wn_nap", W3, "nap"], ["wn_three", W2, "three"], ["wn_new", W1, F_().choice_well_name || "back"]]) if (got("sq_names", id)) { ctx.save(); ctx.translate(x + 104, 566); ctx.scale(0.86, 1); lid(ctx, 31, kind, 3); ctx.restore(); } ctx.restore();
   });
   AU.idlePhase("d_branch", [[done11, ["장부는 이제 펼쳐 두고 다니오. 감출 것이 없으니 가볍구려.", "북쪽 숲은 밤이 길다 하오. 등불을 챙기시오."]]]);
   AU.idlePhase("es_damon", [[done11, ["방패 만드는 집에 줄을 섰어. 앞에 여섯 명이나 있더라.", "먼저 가 있어. 숨 쉬는 법은 배웠잖아."]]]);
@@ -260,37 +259,52 @@ window.AU = window.AU || {};
   get(AU.QUESTS.sq_count, "offer", () => { const w = S_() && F_().choice_leo_words; return ["파블로스의 수레 뒤에서 낯익은 얼굴이 뛰어내립니다.", L(LEO, "저 왔어요! 형한테 허락받고요. ...세 번 물어봤는데 세 번째에 받았어요."), L(LEO, w === "together" ? "셀 게 있으면 부르라고 했잖아요. 안 부르셔서 그냥 왔어요." : w === "silent" ? "그날 상자 같이 세워 주셨죠. 오늘도 같이 세요. 이번엔 수를요." : "몰랐다고 해 주신 말, 오래 생각했어요. 그래서 이번엔 알고 돕고 싶어요."), L(LEO, "거리 끝에 빈 창고가 있대요. 상자 나간 자리는 바닥에 다 남거든요.")]; });
   AU.idlePhase("sd_leo", [["sq_count", ["수레가 떠나기 전까지 시장의 빵을 세어 보려고요. 벌써 쉰두 개요."]]]);
 
-  /* ==================== 곁의 이야기: 우물의 이름 ==================== */
+  /* ==================== 곁의 이야기: 우물 뚜껑 ==================== */
+  /* 둥근 나무 뚜껑: 테두리 홈 → 손잡이 → 그림(우물마다 다름). n은 다 판 개수, 아직 안 판 것은 흐리게(guide) */
+  const MOTIF = {
+    nap: (c, r) => { const y = r * 0.14, R = r * 0.31; c.beginPath(); c.arc(0, y, R, 0.55, Math.PI * 2 - 0.95); c.arc(r * 0.13, y - r * 0.03, r * 0.235, Math.PI * 2 - 1.1, 0.75, true); c.closePath(); c.fill(); for (const [x, dy, q] of [[0.36, -0.12, 0.045], [0.46, 0.12, 0.032]]) { c.beginPath(); c.arc(r * x, y + r * dy, r * q, 0, 7); c.fill(); } },
+    three: (c, r) => { for (const x of [-0.36, 0, 0.36]) { c.beginPath(); c.ellipse(r * x, r * 0.26, r * 0.17, r * 0.045, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(r * (x - 0.1), r * 0.25); c.quadraticCurveTo(r * (x - 0.09), r * 0.04, r * x, r * 0.03); c.quadraticCurveTo(r * (x + 0.09), r * 0.04, r * (x + 0.1), r * 0.25); c.closePath(); c.fill(); } },
+    back: (c, r) => { c.beginPath(); c.arc(0, r * 0.14, r * 0.17, 0, 7); c.fill(); c.lineWidth = r * 0.06; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.beginPath(); c.moveTo(Math.cos(a) * r * 0.25, r * 0.14 + Math.sin(a) * r * 0.25); c.lineTo(Math.cos(a) * r * 0.38, r * 0.14 + Math.sin(a) * r * 0.38); c.stroke(); } },
+    four: (c, r) => { c.lineWidth = r * 0.075; for (let i = 0; i < 4; i++) { const x = r * (-0.3 + i * 0.2); c.beginPath(); c.moveTo(x - r * 0.05, r * 0.36); c.lineTo(x + r * 0.05, r * (0.12 - i * 0.05)); c.stroke(); } },
+    achoo: (c, r) => { c.beginPath(); c.moveTo(-r * 0.4, r * 0.2); c.quadraticCurveTo(-r * 0.3, r * 0.02, -r * 0.2, r * 0.03); c.quadraticCurveTo(-r * 0.12, -r * 0.16, -r * 0.03, r * 0.03); c.quadraticCurveTo(r * 0.08, r * 0.05, r * 0.12, r * 0.12); c.quadraticCurveTo(r * 0.2, r * 0.12, r * 0.2, -r * 0.08); c.quadraticCurveTo(r * 0.3, -r * 0.16, r * 0.44, -r * 0.06); c.quadraticCurveTo(r * 0.42, r * 0.02, r * 0.29, r * 0.01); c.quadraticCurveTo(r * 0.3, r * 0.24, r * 0.1, r * 0.26); c.lineTo(-r * 0.34, r * 0.28); c.closePath(); c.fill(); c.lineWidth = r * 0.05; for (const x of [-0.32, -0.22, 0, 0.1]) { c.beginPath(); c.moveTo(r * x, r * 0.24); c.lineTo(r * x, r * 0.46); c.stroke(); } for (const [x, y] of [[0.55, -0.1], [0.62, 0.0], [0.53, 0.06]]) { c.beginPath(); c.arc(r * x, r * y, r * 0.028, 0, 7); c.fill(); } }
+  };
+  function lid(c, r, kind, n, guide) {
+    c.save(); c.lineCap = "round"; c.lineJoin = "round"; c.fillStyle = "#C99653"; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.save(); c.clip(); for (let i = -2; i <= 2; i++) { c.fillStyle = i % 2 ? "#C08A4C" : "#CE9C5C"; c.fillRect((i - 0.5) * r * 0.42, -r, r * 0.42, r * 2); c.strokeStyle = "rgba(74,44,18,.55)"; c.lineWidth = Math.max(1, r * 0.025); c.beginPath(); c.moveTo((i - 0.5) * r * 0.42, -r); c.lineTo((i - 0.5) * r * 0.42, r); c.stroke(); } c.restore(); c.strokeStyle = "#4A2C12"; c.lineWidth = Math.max(2.5, r * 0.065); c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke();
+    const cut = (i, draw) => { if (i >= n && !guide) return; c.strokeStyle = c.fillStyle = i < n ? "#4A2A0E" : "rgba(58,32,8,.16)"; draw(); };
+    cut(0, () => { c.lineWidth = r * 0.05; c.beginPath(); c.arc(0, 0, r * 0.83, 0, 7); c.stroke(); });
+    cut(1, () => { for (const x of kind === "three" ? [-0.42, 0, 0.42] : [0]) { c.beginPath(); c.roundRect(r * (x - (kind === "three" ? 0.15 : 0.24)), -r * 0.52, r * (kind === "three" ? 0.3 : 0.48), r * 0.15, r * 0.075); c.fill(); } });
+    cut(2, () => MOTIF[kind](c, r)); c.restore();
+  }
   const CV = SC.carve = { on: false, n: 0, pos: 0, good: () => false };
-  CV.open = function (name, done) {
-    if (CV.on) return; const ch = name.replace(/ /g, "").split(""), P = SC.panel("carvefix", "이름패 깎기", 680, 280, "끌이 나뭇결 위를 오갑니다. 끌이 밝은 칸에 들어올 때 Space를 누르거나 화면을 누르면 글자가 한 자씩 새겨집니다."), c = P.c, x0 = 60, x1 = 620; let raf = 0, last = performance.now(), d = 1, lock = false, zone = 0; const setZone = () => { zone = x0 + 70 + ((CV.n * 197) % (x1 - x0 - 140)); };
+  CV.open = function (kind, last, done) {
+    if (CV.on) return; const cuts = ["테두리를 따라 빗물 홈이 한 바퀴 파입니다.", kind === "three" ? "손잡이 셋이 나란히 파입니다." : "손이 들어갈 만한 손잡이가 파입니다.", last], P = SC.panel("lidfix", "우물 뚜껑 짜기", 680, 280, "끌이 나뭇결 위를 오갑니다. 끌이 밝은 칸에 들어올 때 Space를 누르거나 화면을 누르면 한 군데씩 파입니다. 세 번이면 뚜껑이 됩니다."), c = P.c, x0 = 60, x1 = 620; let raf = 0, prev = performance.now(), d = 1, lock = false, zone = 0; const setZone = () => { zone = x0 + 70 + ((CV.n * 197) % (x1 - x0 - 140)); };
     Object.assign(CV, { on: true, n: 0, pos: x0 }); setZone(); CV.good = () => CV.on && !lock && Math.abs(CV.pos - zone) < 34;
     const end = (ok) => { if (!CV.on) return; CV.on = false; cancelAnimationFrame(raf); window.removeEventListener("keydown", kd, true); P.box.remove(); AU.UI.modal = false; if (ok) done(); };
-    const hit = () => { if (lock) return; if (Math.abs(CV.pos - zone) < 40) { CV.n++; sfx("hit"); P.say("서걱. '" + ch[CV.n - 1] + "' 자가 새겨집니다.", true); if (CV.n >= ch.length) { lock = true; setTimeout(() => end(true), 900); } else setZone(); } else P.say("끌이 결을 벗어났습니다. 밝은 칸을 지날 때 누르세요."); };
-    const loop = (now) => { if (!CV.on) return; if (!AU.UI.modal) return end(false); const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!lock) { CV.pos += d * 260 * dt; if (CV.pos > x1) { CV.pos = x1; d = -1; } if (CV.pos < x0) { CV.pos = x0; d = 1; } }
-      c.clearRect(0, 0, 680, 280); c.fillStyle = "#C99653"; c.strokeStyle = "#4A2C12"; c.lineWidth = 5; c.beginPath(); c.roundRect(90, 24, 500, 124, 18); c.fill(); c.stroke(); c.strokeStyle = "rgba(96,58,24,.35)"; c.lineWidth = 2; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(100, 42 + i * 18); c.bezierCurveTo(240, 32 + i * 18, 420, 56 + i * 18, 580, 42 + i * 18); c.stroke(); } c.font = "800 52px 'Noto Sans KR', sans-serif"; c.textAlign = "center"; ch.forEach((t, i) => { c.fillStyle = i < CV.n ? "#3A2008" : "rgba(58,32,8,.14)"; c.fillText(t, 340 + (i - (ch.length - 1) / 2) * 68, 105); });
-      c.fillStyle = "#A9834C"; c.fillRect(x0, 200, x1 - x0, 20); c.fillStyle = "#FFE9A0"; c.fillRect(zone - 34, 196, 68, 28); c.fillStyle = "#5C646B"; c.strokeStyle = "#22282C"; c.lineWidth = 3; c.beginPath(); c.moveTo(CV.pos, 214); c.lineTo(CV.pos - 10, 186); c.lineTo(CV.pos + 10, 186); c.closePath(); c.fill(); c.stroke(); c.fillStyle = "#7A4E26"; c.fillRect(CV.pos - 8, 160, 16, 26); c.strokeRect(CV.pos - 8, 160, 16, 26); raf = requestAnimationFrame(loop); };
+    const hit = () => { if (lock) return; if (Math.abs(CV.pos - zone) < 40) { CV.n++; sfx("hit"); P.say("서걱. " + cuts[CV.n - 1], true); if (CV.n >= cuts.length) { lock = true; setTimeout(() => end(true), 1300); } else setZone(); } else P.say("끌이 결을 벗어났습니다. 밝은 칸을 지날 때 누르세요."); };
+    const loop = (now) => { if (!CV.on) return; if (!AU.UI.modal) return end(false); const dt = Math.min(0.05, (now - prev) / 1000); prev = now; if (!lock) { CV.pos += d * 260 * dt; if (CV.pos > x1) { CV.pos = x1; d = -1; } if (CV.pos < x0) { CV.pos = x0; d = 1; } }
+      c.clearRect(0, 0, 680, 280); c.save(); c.translate(340, 96); lid(c, 86, kind, CV.n, true); c.restore();
+      c.fillStyle = "#A9834C"; c.fillRect(x0, 236, x1 - x0, 20); c.fillStyle = "#FFE9A0"; c.fillRect(zone - 34, 232, 68, 28); c.fillStyle = "#5C646B"; c.strokeStyle = "#22282C"; c.lineWidth = 3; c.beginPath(); c.moveTo(CV.pos, 250); c.lineTo(CV.pos - 10, 222); c.lineTo(CV.pos + 10, 222); c.closePath(); c.fill(); c.stroke(); c.fillStyle = "#7A4E26"; c.fillRect(CV.pos - 8, 196, 16, 26); c.strokeRect(CV.pos - 8, 196, 16, 26); raf = requestAnimationFrame(loop); };
     const kd = (e) => { const b = AU.Input.bindings || {}; if (e.code === "Space" || e.code === "Enter" || e.code === b.interact) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) hit(); } }; window.addEventListener("keydown", kd, true); P.cv.addEventListener("pointerdown", (e) => { e.preventDefault(); hit(); }); raf = requestAnimationFrame(loop);
   };
-  const sign = (id, x, label, intro, name, after) => { const sp = { id, img: "ob_none", x, kind: "investigate", manual: true, verb: "이름패 달기", label, lines: intro, onDone: () => CV.open(name, () => after ? AU.UI.say(WL, after, { end: () => AU.G.completeSpot(id) }) : AU.G.completeSpot(id)) }; SC.gate(sp, () => step("sq_names") === 0 && !got("sq_names", id)); city.spots.push(sp); return sp; };
-  sign("wn_nap", W3, "골목 끝의 우물", [L(WL, "여기는 '낮잠 우물'일세. 그늘이 좋아서 다들 기대어 졸았지.")], "낮잠 우물", ["이름패를 달자, 물을 긷던 사람이 고개를 듭니다. 도적이던 사람입니다.", L(BAN, "아직 그 이름을 아는 사람이 있네. ...이제 여기서 물 길을 때 칼은 안 차고 올게.")]);
-  sign("wn_three", W2, "주택가의 우물", [L(WL, "이 우물은 '세 아이 우물'이야.")], "세 아이 우물", [L(MOTHER, "우리 애들 이야기예요?"), L(WL, "백 년 전 이름이라오. 그때도 아이 셋이 있었나 보지.")]);
-  const NAMES = [["돌아온 우물", "back"], ["넷을 세는 우물", "four"], ["에취 우물", "achoo"]];
-  { const sp = sign("wn_new", W1, "이름을 잊은 우물", [L(WL, "이건 아무도 기억을 못 해. 손님이 지어 주오.")], "", null); sp.onDone = () => AU.UI.say(HERO, [L(HERO, "(어떤 이름이 좋을까?)")], { noCancel: true, choices: NAMES.map(([t, f]) => ({ label: t, key: null, fn: () => { F_().choice_well_name = f; AU.G.log("선택 [우물의 이름]: " + t); AU.G.save("choice"); AU.UI.dialog = null; setTimeout(() => SC.when(() => CV.open(t, () => AU.UI.say(WL, [L(WL, t + "이라. ...허, 오래 부를 이름이구먼."), "고른 이름은 우물에 그대로 남습니다."], { end: () => AU.G.completeSpot("wn_new") })), 50), 50); } })) }); }
+  const lidSpot = (id, x, label, intro, kind, last, after) => { const sp = { id, img: "ob_none", x, kind: "investigate", manual: true, verb: "뚜껑 짜기", label, lines: intro, onDone: () => CV.open(kind, last, () => AU.UI.say(WL, after, { end: () => AU.G.completeSpot(id) })) }; SC.gate(sp, () => step("sq_names") === 0 && !got("sq_names", id)); city.spots.push(sp); return sp; };
+  lidSpot("wn_nap", W3, "거리 끝의 우물", [L(WL, "여기는 그늘이 좋아서 다들 기대어 졸았지. 낮잠 자다 두레박을 놓친 사람이 한둘이 아니야.")], "nap", "뚜껑 한가운데에 초승달이 새겨집니다.", ["새 뚜껑을 덮자, 물을 긷던 사람이 손을 멈춥니다. 도적이던 사람입니다.", L(BAN, "가볍네. 한 손으로도 열리겠어. ...이제 여기서 물 길을 때 칼은 안 차고 올게.")]);
+  lidSpot("wn_three", W2, "주택가의 우물", [L(WL, "옛날에 아이 셋이 이 우물에 모자를 빠뜨렸다더군. 서로 자기가 내려가겠다고 줄을 놓고 싸웠대."), L(MOTHER, "우리 애들 이야기예요?"), L(WL, "백 년 전 이야기라오. 그때도 아이 셋이 있었나 보지."), L(MOTHER, "...뚜껑은 무거운 걸로 해 주세요. 셋이 같이 들어야 열리게.")], "three", "손잡이 아래에 작은 모자 셋이 새겨집니다.", ["아이 셋이 달려와 뚜껑에 매달립니다. 하나로는 꿈쩍도 않더니, 셋이 함께 드니 조금 들립니다.", L(MOTHER, "딱 좋네요.")]);
+  const CARVE = [["아침 해", "back", "뚜껑 한가운데에 아침 해가 새겨집니다.", "해로구먼. 아침에 제일 먼저 열고 싶겠어."], ["나란한 금 넷", "four", "뚜껑 한가운데에 나란한 금 넷이 새겨집니다.", "넷이라. 아래에서 숨 고르던 그거지? 뚜껑을 열기 전에 다들 한숨 돌리겠구먼."], ["재채기하는 낙타", "achoo", "뚜껑 한가운데에 재채기하는 낙타가 새겨집니다.", "낙타가... 재채기를 하는 건가? 허허. 나딤이 보면 뭐라 하겠어."]];
+  { const sp = lidSpot("wn_new", W1, "바자르 어귀의 우물", [L(WL, "여기는 장사꾼들이 목만 축이고 지나가는 데라, 들려줄 이야기가 없네. 손님이 아무거나 하나 새겨 주오.")], "back", "", []); sp.onDone = () => AU.UI.say(HERO, [L(HERO, "(뚜껑에 무엇을 새길까?)")], { noCancel: true, choices: CARVE.map(([t, f, cut, say]) => ({ label: t, key: null, fn: () => { F_().choice_well_name = f; AU.G.log("선택 [우물 뚜껑]: " + t); AU.G.save("choice"); AU.UI.dialog = null; setTimeout(() => SC.when(() => CV.open(f, cut, () => AU.UI.say(WL, [L(WL, say), "새긴 그림은 우물 뚜껑에 그대로 남습니다."], { end: () => AU.G.completeSpot("wn_new") })), 50), 50); } })) }); }
   const night = AU.MAPS[NIGHT] = {
     name: "저녁의 우물가", bg: "tamaris_night", width: 2400, safe: true, hidden: true, start: 700, platforms: [{ x: 0, y: 590, w: 2400 }], ropes: [], spawns: [], portals: [{ x: 60, to: CITY, toX: 1700, label: "거리로" }], bgm: "valley",
     npcs: [{ id: "bk_kid", x: 850 }, { id: "bk_well", x: 960 }, { id: "tm_merva", x: 1080 }, { id: "bk_rashid", x: 1330 }, { id: "tm_mother", x: 1430 }, { id: "fl_kid", x: 1530 }, { id: "dt_adil", x: 1640 }, { id: "bk_nadim", x: 1740 }], get hint() { return "모닥불에 다가가세요"; }, glow: () => [{ x: 1205, y: 520, r: 320, a: 0.5, c: "255,170,80" }],
     deco: (ctx, W, layer) => { if (layer !== "back") return; const t = performance.now() / 1000; ctx.save(); ctx.translate(1205, 592); ctx.strokeStyle = "#4A2C12"; ctx.lineWidth = 12; ctx.lineCap = "round"; for (const [a, b] of [[-46, 40], [46, -40], [-20, 56]]) { ctx.beginPath(); ctx.moveTo(a, 0); ctx.lineTo(b, -24); ctx.stroke(); } const f = (w, h, s, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-w, -8); ctx.quadraticCurveTo(-w * 1.1, -h * 0.5, Math.sin(t * 5 + s) * 12, -h * (0.9 + Math.sin(t * 8 + s) * 0.1)); ctx.quadraticCurveTo(w * 1.1, -h * 0.5, w, -8); ctx.closePath(); ctx.fill(); }; f(46, 128, 0, "rgba(232,96,28,.9)"); f(31, 92, 2, "rgba(255,170,50,.95)"); f(16, 54, 4, "rgba(255,240,170,.95)"); for (let i = 0; i < 12; i++) { const q = (t * 0.32 + i / 12) % 1; ctx.save(); ctx.globalAlpha = 1 - q; ctx.translate(Math.sin(i * 2.4 + t) * 60 * q, -60 - q * 250); ctx.rotate(i + t * 2); ctx.fillStyle = i % 2 ? "#3FA35B" : "#FFB24A"; ctx.fillRect(-7, -5, 14, 10); ctx.restore(); } ctx.restore(); },
     spots: [{ id: "wn_fire", img: "ob_none", x: 1205, kind: "investigate", verb: "바라보기", label: "모닥불", lines: ["저녁이 되자 사람들이 초록 계약서를 한 장씩 가져옵니다. 이백마흔 장이 모닥불 위에서 탑니다.", L(MERVA, "아이고, 따뜻하네. 처음으로 쓸모가 있구먼."), L(FLOWER, "아저씨, 재 위에 나중에 꽃이 피면요, 그건 산 꽃이죠?"), L(HERO, "...응. 제일 산 꽃이지.")] }],
-    area: { desc: "우물 셋이 이름을 되찾은 날의 저녁입니다." }
+    area: { desc: "우물 셋에 새 뚜껑을 덮은 날의 저녁입니다." }
   };
   SC.gate(night.spots[0], () => step("sq_names") === 1);
   onEnter(CITY, null, (W) => { if (step("sq_names") === 1 && !W.isBlocked() && !W.trans) W.travel(NIGHT, 700); }); SC.on(NIGHT, { enter() {}, tick(W) { if (step("sq_names") !== 1 && !W.isBlocked() && !W.trans) W.travel(CITY, 1640); } });
-  sub("bk_well", "sq_names", { minLevel: 18, title: "우물의 이름", pre: ["q_v35"], area: CITY, desc: "상회가 번호로 부르던 우물에 이름을 돌려줍니다. 나무패 셋을 깎아 우물에 다세요.",
-    objectives: [spots("우물 세 곳에 이름패를 깎아 달기", "wn_nap", "wn_three", "wn_new"), spots("저녁의 모닥불 곁으로 가기", "wn_fire")],
-    offer: [L(WL, "상회는 우물을 번호로 불렀네. 원래는 다 이름이 있었어. 목수라면 이름패를 깎을 줄 알겠지?"), L(HERO, "깎는 건 자신 있어요. 이름은 알려 주셔야 해요."), L(WL, "둘은 알아. 하나는... 아무도 모르고.")],
-    done: [L(WL, "번호로 부를 때는 물이 줄었는지만 봤지. 이름으로 부르니까 안부를 묻게 되는구먼.")], reward: { exp: 14000, silver: 200, items: [["potion_big", 3]] } });
-  { const h0 = getter(city, "hint"); get(city, "hint", () => { if (step("sq_names") === 0 && !here()) { const px = AU.World.player ? AU.World.player.x : 0, w = [["wn_nap", W3], ["wn_three", W2], ["wn_new", W1]].filter(([id]) => !got("sq_names", id)).sort((a, b) => Math.abs(a[1] - px) - Math.abs(b[1] - px))[0]; if (w) return (w[1] > px + 120 ? "▶ " : w[1] < px - 120 ? "◀ " : "") + "이름패를 달 우물로 가세요"; } if (step("sq_count") === 0 && qs("q_v29") === "done" && step("q_v30") <= 0 && qs("q_v35") !== "active") { const px = AU.World.player ? AU.World.player.x : 0; return (px < DOOR - 200 ? "▶ " : "") + "거리 끝의 비어 있는 상회 창고로 가세요"; } return h0.call(city); }); }
+  sub("bk_well", "sq_names", { minLevel: 18, title: "우물 뚜껑", pre: ["q_v35"], area: CITY, desc: "상회가 못 박아 둔 뚜껑은 뽑다가 모두 갈라졌습니다. 우물 세 곳에 새 뚜껑을 짜 주세요.",
+    objectives: [spots("우물 세 곳에 새 뚜껑 짜기", "wn_nap", "wn_three", "wn_new"), spots("저녁의 모닥불 곁으로 가기", "wn_fire")],
+    offer: [L(WL, "우물은 살렸는데 덮을 게 없네. 상회가 박아 둔 뚜껑은 못을 뽑다가 다 갈라졌고. 밤마다 모래가 한 줌씩 들어가."), L(HERO, "뚜껑이면 제가 짤게요. 손잡이도 파 드릴까요?"), L(WL, "그래 주면 좋지. ...못은 박지 말고.")],
+    done: [L(WL, "뚜껑이 있으니 모래가 안 들어. 내일부터는 애들도 긷겠구먼.")], reward: { exp: 14000, silver: 200, items: [["potion_big", 3]] } });
+  { const h0 = getter(city, "hint"); get(city, "hint", () => { if (step("sq_names") === 0 && !here()) { const px = AU.World.player ? AU.World.player.x : 0, w = [["wn_nap", W3], ["wn_three", W2], ["wn_new", W1]].filter(([id]) => !got("sq_names", id)).sort((a, b) => Math.abs(a[1] - px) - Math.abs(b[1] - px))[0]; if (w) return (w[1] > px + 120 ? "▶ " : w[1] < px - 120 ? "◀ " : "") + "뚜껑을 짤 우물로 가세요"; } if (step("sq_count") === 0 && qs("q_v29") === "done" && step("q_v30") <= 0 && qs("q_v35") !== "active") { const px = AU.World.player ? AU.World.player.x : 0; return (px < DOOR - 200 ? "▶ " : "") + "거리 끝의 비어 있는 상회 창고로 가세요"; } return h0.call(city); }); }
 
   /* ==================== 퀘스트 ==================== */
   Object.assign(AU.ITEMS, {

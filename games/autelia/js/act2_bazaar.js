@@ -1,6 +1,6 @@
 /* 12-28 2막 10화 '갈라진 바자르'(2막 4장, q_v25~q_v29)
    물이 끊긴 아침(q_v25: 둘로 갈라진 사람들) → 사바의 고백(q_v26) → 우물 세 곳(q_v27: 도르래 / 두레박 / 돌 테)
-   → 우물을 지키는 밤(q_v28: 세 번 몰려오는 도적) → 이름을 읽는 아침(q_v29: 장부 앞에 나온 사람들, 내려가는 초록 깃발)
+   → 우물을 지키는 밤(q_v28: 세 번 몰려오는 도적) → 장부를 펴는 아침(q_v29: 장부 앞에 나온 사람들, 내려가는 초록 깃발)
    장면 장치(AU.Scene)는 act1_bridge.js. 대사 원본: 2막 문서 '4장 대사 초안' 10화 */
 window.AU = window.AU || {};
 (function () {
@@ -48,7 +48,7 @@ window.AU = window.AU || {};
     return hint0.call(city);
   });
 
-  /* 초록 깃발: 물이 끊긴 아침에 집집마다 걸리고, 이름을 읽는 아침에 하나둘 내려감. 뒤에는 셋만 남음 */
+  /* 초록 깃발: 물이 끊긴 아침에 집집마다 걸리고, 장부를 펴는 아침에 하나둘 내려감. 뒤에는 셋만 남음 */
   const FLAGS = [[640, 392], [1180, 402], [1490, 408], [BREADDOOR + 4, 372], [2590, 384], [2890, 396], [3300, 388], [3760, 396]], KEEP = [1, 5, 7], drop = { t: -1 };
   const flagK = (i) => { if (i === 3 && got("q_v29", "nm_bread") && drop.t < 0) return 1; if (KEEP.includes(i)) return 0; if (drop.t >= 0) return Math.max(0, Math.min(1, (drop.t - (i === 3 ? 0 : 1.2 + i * 0.35)) / 0.9)); return got("q_v29", "nm_bread") ? 1 : 0; };
   const drawFlag = (ctx, x, y, k, t) => {
@@ -97,7 +97,8 @@ window.AU = window.AU || {};
     "'이 세 사람은 믿을 만하며, 오래 일할 수 있습니다. 타마리스 지부장 사바.' 아래에 길드의 도장이 찍혀 있습니다.",
     L(HERO, "...레안드로 씨 일행의 소개서네요."),
     L(SB, "그 '좋은 일'을 소개한 것이 나요. 상회가 일꾼이 모자라다길래, 좋은 일인 줄 알고 권했소."),
-    L(SB, "한 달이 지나도 소식이 없어서 가 보았지. 그때 장부를 봤소. '내려보냄.' ...나는 돌아와서 그 방을 치웠소."),
+    L(SB, "한 달이 지나도 소식이 없어서 가 보았지. 셋 다 잘 지낸다는 종이에 도장을 찍어 달라더군. 그 밑에 장부가 펼쳐져 있었소. '내려보냄.'"),
+    L(SB, "...나는 도장을 찍었소. 그리고 돌아와서 그 방을 치웠소."),
     L(HERO, "(석 달을 비워 둔 방인데 먼지가 없었던 이유.)"),
     L(SB, "앞의 것은 실수지만, 뒤의 것은 내 죄요. 매일 아침 말하려고 했고, 매일 저녁 구실이 생겼소.")],
     onDone: () => AU.UI.say(HERO, [L(HERO, "(무슨 말을 할까?)")], { noCancel: true, choices: WORDS.map((o) => ({ label: o.label, key: null, fn: () => { F_().choice_saba_words = o.flag; AU.G.log("선택 [사바의 고백]: " + o.label); AU.G.save("choice"); AU.UI.say(SB, o.reply.concat(NEXT), { end: () => AU.G.completeSpot("sb_paper") }); } })) }) });
@@ -200,21 +201,21 @@ window.AU = window.AU || {};
         const near = Math.abs(p.x - m.x) < m.d.chase, at = Math.abs(m.x - W3) < 78; if (!near && !at) { m.pause = 0; m.dir = Math.sign(W3 - m.x) || 1; m.min = LEFT - 20; m.max = RIGHT + 20; } if (at && !near) { m.pause = 0.3; m.dir = Math.sign(W3 - m.x) || 1; }
         if (at) hit++; if (m.x > DAMON - 96 && m.x < DAMON - 20 && G.shove <= 0 && !(m._door > W.time)) { m._door = W.time + 2.6; G.shove = 1; W.hurtMonster(m, 0.45, -1, 620); sfx("hit"); }
       }
-      if (hit) { G.hp -= hit * 0.3; if (Math.random() < 0.25) W.fx.push({ kind: "ring", x: W3 + (Math.random() * 90 - 45), y: 540, t: 0, dur: 0.4, r: 26, color: "#D9C08A" }); }
+      if (hit) { G.hp -= hit * 0.3; if (Math.random() < 0.25) AU.Hideout.dust(W, W3 + (Math.random() * 90 - 45), 540, 14, 4); }
       if (G.hp <= 0) { W.monsters.forEach((m) => { m.alive = false; m.respawnT = -1; }); Object.assign(G, { hp: 100, live: false, wait: -1, left: [] }); AU.G.toast("우물 테가 흔들립니다! 다몬이 문짝으로 버티는 사이 돌을 다시 괴었습니다. 이번 무리를 한 번 더 막으세요.", "warn"); return; }
       if (!G.left.length && !foes(W).length) { G.live = false; G.wait = 0; G.hp = Math.min(100, G.hp + 35); F_().guard_wave = wave() + 1; AU.G.save("story"); if (wave() < 3) AU.G.toast(ORD[wave() - 1] + " 번째 무리를 막았습니다. 숨을 고르세요.", "good"); }
     }
   });
   { const H = AU.Hideout, old = H.respawnAt; H.respawnAt = (id) => (id === GUARD ? { map: GUARD, x: W3 - 80, text: "우물 곁에서 다시 일어났습니다. 막아 낸 무리는 그대로입니다." } : old(id)); }
 
-  /* ==================== 10-5. 이름을 읽는 아침 ==================== */
+  /* ==================== 10-5. 장부를 펴는 아침 ==================== */
   const NAME = (id, x, label, lines, more) => city.spots.push(Object.assign({ id, img: "ob_none", x, kind: "investigate", verb: "듣기", label, lines }, more || {}));
   NAME("nm_book", BURST, "우물 위의 장부", [
-    "날이 밝습니다. 사람들이 바자르에 모여 있습니다. 창고에서 가져온 물표 장부를 우물 위에 올려놓습니다.", L(MAN, "뭐라고 적혀 있는데? 읽어 봐."), L(HERO, "...제가 읽을 게 아니에요."), "주인공이 한 걸음 물러납니다. 라시드가 앞으로 나옵니다.",
-    L(RS, "'세 아이네. 외상 백두 통. 남편 내려보냄. 외상 지움.' ...내가 그 남편이오. 이름은 라시드요.")], { verb: "올려놓기" });
-  NAME("nm_nadim", 1960, "나딤의 차례", [L(ND, "'외상 일흔 통. 형 내려보냄.' 나딤이에요. 이건 읽을 수 있어요. 아래에서 배웠거든요.")]);
-  NAME("nm_kid", 2120, "셈이 빠른 아이의 차례", [L(KID, "'외상 스물네 통. 아이 내려보냄.' 이름이 없어요. 그냥 아이래요. ...저는 피오예요."), "한 사람씩 앞으로 나와 자기 줄을 짚고, 거기에 없는 이름을 말합니다. 줄마다 물을 끊은 날과 사람이 사라진 날이 나란히 적혀 있습니다."]);
-  NAME("nm_vasan", BURST, "장부의 첫 장", ["맨 뒤에서 바산이 걸어 나옵니다. 장부를 맨 첫 장까지 넘깁니다.", L(VA, "'서른하나.' ...이름은 바산."), L(VA, "여기 있는 사람 절반은 내가 줄을 내려 준 사람들이야. 그것도 같이 적어 둬."), "아무도 용서한다고 말하지 않습니다. 그러나 아무도 돌을 던지지 않습니다."], { portrait: "pt_vasan" });
+    "날이 밝습니다. 사람들이 바자르에 모여 있습니다. 아딜이 물수레를 끌고 와서, 항아리 뒤에서 두꺼운 장부를 꺼냅니다.", L(AD, "한 사람 들어갈 자리가 있다고 했잖아요. 장부도 들어가더라고요. 창고 사람들은 밤새 우물만 쳐다보고 있던데요."), "물표 장부를 우물 위에 올려놓습니다.", L(MAN, "뭐라고 적혀 있는데? 읽어 봐."), L(HERO, "...제가 읽을 게 아니에요."), "주인공이 한 걸음 물러납니다. 라시드가 앞으로 나옵니다.",
+    L(RS, "'세 아이네. 외상 백두 통. 남편 내려보냄. 외상 지움.' ...내가 그 남편이오. 막내가 기지도 못할 때 내려가서, 걷는 건 며칠 전에야 봤소.")], { verb: "올려놓기" });
+  NAME("nm_nadim", 1960, "나딤의 차례", [L(ND, "'외상 일흔 통. 형 내려보냄.' 제가 그 형이에요. 이건 읽을 수 있어요. 아래에서 저 아이한테 배웠거든요. 벽에 분필로 써 가면서.")]);
+  NAME("nm_kid", 2120, "셈이 빠른 아이의 차례", [L(KID, "'외상 스물네 통. 아이 내려보냄.' 스물네 통이면 우리 집 한 달 치예요. 저는 거기 두 해 있었고요."), "한 사람씩 앞으로 나와 자기 줄을 짚고, 아래에서 보낸 날을 말합니다. 줄마다 물을 끊은 날과 사람이 사라진 날이 나란히 적혀 있습니다."]);
+  NAME("nm_vasan", BURST, "장부의 첫 장", ["맨 뒤에서 바산이 걸어 나옵니다. 장부를 맨 첫 장까지 넘깁니다.", L(VA, "'물 끊음. 갱으로 보냄.' ...여기 첫 줄이 나야."), L(VA, "여기 있는 사람 절반은 내가 줄을 내려 준 사람들이야. 그것도 같이 적어 둬."), "아무도 용서한다고 말하지 않습니다. 그러나 아무도 돌을 던지지 않습니다."], { portrait: "pt_vasan" });
   NAME("nm_bread", BREADDOOR, "빵을 든 아주머니의 집", ["빵을 든 아주머니가 자기 집 문 앞으로 갑니다. 초록 깃발을 잡고, 한참 서 있다가, 내립니다.", L(BREAD, "그 물로 우리 애가 산 건 맞아요. 그건 지금도 고마워."), L(BREAD, "근데 남의 애를 내려보낸 물이었으면... 나는 그것도 알았어야 했어요."), "빵 한 덩이를 주인공의 손에 쥐여 줍니다.", L(BREAD, "괜히 줬다는 말, 취소해요.")],
     { manual: true, verb: "다가가기", portrait: "pt_tm_bread", onDone: () => { drop.t = 0; setTimeout(() => AU.UI.say(MERVA, ["하나둘 깃발이 내려갑니다. 그때 메르바 할머니가 거리 끝을 가리킵니다.", L(MERVA, "저기 좀 봐요. 돔에서 연기가 나네."), L(HERO, "(장부를 태우고 있어. 레안드로 씨가 간 곳이 적힌 것도!)")], { end: () => AU.G.completeSpot("nm_bread") }), 2600); } });
   const sp = (id) => city.spots.find((s) => s.id === id);
@@ -240,7 +241,7 @@ window.AU = window.AU || {};
       objectives: [inv("첫째 우물: 도르래 고치기", "bw_pulley"), inv("둘째 우물: 두레박 짜기", "bw_bucket"), inv("셋째 우물: 돌 테 맞추기", "bw_stone"), talk("es_damon", "다몬과 이야기하기", [L(DM, "좋아하긴 일러. 내가 상회라면 오늘 밤에 이걸 부수러 사람을 보낼 거야.")])],
       reward: { exp: 13000, silver: 200, items: [["boots_well", 1]] } }),
     q_v28: main({ title: "우물을 지키는 밤", pre: ["q_v27"], area: GUARD, next: "q_v29", desc: "상회가 우물을 부수러 도적을 보냅니다. 다몬과 함께 밤새 우물을 지키세요. 우물 곁에서는 체력이 조금씩 돌아옵니다.", objectives: [inv("세 번 몰려오는 도적에게서 우물 지키기", "gd_hold"), inv("우물 앞에 멈춰 선 두목", "gd_boss")], reward: { exp: 16000, silver: 200, items: [["pants_watch", 1]] } }),
-    q_v29: main({ title: "이름을 읽는 아침", pre: ["q_v28"], area: CITY, desc: "사람들이 바자르에 모였습니다. 창고에서 가져온 물표 장부를 우물 위에 올려놓으세요.",
+    q_v29: main({ title: "장부를 펴는 아침", pre: ["q_v28"], area: CITY, desc: "사람들이 바자르에 모였습니다. 창고에서 가져온 물표 장부를 우물 위에 올려놓으세요.",
       objectives: [inv("물표 장부를 우물 위에 올려놓기", "nm_book"), inv("앞으로 나온 사람들의 말 듣기", "nm_nadim", "nm_kid"), inv("장부의 첫 장을 넘기는 사람", "nm_vasan"), inv("빵을 든 아주머니의 집 앞으로 가기", "nm_bread")],
       reward: { exp: 15000, silver: 300, items: [["potion", 5]] }, after: ["10화 '갈라진 바자르'가 끝났습니다. 다음 이야기는 준비 중입니다."] })
   });
@@ -250,6 +251,6 @@ window.AU = window.AU || {};
   onEv(() => AU.Ev.on("questStart", ({ id }) => { if (id === "q_v27") go(CITY, 2900); if (id === "q_v28") go(GUARD, W3 - 80); }));
   AU.AREA_LINKS.push([CITY, GUARD]);
   const after10 = (S) => S.quests.q_v29 && S.quests.q_v29.state === "done";
-  AU.idlePhase("tm_merva", [[after10, ["내 손자 이름도 장부에 있었어요. 이제는 거기 말고 여기, 내 입에 있지."]]]);
-  AU.idlePhase("bk_kid", [[after10, ["피오요, 피오. 하나, 둘, 셋... 이름은 셀 필요가 없어서 좋아요."]]]);
+  AU.idlePhase("tm_merva", [[after10, ["손자 약값도 그 장부에 있었어요. 이제는 팔 물 말고, 손자 먹일 물만 길어요. 항아리가 반은 가벼워졌지."]]]);
+  AU.idlePhase("bk_kid", [[after10, ["이제 물통을 세요. 어제보다 두 통 늘었어요."]]]);
 })();
