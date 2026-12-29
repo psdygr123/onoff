@@ -8,7 +8,7 @@
 window.AU = window.AU || {};
 (function () {
   const L = (npc, t) => ({ npc, t }), ST = (t) => ({ npc: { name: "", portrait: "" }, t, stage: true }), SC = AU.Scene, CITY = "d_city", ROOM = "d_room", ROAD = "east_road", DUNE = "d_road";
-  const HERO = { get name() { return AU.Profile.name(); }, get portrait() { return AU.Profile.portraitKey(); } }, who = (name, pt) => ({ name, portrait: pt || "" });
+  const HERO = { get name() { return AU.Profile.name(); }, get portrait() { return AU.Profile.portraitKey(); } }, who = (name, pt) => ({ name, portrait: pt || AU.FACES[name] || "" });
   const SB = who("사바", "pt_saba"), DM = who("다몬", "pt_damon"), MERVA = who("메르바 할머니"), KID = who("꽃 파는 아이"), CO = who("배달꾼"), OLD = who("늙은 일꾼"), WELLMAN = who("우물장이");
   const S_ = () => AU.G && AU.G.S, F_ = () => S_().flags, rec = (id) => { const S = S_(); return S && S.quests[id]; }, qs = (id) => { const r = rec(id); return r ? r.state : null; };
   const step = (id) => { const r = rec(id); if (!r || r.state !== "active") return -1; const q = AU.QUESTS[id]; return q.objectives.findIndex((o, i) => !AU.G.objectiveDone(q, r, i)); };
@@ -16,7 +16,7 @@ window.AU = window.AU || {};
   const get = (o, k, fn) => Object.defineProperty(o, k, { enumerable: true, configurable: true, get: fn }), getter = (o, k) => { const d = Object.getOwnPropertyDescriptor(o, k); return d && d.get ? d.get : () => (d ? d.value : undefined); };
   const sfx = (n) => { try { AU.Sfx.play(n); } catch (e) { /* 소리 없음 */ } }, px = () => (AU.World.player ? AU.World.player.x : 0), dir = (x) => (x > px() + 120 ? "▶ " : x < px() - 120 ? "◀ " : "");
   for (const n of ["courier", "flower_kid", "mine_c", "mine_d"]) AU.ASSETS["npc_" + n] = { path: "assets/char/npc_" + n + ".webp", optional: true };
-  const N = (id, name, title, sprite, idle, more) => { AU.NPCS[id] = Object.assign({ name, title, sprite, portrait: "", idle }, more || {}); };
+  const N = (id, name, title, sprite, idle, more) => { AU.NPCS[id] = Object.assign({ name, title, sprite, portrait: AU.FACES[name] || "", idle }, more || {}); };
   const onEnter = (map, fn, tick) => { const o = SC.list[map] || {}; SC.on(map, { enter(W) { if (o.enter) o.enter(W); if (fn) fn(W); }, tick(W) { if (o.tick) o.tick(W); if (tick) tick(W); } }); };
   const addDeco = (m, fn) => { const old = m.deco; m.deco = (ctx, W, layer) => { if (old) old(ctx, W, layer); fn(ctx, W, layer); }; };
   const sub = (giver, id, q) => { AU.QUESTS[id] = Object.assign({ type: "sub", giver, stepwise: true, noWhere: true, reminder: ["..."] }, q); const n = AU.NPCS[giver]; n.quests = (n.quests || []).concat([id]); };
@@ -122,7 +122,7 @@ window.AU = window.AU || {};
     return [ST("말린 꽃다발을 건넵니다.")].concat(speak(npcId, GIVE[npcId]()));
   };
   const helped = () => { const P = S_().prologue || {}; return !!((P.flags || {}).fallen_kid_helped || P.legacy); };
-  const FIRST = () => ["바자르 구석에서 사내아이가 말린 꽃다발을 팔고 있습니다. 주인공을 보고 꽃을 떨어뜨립니다."].concat(helped()
+  const FIRST = () => ["바자르 구석에서 어린아이가 말린 꽃다발을 팔고 있습니다. 주인공을 보고 꽃을 떨어뜨립니다."].concat(helped()
     ? [L(KID, "...기억나요. 그날 제 손 잡아 준 사람이죠? 일어날 수 있겠냐고 물어봐 준 사람."), L(HERO, "살아 있었구나. 다리는 괜찮아?"), L(KID, "네! 그때 일어나서 계속 뛰었어요. 엄마랑 같이요. 여기까지요.")]
     : [L(KID, "...그날 지나가는 거 봤어요. 괜찮아요. 다들 뛰고 있었으니까요."), L(HERO, "미안해. 그때 나는..."), L(KID, "아니에요. 다른 아저씨가 일으켜 줬어요. 그러니까 지금 여기 있죠.")],
     [L(KID, "축제 날 신전 앞에 놓으려던 꽃이에요. 다 말랐는데 향기는 아직 나요. 하나도 못 팔았지만."), L(HERO, "다섯 다발만 줘. 내가 이 도시 사람들한테 나눠 줄게.")]);

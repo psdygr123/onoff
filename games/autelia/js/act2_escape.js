@@ -6,7 +6,7 @@ window.AU = window.AU || {};
 (function () {
   const L = (npc, t) => ({ npc, t }), ST = (t) => ({ npc: { name: "", portrait: "" }, t, stage: true }), SC = AU.Scene, CITY = "d_city", MINE = "d_mine", CELL = "d_cell", BUNK = "d_bunk", POST = "d_post", DUST = "d_dust", SLU = "d_sluice", WELL = "d_well";
   const HERO = { get name() { return AU.Profile.name(); }, get portrait() { return AU.Profile.portraitKey(); } };
-  const who = (name, pt) => ({ name, portrait: pt || "" }), AD = who("아딜", "pt_adil"), VA = who("바산", "pt_vasan"), DM = who("다몬", "pt_damon"), OLD = who("늙은 일꾼"), WL = who("우물장이"), KID = who("셈이 빠른 아이"), RS = who("라시드"), ND = who("나딤"), GD = who("경비병"), BREAD = who("빵을 든 아주머니", "pt_tm_bread"), GATE = who("문지기", "pt_tm_gate");
+  const who = (name, pt) => ({ name, portrait: pt || AU.FACES[name] || "" }), AD = who("아딜", "pt_adil"), VA = who("바산", "pt_vasan"), DM = who("다몬", "pt_damon"), OLD = who("늙은 일꾼"), WL = who("우물장이"), KID = who("셈이 빠른 아이"), RS = who("라시드"), ND = who("나딤"), GD = who("경비병"), BREAD = who("빵을 든 아주머니", "pt_tm_bread"), GATE = who("문지기", "pt_tm_gate");
   const S_ = () => AU.G && AU.G.S, rec = (id) => { const S = S_(); return S && S.quests[id]; }, qs = (id) => { const r = rec(id); return r ? r.state : null; };
   const step = (id) => { const r = rec(id); if (!r || r.state !== "active") return -1; const q = AU.QUESTS[id]; return q.objectives.findIndex((o, i) => !AU.G.objectiveDone(q, r, i)); };
   const got = (id, spot) => { const r = rec(id); return !!(r && (r.state === "done" || (r.spots && r.spots[spot]))); };
@@ -17,7 +17,7 @@ window.AU = window.AU || {};
   const IMG = (k, p) => { AU.ASSETS[k] = { path: "assets/" + p, optional: true }; };
   for (const n of ["d_bunk", "d_post", "d_dust", "d_sluice"]) IMG(n, "bg/" + n + ".webp"); for (const n of ["mine_well", "mine_kid", "rashid", "nadim"]) IMG("npc_" + n, "char/npc_" + n + ".webp");
   IMG("ob_rock_mine", "object/rock_mine_low.webp");
-  const N = (id, name, title, sprite, idle, more) => { AU.NPCS[id] = Object.assign({ name, title, sprite, portrait: "", idle }, more || {}); };
+  const N = (id, name, title, sprite, idle, more) => { AU.NPCS[id] = Object.assign({ name, title, sprite, portrait: AU.FACES[name] || "", idle }, more || {}); };
   N("cell_damon", "다몬", "방패잡이", "npc_damon", ["벽에 등 붙이고 앉아."], { portrait: "pt_damon" });
   N("bk_well", "우물장이", "늙은 우물장이", "npc_mine_well", ["물은 거짓말을 안 해. 사람이 하지."]);
   N("bk_kid", "셈이 빠른 아이", "일꾼", "npc_mine_kid", ["하나, 둘, 셋... 말 걸면 또 까먹어요."], { scale: 0.82 });

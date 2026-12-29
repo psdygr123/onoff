@@ -6,7 +6,7 @@ window.AU = window.AU || {};
 (function () {
   const L = (npc, t) => ({ npc, t }), SC = AU.Scene, CITY = "d_city", ROOM = "d_room", GUARD = "d_wellnight";
   const HERO = { get name() { return AU.Profile.name(); }, get portrait() { return AU.Profile.portraitKey(); } };
-  const who = (name, pt) => ({ name, portrait: pt || "" }), SB = who("사바", "pt_saba"), AD = who("아딜", "pt_adil"), DM = who("다몬", "pt_damon"), VA = who("바산", "pt_vasan"), WL = who("우물장이"), RS = who("라시드"), ND = who("나딤"), KID = who("셈이 빠른 아이"), KAL = who("칼림", "pt_tm_youth"), MERVA = who("메르바 할머니"), FLOWER = who("꽃 파는 아이"), CLERK = who("상회 사람", "pt_tm_clerk"), MOTHER = who("세 아이의 어머니", "pt_tm_mother"), WOMAN = who("줄 선 여자", "pt_tm_woman"), MAN = who("줄 선 남자", "pt_tm_man"), MASON = who("물통을 멘 노인", "pt_tm_mason"), BREAD = who("빵을 든 아주머니", "pt_tm_bread"), BAN = who("모래 도적"), BOSS = who("도적 두목");
+  const who = (name, pt) => ({ name, portrait: pt || AU.FACES[name] || "" }), SB = who("사바", "pt_saba"), AD = who("아딜", "pt_adil"), DM = who("다몬", "pt_damon"), VA = who("바산", "pt_vasan"), WL = who("우물장이"), RS = who("라시드"), ND = who("나딤"), KID = who("셈이 빠른 아이"), KAL = who("칼림", "pt_tm_youth"), MERVA = who("메르바 할머니"), FLOWER = who("꽃 파는 아이"), CLERK = who("상회 사람", "pt_tm_clerk"), MOTHER = who("세 아이의 어머니", "pt_tm_mother"), WOMAN = who("줄 선 여자", "pt_tm_woman"), MAN = who("줄 선 남자", "pt_tm_man"), MASON = who("물통을 멘 노인", "pt_tm_mason"), BREAD = who("빵을 든 아주머니", "pt_tm_bread"), BAN = { name: "모래 도적", get portrait() { return AU.NPCS.gd_thief.sprite === "npc_bandit" ? "pt_npc_bandit" : ""; } }, BOSS = who("도적 두목");
   const S_ = () => AU.G && AU.G.S, F_ = () => S_().flags, rec = (id) => { const S = S_(); return S && S.quests[id]; }, qs = (id) => { const r = rec(id); return r ? r.state : null; };
   const step = (id) => { const r = rec(id); if (!r || r.state !== "active") return -1; const q = AU.QUESTS[id]; return q.objectives.findIndex((o, i) => !AU.G.objectiveDone(q, r, i)); };
   const got = (id, spot) => { const r = rec(id); return !!(r && (r.state === "done" || (r.spots && r.spots[spot]))); };
@@ -14,9 +14,9 @@ window.AU = window.AU || {};
   const go = (map, x) => setTimeout(() => SC.when((W) => W.travel(map, x), 50), 50), sfx = (n) => { try { AU.Sfx.play(n); } catch (e) { /* 소리 없음 */ } };
   const IMG = (k, p) => { AU.ASSETS[k] = { path: "assets/" + p, optional: true }; };
   for (const n of ["merva", "bandit", "bandit_boss"]) IMG("npc_" + n, "char/npc_" + n + ".webp"); for (const n of ["well_open", "dry_fountain", "dry_channel", "dry_channel_b", "dry_channel_c"]) IMG("ob_" + n, "object/" + n + ".webp"); IMG("ob_bandit_sword", "object/bandit_sword.webp"); IMG("npc_bandit_sword", "monster/w2_raider.webp");
-  const N = (id, name, title, sprite, idle, more) => { AU.NPCS[id] = Object.assign({ name, title, sprite, portrait: "", idle }, more || {}); };
+  const N = (id, name, title, sprite, idle, more) => { AU.NPCS[id] = Object.assign({ name, title, sprite, portrait: AU.FACES[name] || "", idle }, more || {}); };
   N("tm_merva", "메르바 할머니", "항아리 할머니", "npc_merva", ["비켜요, 항아리 떨어져요!"]);
-  N("gd_thief", "모래 도적", "도적이던 사람", "npc_bandit", ["어머니한테 물 한 통만 갖다 드리고 올게."]); N("gd_boss", "도적 두목", "도적 두목", "npc_bandit_boss", ["돌은 내일 쌓지. 오늘은 물맛이 좋아서."], { scale: 1.1 });
+  N("gd_thief", "모래 도적", "도적이던 사람", "npc_bandit", ["어머니한테 물 한 통만 갖다 드리고 올게."], { portrait: "pt_npc_bandit" }); N("gd_boss", "도적 두목", "도적 두목", "npc_bandit_boss", ["돌은 내일 쌓지. 오늘은 물맛이 좋아서."], { scale: 1.1 });
   get(AU.NPCS.gd_thief, "sprite", () => qs("q_v28") === "active" && step("q_v28") === 0 && !SC.guard.dropped ? "npc_bandit_sword" : "npc_bandit");   // 칼을 떨어뜨리기 전까지만 칼을 듦
 
   /* ==================== 도시: 10화 동안의 자리 ==================== */
