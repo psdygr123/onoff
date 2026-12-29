@@ -25,6 +25,7 @@ window.AU = window.AU || {};
     const m = AU.MAPS[id]; for (const h of (m && m.hideSpots) || []) if (h.push) { if (h.x0 == null) h.x0 = h.x; h.x = h.x0; h.v = 0; h.seen = 0; h.stuck = false; }
     if (this.player) this.player.grab = null;
     enter0.call(this, id, x, silent);
+    if (this.trans && this.trans.sneakOut) Object.assign(this.trans, { t: 0.275, dur: 0.55, hold: 0 });   // 다음 장소는 보통 때처럼 빨리 밝아짐(천천히 밝아지면 비렌의 첫 대사가 뜰 때 화면이 뿌연 채로 멈춤)
     (m.spawns || []).forEach((sp, i) => {
       const q = this.monsters.find((v) => v.tag === "s" + i); if (!q) return;
       if (sp.watch) { q.watch = sp.watch; q.dir = sp.dir || -1; q.wt2 = 0; }
