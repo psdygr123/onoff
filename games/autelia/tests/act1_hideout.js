@@ -33,17 +33,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   note('B2', '협곡 안쪽 포털이 외곽으로 연결', gp === 'hide_outer', String(gp));
   await ev(() => AU.World.enterMap('hide_outer', 90, true)); await sleep(200);
   const wd = await ev(() => ({ w: AU.World.map.width, st: AU.World.map.stealth, n: AU.World.monsters.length }));
-  note('B3', '외곽: 2558 폭·잠입맵·경비 3(11-30 완화)', wd.w === 2558 && wd.st && wd.n === 3, JSON.stringify(wd));
+  note('B3', '외곽: 2558 폭·잠입맵·경비 5(12-29 상자 밀기)', wd.w === 2558 && wd.st && wd.n === 5, JSON.stringify(wd));
   // 시야 시험: 경비 앞(바라보는 쪽) vs 등 뒤
   const sight = await ev(() => { const W = AU.World, m = W.monsters[0]; W.monsters.slice(1).forEach((x) => { x.alive = false; x.respawnT = -1; });
-    m.state = 'patrol'; m.dir = 1; m.x = 700; m.min = 700; m.max = 700; m.pause = 99; m.notice = 0; W.spotted = false; const p = W.player; p.x = 600; p.vx = 0; W.updateMonsters(0.05); const behind = W.spotted || m.state === 'chase';
+    m.post = null; m.inside = false; m.fade = 1; m.state = 'patrol'; m.dir = 1; m.x = 700; m.min = 700; m.max = 700; m.pause = 99; m.notice = 0; W.spotted = false; const p = W.player; p.x = 600; p.vx = 0; W.updateMonsters(0.05); const behind = W.spotted || m.state === 'chase';
     m.state = 'patrol'; m.dir = -1; p.x = 600; W.spotted = false; for (let i = 0; i < 10; i++) W.updateMonsters(0.05); const front = W.spotted && !!(W.trans && W.trans.caught); W.trans = null; AU.G.S.flags.stealth_tries_hide_outer = 0; return { behind, front }; });
   note('B4', '경비는 등 뒤에서는 못 보고, 바라보는 쪽에서 들키면 실패(입구 복귀 연출)', sight.behind === false && sight.front === true, JSON.stringify(sight));
   // 11-30 B안: 안 들키고 갱도 입구 앞(x≥2300)까지 오면 보너스 + 결투 필드(hide_duel)로 넘어가 연구원과 일대일, 갱도 입구는 처치 전 잠김
   const spot = async (id, mapId) => { const sx = await ev(([id, mapId]) => { if (AU.World.mapId !== mapId) AU.World.enterMap(mapId, 100, true); const s = AU.World.map.spots.find((s) => s.id === id); AU.World.player.x = s.x; AU.World.player.vx = 0; AU.World.scan(); return !!AU.World.nearSpot; }, [id, mapId]); await sleep(80); await key('Space'); await sleep(200); for (let i = 0; i < 10 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(100); } return sx; };
   const ok1a = await spot('hide_cargo', 'hide_outer');
-  await ev(() => { AU.World.enterMap('hide_outer', 2320, true); AU.World.spotted = false; AU.World.monsters.forEach((x) => { x.alive = false; x.respawnT = -1; }); AU.World.trans = null; }); await sleep(100);
-  const b0 = await ev(() => AU.G.S.silver); for (let i = 0; i < 80 && (await ev(() => AU.World.mapId !== 'hide_duel' || !!AU.World.trans)); i++) await sleep(100); await sleep(900); for (let i = 0; i < 6 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(120); }
+  const b0 = await ev(() => AU.G.S.silver); await ev(() => { AU.World.enterMap('hide_outer', 2320, true); AU.World.spotted = false; AU.World.monsters.forEach((x) => { x.alive = false; x.respawnT = -1; }); AU.World.trans = null; }); await sleep(100);
+  for (let i = 0; i < 80 && (await ev(() => AU.World.mapId !== 'hide_duel' || !!AU.World.trans)); i++) await sleep(100); await sleep(900); for (let i = 0; i < 6 && (await ev(() => !!AU.UI.dialog)); i++) { await key('Space'); await sleep(120); }
   const b1 = await ev(() => AU.G.S.silver), duel = await ev(() => { const W = AU.World; W.syncBoss(); return { map: W.mapId, res: W.monsters.some((m) => m.type === 'hide_researcher' && m.alive), others: W.monsters.filter((m) => m.type !== 'hide_researcher').length }; });
   const lock = await ev(() => { AU.World.player.x = 1200; AU.World.scan(); const pt = AU.World.nearPortal; return !!pt && !AU.World.portalOpen(pt); });
   note('B5', '안 들키고 갱도 입구 앞 도착 → 보너스 +100·결투 필드에 연구원만·갱도 잠김', b1 - b0 >= 100 && duel.map === 'hide_duel' && duel.res && duel.others === 0 && lock, (b1 - b0) + ' ' + JSON.stringify(duel) + ' lock=' + lock);

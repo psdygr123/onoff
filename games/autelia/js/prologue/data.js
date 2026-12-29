@@ -33,6 +33,7 @@ window.AU = window.AU || {};
   AR.ch.player_f_climb = { frames: 4, names: ["up1", "up2", "up3", "up4"], separate: {}, cw: 210, ch: 310, standH: 300, foot: 5 };   // 밧줄 오르내리기(뒷모습 4단계, 여)
   AR.ch.player_m_combat = { frames: 6, names: ["attack1", "attack2", "strike", "spin", "hurt", "down"], separate: {}, cw: 463, ch: 394, standH: 300, foot: 231 };   // 본편 전투 동작
   AR.ch.player_f_combat = { frames: 6, names: ["attack1", "attack2", "strike", "spin", "hurt", "down"], separate: {}, cw: 453, ch: 389, standH: 300, foot: 226 };
+  for (const g of ["m", "f"]) AR.ch["player_" + g + "_push"] = { frames: 4, names: ["push1", "push2", "push3", "push4"], separate: {}, cw: 250, ch: 312, standH: 300, foot: 100 };   // 상자 밀기(tools/art/push_sheet.py가 건네기 상체와 걷기 다리를 합쳐 만듦)
   AR.ch.father_work = { frames: 4, names: ["reach", "hold", "walk1", "walk2"], separate: {}, cw: 300, ch: 330, standH: 300, foot: 150 };
   for (const [k, cw, ch] of [["a", 186, 300], ["b", 188, 303], ["c", 156, 297], ["d", 199, 317], ["e", 148, 275], ["f", 160, 293], ["g", 160, 265], ["h", 138, 262], ["i", 220, 321], ["j", 148, 293], ["k", 156, 287], ["l", 111, 210], ["m", 182, 299]]) AR.ch["villager_" + k + "_walk"] = { frames: 4, names: ["walk1", "pass1", "walk2", "pass2"], separate: {}, cw, ch, standH: ch - 1, foot: ch - 2 };   // 마을 주민 걷기 시트(걷기 4칸)
   // 달리기 시트(정식 그림이 오면 자동 사용 · 없으면 걷기 그림을 빠르게 재생): 칸 크기·발 위치는 이동 시트(걷기)와 같게 맞춘 6프레임(run1~run6)

@@ -1176,13 +1176,16 @@ window.AU = window.AU || {};
   };
   /* 접속 안내: 기한이 지난 일상미션이 있으면 한 번 알려 줌 */
   /* 잠입 구역에 처음 들어오면 규칙을 한 번 알려 줌(구역마다 1번). 숨는 법과 실패 조건 */
+  /* 상자를 미는 잠입(12-29)은 표시를 따로 둠: 예전 외곽 안내를 이미 본 저장에도 새 안내가 한 번 나오게 */
+  UI.stealthGuideKey = (id) => "stealthGuide_" + id + (((AU.MAPS[id] || {}).hideSpots || []).some((h) => h.push) ? "_push" : "");
   UI.stealthGuide = function (force) {
-    const W = AU.World, id = W && W.mapId, F = AU.G.S.flags, key = "stealthGuide_" + id;
+    const W = AU.World, id = W && W.mapId, F = AU.G.S.flags, push = !!(AU.PushCrate && AU.PushCrate.crates().length), key = UI.stealthGuideKey(id);
     if (!id || !W.stealthOn || !W.stealthOn() || (!force && F[key]) || UI.modal || (AU.Prologue && AU.Prologue.on)) return false;
     F[key] = true; AU.G.save && AU.G.save("stealth-guide");
     const wrap = UI.modalEl; UI.modal = true; wrap.classList.remove("hidden"); wrap.innerHTML = "";
     const close = () => { UI.modal = false; wrap.classList.add("hidden"); wrap.innerHTML = ""; };
     const sp = AU.keyLabel ? AU.keyLabel(AU.Input.bindings.interact) : "Space";
+    if (push) { wrap.append(UI.pushGuide(sp, close)); return true; }
     const rows = [
       ["몰래 지나가기", "경비에게 들키지 않고 구역 끝까지 가면 성공이에요. 잠입 중에는 공격과 기술을 쓸 수 없어요."],
       ["경비의 시야", "경비 앞에 보이는 붉은 부채꼴이 시야예요. 경비는 바라보는 쪽만 보니, 등 뒤로는 지나갈 수 있어요."],
@@ -1190,14 +1193,50 @@ window.AU = window.AU || {};
       ["이러면 실패해요", (W.map.stealthMission && W.map.stealthMission.notice)
         ? "시야 안에 잠시 머물거나, 경비가 나를 쫓아오기 시작하면 들킨 거예요. 경비 머리 위에 ?가 뜨고 시야가 노랗게 바뀌면 얼른 시야 밖으로 피하세요."
         : "시야 안에 들어가거나, 경비가 나를 쫓아오기 시작하면 들킨 거예요."],
-      ["실패해도 괜찮아요", "들키면 구역 입구에서 다시 시작해요. 불이익은 없고, 여러 번 들키면 경비 시야가 조금씩 좁아져요."]
+      ["실패해도 괜찮아요", "들키면 구역 입구에서" + (W.map.stealthMission && W.map.stealthMission.check ? "(중간의 " + (AU.MAPS[id].spots.find((v) => v.id === W.map.stealthMission.check.spot) || {}).label + "를 살핀 뒤에는 그 옆에서)" : "") + " 다시 시작해요. 불이익은 없고, 여러 번 들키면 경비 시야가 조금씩 좁아져요."]
     ];
     wrap.append(h("div", { class: "panel modal restnote review-step stealthguide" }, h("h3", { text: "잠입 임무 안내" }),
       h("ul", { class: "sg-list" }, rows.map(([t, d]) => h("li", null, h("b", { text: t }), h("span", { text: d })))),
       h("div", { class: "choices" }, btn("알겠어요", "primary", close))));
     return true;
   };
-  AU.Ev.on("mapchange", () => setTimeout(() => { try { UI.stealthGuide(); } catch (e) { /* 안내 실패는 게임에 영향 없음 */ } }, 900));
+  /* 상자 밀기 안내: 그림 세 장(안전·의심·들킴)과 짧은 설명 셋. 휴대폰에서는 화면이 반쯤으로 줄어드니 글씨를 크게 */
+  UI.pushGuide = function (sp, close) {
+    const cv = (kind) => {
+      const c = document.createElement("canvas"); c.width = 520; c.height = 300; const x = c.getContext("2d"), G = 262, im = (k) => (AU.Img.has(k) ? AU.Img.get(k) : null);
+      const draw = () => {
+        x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 520, 300); const g = x.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, "#5B5870"); g.addColorStop(0.8, "#7C6660"); g.addColorStop(0.81, "#5A463C"); g.addColorStop(1, "#46362E"); x.fillStyle = g; x.fillRect(0, 0, 520, 300);
+        const gx = 418, cx = kind === "out" ? 122 : 236, hx = kind === "safe" ? 96 : kind === "move" ? 88 : 262, edge = kind === "out" ? hx : cx + 92;
+        x.fillStyle = kind === "safe" ? "rgba(255,80,66,.5)" : kind === "move" ? "rgba(255,200,70,.65)" : "rgba(255,52,40,.72)"; x.beginPath(); x.moveTo(gx - 14, G - 150); x.lineTo(edge, G - 118); x.lineTo(edge, G - 6); x.closePath(); x.fill();
+        const cr = im("ob_hide_crate"); if (cr) { const w = 158 * cr.naturalWidth / cr.naturalHeight; x.drawImage(cr, cx - w / 2, G - 152, w, 158); } else { x.fillStyle = "#6A5038"; x.fillRect(cx - 88, G - 146, 176, 146); }
+        const m = im("mon_hide_guard"); if (m) { const h = 176, w = h * m.naturalWidth / m.naturalHeight; x.save(); x.translate(gx, 0); x.scale(-1, 1); x.drawImage(m, -w / 2, G - h + 4, w, h); x.restore(); }
+        const s = "pc_player_" + AU.Profile.gender(), pk = kind === "move" ? [s + "_push", "push2"] : [s + "_actions", "kneel"]; x.save(); x.translate(hx, G); x.scale(1.12, 1.12); if (AU.PArt && AU.PArt.spr && AU.Img.has(pk[0])) AU.PArt.spr(x, pk[0], pk[1], 0, 0, 1); x.restore();
+        if (kind === "move") { x.strokeStyle = "#FFE3A0"; x.lineWidth = 6; x.lineCap = "round"; for (const y of [92, 72]) { x.beginPath(); x.moveTo(cx - 40, y); x.lineTo(cx + 34, y); x.stroke(); } x.beginPath(); x.moveTo(cx + 34, 58); x.lineTo(cx + 62, 82); x.lineTo(cx + 34, 106); x.stroke(); }
+        const [t, bg, fg] = kind === "safe" ? ["✓", "#3E9B6B", "#fff"] : kind === "move" ? ["?", "#FFCB45", "#3A260A"] : ["!", "#E3261B", "#fff"]; x.beginPath(); x.arc(gx, 48, 34, 0, 7); x.fillStyle = bg; x.fill(); x.lineWidth = 5; x.strokeStyle = "#FFF6E4"; x.stroke(); x.fillStyle = fg; x.font = "900 46px 'Noto Sans KR', sans-serif"; x.textAlign = "center"; x.fillText(t, gx, 65);
+      };
+      draw(); let n = 0; const iv = setInterval(() => { if (!c.isConnected || ++n > 20) return clearInterval(iv); draw(); }, 300);   // 늦게 온 그림도 채워지게
+      return c;
+    };
+    const card = (kind, t, d) => h("div", { class: "pg-card pg-" + kind }, cv(kind), h("b", { text: t }), h("span", { text: d }));
+    return h("div", { class: "panel modal restnote review-step stealthguide pushguide" }, h("h3", { text: "두 번째 잠입: 상자를 밀며 숨기" }),
+      h("div", { class: "pg-cards" }, card("safe", "안전", "상자가 경비와 나 사이에 있으면 안 보여요."), card("move", "의심", "경비가 볼 때 상자를 밀면 살피러 와요. 바로 멈추세요."), card("out", "들킴", "경비와 같은 쪽에 있거나 너무 가까우면 들켜요.")),
+      h("ul", { class: "sg-list" }, [["움직이기", "붙고 떨어질 때는 상자 곁에서 [" + sp + "], 밀 때는 ◀ ▶를 눌러요."], ["지나가는 때", "경비가 안으로 들어간 사이에 그 앞을 지나가요. 불빛과 발소리가 나면 곧 나와요."], ["끝나는 곳", "'여기까지 밀기' 자리까지 밀면 성공이에요. 들켜도 잃는 것 없이 다시 해요."]].map(([t, d]) => h("li", null, h("b", { text: t }), h("span", { text: d })))),
+      h("div", { class: "choices" }, btn("알겠어요", "primary", close)));
+  };
+  /* 상자 밀기 구역은 들어오거나 이어 하기로 시작하면, 로딩 화면·대사·창이 모두 걷힌 뒤에 안내를 띄움. 다른 잠입은 전처럼 들어온 직후 한 번 */
+  let guideIv = 0; const isPush = () => /_push$/.test(UI.stealthGuideKey(AU.World.mapId));
+  const guideSoon = () => setTimeout(() => {
+    clearInterval(guideIv); if (!isPush()) return; const go = () => {
+      try {
+        const W = AU.World; if (AU.main && !AU.main.running) return;
+        if (!W || !W.map || !W.map.stealthMission || !W.stealthOn() || AU.G.S.flags[UI.stealthGuideKey(W.mapId)] || (AU.Prologue && AU.Prologue.on)) return clearInterval(guideIv);
+        if (UI.anyOpen() || W.trans || W.player.dead) return;
+        clearInterval(guideIv); UI.stealthGuide();
+      } catch (e) { clearInterval(guideIv); /* 안내 실패는 게임에 영향 없음 */ }
+    }; guideIv = setInterval(go, 150); go();
+  }, 900);
+  AU.Ev.on("mapchange", () => { guideSoon(); setTimeout(() => { try { if (!isPush()) UI.stealthGuide(); } catch (e) { /* 안내 실패는 게임에 영향 없음 */ } }, 900); });
+  const winit = AU.World.init; AU.World.init = function () { const r = winit.apply(this, arguments); guideSoon(); return r; };
 
   UI.missionNotice = function () {
     const n = AU.G.overdueMissions().length; if (UI.modal) return false;
@@ -1365,7 +1404,7 @@ window.AU = window.AU || {};
       ["q_a1_variant", "변형의 흔적", "부두 쥐에게서 검은 결정이 나왔다. 누군가 일부러 몬스터를 변형시키고 있었다."],
       ["q_a1_traces", "창고의 흔적", "부두 창고에 남은 이상한 흔적을 조사해 길드장에게 알렸다."],
       ["q_a2_secret", "바르샤의 전언", "잔다리 골목의 정보상 바르샤에게서 길드가 모르는 이야기를 들었다."],
-      ["q_a3_recon", "하차장 잠입", "검은 골짜기의 용병 하차장에 숨어들어 불도장 궤짝과 하차 장부를 살폈다."],
+      ["q_a3_recon", "하차장 잠입", "검은 골짜기의 용병 하차장에 숨어들어 하차 장부를 살폈다."],
       ["q_a3_scout", "천막의 밀담", "중계소 천막의 이야기를 엿듣다 들켰다. 도망치던 끝에 누군가의 도움을 받았다."],
       ["q_a3_jepeto", "제페토의 부탁", "새로 깨어난 힘으로 협곡의 변형된 늑대들을 물리쳤다."],
       ["q_h1d", "파우스토스의 실험", "검은 아지트에 갇힌 사람들을 구하고, 그들을 몰래 돕던 연구원 비렌이 괴물로 변하는 것을 보았다."],
