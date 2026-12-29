@@ -17,7 +17,7 @@ window.AU = window.AU || {};
      레오 그림: assets/portrait/leo.webp(초상화), assets/char/leo.webp(서 있는 그림) */
   Object.assign(AU.ASSETS, { pt_leo: { path: "assets/portrait/leo.webp" }, leo: { path: "assets/char/leo.webp" } });   // 12-12 레오 그림(C안: 납작 모자·반창고)
   Object.assign(AU.ASSETS, { pt_kaya: { path: "assets/portrait/npc_kaya.webp" }, ob_lab_cell: { path: "assets/object/lab_cell.webp" }, ob_lab_cell_bars: { path: "assets/object/lab_cell_bars.webp" }, npc_kaya: { path: "assets/char/npc_kaya.webp" }, npc_kaya_walk: { path: "assets/char/walk/npc_kaya.webp", frames: 4, optional: true }, npc_oldporter: { path: "assets/char/npc_oldporter.webp" } });   // 12-29 카야의 얼굴은 새 그림, 서 있는 두 사람은 임시 그림
-  const KA = { name: "카야", portrait: "pt_kaya" }, KA0 = { name: "벽에 귀를 댄 사람", portrait: "pt_kaya" };
+  const KA = { name: "카야", portrait: "pt_kaya" }, KA0 = { name: "벽에 기댄 사람", portrait: "pt_kaya" };
   const LEO = { name: "레오", portrait: "pt_leo" }, NIK = { name: "니코스", portrait: "pt_nikos" };
 
   /* ---------- 적 ---------- */
