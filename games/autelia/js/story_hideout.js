@@ -15,8 +15,8 @@ window.AU = window.AU || {};
   /* 12-12 개편(B안): 니코스의 동생 레오(부두 짐꾼, 가칭)가 밤 짐 일을 따라갔다가 아지트에 붙잡힘 → 실험 구역에서 만남.
      12-29 함께 갇혀 있던 카야(돌을 닦던 우물 집 손녀, 새 친구)와 늙은 짐꾼도 이 방에서 만나 끝에 함께 탈출. 초록 밀랍 원석 장부 + 레오 증언(사막 카라반 짐)으로 다음 막의 이유.
      레오 그림: assets/portrait/leo.webp(초상화), assets/char/leo.webp(서 있는 그림) */
-  Object.assign(AU.ASSETS, { pt_leo: { path: "assets/portrait/leo.webp" }, leo: { path: "assets/char/leo.webp" } });   // 12-12 레오 그림(C안: 납작 모자·반창고)
-  Object.assign(AU.ASSETS, { pt_kaya: { path: "assets/portrait/npc_kaya.webp" }, ob_lab_cell: { path: "assets/object/lab_cell.webp" }, ob_lab_cell_bars: { path: "assets/object/lab_cell_bars.webp" }, npc_kaya: { path: "assets/char/npc_kaya.webp" }, npc_kaya_walk: { path: "assets/char/walk/npc_kaya.webp", frames: 4, optional: true }, npc_oldporter: { path: "assets/char/npc_oldporter.webp" } });   // 12-29 카야의 얼굴은 새 그림, 서 있는 두 사람은 임시 그림
+  Object.assign(AU.ASSETS, { pt_leo: { path: "assets/portrait/leo.webp" }, leo: { path: "assets/char/leo.webp" }, leo_walk: { path: "assets/char/walk/leo.webp", frames: 4, optional: true } });   // 12-12 레오 그림(C안: 납작 모자·반창고)
+  Object.assign(AU.ASSETS, { pt_kaya: { path: "assets/portrait/npc_kaya.webp" }, ob_lab_cell: { path: "assets/object/lab_cell.webp" }, ob_lab_cell_bars: { path: "assets/object/lab_cell_bars.webp" }, npc_kaya: { path: "assets/char/npc_kaya.webp" }, npc_kaya_walk: { path: "assets/char/walk/npc_kaya.webp", frames: 4, optional: true }, npc_oldporter: { path: "assets/char/npc_oldporter.webp" }, npc_oldporter_walk: { path: "assets/char/walk/npc_oldporter.webp", frames: 4, optional: true } });   // 12-29 카야의 얼굴은 새 그림, 서 있는 두 사람은 임시 그림
   const KA = { name: "카야", portrait: "pt_kaya" }, KA0 = { name: "벽에 기댄 사람", portrait: "pt_kaya" };
   const LEO = { name: "레오", portrait: "pt_leo" }, NIK = { name: "니코스", portrait: "pt_nikos" };
 
