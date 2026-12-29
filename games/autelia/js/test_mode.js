@@ -143,7 +143,7 @@ window.AU = window.AU || {};
       S.profile = AU.Profile.clean(this.profile || { name: "시험이", gender: "m" }); if (!S.profile.name) S.profile.name = "시험이"; if (!S.profile.gender) S.profile.gender = "m";
       // 처음 한 번씩 뜨는 사용법 안내는 이미 본 것으로(장면을 가리지 않게)
       for (const k of ["gd_item", "gd_equip", "gd_levelup", "gd_skill", "gd_quest", "gd_map", "gd_dash", "gd_stat", "gdw_inventory", "gdw_equipment", "gdw_stats", "gdw_skills", "gdw_quests", "gdw_worldmap", "gdw_journal", "gdw_shop", "equipTourSeen", "journalTourSeen", "firstDoneGuideSeen", "fatigueGuideSeen", "fatigueTip", "tipAct", "tipDlg", "realBridgeIntroSeen", "yard_hint"]) F[k] = true;
-      for (const id of Object.keys(AU.MAPS)) if (AU.MAPS[id].stealth) F["stealthGuide_" + id] = true;
+      for (const id of Object.keys(AU.MAPS)) if (AU.MAPS[id].stealth) F["stealthGuide_" + id] = F[AU.UI.stealthGuideKey(id)] = true;
       if (sc.pro != null) { S.prologue.state = P.ORDER[sc.pro]; P.devPrepare(sc.pro); return; }
       for (const o of P.OWN) for (const f of o.flags) S.prologue.flags[f] = true;
       Object.assign(S.prologue, { state: "COMPLETED" }); Object.assign(S.inv, { potion: 2, metal_fragment: 1, carpenter_bag: 1 });

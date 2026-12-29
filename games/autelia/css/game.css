@@ -1020,6 +1020,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1F1A15; fon
 .dlgbox.stage .dtext { padding-left: 18px; }
 .dlgbox.stage .dline { font-style: italic; color: #6b5a44; font-size: 19px; line-height: 1.6; }
 .stealthguide { width: 560px; } .stealthguide .sg-list { list-style: none; margin: 8px 0 14px; padding: 0; display: grid; gap: 9px; } .stealthguide .sg-list li { display: grid; grid-template-columns: 118px 1fr; gap: 10px; font-size: 14px; line-height: 1.55; } .stealthguide .sg-list b { color: #7A4A1E; }
+/* 상자 밀기 안내(12-29): 휴대폰에서 화면이 반쯤으로 줄어도 읽히게 글씨를 크게 */
+.stealthguide.pushguide { width: 1010px; padding: 22px 30px 20px; } .modal.restnote.pushguide h3 { font-size: 28px; margin: 0 0 12px; }
+.pg-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; } .pg-card { display: flex; flex-direction: column; gap: 4px; font-size: 21px; line-height: 1.4; word-break: keep-all; } .pg-card canvas { width: 100%; border-radius: 10px; display: block; border: 3px solid #3E9B6B; box-sizing: border-box; } .pg-card b { font-size: 25px; color: #2F7D55; } .pg-move canvas { border-color: #E0A21E; } .pg-move b { color: #9A6500; } .pg-out canvas { border-color: #D9372B; } .pg-out b { color: #B4271D; }
+.stealthguide.pushguide .sg-list { margin: 14px 0 12px; gap: 6px; } .stealthguide.pushguide .sg-list li { grid-template-columns: 130px 1fr; font-size: 21px; line-height: 1.45; word-break: keep-all; } .pushguide .choices .primary { font-size: 22px; padding: 10px 30px; }
 
 /* 11-30 하단 상태창(레벨·HP·경험치) 축소: 화면을 덜 가리게 (폭 560→400, 높이 약 2/3) */
 .hudpanel { width: 400px; bottom: 12px; padding: 7px 12px 8px; }

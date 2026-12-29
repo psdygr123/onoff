@@ -68,18 +68,38 @@ window.AU = window.AU || {};
     await X.wait(0.45); T.fade = { t: W.time, d: 1 }; play("collapse"); await X.wait(0.55); T.hit = null; reset(W); T.fade = { t: W.time, d: -1 }; await X.wait(0.4); T.fade = null; T.busy = false; T.last = W.time;
     callOut(["다시. 내 말만 들어.", "괜찮아. 처음부터.", "서두르지 마. 내가 말할 때만."][(T.tries - 1) % 3], "#8A6A1E", 1.5);
   }); };
-  // 처음 한 번: 카야의 설명 → 안내 창(잠입 임무 안내와 같은 모양). 실패한 뒤에는 둘 다 건너뜀
+  // 처음 한 번: 카야의 설명 → 안내 창(두 번째 잠입의 안내와 같은 틀: 그림 세 장). 실패한 뒤에는 둘 다 건너뜀
   H.escapeGuide = () => new Promise((res) => {
     const UI = AU.UI, F = F_(); if (F.escape_guide || UI.modal || !UI.modalEl) return res(); F.escape_guide = true;
-    const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }, key = (k) => (AU.keyLabel ? AU.keyLabel(AU.Input.bindings[k]) : k), w = UI.modalEl, box = el("div", "panel modal restnote review-step stealthguide"), ul = el("ul", "sg-list"), ch = el("div", "choices"), b = el("button", "primary", "알겠어요");
+    const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }, key = (k) => (AU.keyLabel ? AU.keyLabel(AU.Input.bindings[k]) : k);
+    const w = UI.modalEl, box = el("div", "panel modal restnote review-step stealthguide pushguide"), cards = el("div", "pg-cards"), ul = el("ul", "sg-list"), ch = el("div", "choices"), b = el("button", "primary", "알겠어요");
     const close = () => { UI.modal = false; w.classList.add("hidden"); w.innerHTML = ""; AU.G.save("escape"); res(); };
-    [["움직이기", "[" + key("left") + "] 달리기, [" + key("jump") + "] 뛰어오르기. 손을 떼면 바로 서요."],
-      ["'멈춰!'", "카야가 이렇게 외치면 바로 서세요. 조금 앞에 돌이 쏟아져요."],
-      ["'지금!'", "이때 달리세요. 머뭇거리면 서 있던 자리에도 돌이 떨어져요."],
-      ["'위로!'", "바닥이 꺼진다는 뜻이에요. 앞에 있는 나무 발판으로 뛰어올라 건너세요."],
+    // 그림 세 장: 카야의 외침마다 어떻게 움직이는지(상자 밀기 안내와 같은 틀)
+    [["out", "stop", "'멈춰!'", "바로 서세요. 조금 앞에 돌이 쏟아져요."], ["safe", "go", "'지금!'", "바로 달리세요. 서 있던 자리에도 돌이 떨어져요."], ["move", "up", "'위로!'", "바닥이 꺼져요. 나무 발판으로 뛰어올라 건너세요."]].forEach(([c, k, t, d]) => { const e = el("div", "pg-card pg-" + c); e.append(guidePic(k), el("b", "", t), el("span", "", d)); cards.append(e); });
+    [["움직이기", "[" + key("left") + "] 누르는 동안 달리고, 손을 떼면 바로 서요. 발판에는 [" + key("jump") + "] 눌러 뛰어올라요."],
       ["실패하면", "돌에 맞거나 꺼진 바닥에 빠지면 처음부터 다시 달려요. 체력과 물건은 그대로예요."]].forEach(([t, d]) => { const li = el("li"); li.append(el("b", "", t), el("span", "", d)); ul.append(li); });
-    b.type = "button"; b.addEventListener("click", close); ch.append(b); box.append(el("h3", "", "탈출 안내"), ul, ch); UI.modal = true; w.classList.remove("hidden"); w.innerHTML = ""; w.append(box); setTimeout(() => b.focus && b.focus(), 30);
+    b.type = "button"; b.addEventListener("click", close); ch.append(b); box.append(el("h3", "", "탈출: 카야의 말 듣고 달리기"), cards, ul, ch); UI.modal = true; w.classList.remove("hidden"); w.innerHTML = ""; w.append(box); setTimeout(() => b.focus && b.focus(), 30);
   });
+  const guidePic = (kind) => {
+    const c = document.createElement("canvas"); c.width = 520; c.height = 300; const x = c.getContext("2d"), G = 262;
+    const draw = () => {
+      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 520, 300); const g = x.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, "#4A4866"); g.addColorStop(0.8, "#6B5C74"); g.addColorStop(0.81, "#51424F"); g.addColorStop(1, "#3B2F3C"); x.fillStyle = g; x.fillRect(0, 0, 520, 300);
+      const W = AU.World, hero = (n, px, py) => { const s = "pc_player_" + AU.Profile.gender() + (n === "idle" ? "_actions" : "_locomotion"); if (AU.PArt && AU.PArt.spr && AU.Img.has(s)) AU.PArt.spr(x, s, n, px, py, -1, 1.02); };
+      const ka = (walk, px, py) => { const k = walk && AU.Img.has("npc_kaya_walk") ? "npc_kaya_walk" : "npc_kaya"; if (AU.Img.has(k)) W.sprite(x, k, px, py, 146, -1, k === "npc_kaya" ? 0 : 1); };
+      const pile = (a, n) => { for (let i = 0; i < n; i++) H.stone(x, a + (i * 0.618 % 1) * 130, G + 2 + (i % 2) * 14, 24 + seed(i * 2.3) * 16, i); }, fall = (a, n) => { for (let i = 0; i < n; i++) { const px = a + (i + 0.5) / n * 130, py = 44 + seed(i * 7.1) * 140, r = 26 + seed(i * 3) * 16; x.strokeStyle = "rgba(240,226,206,.45)"; x.lineWidth = 3; x.beginPath(); x.moveTo(px, py - r - 34); x.lineTo(px, py - r); x.stroke(); H.stone(x, px, py, r, i * 1.7); } };
+      if (kind === "stop") { pile(24, 7); fall(24, 5); ka(false, 232, G); hero("idle", 330, G); }
+      if (kind === "go") { pile(368, 6); fall(368, 5); ka(true, 116, G); hero("walk1", 232, G); }
+      if (kind === "up") {
+        x.fillStyle = "#0B0610"; x.beginPath(); x.moveTo(60, G - 16); for (let i = 0; i <= 14; i++) x.lineTo(60 + i * 24, G - 18 + seed(i * 1.7) * 9); x.lineTo(382, 300); x.lineTo(78, 300); x.closePath(); x.fill(); for (let i = 0; i < 6; i++) H.stone(x, 100 + i * 48, G + 14 + seed(i * 5) * 18, 18 + seed(i) * 12, i * 1.3);
+        for (const px of [84, 300]) { x.strokeStyle = "#A67C50"; x.lineWidth = 5; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, 214); x.stroke(); } x.fillStyle = "#8A6238"; x.fillRect(66, 208, 252, 15); x.strokeStyle = "#3C2817"; x.lineWidth = 3; x.strokeRect(66, 208, 252, 15); ka(false, 160, 210); hero("jump_up", 398, 226);
+      }
+      const [t, bg, tx] = kind === "stop" ? ["멈춰!", "#B02A2A", 232] : kind === "go" ? ["지금!", "#2F7A4A", 116] : ["위로!", "#9A2F2F", 160], ty = kind === "up" ? 34 : 74;   // 게임에서 카야 머리 위에 뜨는 것과 같은 말풍선
+      x.font = "700 32px 'Gowun Dodum', 'Noto Sans KR', sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = bg; x.strokeStyle = "#FFF8E6"; x.lineWidth = 4; x.beginPath(); x.roundRect(tx - 56, ty - 25, 112, 50, 13); x.fill(); x.stroke(); x.fillStyle = "#fff"; x.fillText(t, tx, ty + 1); x.textBaseline = "alphabetic";
+      if (kind === "go") { x.strokeStyle = "#FFE3A0"; x.lineWidth = 7; x.lineCap = "round"; x.lineJoin = "round"; x.beginPath(); x.moveTo(318, 74); x.lineTo(214, 74); x.moveTo(236, 54); x.lineTo(212, 74); x.lineTo(236, 94); x.stroke(); }
+    };
+    draw(); let n = 0; const iv = setInterval(() => { if (!c.isConnected || ++n > 20) return clearInterval(iv); draw(); }, 300);   // 늦게 온 그림도 채워지게
+    return c;
+  };
   const intro = (W) => H.scene(W, async (X) => {
     const met = F_().kaya_met; T.busy = true; W.player.dir = -1; await X.wait(0.4);
     await X.say(LEO, [
