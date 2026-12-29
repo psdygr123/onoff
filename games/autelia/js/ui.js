@@ -751,11 +751,11 @@ window.AU = window.AU || {};
     b.append(h("p", { class: "note", text: "저장 위치: 이 브라우저(" + (AU.Store.persistent ? "로컬 저장소" : "저장 공간을 쓸 수 없어 접속을 종료하면 사라집니다") + ") · 마지막 저장: " + (S.savedAt ? new Date(S.savedAt).toLocaleTimeString("ko-KR") : "없음") + " · 버전 " + AU.VERSION }));
   };
 
-  /* 12-30 음악 제작자: 지금 13곡은 CC0라 의무가 아님. CC BY 곡을 넣으면 곡, 제작자, 조건과 링크, 바꾼 점을 반드시 보여야 함(js/music_list.js) */
+  /* 12-30 음악 제작자: CC BY 곡(Kevin MacLeod)은 곡, 제작자, 조건과 링크, 바꾼 점을 보여야 쓸 수 있음. 제작자가 적어 둔 문구(credit)를 그대로 보임(js/music_list.js) */
   R.music = function (b) {
     const link = (url, text) => h("a", { href: url, target: "_blank", rel: "noopener noreferrer", text });
     b.append(h("p", { class: "note", text: "아래 곡은 제작자가 자유롭게 쓰도록 나누어 준 곡입니다. " + AU.MUSIC.CHANGES }),
-      h("ul", { class: "musiclist" }, AU.musicCredits().map((s) => h("li", null, h("b", null, link(s.url, s.title)), h("span", { text: s.artist }), h("span", null, link(s.license.url, s.license.name))))),
+      h("ul", { class: "musiclist" }, AU.musicCredits().map((s) => h("li", null, h("b", null, link(s.url, s.title)), h("span", { text: s.artist }), h("span", null, link(s.license.url, s.license.name)), s.credit ? h("small", null, s.credit[0], h("br"), s.credit[1], h("br"), link(s.credit[2], s.credit[2])) : null))),
       h("div", { class: "menurow" }, btn("메뉴로 돌아가기", "primary", () => this.open("menu"))));
   };
 

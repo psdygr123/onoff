@@ -29,7 +29,7 @@ window.AU = window.AU || {};
   const SWAP = B.swap = {}, QUICK = { raid: true };   // QUICK: 기다리지 않고 바로 시작해 빨리 커지는 싸움 곡
   B.wire = function () {
     for (const k in SWAP) delete SWAP[k];
-    for (const s of AU.MUSIC || []) { if (!s.ready) continue; TRACKS[s.key] = BG + s.key + ".mp3?v=1"; GROUPS[s.key] = [s.key]; GAIN[s.key] = s.gain;
+    for (const s of AU.MUSIC || []) { if (!s.ready) continue; TRACKS[s.key] = BG + s.key + ".mp3?v=" + s.ver; GROUPS[s.key] = [s.key]; GAIN[s.key] = s.gain;
       for (const m in s.places) { (SWAP[m] = SWAP[m] || {})[s.places[m]] = s.key; if (s.places[m] === "raid") QUICK[s.key] = true; } }
   };
   B.wire();
