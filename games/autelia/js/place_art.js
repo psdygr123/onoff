@@ -9,13 +9,13 @@ window.AU = window.AU || {};
   const WAIT_MAX = 15000;   // 접속이 끊겼을 때 로딩 화면에 갇히지 않게: 이만큼 기다린 뒤에는 그냥 들어감(그림은 오는 대로 보임)
   /* 맵 데이터만 보고는 알 수 없는 그림(장면 함수가 직접 그리는 물건·인물) */
   AU.PLACE_ART = {
-    porto: ["leo"], west_town: ["npc_leandro", "npc_leandro_walk"], hide_study: ["faustos", "faustos_run", "mon_viren_mut"], hide_boss: ["faustos", "mon_hide_beast", "porto_foreman", "barsha"],
+    porto: ["leo"], hide_lab: ["ob_lab_cell", "ob_lab_cell_bars", "leo", "npc_kaya", "npc_kaya_walk", "npc_oldporter"], west_town: ["npc_leandro", "npc_leandro_walk"], hide_study: ["cut_brand_lamp", "cut_brand_lamp_f", "faustos", "fa_inject", "fa_candle", "viren_scene", "mon_viren_mut", "atk_flask"], hide_boss: ["faustos", "fa_inject", "viren_scene", "viren_crystal", "ob_door_iron", "ob_hide_stones", "cut_inject", "mon_viren_mut", "atk_rock", "leo", "npc_kaya", "npc_oldporter"], hide_fall: ["ob_hide_stones", "npc_kaya_walk"], hide_duel: ["ob_hide_stones"], hide_exit: ["ob_hide_stones", "leo", "npc_kaya", "npc_oldporter", "porto_foreman", "jepeto", "barsha"],
     d_city: ["ob_board_tm", "ob_jar_a", "ob_well_lid", "ob_well_open", "ob_dry_fountain", "ob_dry_channel", "ob_dry_channel_b", "ob_dry_channel_c", "ob_yard_ledger", "npc_tm_woman", "npc_tm_mother", "npc_tm_man", "npc_tm_clerk"],
     d_city_night: ["ob_well_lid", "ob_well_wax"], d_well: ["ob_well_lid", "ob_well_wax"], d_wellnight: ["ob_well_open", "ob_bandit_sword"],
     d_store: ["ob_yard_ledger"], d_dust: ["npc_mine_kid"], d_domegate: ["npc_vasan"], d_understone: ["ob_stele_wave"]
   };
   /* 장면 도중에 나타나는 몬스터(맵의 spawns에 없는 것). 이름만 적으면 그 몬스터의 모든 동작·던지는 물건 그림이 목록에 들어감 */
-  AU.PLACE_FOES = { d_camp: ["n_bandit"], d_oldcamp: ["c_bandit"], d_wellnight: ["g_bandit"], d_mine: ["mine_scorp"], hide_study: ["hide_viren2", "hide_viren_mut"] };
+  AU.PLACE_FOES = { d_camp: ["n_bandit"], d_oldcamp: ["c_bandit"], d_wellnight: ["g_bandit"], d_mine: ["mine_scorp"], hide_study: ["hide_viren2"], hide_boss: ["hide_viren_mut"] };
   /* 프롤로그는 장면 함수가 거의 모든 것을 직접 그려서 손으로 적음(장면마다 실제로 쓰인 그림을 기록해 만듦). 주인공 그림은 m·f를 다 적고 고른 쪽만 받음 */
   const V = (letters, kinds) => [...letters].flatMap((c) => kinds.split(" ").map((k) => "pc_villager_" + c + "_" + k)), HERO = (kinds) => kinds.split(" ").flatMap((k) => ["pc_player_m_" + k, "pc_player_f_" + k]),
     ME = HERO("actions locomotion work").concat("pt_pro_hero_m", "pt_pro_hero_f"), OW = ["pt_pro_hero_m_surprised", "pt_pro_hero_f_surprised"], RAID = ["", "_walk"].flatMap((w) => ["pc_raider_actions" + w, "pc_raider_axe" + w, "pc_raider_spear" + w, "pc_raider_mace" + w]);

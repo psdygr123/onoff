@@ -188,12 +188,13 @@ window.AU = window.AU || {};
     scan() {
       const p = this.player, map = this.map; this.nearNpc = null; this.nearPortal = null; this.nearDrop = null; this.nearSpot = null;
       for (const d of this.drops) if (Math.abs(p.x - d.x) < 64 && Math.abs(p.y - d.y) < 110 && d.vy > -50) { if (!this.nearDrop || Math.abs(p.x - d.x) < Math.abs(p.x - this.nearDrop.x)) this.nearDrop = d; }
-      for (const n of map.npcs || []) if (Math.abs(p.x - n.x) < 90) { if (!this.nearNpc || Math.abs(p.x - n.x) < Math.abs(p.x - this.nearNpc.x)) this.nearNpc = n; }
+      for (const n of (map.noTalk ? null : map.npcs) || []) if (Math.abs(p.x - n.x) < 90) { if (!this.nearNpc || Math.abs(p.x - n.x) < Math.abs(p.x - this.nearNpc.x)) this.nearNpc = n; }
       for (const pt of map.portals || []) if (Math.abs(p.x - pt.x) < 70 && p.onGround) this.nearPortal = pt;
       if (this.stealthOn() || this.sneakOn()) for (const hs of map.hideSpots || []) if (Math.abs(p.x - hs.x) < 60 && p.onGround) this.nearHide = hs;
       for (const sp of map.spots || []) if (Math.abs(p.x - sp.x) < 70 && p.onGround && (sp.ambient || AU.G.spotObjective(sp.id)) && (!sp.needFlag || AU.G.S.flags[sp.needFlag])) this.nearSpot = sp;   // 진행 중인 조사·수리 목표가 있는 지점만
       this.prompt = this.listen ? (this.listen.ph === "look" ? this.listen.tx.look : "귀 기울이는 중… (Space를 계속 누르세요 · 눈이 빨개지면 손 떼기)") : this.work ? "수리 중… (움직이면 멈춥니다)" : this.nearDrop ? "Space 줍기: " + AU.ITEMS[this.nearDrop.id].name.replace(" (임시)", "") + (this.nearDrop.n > 1 ? " ×" + this.nearDrop.n : "") : this.nearSpot ? "Space " + (this.nearSpot.verb ? this.nearSpot.verb : this.nearSpot.kind === "repair" ? "수리" : this.nearSpot.listen ? "길게 눌러 귀 기울이기" : this.nearSpot.crouch ? "숨기" : "조사") + ": " + this.nearSpot.label : this.nearNpc ? "Space 대화: " + AU.NPCS[this.nearNpc.id].name : this.nearPortal ? "↑ 이동: " + this.nearPortal.label : "";
       if (this.nearHide && !this.work && !p.dead) this.prompt = p.hidden ? "숨는 중… (움직이거나 Space로 나오기)" : "Space 숨기"; else if (p.hidden) this.prompt = "숨는 중… (움직이거나 Space로 나오기)";
+      if (map.noTalk && !this.nearSpot) this.prompt = map.noTalk.trim();   // 12-29 달리며 빠져나가는 곳: 말 걸기 대신 할 일 한 줄
       if (AU.Prologue && AU.Prologue.on) AU.Prologue.scan(this);
     },
 
@@ -774,11 +775,11 @@ window.AU = window.AU || {};
           else { ctx.strokeStyle = "#6E563A"; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(x - 44, y); ctx.lineTo(x - 50, y - 62); ctx.moveTo(x + 44, y); ctx.lineTo(x + 58, y - 24); ctx.stroke(); ctx.lineWidth = 7; ctx.strokeStyle = "#8C714D"; ctx.beginPath(); ctx.moveTo(x - 48, y - 52); ctx.lineTo(x + 6, y - 28); ctx.stroke(); }
           ctx.restore();
         } else { ctx.save(); ctx.fillStyle = "rgba(40,30,34,.5)"; ctx.beginPath(); ctx.ellipse(x, y - 8, 34, 11, 0, 0, 7); ctx.fill(); ctx.restore(); }
-        if (act) {
-          const by = y - 120 + Math.sin(this.time * 4) * 3;
+        if (act && this.cut !== this.monsters && !AU.UI.dialog) {   // 장면이나 대화 중에는 물음표와 이름표가 얼굴을 가리지 않게 숨김
+          const up = sp.tagUp || 0, by = y - 120 - up + Math.sin(this.time * 4) * 3;   // tagUp: 큰 그림 위로 표시를 올림
           ctx.beginPath(); ctx.arc(x, by, 14, 0, 7); ctx.fillStyle = sp.kind === "repair" ? "#4F7D6E" : "#B98B45"; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = "#FFFFFF"; ctx.stroke();
           ctx.font = "700 18px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#FFFFFF"; ctx.fillText(sp.kind === "repair" ? "⚒" : "?", x, by + 1); ctx.textBaseline = "alphabetic";
-          this.nameTag(ctx, sp.label, x, y - 92);
+          this.nameTag(ctx, sp.label, x, y - 92 - up);
         }
       }
       const L = this.listen; if (L) { // 엿듣기 게이지(귀 모양 + 소리 파동)
@@ -896,9 +897,9 @@ window.AU = window.AU || {};
       const d = AU.NPCS[n.id], y = n.npcY || GROUND;
       const role = this.npcRole(n.id), far = Math.abs(this.player.x - n.x) > 80, st = "C";
       if (st === "C" && role) { ctx.save(); ctx.globalAlpha = .55; ctx.strokeStyle = role.c; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(n.x, y + 2, 38, 9, 0, 0, 7); ctx.stroke(); ctx.restore(); }
-      if (far && !this.map.noNames) {   // noNames: 사람이 많이 모이는 장면(이름표가 겹침). 곁에 가면 대화 안내에 이름이 나옴
+      if (far && !this.map.noNames) {   // noNames: 사람이 많이 모이는 장면(이름표가 겹침), shortNames: 이름만 짧게. 곁에 가면 대화 안내에 이름이 나옴
         if (st === "A" && role) this.nameTag(ctx, role.t + " · " + d.name, n.x, y + 17, role.bg);
-        else if (st === "C" && role) this.nameTag(ctx, role.plain ? role.t + " · " + d.name : d.name, n.x, y + 17, role.bg);
+        else if (st === "C" && role) this.nameTag(ctx, role.plain && !this.map.shortNames ? role.t + " · " + d.name : d.name, n.x, y + 17, role.bg);
         else this.nameTag(ctx, d.name, n.x, y + 17);
       }
       if (st === "B" && role) { const by = y - 172; ctx.font = "700 13px 'Noto Sans KR', sans-serif"; const w = ctx.measureText(role.t).width + 16; ctx.save(); ctx.fillStyle = role.c; ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; this.rr(ctx, n.x - w / 2, by - 11, w, 22, 6); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#FFFFFF"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(role.t, n.x, by + 1); ctx.restore(); }

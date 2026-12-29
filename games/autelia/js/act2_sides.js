@@ -3,13 +3,13 @@
    sq_jar   물값(6화): 메르바 할머니의 금 간 항아리에 나무테 두르기
    sq_flower 넘어졌던 아이(6화): 프롤로그의 아이. 도왔는지에 따라 첫마디가 다름. 말린 꽃 다섯 다발을 도시 사람들에게
    sq_chair 사바의 빈 의자(8화): 의자 셋의 다리를 깎아 바로 세우기. 10화 고백에서 사바가 그 의자에 앉음
-   sq_viren 비렌의 편지(9화): 재료 셋을 모아 새 우물물로 약을 끓여 기침하는 일꾼 다섯에게
+   sq_viren 우물장이의 약(9화, 12-29 비렌의 편지에서 바뀜. id와 깃발은 그대로): 재료 셋을 모아 새 우물물로 약을 끓여 기침하는 일꾼 다섯에게
    장면 장치(AU.Scene)는 act1_bridge.js, 작은 창(SC.panel)은 act2_bazaar.js. 대사 원본: 2막 문서 장마다 맨 아래 '곁에 놓는 서브스토리' */
 window.AU = window.AU || {};
 (function () {
   const L = (npc, t) => ({ npc, t }), ST = (t) => ({ npc: { name: "", portrait: "" }, t, stage: true }), SC = AU.Scene, CITY = "d_city", ROOM = "d_room", ROAD = "east_road", DUNE = "d_road";
   const HERO = { get name() { return AU.Profile.name(); }, get portrait() { return AU.Profile.portraitKey(); } }, who = (name, pt) => ({ name, portrait: pt || "" });
-  const SB = who("사바", "pt_saba"), DM = who("다몬", "pt_damon"), MERVA = who("메르바 할머니"), KID = who("꽃 파는 아이"), CO = who("배달꾼"), OLD = who("늙은 일꾼");
+  const SB = who("사바", "pt_saba"), DM = who("다몬", "pt_damon"), MERVA = who("메르바 할머니"), KID = who("꽃 파는 아이"), CO = who("배달꾼"), OLD = who("늙은 일꾼"), WELLMAN = who("우물장이");
   const S_ = () => AU.G && AU.G.S, F_ = () => S_().flags, rec = (id) => { const S = S_(); return S && S.quests[id]; }, qs = (id) => { const r = rec(id); return r ? r.state : null; };
   const step = (id) => { const r = rec(id); if (!r || r.state !== "active") return -1; const q = AU.QUESTS[id]; return q.objectives.findIndex((o, i) => !AU.G.objectiveDone(q, r, i)); };
   const has = (id, spot) => { const r = rec(id); return !!(r && (r.state === "done" || (r.spots && r.spots[spot]))); }, on = (id) => ["active", "ready"].includes(qs(id)), can = (id) => AU.G.questStatus(id) === "available";
@@ -164,10 +164,10 @@ window.AU = window.AU || {};
   AU.NPCS.room_saba.quests = (AU.NPCS.room_saba.quests || []).concat(["sq_chair"]);
   { const sp = room.spots.find((s) => s.id === "sb_paper"); if (sp) { const l = sp.lines; get(sp, "lines", () => (qs("sq_chair") === "done" ? ["사바가 고친 의자들 사이에 혼자 서 있습니다. 앞에 놓인 의자의 등받이에는 귀가 떨어진 세모가 새겨져 있습니다. 사바는 손에 접힌 종이를 쥐고 있습니다."].concat(l.slice(1)) : l)); } }
 
-  /* ==================== 비렌의 편지(9화): 결정을 가라앉히는 물 ==================== */
+  /* ==================== 우물장이의 약(9화): 결정을 가라앉히는 물 ==================== */
   const SICK = [["sk1", "sk_a", 400], ["sk2", "sk_b", 550], ["sk3", "sk_old", 700], ["sk4", "sk_c", 850], ["sk5", "sk_d", 1000]];
   N("sk_a", "기침하는 일꾼", "일꾼", "npc_mine_a", ["콜록. ...물이 달다는 걸 잊고 있었어."]); N("sk_b", "목이 쉰 일꾼", "일꾼", "npc_mine_b", ["콜록콜록."]); N("sk_old", "늙은 일꾼", "일꾼", "npc_mine_old", ["콜록. 늙으면 기침도 길어져."]); N("sk_c", "말 없는 일꾼", "일꾼", "npc_mine_c", ["..."]); N("sk_d", "손이 떨리는 일꾼", "일꾼", "npc_mine_d", ["콜록. 밤이면 더해요."]);
-  const DRINK = { sk_a: ["으, 써. ...어? 가슴이 뚫리네."], sk_b: [ST("일꾼이 그릇을 두 손으로 받아 천천히 마십니다."), "...목소리가, 나와요."], sk_c: [ST("일꾼이 말없이 그릇을 비우고, 고개를 깊이 숙입니다.")], sk_d: ["손이 덜 떨려요. 봐요, 그릇에서 소리가 안 나요."], sk_old: [L(OLD, "쓰구먼. ...아, 숨이 내려가네."), L(OLD, "이걸 적어 보낸 사람한테 전하시오. 쓰다고. 그리고 다 마셨다고.")] };
+  const DRINK = { sk_a: ["으, 써. ...어? 가슴이 뚫리네."], sk_b: [ST("일꾼이 그릇을 두 손으로 받아 천천히 마십니다."), "...목소리가, 나와요."], sk_c: [ST("일꾼이 말없이 그릇을 비우고, 고개를 깊이 숙입니다.")], sk_d: ["손이 덜 떨려요. 봐요, 그릇에서 소리가 안 나요."], sk_old: [L(OLD, "쓰구먼. ...아, 숨이 내려가네."), L(OLD, "우물장이한테 전하시오. 쓰다고. 그리고 다 마셨다고.")] };
   const serve = (npcId) => { if (step("sq_viren") !== 4 || AU.World.mapId !== ROOM) return null; const s = SICK.find(([, id]) => id === npcId); if (!s) return null; if (has("sq_viren", s[0])) return null; AU.G.completeSpot(s[0]); return [ST("약을 한 그릇 떠서 건넵니다.")].concat(speak(npcId, DRINK[npcId])); };
   const PT = SC.pot = { on: false, heat: 0, held: false, t: 0 };
   PT.good = () => PT.heat > 0.52 && PT.heat < 0.76;
@@ -189,10 +189,10 @@ window.AU = window.AU || {};
   const dune = AU.MAPS[DUNE], THORN = 4700; { const sp = { id: "vr_root", img: "ob_none", x: THORN, kind: "investigate", verb: "캐기", label: "가시풀 덤불", lines: ["모래바람을 등진 바위 밑에 가시풀이 자라 있습니다.", "손을 찔리지 않게 흙부터 파냅니다. 희고 굵은 뿌리가 나옵니다."] }; SC.gate(sp, () => step("sq_viren") === 1); (dune.spots = dune.spots || []).push(sp); }
   addDeco(dune, (ctx, W, layer) => { if (layer !== "back" || step("sq_viren") !== 1) return; ctx.save(); ctx.translate(THORN, 592); ctx.lineCap = "round"; for (let i = 0; i < 11; i++) { const a = -Math.PI / 2 + (i - 5) * 0.2, l = 46 + (i % 3) * 14; ctx.strokeStyle = "#3E4A22"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(Math.cos(a) * l * 0.5, Math.sin(a) * l * 0.7, Math.cos(a) * l, Math.sin(a) * l); ctx.stroke(); ctx.strokeStyle = "#8FA052"; ctx.lineWidth = 3.5; ctx.stroke(); } ctx.restore(); });
   { const h0 = getter(dune, "hint"); get(dune, "hint", () => (step("sq_viren") === 1 ? dir(THORN) + "바위 밑의 가시풀 덤불을 찾으세요" : h0.call(dune))); }
-  sub("es_damon", "sq_viren", { minLevel: 19, title: "비렌의 편지", pre: ["q_v24"], area: CITY, desc: "깨어난 연구원 비렌이 편지로 약 만드는 법을 보내왔습니다. 재료를 모아 새로 솟은 우물물로 약을 끓입니다.",
+  sub("es_damon", "sq_viren", { minLevel: 19, title: "우물장이의 약", pre: ["q_v24"], area: CITY, desc: "우물장이가 우물 파는 집마다 있던 기침약을 일러 줍니다. 재료를 모아 새로 솟은 우물물로 약을 끓입니다.",
     objectives: [spots("바자르에서 소금 한 줌 얻기", "vr_salt"), spots("성문 밖 대상로에서 가시풀 뿌리 캐기", "vr_root"), spots("빵집 화덕에서 식힌 재 얻기", "vr_ash"), spots("바자르 우물가에서 약 끓이기", "vr_pot"), spots("길드 지부 안의 기침하는 일꾼 다섯에게 약 나눠 주기", ...SICK.map((s) => s[0]))],
-    offer: ["길드 지부로 편지 한 통이 왔습니다. 다몬이 건네준 편지의 글씨가 떨려 있습니다.", L(who("비렌의 편지"), "'깨어났습니다. 제가 만든 것에 제가 맞았으니, 불평할 자리는 아닙니다.'"), L(who("비렌의 편지"), "'갚겠다는 말은 쓰지 않겠습니다. 방법만 적습니다. 검은 가루를 마신 사람에게는 소금 한 줌, 가시풀 뿌리, 식힌 재를 넣어 끓인 물이 듣습니다. 반드시 맑은 물이어야 합니다.'"), "그 연구원이 보낸 거야? ...믿어도 돼?", L(HERO, "사람들을 몰래 돕다가 그렇게 된 사람이에요.")],
-    done: ["다들 숨소리가 달라졌어. ...그 사람, 진짜였네.", L(HERO, "편지 끝에 작은 글씨가 더 있어요."), L(who("비렌의 편지"), "'북쪽 숲의 이끼를 쓰면 더 잘 들을 겁니다. 제가 직접 구하러 갈 수 있을 만큼 걷게 되면, 그때 찾아가겠습니다.'")], setFlags: { viren_letter: true }, reward: { exp: 8000, silver: 100, items: [["potion", 5]] } });
+    offer: ["함께 올라온 사람들이 밤새 기침을 해. 아래에서 검은 가루를 너무 마셨어.", L(WELLMAN, "우물 파는 사람은 흙먼지를 많이 마시지. 그래서 집집마다 기침약이 있었네."), L(WELLMAN, "소금 한 줌, 가시풀 뿌리, 식힌 재. 꼭 맑은 물로 끓이게. 쉰 해 전에 배운 거라 손이 기억해."), L(HERO, "왜 아래에서는 못 만드셨어요?"), L(WELLMAN, "거기는 맑은 물이 없었거든. 이제는 있지.")],
+    done: ["다들 숨소리가 달라졌어.", L(WELLMAN, "맛은 없어도 듣는 약이야. 북쪽 숲의 이끼를 넣으면 더 잘 듣는데, 나는 이제 그렇게 멀리 못 가네."), L(HERO, "북쪽에 가게 되면 구해 올게요."), L(WELLMAN, "그러게. 서두르지는 말고.")], setFlags: { viren_letter: true }, reward: { exp: 8000, silver: 100, items: [["potion", 5]] } });
   { const h0 = getter(city, "hint"); get(city, "hint", () => { const h = h0.call(city); if (h) return h; const v = step("sq_viren"); if (step("sq_jar") === 0) return dir(has("sq_jar", "jr_hoop") ? ROPE : BARREL) + (has("sq_jar", "jr_hoop") ? "성문 옆에서 끈을 찾아보세요" : "골목 어귀의 부서진 나무통을 살펴보세요"); if (step("sq_jar") === 1 || qs("sq_jar") === "ready") return dir(JARX) + "메르바 할머니에게 돌아가세요"; if (step("sq_flower") === 0) return "도시 사람들에게 말을 걸어 꽃을 전하세요"; if (on("sq_chair")) return dir(3080) + "길드 지부 안으로 들어가세요"; if (v >= 0) return [dir(SALT) + "바자르의 소금 자루로 가세요", "◀ 성문 밖 대상로로 나가세요", dir(ASH) + "빵집 화덕으로 가세요", dir(WELL + 150) + "바자르 우물가의 냄비로 가세요", dir(3080) + "길드 지부 안으로 들어가세요"][v]; return h; }); }
 
   /* 말을 걸었을 때 꽃·약을 먼저 건넴(메인의 말 걸기 목표가 있으면 그쪽이 먼저) */

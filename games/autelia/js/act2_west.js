@@ -266,7 +266,7 @@ window.AU = window.AU || {};
     const G = AU.G, S = G.S;
     if (S.prologue && S.prologue.state !== "COMPLETED") { G.toast("프롤로그를 먼저 마쳐 주세요(개발 창의 '즉시 완료').", "warn"); return false; }
     for (const [id, q] of Object.entries(AU.QUESTS)) if (q.type === "main" && !/^q_[wxndortv]\d/.test(id)) S.quests[id] = { state: "done", prog: q.objectives.map((o) => o.count || (o.targets || []).length || 1), spots: {}, doneAt: AU.dateStr() };
-    Object.assign(S.flags, { boss_hide_researcher: true, boss_hide_viren_mut: true, boss_umbra_boss: true, umbra_summoned: true, viren_mutated: true, lab_cleared: true, hide_outer_clear: true, yard_clear: true, a1_hideout_done: true });
+    Object.assign(S.flags, { boss_hide_researcher: true, boss_hide_viren_mut: true, study_met: true, study_left: true, viren_mutated: true, viren_crystal: true, kaya_met: true, gorge_met: true, lab_cleared: true, hide_outer_clear: true, yard_clear: true, a1_hideout_done: true });
     let g = 0; while (S.level < 10 && g++ < 20) G.gainExp(Math.max(1, AU.expToNext(S.level) - S.exp), "dev");
     G.awaken(); g = 0; while (S.level < 15 && g++ < 20) G.gainExp(Math.max(1, AU.expToNext(S.level) - S.exp), "dev");
     G.giveItem("potion", 30, true); S.silver = Math.max(S.silver, 1500);

@@ -111,6 +111,14 @@ window.AU = window.AU || {};
     dark_boar: [["charge", 6, { wt: 0.75, speed: 3.6, dur: 0.95, jump: 48, use: 185, rec: 1.1, minD: 70, heavy: 1, tired: 1, cyc: 4.4 }], ["toss", 3, { cyc: 3.8 }]],
     crystal_boar: [["charge", 5, { wt: 0.75, speed: 4, dur: 0.95, jump: 50, use: 200, rec: 1.1, minD: 80, heavy: 1, tired: 1, cyc: 3.6 }], ["toss", 3, { wt: 0.75, reach: 98, cyc: 3 }], ["quake", 4, { n: 5, cyc: 3 }]]
   };
+  /* 1막 마지막 보스 비렌: 연구원일 때는 멀리서 약병으로 자리를 빼앗고(다가가면 이김), 변한 뒤에는 머리 쓰는 공격이 사라지고 몸으로 덤빔(피하다가 빈틈을 노리면 이김).
+     rageAttacks = 체력이 절반 아래일 때. opener = 성나는 순간 한 번 */
+  A.VIREN = {
+    hide_researcher: { attacks: [["lob", 5, { pool: 2.6, poolW: 54 }], ["roll", 3], ["summon", 2], ["spray", 9]], rageAttacks: [["lob", 3, { pool: 2.6, poolW: 54 }], ["volley", 4], ["roll", 3], ["summon", 2], ["spray", 9]], cyc: 2.7, cycRage: 2.3 },
+    hide_viren2: { attacks: [["lob", 5, { pool: 2.8, poolW: 56 }], ["roll", 3], ["volley", 3], ["summon", 2], ["spray", 9]], rageAttacks: [["lob", 3, { pool: 3, poolW: 56 }], ["volley", 5], ["roll", 3], ["summon", 2], ["spray", 9]], cyc: 2.6, cycRage: 2.2, hp: 1800 },
+    hide_viren_mut: { attacks: [["sweep", 5], ["leapslam", 4], ["rush", 4]], rageAttacks: [["sweep", 3, { wt: 0.9 }], ["leapslam", 3, { wt: 0.75 }], ["rush", 4, { wt: 0.9 }], ["rampage", 4], ["boulder", 3], ["stomp", 3]], opener: "roar", cyc: 2.8, cycRage: 2.5, arena: [185, 1095], hp: 3800 }
+  };
+  for (const k in A.VIREN) if (AU.MONSTERS[k]) { Object.assign(AU.MONSTERS[k], A.VIREN[k]); A.items(AU.MONSTERS[k]); }
   // 2막 일반 몬스터: 도적은 멀면 쿠나이를 던지고 붙으면 칼로 벰, 전갈은 꼬리로 찌르고 집게로 집음, 상회 경비는 창
   const BANDIT = (far, near, two) => [["kunai", far], ["swing", near, { reach: 132, use: 112, wt: 0.7 }], ["swing2", two, { reach: 128, use: 108 }]];
   A.ACT2 = {
@@ -127,6 +135,9 @@ window.AU = window.AU || {};
   A.art0 = function (table) { for (const k in table) { const d = AU.MONSTERS[k]; if (!d) continue; for (const p in table[k]) { const n = table[k][p]; AU.ASSETS["mon_" + n] = { path: "assets/monster/" + n + ".webp", optional: true }; d[p] = "mon_" + n; if (p === "pT1" || p === "pT2") d.tall = true; } } };
   const BOAR = { pUp: "boar_a3" };
   A.art0({ lab_thrower: { pT1: "lab_thrower_t1", pT2: "lab_thrower_t2" }, lab_summoner: { pDown: "lab_summoner_a2" }, wild_boar: BOAR, dark_boar: BOAR, crystal_boar: BOAR });
+  // 비렌: 연구원일 때와 변한 뒤. pSwing 큰 팔을 뻗음 · pSmash 두 주먹을 바닥에 · pRun 어깨부터 달려듦 · pStun 머리를 감싸고 비틀거림
+  const VR = { pT2: "hide_researcher_t2", pRoll: "hide_researcher_roll" };
+  A.art0({ hide_researcher: VR, hide_viren2: VR, hide_viren_mut: { pT1: "viren_mut_t1", pT2: "viren_mut_t2", pSwing: "viren_mut_swing", pSmash: "viren_mut_smash", pRun: "viren_mut_run", pStun: "viren_mut_stun" } });
   const KUNAI = { pT1: "w2_raider_t1", pT2: "w2_raider_t2" }; A.art0({ d_bandit: KUNAI, c_bandit: KUNAI, n_bandit: KUNAI, g_bandit: KUNAI });   // 쿠나이를 손가락 사이에 끼워 겨눔·던진 순간
 
   /* ---------- 고르기·시작 ---------- */
@@ -222,7 +233,7 @@ window.AU = window.AU || {};
     m.stun = s.crash; enter(m, "recover"); W.fx.push({ kind: "sparks", x: m.x + m.dir * m.d.w * 0.5, y: m.y - m.d.h * 0.5, dir: -m.dir, t: 0, dur: 0.5, n: 12, color: "#FFE9A8", spread: 90 }); play("hit_impact"); };
 
   /* ---------- 던지는 손: 팔을 휘두르다 물건을 놓는 자리(가운데에서 앞으로 x, 바닥에서 위로 y). 물건이 이 자리에서 나감 ---------- */
-  const HAND = A.HAND = { lab_thrower: [12, 172], hide_researcher: [45, 184], hide_viren2: [45, 184], hide_viren_mut: [34, 282] };
+  const HAND = A.HAND = { lab_thrower: [12, 172], hide_researcher: [52, 180], hide_viren2: [52, 180], hide_viren_mut: [30, 256] };
   const hand = (m) => { const h = HAND[m.type], k = m.d.elite ? 1.3 : 1; return h ? { x: m.x + m.dir * h[0] * k, y: m.y - h[1] * k } : { x: m.x + m.dir * 30, y: m.y - m.d.h * 0.95 }; };
   const FX = () => AU.MFX, rnd = (a, b) => a + Math.random() * (b - a);
   const bits = (W, n, x, y, f) => { const F = FX(); if (F) for (let i = 0; i < n; i++) F.bit(W, x, y, f(i)); };
@@ -374,31 +385,38 @@ window.AU = window.AU || {};
     rollout: (m, s, u) => (has(m.d.pRoll) ? P("roll", { ox: 6 }) : has(m.d.pT2) ? P("t2", { rot: 0.27 - 0.07 * ease(Math.max(0, u * 2 - 1)), ox: 6, up: 14, sy: 0.88, sx: 1.04 }) : P("idle", { rot: 0.27 - 0.12 * u, ox: 18, sy: 0.88, sx: 1.05 })),
     cast: () => P("wind", { up: 2 }),
     plant: (m, s, u) => (has(m.d.pDown) ? P("down", { ox: 4, sy: 1 - 0.04 * spring(u) }) : P("wind", { up: 2 })),   // 치켜든 지팡이를 바닥에 내리찍음
-    // 거대한 몸: 결정 팔을 치켜든 그림에서 앞으로 확 기울여 내려치는 느낌을 냄(전용 그림이 생기면 pSwing 등으로 바꿈)
-    heavy: (m, s, u) => { const e = ease(Math.min(1, u * 3)); return P(u < 0.2 ? "wind" : "idle", { rot: 0.26 * e, ox: 24 * e, sy: 1 - 0.05 * e }); },
-    rampage: (m, s) => { const u = pulse(m.st, s.hits, 0.3); if (u < 0) return P("wind", { rot: -0.1, ox: -6 }); const e = spring(u); return P(u < 0.12 ? "wind" : "idle", { rot: 0.26 * e, ox: 22 * e, sy: 1 - 0.05 * e }); },
+    // 거대한 몸: 후려치기는 팔을 끝까지 뻗고, 내려치기는 두 주먹이 바닥에, 돌덩이는 놓는 순간까지 들고 있음(전용 그림이 없으면 치켜든 그림을 기울여 씀)
+    heavy: (m, s, u) => {
+      const e = ease(Math.min(1, u * 3)), sp = spring(Math.min(1, u * 1.1));
+      if (s.kind === "boulder" && has(m.d.pT2)) return m.st < s.at ? P("t1", { rot: 0.09, ox: 8 }) : P("t2", { ox: 14 * sp, rot: 0.04 * sp });
+      if (s.kind === "stomp" && has(m.d.pSmash)) return m.st < 0.05 ? P("wind", { rot: 0.12, ox: 10 }) : P("smash", { ox: 6, sy: 1 - 0.07 * sp, sx: 1 + 0.04 * sp });
+      if (has(m.d.pSwing)) return m.st < 0.05 ? P("wind", { rot: 0.14, ox: 10 }) : P("swing", { ox: 10 * sp, rot: 0.03 * sp }); return P(u < 0.2 ? "wind" : "idle", { rot: 0.26 * e, ox: 24 * e, sy: 1 - 0.05 * e }); },
+    rampage: (m, s) => { const u = pulse(m.st, s.hits, 0.3); if (u >= 0.1 && has(m.d.pSmash)) { const second = s.hits.some((h, i) => i === 1 && Math.abs(m.st - h[0]) < 0.3), e = spring(u); return second ? P("swing", { ox: 8 * e }) : P("smash", { ox: 8, sy: 1 - 0.07 * e, sx: 1 + 0.04 * e }); } if (u < 0) return P("wind", { rot: -0.1, ox: -6 }); const e = spring(u); return P(u < 0.12 ? "wind" : "idle", { rot: 0.26 * e, ox: 22 * e, sy: 1 - 0.05 * e }); },
     roar: (m) => P("wind", { sx: 1.05, sy: 1.05, ox: Math.sin(m.st * 70) * 2.5, rot: -0.06 })
   };
   const WIND = {   // 준비 자세: k 0→1
     bite: (k) => P("wind", { ox: -10 * k, rot: -0.05 * k, sy: 1 + 0.05 * k }), nibble: (k, m) => P("wind", { ox: -5 * k + Math.sin(m.st * 60) * 1.2 * k }), claw: (k) => P("wind", { up: 3 * k, rot: -0.07 * k, sy: 1 + 0.05 * k }), snap: (k, m) => P(Math.sin(m.st * 18) > 0 ? "wind" : "idle"),
     toss: (k) => P("wind", { rot: 0.1 * k, ox: -8 * k }), swing: (k) => P("wind", { rot: -0.08 * k, ox: -6 * k }), swing2: (k) => P("wind", { rot: -0.08 * k, ox: -9 * k }), thrust: (k, m) => (m.d.pWind === m.d.pLunge ? P("idle", { rot: -0.17 * ease(k), ox: -20 * k, sy: 1 - 0.07 * k }) : P("wind", { ox: -14 * k })),
     jab2: (k, m) => (m.d.pWind === m.d.pLunge ? P("idle", { rot: -0.13 * ease(k), ox: -15 * k, sy: 1 - 0.09 * k }) : P("wind", { ox: -8 * k })), shove: (k) => P("wind", { rot: -0.1 * k, ox: -8 * k }), sting: (k) => P("wind", { rot: -0.06 * k, up: 2 * k }), throw: (k, m) => (has(m.d.pT1) ? P("t1", { rot: -0.06 * ease(k), ox: -8 * k, sy: 1 + 0.02 * k }) : P("wind", { rot: -0.13 * ease(k), ox: -10 * k, sy: 1 + 0.02 * k })), rollout: (k, m) => has(m.d.pT2) && !has(m.d.pRoll) ? P("idle", { sy: 1 - 0.2 * ease(k), sx: 1 + 0.08 * k, rot: 0.2 * ease(k), ox: -16 * k }) : P("idle", { sy: 1 - 0.13 * ease(k), sx: 1 + 0.06 * k, rot: 0.13 * k, ox: -14 * k }), cast: (k, m) => P("wind", { up: 2 + 2 * Math.sin(m.st * 9) }), plant: (k) => P("wind", { up: 5 * ease(k), rot: -0.05 * k, sy: 1 + 0.02 * k }),
-    heavy: (k) => P("wind", { rot: -0.12 * k, ox: -10 * k }), rampage: (k) => P("wind", { rot: -0.12 * k, ox: -10 * k }), roar: (k) => P("idle", { sy: 1 - 0.08 * k, sx: 1 + 0.04 * k })
+    heavy: (k, m) => (m.atk.kind === "boulder" && has(m.d.pT1) ? (k < 0.3 && has(m.d.pSmash) ? P("smash", { ox: 8 + Math.sin(m.st * 60) * 1.6, sy: 1 - 0.03 * k }) : P("t1", { rot: -0.08 * ease(clamp((k - 0.3) / 0.6, 0, 1)), ox: -6 * k, sy: 1 - 0.1 * (1 - ease(clamp((k - 0.3) / 0.16, 0, 1))) })) : P("wind", { rot: -0.12 * k, ox: -10 * k })), rampage: (k) => P("wind", { rot: -0.12 * k, ox: -10 * k }), roar: (k, m) => (has(m.d.pStun) ? P("stun", { ox: Math.sin(m.st * 55) * 2 * k, sy: 1 - 0.03 * k }) : P("idle", { sy: 1 - 0.08 * k, sx: 1 + 0.04 * k }))
   };
   A.pose = function (m) {
     const s = m.atk; if (!s) return null;
     if (m.state === "windup") {
       const k = Math.min(1, m.st / m.wt);
       if (s.move === "leap") return P("wind", { sy: 1 - 0.1 * k, ox: -8 * k });
+      if (s.move && s.crash && has(m.d.pRun)) return k < 0.4 ? P("idle", { rot: -0.05, ox: -6 * k }) : P("run", { ox: -14 * k + Math.sin(m.st * 40) * 1.6, rot: -0.05, sy: 1 - 0.03 * k });
       if (s.move) return s.hop && k < 0.5 ? P("idle", { rot: -0.06 }) : P("wind", { sy: 1 - 0.07 * k, ox: s.heavy ? -10 * k + Math.sin(m.st * 34) * 2 * k : -8 * k });
       return (WIND[s.pose] || WIND.swing)(k, m);
     }
     if (m.state === "strike") return (POSE[s.pose] || POSE.swing)(m, s, Math.min(1, m.st / s.act));
-    if (m.state === "lunge") { const u = Math.min(1, m.st / s.dur); return s.move === "leap" ? P("hit", { rot: -0.32 + 0.64 * u }) : P(m.d.pWind === m.d.pLunge ? "idle" : "hit", { rot: m.d.pWind === m.d.pLunge ? 0.2 : 0, up: Math.abs(Math.sin(m.st * (s.heavy ? 15 : 19))) * (s.heavy ? 5 : 7) }); }
+    if (m.state === "lunge") { const u = Math.min(1, m.st / s.dur); if (s.move === "leap" && has(m.d.pSmash)) return u < 0.72 ? P("wind", { rot: -0.12 + 0.2 * u }) : P("smash", { rot: 0.12 * (1 - u) / 0.28 }); if (s.crash && has(m.d.pRun)) return P("run", { up: Math.abs(Math.sin(m.st * 13)) * 9, rot: 0.03 * Math.sin(m.st * 26) }); return s.move === "leap" ? P("hit", { rot: -0.32 + 0.64 * u }) : P(m.d.pWind === m.d.pLunge ? "idle" : "hit", { rot: m.d.pWind === m.d.pLunge ? 0.2 : 0, up: Math.abs(Math.sin(m.st * (s.heavy ? 15 : 19))) * (s.heavy ? 5 : 7) }); }
     if (m.state === "recover") {   // 휘두른 자세로 잠깐 멈췄다가 숨을 고름
+      if (m.stun && has(m.d.pStun)) return P("stun", { ox: Math.sin(m.st * 5) * 4, rot: 0.025 * Math.sin(m.st * 5), sy: 1 + 0.015 * Math.sin(m.st * 9) }); if (s.kind === "rampage" && has(m.d.pStun) && m.st > 0.25) return P("stun", { sy: 1 + 0.02 * Math.sin(m.st * 10) });
+      if ((s.kind === "stomp" || s.kind === "leapslam" || s.kind === "rampage") && has(m.d.pSmash) && m.st < 0.45) return P("smash", { ox: 6 }); if (s.kind === "sweep" && has(m.d.pSwing) && m.st < 0.35) return P("swing", { ox: 4 }); if (s.kind === "boulder" && has(m.d.pT2) && m.st < 0.35) return P("t2");
       if ((s.pose === "heavy" || s.pose === "rampage") && m.st < 0.35) return P("idle", { rot: 0.22, ox: 18, sy: 0.96 });
       if (s.pose === "toss" && has(m.d.pUp) && m.st < 0.22) return P("up", { rot: -0.03 }); if (s.pose === "plant" && has(m.d.pDown) && m.st < 0.4) return P("down");
-      if (m.st < Math.min(0.28, s.rec * 0.5) && s.pose && s.pose !== "bite" && s.pose !== "toss") return s.pose === "shove" || s.pose === "cast" || s.pose === "plant" ? P("wind") : s.pose === "rollout" && has(m.d.pT2) && !has(m.d.pRoll) ? P("t2", { rot: 0.2 * (1 - m.st / 0.15 * 0.5), ox: 6, up: 10, sy: 0.9, sx: 1.03 }) : s.pose === "rollout" || (s.pose === "throw" && !m.d.pLunge && !has(m.d.pT2)) ? P("idle", { rot: 0.08, ox: 8, sy: 0.96 }) : s.pose === "throw" && has(m.d.pT2) ? P("t2") : P("hit");
+      if (m.st < Math.min(0.28, s.rec * 0.5) && s.pose && s.pose !== "bite" && s.pose !== "toss") return s.pose === "shove" || s.pose === "cast" || s.pose === "plant" ? P("wind") : s.pose === "rollout" && has(m.d.pRoll) ? P("roll") : s.pose === "rollout" && has(m.d.pT2) && !has(m.d.pRoll) ? P("t2", { rot: 0.2 * (1 - m.st / 0.15 * 0.5), ox: 6, up: 10, sy: 0.9, sx: 1.03 }) : s.pose === "rollout" || (s.pose === "throw" && !m.d.pLunge && !has(m.d.pT2)) ? P("idle", { rot: 0.08, ox: 8, sy: 0.96 }) : s.pose === "throw" && has(m.d.pT2) ? P("t2") : P("hit");
       return P("idle", { sy: 0.96 + 0.025 * Math.sin(m.st * 13), sx: 1.02, rot: m.stun ? 0.12 : 0.03 });
     }
     return null;
@@ -418,7 +436,7 @@ window.AU = window.AU || {};
   };
   // 그림 이름과 그릴 너비
   A.art = function (m, a) {
-    const d = m.d, key = a.key === "wind" ? d.pWind : a.key === "hit" ? d.pLunge || d.pWind : a.key === "t1" ? d.pT1 : a.key === "t2" ? d.pT2 : a.key === "roll" ? d.pRoll : a.key === "up" ? d.pUp : a.key === "down" ? d.pDown : d.walkIdle || d.sprite, k = key && AU.Img.has(key) ? key : d.sprite, im = AU.Img.get(k);
+    const d = m.d, key = a.key === "wind" ? d.pWind : a.key === "hit" ? d.pLunge || d.pWind : a.key === "t1" ? d.pT1 : a.key === "t2" ? d.pT2 : a.key === "roll" ? d.pRoll : a.key === "up" ? d.pUp : a.key === "down" ? d.pDown : a.key === "swing" ? d.pSwing : a.key === "smash" ? d.pSmash : a.key === "run" ? d.pRun : a.key === "stun" ? d.pStun : d.walkIdle || d.sprite, k = key && AU.Img.has(key) ? key : d.sprite, im = AU.Img.get(k);
     return { im, dw: k === d.sprite && !d.walkIdle ? d.sw : d.sw * im.naturalWidth / (d.walkRefW || im.naturalWidth) };
   };
 })();

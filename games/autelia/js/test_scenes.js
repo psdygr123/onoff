@@ -14,9 +14,9 @@ window.AU = window.AU || {};
     q_a1_variant: { flags: { nikos_leo: true } },   // 1장과 2장 사이 니코스의 부탁
     q_a3_recon: { flags: { yard_clear: true } },
     q_h1a: { flags: { hide_outer_clear: true }, items: ["hide_ledger"] },
-    q_h1c: { flags: { lab_cleared: true, choice_faustos_records: "take" } },
-    q_h1d: { flags: { study_met: true, viren_mutated: true, boss_hide_viren2: true } },
-    q_h1f: { flags: { umbra_summoned: true } },
+    q_h1c: { flags: { lab_cleared: true, kaya_met: true, choice_faustos_records: "take" } },
+    q_h1d: { flags: { study_met: true, study_left: true, viren_mutated: true, viren_crystal: true, viren_x: 460, boss_hide_viren2: true } },
+    q_h1f: { flags: { fall_seen: true, fall_fork: true, gorge_met: true } },
     q_h1h: { flags: { clearing_seen: true } },
     q_v2n: { flags: { night_open: true, choice_night_fire: "leandro", choice_night_box: "open", night_dawn: true } },
     q_v6: { flags: { night6_open: true } },
@@ -44,7 +44,7 @@ window.AU = window.AU || {};
     q_v35: { flags: { choice_water_keeper: "neighbors" } }
   }, AU.TEST_DONE);
 
-  const umbraDone = (choice) => ({ quest: "q_h1f", upto: 1, map: "hide_boss", x: 420, flags: { umbra_summoned: true, choice_faustos_records: choice }, run: () => AU.Hideout.umbraDown() });
+  const GORGE = (choice) => ({ quest: "q_h1f", upto: 2, map: "hide_exit", x: 2380, flags: { fall_seen: true, fall_fork: true, choice_faustos_records: choice } });
   const LAB = { quest: "q_h1c", upto: 3, map: "hide_lab", flags: { lab_cleared: true } };
 
   const CAMP = { quest: "q_v2n", map: "d_camp", flags: { night_open: true } };
@@ -62,14 +62,17 @@ window.AU = window.AU || {};
     { id: "outer-push", quest: "q_h1a", map: "hide_outer", x: 120, name: "두 번째 잠입: 상자를 밀며 아지트 외곽으로" },
     { id: "outer-push-half", quest: "q_h1a", spots: ["hide_cargo"], map: "hide_outer", x: 1290, name: "두 번째 잠입의 뒷부분 (수송 우리 옆부터)" },
     { id: "researcher", quest: "q_h1a", upto: 1, flags: { hide_outer_clear: true }, map: "hide_duel", x: 160, boss: true, name: "보스: 연구원 비렌 (갱도 입구)" },
-    { id: "lab-cell", ...LAB, x: 1880, name: "레오 구출 (감방)" },
+    { id: "lab-cell", ...LAB, x: 1880, name: "감방의 레오와 카야" },
     { id: "lab-records", ...LAB, spots: ["lab_cell"], x: 1160, name: "실험 기록 갈림길 (챙긴다 / 태운다)" },
-    { id: "viren-inject", quest: "q_h1d", flags: { study_met: true }, map: "hide_study", x: 330, name: "파우스토스가 비렌에게 주사를 놓는 장면", run: (G, W) => { AU.Hideout.studyRoom(false); const v = W.monsters.find((m) => m.type === "hide_viren2"); if (v) AU.Hideout.inject(W, v); } },
-    { id: "viren-mut", quest: "q_h1d", flags: { viren_mutated: true }, map: "hide_study", x: 200, boss: true, name: "보스: 변형된 비렌 바로 시작" },
-    { id: "umbra-birth", quest: "q_h1f", map: "hide_boss", x: 90, name: "마지막 실험, 움브라의 탄생" },
-    { id: "umbra", quest: "q_h1f", flags: { umbra_summoned: true }, map: "hide_boss", x: 160, boss: true, name: "보스: 움브라 바로 시작" },
-    { id: "umbra-after-take", ...umbraDone("take"), name: "움브라를 쓰러뜨린 뒤 (기록을 챙김)" },
-    { id: "umbra-after-burn", ...umbraDone("burn"), name: "움브라를 쓰러뜨린 뒤 (기록을 태움)" },
+    { id: "viren-study-end", quest: "q_h1d", flags: { study_met: true }, map: "hide_study", x: 330, name: "비렌이 지고, 파우스토스가 먼저 걸어 나가는 장면", run: (G, W) => { AU.Hideout.studyRoom(false); const v = W.monsters.find((m) => m.type === "hide_viren2"); if (v) AU.Hideout.studyDown(W, v); } },
+    { id: "viren-inject", quest: "q_h1d", flags: { study_met: true, study_left: true }, map: "hide_boss", x: 90, name: "안쪽 방: 파우스토스가 비렌에게 주사를 놓는 장면" },
+    { id: "viren-mut", quest: "q_h1d", flags: { study_met: true, study_left: true, viren_mutated: true }, map: "hide_boss", x: 200, boss: true, name: "보스: 변형된 비렌 바로 시작" },
+    { id: "viren-end", quest: "q_h1f", map: "hide_boss", x: 420, flags: { viren_crystal: false }, name: "비렌의 끝 (손과 검은 병)", run: (G, W) => AU.Hideout.virenDown(W, { x: 620 }) },
+    { id: "boss-door", quest: "q_h1f", map: "hide_boss", x: 640, name: "잠긴 쇠문과 무너지기 시작하는 아지트" },
+    { id: "escape", quest: "q_h1f", upto: 1, map: "hide_fall", x: 3620, name: "무너지는 아지트에서 탈출" },
+    { id: "gorge-take", ...GORGE("take"), name: "협곡에서 만난 사람들 (기록을 챙김)" },
+    { id: "gorge-burn", ...GORGE("burn"), name: "협곡에서 만난 사람들 (기록을 태움)" },
+    { id: "kaya-box", quest: "q_h1w", map: "hide_exit", x: 1760, name: "돌 상자 곁의 카야" },
     { id: "clearing-crate", quest: "q_h1h", upto: 1, spots: ["cl_track", "cl_fire", "cl_crate"], map: "harbor_clearing", x: 1240, flags: { clearing_seen: true }, name: "상자 바닥의 물결무늬" },
     { id: "clearing-leo", quest: "q_h1h", upto: 2, map: "harbor_clearing", x: 1240, flags: { clearing_seen: true }, name: "레오에게 건네는 말 (세 갈래)" },
     { id: "act1-end", after: "q_h1h", name: "1막을 마친 직후", map: "porto" },
@@ -143,7 +146,7 @@ window.AU = window.AU || {};
     { id: "side-flower", after: "q_v8", map: "d_city", x: 670, name: "곁의 이야기: 넘어졌던 아이 (일으켜 준 쪽)" },
     { id: "side-flower-passed", after: "q_v8", map: "d_city", x: 670, name: "곁의 이야기: 넘어졌던 아이 (지나친 쪽)", run: (G) => { G.S.prologue.flags.fallen_kid_helped = false; } },
     { id: "side-chair", after: "q_v14", map: "d_city", x: 3010, name: "곁의 이야기: 사바의 빈 의자" },
-    { id: "side-viren", after: "q_v24", map: "d_city", x: 2900, name: "곁의 이야기: 비렌의 편지" },
+    { id: "side-viren", after: "q_v24", map: "d_city", x: 2900, name: "곁의 이야기: 우물장이의 약" },
     { id: "side-count", after: "q_v28", map: "d_city", x: 640, name: "곁의 이야기: 상자 세는 아이" },
     { id: "side-names", after: "q_v35", map: "d_city", x: 1640, name: "곁의 이야기: 우물의 이름" },
 
