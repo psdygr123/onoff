@@ -3,7 +3,7 @@
 window.AU = window.AU || {};
 (function () {
   const C = AU.CONFIG, W = C.W, H = C.H, GROUND = C.GROUND;
-  const NPC_STRIDE = 22;   // 주민 걷기 그림: 이만큼(px) 걸을 때마다 다음 칸(걸은 거리 기준이라 멈추면 다리도 멈춤. 너무 작으면 제자리 종종걸음처럼 보임)
+  const NPC_STRIDE = 22;   // 주민 걷기 그림: 이만큼(px) 걸을 때마다 다음 칸(걸은 거리 기준이라 멈추면 다리도 멈춤. 너무 작으면 제자리 종종걸음처럼 보임). 보폭이 다른 사람은 AU.NPCS의 stride로 따로 정함
   const rnd = (a, b) => a + Math.random() * (b - a);
   const sign = (n) => (n > 0 ? 1 : n < 0 ? -1 : 0);
 
@@ -849,7 +849,7 @@ window.AU = window.AU || {};
       if (this.npcEdit) { const ny = n.npcY || GROUND; ctx.save(); ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeStyle = "#FFE08A"; ctx.strokeRect(n.x - 55, ny - 190, 110, 220); ctx.setLineDash([]); ctx.font = "700 14px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(30,22,15,.8)"; ctx.fillRect(n.x - 52, ny + 34, 104, 20); ctx.fillStyle = "#FFE08A"; ctx.fillText(Math.round(n.x) + " , " + Math.round(ny), n.x, ny + 49); ctx.restore(); }
       const d0 = AU.NPCS[n.id], y = n.npcY || GROUND, face = n.patrol && n._walk ? n._f : (this.player.x < n.x ? -1 : 1);
       /* 걷기 그림(<그림 이름>_walk, 4칸)이 있으면 걸은 거리에 맞춰 한 칸씩 넘김. 없을 때만 예전처럼 한 장을 기울여 걷는 흉내 */
-      const wkey = d0.sprite + "_walk", real = n.patrol && n._walk && AU.Img.has(wkey) && AU.Img.has(d0.sprite), wf = real ? Math.floor((n._step || 0) / NPC_STRIDE) % (AU.Img.map[wkey].frames || 4) : 0;
+      const wkey = d0.sprite + "_walk", real = n.patrol && n._walk && AU.Img.has(wkey) && AU.Img.has(d0.sprite), wf = real ? Math.floor((n._step || 0) / (d0.stride || NPC_STRIDE)) % (AU.Img.map[wkey].frames || 4) : 0;
       const d = real ? Object.assign({}, d0, { sprite: wkey }) : d0, sf = wf;
       const fit = real ? this.walkFit(d0.sprite, wkey) : null;   // 걷기 그림을 서 있는 그림의 실제 몸 높이·발 위치에 맞춤(커졌다 작아졌다 하지 않게)
       const bob = fit ? fit.gap * 150 * (d0.scale || 1) : n.patrol && n._walk && !real ? Math.abs(Math.sin((n._step || 0) * 0.11)) * 3 * Math.min(1, n._v / 20) : 0;

@@ -11,9 +11,9 @@ window.AU = window.AU || {};
 
   /* ---------- 사람들 ---------- */
   Object.assign(AU.NPCS, {
-    esc_leo: { name: "레오", title: "부두 짐꾼", sprite: "leo", portrait: "pt_leo", quests: [], get idle() { return here("hide_lab") ? ["카야 씨가 조용히 하래요. 벽 너머를 듣고 있어요.", "할아버지가 다리를 다치셨어요. 제가 부축할게요."] : here(MAP) ? ["할아버지는 제가 부축할게요!"] : ["하늘이 이렇게 넓었나요."]; } },
-    kaya: { name: "카야", title: "귀가 밝은 사람", sprite: "npc_kaya", portrait: "pt_kaya", scale: 0.94, quests: [], get idle() { return here("hide_lab") ? ["여긴 내가 듣고 있을게. 다녀와.", "이쪽으로 오는 사람은 없어. 아직은."] : here(MAP) ? ["내가 멈추라면 멈춰."] : here("guild_hall") ? ["손끝은 아직 까매. 어제보단 나아.", "여기 우물은 소리가 맑아. 마셔도 돼.", "다녀와. 발소리는 외워 뒀으니까."] : ["아직 듣고 있어."]; } },
-    esc_porter: { name: "늙은 짐꾼", title: "부두", sprite: "npc_oldporter", portrait: "", quests: [], get idle() { return here("hide_lab") ? ["젊은이들이 고생이지. 나는 이 다리만 말을 들으면 되는데."] : ["고맙네. 정말 고맙네."]; } }
+    esc_leo: { name: "레오", title: "부두 짐꾼", sprite: "leo", stride: 28, portrait: "pt_leo", quests: [], get idle() { return here("hide_lab") ? ["카야 씨가 조용히 하래요. 벽 너머를 듣고 있어요.", "할아버지가 다리를 다치셨어요. 제가 부축할게요."] : here(MAP) ? ["할아버지는 제가 부축할게요!"] : ["하늘이 이렇게 넓었나요."]; } },
+    kaya: { name: "카야", title: "귀가 밝은 사람", sprite: "npc_kaya", stride: 25, portrait: "pt_kaya", scale: 0.94, quests: [], get idle() { return here("hide_lab") ? ["여긴 내가 듣고 있을게. 다녀와.", "이쪽으로 오는 사람은 없어. 아직은."] : here(MAP) ? ["내가 멈추라면 멈춰."] : here("guild_hall") ? ["손끝은 아직 까매. 어제보단 나아.", "여기 우물은 소리가 맑아. 마셔도 돼.", "다녀와. 발소리는 외워 뒀으니까."] : ["아직 듣고 있어."]; } },
+    esc_porter: { name: "늙은 짐꾼", title: "부두", sprite: "npc_oldporter", stride: 29, portrait: "", quests: [], get idle() { return here("hide_lab") ? ["젊은이들이 고생이지. 나는 이 다리만 말을 들으면 되는데."] : ["고맙네. 정말 고맙네."]; } }
   });
   const leo = { id: "esc_leo", x: 0 }, kaya = { id: "kaya", x: 0 }, porter = { id: "esc_porter", x: 0 }, CREW = [kaya, leo, porter], GAP = [100, 205, 310];
   // 감방 앞에서 숨어 기다림: 카야를 만난 뒤부터 문을 살필 때까지
@@ -22,7 +22,7 @@ window.AU = window.AU || {};
 
   /* 쇠창살 감방과 그 안의 세 사람(12-29). 처음에는 창살 너머로 보이고, 자물쇠를 풀면 창살이 걷히고, '밖으로 나옵니다'에서 레오와 짐꾼이, '카야가 창살 밖으로'에서 카야가 걸어 나옴 */
   { const CX = 2050, CW = 330, K = CW / 500, X0 = CX - CW / 2, TOP = 442, BOT = 538, m = AU.MAPS.hide_lab, old = m.deco;
-    const HOLE = [[74, 164], [214, 308], [368, 460]].map((h) => h.map((v) => X0 + v * K)), IN = [["leo", 0, 1950, 141], ["npc_oldporter", 1, 2262, 141], ["npc_kaya", 2, 2160, 133]]; let out = {};
+    const HOLE = [[74, 164], [214, 308], [368, 460]].map((h) => h.map((v) => X0 + v * K)), IN = [["leo", 0, 1950, 141], ["npc_oldporter", 1, 2262, 141], ["npc_kaya", 2, 2160, 133]], STEP = { leo: 26, npc_oldporter: 28, npc_kaya: 24 }; let out = {};   // STEP: 이만큼 걸을 때마다 걷기 그림의 다음 칸(보폭에 맞춘 값)
     const at = (re) => { const d = AU.UI.dialog; if (!d || !d.lines) return false; const k = d.lines.findIndex((l) => re.test(typeof l === "string" ? l : (l && l.t) || "")); return k >= 0 && d.i >= k; };
     m.deco = (ctx, W, layer) => {
       if (old) old(ctx, W, layer); if ((layer !== "back" && layer !== "front") || !S_()) return; const q = S_().quests.q_h1c, inside = !F_().kaya_met && !!q && q.state === "active", now = performance.now();
@@ -31,7 +31,7 @@ window.AU = window.AU || {};
       for (const [key, i, x1, h] of IN) { const t0 = key === "npc_kaya" ? out.b : out.a, [a, b] = HOLE[i], x0 = (a + b) / 2, len = Math.abs(x1 - x0), k = t0 ? Math.min(1, (now - t0) / 1000 * 95 / Math.max(40, len)) : 0, walk = k > 0 && k < 1 && len > 20; if ((layer === "front") !== (k > 0)) continue;
         const face = W.player.x < x0 ? -1 : 1; ctx.save();
         if (!k) { ctx.beginPath(); ctx.rect(a, TOP, b - a, BOT - TOP); ctx.clip(); W.sprite(ctx, key, x0 + (key === "npc_kaya" ? 6 : 0), TOP + 14 + h, h, key === "npc_kaya" ? 1 : face, 0); ctx.fillStyle = "rgba(24,14,34,.34)"; ctx.fillRect(a, TOP, b - a, BOT - TOP); }
-        else { const wk = walk && AU.Img.has(key + "_walk"), x = x0 + (x1 - x0) * k; W.sprite(ctx, wk ? key + "_walk" : key, x, FLOOR + 2 - (walk && !wk ? Math.abs(Math.sin(now / 130)) * 3 : 0), h, walk ? Math.sign(x1 - x0) : W.player.x < x ? -1 : 1, wk ? Math.floor(now / 170) % 4 : 0); }
+        else { const wk = walk && AU.Img.has(key + "_walk"), x = x0 + (x1 - x0) * k; W.sprite(ctx, wk ? key + "_walk" : key, x, FLOOR + 2 - (walk && !wk ? Math.abs(Math.sin(now / 130)) * 3 : 0), h, walk ? Math.sign(x1 - x0) : W.player.x < x ? -1 : 1, wk ? Math.floor(len * k / STEP[key]) % 4 : 0); }
         ctx.restore(); }
       if (layer === "back" && AU.Img.has("ob_lab_cell_bars")) { const k = out.key ? Math.min(1, (now - out.key) / 600) : 0, im = AU.Img.get("ob_lab_cell_bars"), h = CW * im.naturalHeight / im.naturalWidth; if (k < 1) { ctx.save(); ctx.globalAlpha = 1 - k; ctx.drawImage(im, X0, FLOOR + 6 - h, CW, h); ctx.restore(); } }
     }; }
@@ -150,11 +150,18 @@ window.AU = window.AU || {};
   setInterval(beat, 40);
   const startStop = (W, c, t, k) => { const p = W.player, edge = p.x - V * c.w * k - 20; T.s = { kind: "stop", t, c, edge, wide: 270, land: t + c.w * k + 0.3 }; callOut("멈춰!", "#B02A2A"); play("warn"); };
   // 세 사람: 평소에는 주인공 곁, "멈춰!"에는 그 자리에, "지금!"에는 먼저 달려 나감(늦으면 앞에서 기다림). 발판 위에서는 발판 높이로
+  // 나란히 달릴 때는 자리를 지나친 곳을 목표로 두고 빠르기만 맞춤. 자리에 닿을 때마다 서면 서 있는 그림과 걷는 그림이 번갈아 깜빡임
+  const between = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const follow = (n, lead, p) => {
+    const off = n.x - lead, go = p.vx < -5; if (!n._run) { if (off > 14) n._run = true; else return; }
+    if (go && off > -170) goTo(n, Math.max(120, lead - 60), between(-p.vx + off * 3, 100, 240)); else if (off > 4) goTo(n, lead, between(off * 5, 90, 205)); else { n._run = false; goTo(n, n.x, 0); }
+  };
   const crew = (W) => {
     const p = W.player, s = T.s; CREW.forEach((n, i) => {
-      if (s && s.kind === "stop") goTo(n, i ? n.x : Math.min(n.x, s.edge + 24), 225);   // 카야만 돌이 쏟아질 자리 바로 앞에 나가 섬
-     
-      else { const lead = s && s.kind === "go" ? Math.min(p.x + LEAD[i], s.x - 96 - (2 - i) * 34) : p.x + LEAD[i]; const to = Math.max(120, Math.min(n.x, lead)); if (Math.abs(to - n.x) > 10 || p.vx < -5 || s) goTo(n, to, s ? 235 : 205); }
+      const side = p.x + LEAD[i], spot = s && s.kind === "go" ? s.x - 96 - (2 - i) * 34 : Infinity;
+      if (s && s.kind === "stop") { n._run = false; goTo(n, i ? n.x : Math.min(n.x, s.edge + 24), 225); }   // 카야만 돌이 쏟아질 자리 바로 앞에 나가 섬
+      else if (spot < side && n.x > spot && p.vx > -5) { n._run = true; goTo(n, spot, 235); }   // 주인공이 달리기 시작하면 앞에서 서지 않고 그대로 함께 달림
+      else follow(n, Math.max(120, side), p);
       const a = PIT[0] - 30, b = PIT[1] + 30, up = T.i > 2 || T.pit; let y = FLOOR; if (up && n.x > a && n.x < b) { const e = Math.min(1, Math.min(n.x - a, b - n.x) / 46); y = FLOOR - (FLOOR - DECK) * e - Math.sin(e * Math.PI) * 26; } n.npcY = y;
     });
   };
