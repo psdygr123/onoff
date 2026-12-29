@@ -37,7 +37,7 @@ window.AU = window.AU || {};
     exit_bearer_a: { name: "길드원", title: "짐 나르는", sprite: "npc_alexios", portrait: "pt_npc_alexios", idle: ["이상하네요. 분명히 닦았는데 상자 바닥이 또 젖었어요."] },
     exit_bearer_b: { name: "길드원", title: "짐 나르는", sprite: "npc_sailor", portrait: "pt_npc_sailor", idle: ["돌 몇 개인데 이렇게 무겁다니. 물을 먹은 것처럼 무거워요."] }
   });
-  const exKas = { id: "exit_kas", x: 2150 }, EXIT_NPCS = [exKas, { id: "exit_bearer_a", x: 1345 }, { id: "exit_bearer_b", x: 1760 }, { id: "kaya", x: 1478 }];
+  const exKas = { id: "exit_kas", x: 2150 }, EXIT_NPCS = [exKas, { id: "exit_bearer_a", x: 1345 }, { id: "exit_bearer_b", x: 1760 }, { id: "kaya", x: 1438 }];
   AU.Hideout.kayaListens = () => qs("q_h1w") === "active" && !got("q_h1w", "ex_biren");   // 돌 상자 곁에 앉아 귀를 기울이는 동안
   // 12-29 탈출한 직후: 레오·늙은 짐꾼·카야가 밖에 있고, 카시안·제페토·바르샤가 왼쪽에서 걸어옴
   const gLeo = { id: "esc_leo", x: 2270 }, ALLIES = [{ id: "porto_foreman", x: 1910 }, { id: "jepeto", x: 1785 }, { id: "barsha", x: 1660 }], GATHER = [gLeo, { id: "esc_porter", x: 2190 }, { id: "kaya", x: 2105 }];

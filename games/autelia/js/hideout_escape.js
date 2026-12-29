@@ -12,7 +12,7 @@ window.AU = window.AU || {};
   /* ---------- 사람들 ---------- */
   Object.assign(AU.NPCS, {
     esc_leo: { name: "레오", title: "부두 짐꾼", sprite: "leo", stride: 28, portrait: "pt_leo", quests: [], get idle() { return here("hide_lab") ? ["카야 씨가 조용히 하래요. 벽 너머를 듣고 있어요.", "할아버지가 다리를 다치셨어요. 제가 부축할게요."] : here(MAP) ? ["할아버지는 제가 부축할게요!"] : ["하늘이 이렇게 넓었나요."]; } },
-    kaya: { name: "카야", title: "귀가 밝은 사람", get sprite() { return here("hide_exit") && AU.Hideout.kayaListens && AU.Hideout.kayaListens() ? "npc_kaya_listen" : "npc_kaya"; }, stride: 26, portrait: "pt_kaya", scale: 0.94, quests: [], get idle() { return here("hide_lab") ? ["여긴 내가 듣고 있을게. 다녀와.", "이쪽으로 오는 사람은 없어. 아직은."] : here(MAP) ? ["내가 멈추라면 멈춰."] : here("guild_hall") ? ["손끝은 아직 까매. 어제보단 나아.", "여기 우물은 소리가 맑아. 마셔도 돼.", "다녀와. 발소리는 외워 뒀으니까."] : ["아직 듣고 있어."]; } },
+    kaya: { name: "카야", title: "귀가 밝은 사람", get sprite() { return here("hide_exit") && AU.Hideout.kayaListens && AU.Hideout.kayaListens() ? "npc_kaya_listen" : "npc_kaya"; }, get faceFix() { return this.sprite === "npc_kaya_listen" ? 1 : 0; }, stride: 26, portrait: "pt_kaya", scale: 0.94, quests: [], get idle() { return here("hide_lab") ? ["여긴 내가 듣고 있을게. 다녀와.", "이쪽으로 오는 사람은 없어. 아직은."] : here(MAP) ? ["내가 멈추라면 멈춰."] : here("guild_hall") ? ["손끝은 아직 까매. 어제보단 나아.", "여기 우물은 소리가 맑아. 마셔도 돼.", "다녀와. 발소리는 외워 뒀으니까."] : ["아직 듣고 있어."]; } },
     esc_porter: { name: "늙은 짐꾼", title: "부두", sprite: "npc_oldporter", stride: 29, portrait: "", quests: [], get idle() { return here("hide_lab") ? ["젊은이들이 고생이지. 나는 이 다리만 말을 들으면 되는데."] : ["고맙네. 정말 고맙네."]; } }
   });
   const leo = { id: "esc_leo", x: 0 }, kaya = { id: "kaya", x: 0 }, porter = { id: "esc_porter", x: 0 }, CREW = [kaya, leo, porter], GAP = [100, 205, 310];
