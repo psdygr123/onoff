@@ -54,19 +54,23 @@ const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.
   const isNew = new RegExp('/bgm/(' + real.map((x) => x[0]).join('|') + ')\\.mp3');
   await p.route(isNew, (rt) => { asked.push(rt.request().url().split('/').pop()); return serve ? rt.fulfill({ status: 200, contentType: 'audio/mpeg', body: stub }) : rt.fulfill({ status: 404, body: '' }); });
   const go = async (m) => { await ev((x) => { AU.World.enterMap(x, AU.MAPS[x].start || 200, true); }, m); };
-  const st = () => ev(() => ({ cur: AU.Bgm.cur, src: AU.Bgm.el && AU.Bgm.el.src.split('/').pop(), playing: !!AU.Bgm.el && !AU.Bgm.el.paused && AU.Bgm.el.currentTime > 0, vol: AU.Bgm.el && +AU.Bgm.el.volume.toFixed(3), failed: AU.Bgm.failed }));
+  const st = () => ev(() => ({ cur: AU.Bgm.cur, src: AU.Bgm.el && AU.Bgm.el.src.split('/').pop(), playing: !!AU.Bgm.el && !AU.Bgm.el.paused && AU.Bgm.el.currentTime > 0, vol: AU.Bgm.el && +AU.Bgm.el.volume.toFixed(3), failed: AU.Bgm.failed, loop: !!AU.Bgm.el && AU.Bgm.el.loop }));
   const until = async (cur) => { let s; for (let i = 0; i < 60; i++) { s = await st(); if (s.cur === cur && s.playing && s.vol > 0.05) return s; await sleep(250); } return s; };
   await go('d_mine'); let s = await until('hide_tunnel'); note('D1', '새 곡 파일이 없으면 예전 곡이 이어서 나옴', s.cur === 'hide_tunnel' && s.playing && s.vol > 0.05 && !s.failed && asked.some((x) => /^mine/.test(x)), JSON.stringify(s));
   await go('d_domefire'); s = await until('raid'); note('D2', '싸움 자리도 예전 곡으로 돌아감', s.cur === 'raid' && s.playing && !s.failed, JSON.stringify(s));
   serve = true; await ev(() => { AU.Bgm.bad = {}; }); await go('d_mine'); s = await until('mine'); note('D3', '파일이 있으면 새 곡이 나옴', s.cur === 'mine' && s.playing && s.vol > 0.05, JSON.stringify(s));
+  const ver = await ev(() => AU.MUSIC.find((x) => x.key === 'mine').ver); note('D3b', '새로 간 파일 번호로 부르고, 곡이 끝나면 처음부터 반복하도록 켜져 있음', s.src === 'mine.mp3?v=' + ver && ver > 1 && s.loop === true, s.src);
   await go('d_bunk'); await sleep(500); const s2 = await st(); note('D4', '같은 갱도 안에서는 끊기지 않고 이어짐', s2.cur === 'mine' && s2.playing && s2.vol > 0.05, JSON.stringify(s2));
   const frames = await ev(() => new Promise((ok) => { let n = 0; const t = performance.now(), f = () => { n++; performance.now() - t > 1000 ? ok(n) : requestAnimationFrame(f); }; f(); })); note('D5', '게임 화면이 계속 돌아감', frames > 5, frames + '장/초');
 
   /* E. 제작자 표시 */
   await ev(() => { AU.UI.close(); AU.UI.open('menu'); }); await sleep(150); const mb = await p.$('text=음악 제작자'); note('E1', '메뉴에 음악 제작자 단추', !!mb); if (mb) await mb.click(); await sleep(150);
-  const rows = await ev(() => [...document.querySelectorAll('.musiclist li')].map((l) => ({ t: l.textContent, a: [...l.querySelectorAll('a')].map((x) => x.href) }))), all = await ev(() => AU.MUSIC.map((x) => ({ title: x.title, artist: x.artist, lic: x.license, url: x.url })));
-  const miss = all.filter((x) => !rows.some((q) => q.t.includes(x.title) && q.t.includes(x.artist) && q.t.includes(x.lic.name) && q.a.includes(x.lic.url) && q.a.some((u) => u.startsWith('https://')))); const free = all.filter((x) => x.lic.name === 'CC0 1.0');
-  note('E2', '13곡의 곡·제작자·조건·조건 링크가 보임(CC0 ' + free.length + '곡)', !miss.length && rows.length === 13 && free.length === 13, miss.map((x) => x.title).join(','));
+  const rows = await ev(() => [...document.querySelectorAll('.musiclist li')].map((l) => ({ t: l.textContent, a: [...l.querySelectorAll('a')].map((x) => x.href) }))), all = await ev(() => AU.MUSIC.map((x) => ({ title: x.title, artist: x.artist, lic: x.license, url: x.url, credit: x.credit })));
+  const miss = all.filter((x) => !rows.some((q) => q.t.includes(x.title) && q.t.includes(x.artist) && q.t.includes(x.lic.name) && q.a.includes(x.lic.url) && q.a.some((u) => u.startsWith('https://')))); const kind = (n) => all.filter((x) => x.lic.name === n), by4 = kind('CC BY 4.0');
+  note('E2', '13곡의 곡·제작자·조건·조건 링크가 보임(CC0 ' + kind('CC0 1.0').length + '곡, CC BY 4.0 ' + by4.length + '곡)', !miss.length && rows.length === 13 && kind('CC0 1.0').length === 5 && by4.length === 8, miss.map((x) => x.title).join(','));
+  /* 제작자가 누리집에 적어 둔 표시 문구가 곡마다 그대로 보여야 함 */
+  const plain = by4.filter((x) => !rows.some((q) => q.t.includes('"' + x.title + '" Kevin MacLeod (incompetech.com)Licensed under Creative Commons: By Attribution 4.0 Licensehttp://creativecommons.org/licenses/by/4.0/') && q.a.includes('http://creativecommons.org/licenses/by/4.0/')));
+  note('E2b', 'CC BY 8곡에 제작자가 정한 표시 문구가 그대로 있음', by4.length === 8 && !plain.length, plain.map((x) => x.title).join(','));
   note('E3', '바꾼 점을 밝힘', await ev(() => document.querySelector('.win, #window, body').textContent.includes(AU.MUSIC.CHANGES)));
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/music_credits.png' });
   await set(false); await ev(() => { AU.UI.open('menu'); }); await sleep(100); note('E4', '준비된 곡이 없으면 단추도 없음', !(await p.$('text=음악 제작자')));
