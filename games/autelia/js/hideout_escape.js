@@ -72,11 +72,11 @@ window.AU = window.AU || {};
   H.escapeGuide = () => new Promise((res) => {
     const UI = AU.UI, F = F_(); if (F.escape_guide || UI.modal || !UI.modalEl) return res(); F.escape_guide = true;
     const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }, key = (k) => (AU.keyLabel ? AU.keyLabel(AU.Input.bindings[k]) : k);
-    const w = UI.modalEl, box = el("div", "panel modal restnote review-step stealthguide pushguide"), cards = el("div", "pg-cards"), ul = el("ul", "sg-list"), ch = el("div", "choices"), b = el("button", "primary", "알겠어요");
+    const w = UI.modalEl, box = el("div", "panel modal restnote review-step stealthguide pushguide"), cards = el("div", "pg-cards"), ul = el("ul", "sg-list"), ch = el("div", "choices"), b = el("button", "btn primary", "알겠어요");
     const close = () => { UI.modal = false; w.classList.add("hidden"); w.innerHTML = ""; AU.G.save("escape"); res(); };
     // 그림 세 장: 카야의 외침마다 어떻게 움직이는지(상자 밀기 안내와 같은 틀)
     [["out", "stop", "'멈춰!'", "바로 서세요. 조금 앞에 돌이 쏟아져요."], ["safe", "go", "'지금!'", "바로 달리세요. 서 있던 자리에도 돌이 떨어져요."], ["move", "up", "'위로!'", "바닥이 꺼져요. 나무 발판으로 뛰어올라 건너세요."]].forEach(([c, k, t, d]) => { const e = el("div", "pg-card pg-" + c); e.append(guidePic(k), el("b", "", t), el("span", "", d)); cards.append(e); });
-    [["움직이기", "[" + key("left") + "] 누르는 동안 달리고, 손을 떼면 바로 서요. 발판에는 [" + key("jump") + "] 눌러 뛰어올라요."],
+    [["움직이기", "[" + key("left") + (AU.TOUCH ? "]를" : "] 키를") + " 누르면 달리고, 손을 떼면 바로 서요. [" + key("jump") + (AU.TOUCH ? "]으로" : "] 키로") + " 발판에 올라요."],
       ["실패하면", "돌에 맞거나 꺼진 바닥에 빠지면 처음부터 다시 달려요. 체력과 물건은 그대로예요."]].forEach(([t, d]) => { const li = el("li"); li.append(el("b", "", t), el("span", "", d)); ul.append(li); });
     b.type = "button"; b.addEventListener("click", close); ch.append(b); box.append(el("h3", "", "탈출: 카야의 말 듣고 달리기"), cards, ul, ch); UI.modal = true; w.classList.remove("hidden"); w.innerHTML = ""; w.append(box); setTimeout(() => b.focus && b.focus(), 30);
   });
