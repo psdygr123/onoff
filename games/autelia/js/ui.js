@@ -116,8 +116,7 @@ window.AU = window.AU || {};
       this.hud.banner = h("div", { class: "banner" });
       this.hud.warn = h("div", { class: "storewarn" });
       this.hud.devBtn = btn("개발", "devbtn", () => this.toggleWin("dev"), { title: "개발 테스트 (F2)" });
-      this.hud.dashEl = h("div", { class: "slot quick hasicon dashicon", title: "이동기: 최대 3번 충전, 10초마다 1번 충전", onclick: () => AU.World.onAction("dash") }, h("div", { class: "sk", text: "이동기" }), h("div", { class: "skey" }), h("div", { class: "scost" }));
-      this.hud.dashEl.style.setProperty("background-image", "url(assets/skill/dash.webp)", "important");   // 11-30 이동기 아이콘(시안 B: 잔상을 남기며 달리는 모험가)
+      this.hud.dashEl = h("div", { class: "slot quick", onclick: () => AU.World.onAction("dash") }, h("div", { class: "sk" }), h("div", { class: "skey" }), h("div", { class: "scost" }));   // 이름·아이콘은 updateHud가 레벨에 맞춰 넣음
       R.append(this.hud.keyhint, panel, topleft, this.hud.menuBtn, h("div", { class: "slots" }, h("div", { class: "srow" }, ...this.hud.slots), h("div", { class: "srow items" }, this.hud.dashEl, ...this.hud.quick)), this.hud.prompt, this.hud.mapName, this.hud.toasts, this.hud.save, this.hud.banner, this.hud.warn, this.hud.devBtn);
       this.hud.cache = {};
       this.winEl = h("div", { class: "winwrap hidden" }); this.dlgEl = h("div", { class: "dialog hidden" }); this.modalEl = h("div", { class: "modalwrap hidden" });
@@ -180,8 +179,13 @@ window.AU = window.AU || {};
       this.hud.quick.forEach((el, i) => { const k = ["potion", "tonic", "scroll", "quick4"][i], n = k === "scroll" ? AU.G.count("town_scroll") : k === "tonic" ? AU.G.count("fatigue_tonic") : k === "quick4" ? AU.G.count("potion_big") : Object.keys(S.inv).filter((x) => AU.ITEMS[x] && AU.ITEMS[x].type === "use" && AU.ITEMS[x].heal).reduce((a, x) => a + S.inv[x], 0);
         this.setText(el.querySelector(".skey"), "qkey" + i, keyOf(k)); this.setText(el.querySelector(".scost"), "qn" + i, "×" + n); el.classList.toggle("empty", n < 1); });   // 11-24 아이템 칸 4개(물약·피로약·귀환·예비)
       { const D = AU.CONFIG.dash, el = this.hud.dashEl, un = S.level >= D.level;
+        if (this.hud.cache.dashOpen !== un) { this.hud.cache.dashOpen = un;   // 12-30 배우는 레벨 전에는 옆의 잠긴 스킬 칸과 같은 모습(아이콘 없이 '잠김')
+          el.classList.toggle("hasicon", un); el.classList.toggle("dashicon", un);
+          if (un) el.style.setProperty("background-image", "url(assets/skill/dash.webp)", "important"); else el.style.removeProperty("background-image");   // 11-30 이동기 아이콘(시안 B: 잔상을 남기며 달리는 모험가)
+          el.title = un ? "이동기: 최대 " + D.max + "번 충전, " + D.recharge + "초마다 1번 충전" : "Lv." + D.level + "에 열려요"; }
+        this.setText(el.querySelector(".sk"), "dsk", un ? "이동기" : "잠김");
         this.setText(el.querySelector(".skey"), "dkey", keyOf("dash"));
-        this.setText(el.querySelector(".scost"), "dn", un ? "●".repeat(p.dashN) + "○".repeat(D.max - p.dashN) + (p.dashN < D.max ? " " + Math.ceil(D.recharge - p.dashRt) + "s" : "") : "Lv." + D.level);
+        this.setText(el.querySelector(".scost"), "dn", un ? "●".repeat(p.dashN) + "○".repeat(D.max - p.dashN) + (p.dashN < D.max ? " " + Math.ceil(D.recharge - p.dashRt) + "s" : "") : "");
         el.classList.toggle("empty", !un || p.dashN < 1); }
       // 스킬 슬롯
       this.hud.slots.forEach((el, i) => {
@@ -739,7 +743,6 @@ window.AU = window.AU || {};
   };
 
   R.menu = function (b) {
-    const S = AU.G.S;
     let items = [["인벤토리", "inventory"], ["장비", "equipment"], ["스탯", "stats"], ["월드맵", "worldmap"], ["퀘스트", "quests"], ["스킬", "skills"], ["모험일지", "journal"], ["나만의 공간", "gallery"], ["기능 안내", "help"], ["키보드 설정", "keysettings"]];
     if (AU.Prologue && AU.Prologue.on) items = items.filter(([, n]) => AU.Prologue.allowWin(n)); // 프롤로그 중에는 필요한 메뉴만
     b.append(h("div", { class: "menugrid" }, items.map(([label, name]) => btn(h("span", null, label, h("em", { text: WIN_KEYS[name] ? "[" + keyOf(WIN_KEYS[name]) + "]" : "" })), "menuitem", () => this.open(name)))));
@@ -748,7 +751,6 @@ window.AU = window.AU || {};
       btn("게임 종료하기", "", () => this.confirm(this.exitMessage(), "저장하고 종료", () => AU.main.exitGame())),
       AU.musicCredits && AU.musicCredits().length ? btn("음악 제작자", "", () => this.open("music")) : null);
     b.append(row);
-    b.append(h("p", { class: "note", text: "저장 위치: 이 브라우저(" + (AU.Store.persistent ? "로컬 저장소" : "저장 공간을 쓸 수 없어 접속을 종료하면 사라집니다") + ") · 마지막 저장: " + (S.savedAt ? new Date(S.savedAt).toLocaleTimeString("ko-KR") : "없음") + " · 버전 " + AU.VERSION }));
   };
 
   /* 12-30 음악 제작자: CC BY 곡(Kevin MacLeod)은 곡, 제작자, 조건과 링크, 바꾼 점을 보여야 쓸 수 있음. 제작자가 적어 둔 문구(credit)를 그대로 보임(js/music_list.js) */
