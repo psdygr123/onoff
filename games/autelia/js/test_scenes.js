@@ -127,7 +127,7 @@ window.AU = window.AU || {};
     { id: "well-3", quest: "q_v27", upto: 2, map: "d_city", x: 3440, name: "셋째 우물: 돌 테 맞추기" },
     { id: "well-night", quest: "q_v28", map: "d_wellnight", x: 3480, flags: { guard_in: true }, name: "우물을 지키는 밤 (도적 세 무리)" },
     { id: "well-night-3", quest: "q_v28", map: "d_wellnight", x: 3480, flags: { guard_in: true, guard_wave: 2 }, name: "우물을 지키는 밤: 세 번째 무리와 멈춘 도적" },
-    { id: "names", quest: "q_v29", map: "d_city", x: 1900, name: "이름을 읽는 아침" },
+    { id: "names", quest: "q_v29", map: "d_city", x: 1900, name: "장부를 펴는 아침" },
     { id: "flags-down", quest: "q_v29", upto: 3, map: "d_city", x: 2200, name: "내려가는 초록 깃발과 돔의 연기" },
     { id: "ep10-end", after: "q_v29", map: "d_city", name: "10화를 마친 직후" },
     { id: "dome-fire", quest: "q_v30", upto: 1, map: "d_domefire", x: 120, name: "불타는 서가 (발판과 밧줄, 장부 다섯 권)" },
@@ -148,7 +148,7 @@ window.AU = window.AU || {};
     { id: "side-chair", after: "q_v14", map: "d_city", x: 3010, name: "곁의 이야기: 사바의 빈 의자" },
     { id: "side-viren", after: "q_v24", map: "d_city", x: 2900, name: "곁의 이야기: 우물장이의 약" },
     { id: "side-count", after: "q_v28", map: "d_city", x: 640, name: "곁의 이야기: 상자 세는 아이" },
-    { id: "side-names", after: "q_v35", map: "d_city", x: 1640, name: "곁의 이야기: 우물의 이름" },
+    { id: "side-names", after: "q_v35", map: "d_city", x: 1640, name: "곁의 이야기: 우물 뚜껑" },
 
     /* 옛 이야기: 코드에만 남아 있고 지금 길에서는 갈 수 없음 */
     { id: "old2", group: "old", name: "옛 2막 2장 (Lv.20)", legacy: () => AU.Act3.devStart(2) },

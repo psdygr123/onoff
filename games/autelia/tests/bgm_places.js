@@ -53,14 +53,16 @@ const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.
   const stub = fs.readFileSync(path.join(ROOT, 'assets/audio/bgm/ending.mp3')); let serve = false, asked = [];
   const isNew = new RegExp('/bgm/(' + real.map((x) => x[0]).join('|') + ')\\.mp3');
   await p.route(isNew, (rt) => { asked.push(rt.request().url().split('/').pop()); return serve ? rt.fulfill({ status: 200, contentType: 'audio/mpeg', body: stub }) : rt.fulfill({ status: 404, body: '' }); });
+  /* 의뢰 없이 들어가면 1초쯤 뒤 도시로 돌려보내는 곳이 있어(불타는 서가, 일꾼들의 잠자리) 그 의뢰를 받은 상태로 둠 */
+  await ev(() => { const S = AU.G.S, on = (id, prog, spots) => { S.quests[id] = { state: 'active', prog, spots, at: Date.now() }; }; on('q_v30', [1, 0], { dm_back: 1 }); on('q_v20', AU.QUESTS.q_v20.objectives.map(() => 0), {}); S.flags.bunk_in = true; });
   const go = async (m) => { await ev((x) => { AU.World.enterMap(x, AU.MAPS[x].start || 200, true); }, m); };
-  const st = () => ev(() => ({ cur: AU.Bgm.cur, src: AU.Bgm.el && AU.Bgm.el.src.split('/').pop(), playing: !!AU.Bgm.el && !AU.Bgm.el.paused && AU.Bgm.el.currentTime > 0, vol: AU.Bgm.el && +AU.Bgm.el.volume.toFixed(3), failed: AU.Bgm.failed, loop: !!AU.Bgm.el && AU.Bgm.el.loop }));
+  const st = () => ev(() => ({ map: AU.World.mapId, cur: AU.Bgm.cur, src: AU.Bgm.el && AU.Bgm.el.src.split('/').pop(), playing: !!AU.Bgm.el && !AU.Bgm.el.paused && AU.Bgm.el.currentTime > 0, vol: AU.Bgm.el && +AU.Bgm.el.volume.toFixed(3), failed: AU.Bgm.failed, loop: !!AU.Bgm.el && AU.Bgm.el.loop }));
   const until = async (cur) => { let s; for (let i = 0; i < 60; i++) { s = await st(); if (s.cur === cur && s.playing && s.vol > 0.05) return s; await sleep(250); } return s; };
   await go('d_mine'); let s = await until('hide_tunnel'); note('D1', '새 곡 파일이 없으면 예전 곡이 이어서 나옴', s.cur === 'hide_tunnel' && s.playing && s.vol > 0.05 && !s.failed && asked.some((x) => /^mine/.test(x)), JSON.stringify(s));
-  await go('d_domefire'); s = await until('raid'); note('D2', '싸움 자리도 예전 곡으로 돌아감', s.cur === 'raid' && s.playing && !s.failed, JSON.stringify(s));
+  await go('d_domefire'); s = await until('raid'); await sleep(1500); s = await st(); note('D2', '싸움 자리도 예전 곡으로 돌아감', s.map === 'd_domefire' && s.cur === 'raid' && s.playing && !s.failed, JSON.stringify(s));
   serve = true; await ev(() => { AU.Bgm.bad = {}; }); await go('d_mine'); s = await until('mine'); note('D3', '파일이 있으면 새 곡이 나옴', s.cur === 'mine' && s.playing && s.vol > 0.05, JSON.stringify(s));
   const ver = await ev(() => AU.MUSIC.find((x) => x.key === 'mine').ver); note('D3b', '새로 간 파일 번호로 부르고, 곡이 끝나면 처음부터 반복하도록 켜져 있음', s.src === 'mine.mp3?v=' + ver && ver > 1 && s.loop === true, s.src);
-  await go('d_bunk'); await sleep(500); const s2 = await st(); note('D4', '같은 갱도 안에서는 끊기지 않고 이어짐', s2.cur === 'mine' && s2.playing && s2.vol > 0.05, JSON.stringify(s2));
+  await go('d_bunk'); await sleep(1500); const s2 = await st(); note('D4', '같은 갱도 안에서는 끊기지 않고 이어짐', s2.map === 'd_bunk' && s2.cur === 'mine' && s2.playing && s2.vol > 0.05, JSON.stringify(s2));
   const frames = await ev(() => new Promise((ok) => { let n = 0; const t = performance.now(), f = () => { n++; performance.now() - t > 1000 ? ok(n) : requestAnimationFrame(f); }; f(); })); note('D5', '게임 화면이 계속 돌아감', frames > 5, frames + '장/초');
 
   /* E. 제작자 표시 */

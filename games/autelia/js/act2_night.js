@@ -144,7 +144,7 @@ for (const n of ["merva", "mine_well", "mine_kid", "rashid", "nadim", "courier",
   const caught = (W) => {
     const m = runner, early = m.x < END_X - 60; calling = true; m.d = Object.assign({}, RUN, { patrolSpeed: 0 }); m.dir = Math.sign(W.player.x - m.x) || -1;
     say(BAN, [(early ? "모래 언덕 위에서" : "언덕 끝에서") + " 도적을 따라잡습니다.", L(BAN, "말이 다르잖아! 오늘 밤엔 호위가 없다고 했는데!"), L(HERO, "...누가 그랬는데?"), "도적의 얼굴이 굳습니다. 상자를 내던지고 어둠 속으로 미끄러져 내려갑니다.", L(HERO, "(누가 알려 줬다. 이 상단이 오늘, 여기서, 호위도 없이 잔다고.)")], () => {
-      W.fx.push({ kind: "ring", x: m.x, y: m.y - 4, t: 0, dur: 0.5, r: 70, color: "#E3C07A" }); W.monsters.forEach((q) => { q.alive = false; q.respawnT = -1; }); runner = null; calling = false;
+      AU.Hideout.dust(W, m.x, m.y - 4, 34, 9); W.monsters.forEach((q) => { q.alive = false; q.respawnT = -1; }); runner = null; calling = false;
       if (early) { AU.G.giveItem("potion", 2); AU.G.toast("언덕을 넘기 전에 따라잡았습니다! 보너스: 물약 2", "good"); }
       AU.G.completeSpot("n_chase"); fade(560);
     });
