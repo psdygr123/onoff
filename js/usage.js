@@ -141,7 +141,7 @@ OnOff.Usage = (function () {
   const barClosed = () => { try { return localStorage.getItem(barKey()) === "1"; } catch (e) { return false; } };
   function bar() {   // 사이트 위쪽 안내 띠: 알리기 시작한 날부터 시행 30일 뒤까지, 닫으면 이 기기에서는 다시 안 나옴
     if (!noticed() || barClosed() || Date.now() > at(PLAN.start) + 30 * DAY) return "";
-    return `<div class="usage-bar" id="usage-bar"><div class="wrap"><span><b>개인정보 처리방침 ${active() ? "변경" : "변경 예정"} (${ko(PLAN.start)} 시행)</b> 게임을 고치는 데 쓰려고, 이름과 아이디 없이 이용 시간대와 멈춘 곳을 기록합니다. 연구에는 쓰지 않으며 마이페이지에서 끌 수 있습니다.</span><span class="usage-bar-act"><a href="#privacy">바뀐 내용 보기</a><button type="button" data-usage="close">닫기</button></span></div></div>`;
+    return `<div class="usage-bar" id="usage-bar"><div class="wrap"><span><b>개인정보 처리방침 ${active() ? "변경" : "변경 예정"} (${ko(PLAN.start)} 시행)</b> 게임을 고치는 데 쓰려고, 이름과 아이디 없이 이용 시간대와 멈춘 곳을 기록합니다. 연구에는 쓰지 않으며 마이페이지에서 끌 수 있습니다. 가입할 때 받는 정보와 선택 동의 내용도 ${active() ? "바뀌었습니다" : "바뀝니다"}.</span><span class="usage-bar-act"><a href="#privacy">바뀐 내용 보기</a><button type="button" data-usage="close">닫기</button></span></div></div>`;
   }
   document.addEventListener("click", (e) => {
     if (!e.target.closest || !e.target.closest('[data-usage="close"]')) return;
@@ -173,7 +173,7 @@ OnOff.Usage = (function () {
   const changes = [];
   const text = (where, a, b) => { changes.push([where, a, b]); return active() ? b : a; };
   const add = (where, b) => { const t = text(where, "", b); return t ? [t] : []; };
-  const compare = () => (noticed() ? [["처리방침·약관 변경 안내 (" + ko(PLAN.start) + " 시행)", ["변경을 알린 날: " + ko(PLAN.notice) + " · 시행일: " + ko(PLAN.start) + ". 바뀐 곳은 아래와 같습니다.",
+  const compare = (ask) => (noticed() ? [["처리방침·약관 변경 안내 (" + ko(PLAN.start) + " 시행)", ["변경을 알린 날: " + ko(PLAN.notice) + " · 시행일: " + ko(PLAN.start) + ". 바뀐 곳은 아래와 같습니다." + (ask ? " 바뀌는 내용에 대한 문의와 처리정지 요청: " + ask : ""),
     `<div class="adm-table"><table class="usage-diff"><thead><tr><th>항목</th><th>변경 전</th><th>변경 뒤</th></tr></thead><tbody>${changes.filter((x) => x[0].indexOf("이용약관") !== 0).concat(changes.filter((x) => x[0].indexOf("이용약관") === 0)).map(([w, a, b]) => `<tr><td>${w}</td><td>${a || "(없음)"}</td><td>${b || "(삭제)"}</td></tr>`).join("")}</tbody></table></div>`]]] : []);
 
   return { countResearch: () => !active() || COUNT_RESEARCH, active, noticed, allowed, session, erase, bar, signupNote, mypageBox, mypageMount, text, add, compare, ITEMS, MAX_DAYS, KEEP_DAYS, CODE_DAYS, get start() { return PLAN.start; }, policyVersion: (base) => (active() ? PLAN.start : base), startKo: () => ko(PLAN.start), today, DAY };

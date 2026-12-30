@@ -153,6 +153,16 @@ OnOff.Cloud = (function () {
       const batch = db.batch(); old.docs.forEach((d) => batch.delete(d.ref)); await batch.commit();
     }
   };
+  // 민감정보 처리 철회: 연구용 기록 가운데 이야기 속 선택과 활동 평점이 든 것만 지움(나머지 행동 기록은 연구 활용 동의로 남음)
+  out.eraseMindEvents = async function (uid, before) {
+    const q = db.collection("users").doc(uid).collection("events").where("type", "in", ["dialogue_choice", "mission"]).limit(400), RATE = ["efficacy", "satisfaction", "challenge", "meaning"];
+    for (let last = null; ;) {
+      const got = await (last ? q.startAfter(last) : q).get(); if (got.empty) return;
+      const hit = got.docs.filter((d) => { const v = d.data(); return v.t <= before && (v.type === "dialogue_choice" || RATE.some((k) => v.data && k in v.data)); });
+      if (hit.length) { const batch = db.batch(); hit.forEach((d) => batch.delete(d.ref)); await batch.commit(); }
+      last = got.docs[got.docs.length - 1];
+    }
+  };
   /* ---------- 게임 개선용 이용 기록(js/usage.js) ----------
      usage/{무작위 문서 이름}. 문서에 계정 번호를 넣지 않습니다. 끄기 여부만 계정(consents.usage = 끈 날짜)에 남깁니다. */
   out.setUsageOff = async function (uid, off) {

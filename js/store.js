@@ -65,13 +65,13 @@ OnOff.State = (function () {
       if (!list && q.length > 100) setTimeout(() => flushEvents(userId), 500);
     }).catch((e) => console.warn("행동 기록 서버 저장 실패(다음에 다시 보냄)", e)).finally(() => { evBusy = false; });
   }
-  /* 연구 활용을 철회하면 그 동의로 모은 게임 행동 기록을 지움(새 처리방침 시행 뒤). 끊기면 이 기기에 시각을 남겨 두었다가 다음에 접속할 때 마저 지움 */
-  const EVX = (id) => "onoff-evdel:" + id;
-  const eraseAt = (id) => { try { return +localStorage.getItem(EVX(id)) || 0; } catch (e) { return 0; } };
-  function eraseEvents(userId, before) {
-    const c = cloud(); if (!c || !c.eraseEvents || !before) return Promise.resolve(true);
-    try { localStorage.setItem(EVX(userId), String(before)); } catch (e) { /* 표시를 못 남겨도 지금은 지움 */ }
-    return c.eraseEvents(userId, before).then(() => { try { localStorage.removeItem(EVX(userId)); } catch (e) { /* 무시 */ } return true; }, (e) => { console.warn("게임 행동 기록을 모두 지우지 못했습니다(다음에 다시 지움)", e); return false; });
+  /* 연구 활용을 철회하면 그 동의로 모은 게임 행동 기록을, 민감정보 처리를 철회하면 그 가운데 평점과 이야기 속 선택을 지움(새 처리방침 시행 뒤). 끊기면 이 기기에 시각을 남겨 두었다가 다음에 접속할 때 마저 지움 */
+  const EVX = (id, mind) => (mind ? "onoff-evdel-mind:" : "onoff-evdel:") + id;
+  const eraseAt = (id, mind) => { try { return +localStorage.getItem(EVX(id, mind)) || 0; } catch (e) { return 0; } };
+  function eraseEvents(userId, before, mind) {
+    const c = cloud(); if (!c || !before) return Promise.resolve(true);
+    try { localStorage.setItem(EVX(userId, mind), String(before)); } catch (e) { /* 표시를 못 남겨도 지금은 지움 */ }
+    return (mind ? c.eraseMindEvents(userId, before) : c.eraseEvents(userId, before)).then(() => { try { localStorage.removeItem(EVX(userId, mind)); } catch (e) { /* 무시 */ } return true; }, (e) => { console.warn("게임 행동 기록을 모두 지우지 못했습니다(다음에 다시 지움)", e); return false; });
   }
   const subs = [];
   const emit = () => subs.forEach((f) => f());
@@ -98,7 +98,7 @@ OnOff.State = (function () {
 
     get cloud() { return !!cloud(); },
     /* 서버 연결 시 로그인 상태가 바뀔 때(새로고침 후 복원 포함) 불립니다. */
-    _fromCloud(user, saves, gameData) { s.user = user; if (user) { s.saves[user.id] = saves || {}; s.gameData[user.id] = gameData || {}; setTimeout(() => { if (eraseAt(user.id)) eraseEvents(user.id, eraseAt(user.id)); flushEvents(user.id); }, 3000); } emit(); },   // 지난번에 못 보낸 기록이 있으면 보냄
+    _fromCloud(user, saves, gameData) { s.user = user; if (user) { s.saves[user.id] = saves || {}; s.gameData[user.id] = gameData || {}; setTimeout(() => { [false, true].forEach((m) => { if (eraseAt(user.id, m)) eraseEvents(user.id, eraseAt(user.id, m), m); }); flushEvents(user.id); }, 3000); } emit(); },   // 지난번에 못 보낸 기록이 있으면 보냄
 
     emailTaken(email) { return s.accounts.some((a) => a.email.toLowerCase() === email.toLowerCase()); },
 
@@ -155,10 +155,12 @@ OnOff.State = (function () {
       const c = cloud();
       if (!c || s.user.demo) return Promise.resolve(apply(granted ? today() : ""));
       const uid = s.user.id;
-      return c.setConsent(uid, item, granted).then((v) => {
-        const r = apply(v);
+      return c.setConsent(uid, item, granted).then(async (v) => {
+        let r = apply(v);
         if (item === "research" && !granted && OnOff.Usage && OnOff.Usage.active()) { writeQ(uid, []); return eraseEvents(uid, Date.now()).then((ok) => (ok ? { ok: true, erased: true } : { ok: true, eraseFailed: true })); }
         const au = item === "sensitive" && !granted && s.gameData[uid] && s.gameData[uid].autelia;
+        const noMind = item === "sensitive" ? !granted : granted && !s.user.consents.sensitive;   // 연구에만 동의한 분: 예전에 연구 동의만으로 모은 평점과 선택도 지움
+        if (noMind && OnOff.Usage && OnOff.Usage.active() && !(await eraseEvents(uid, Date.now(), true))) r = { ok: true, eraseFailed: true };
         if (!au) return r;
         if (!window.OnOffPrivate) return { ok: true, eraseFailed: true };   // 빼는 규칙을 읽지 못했으면 아무것도 보내지 않고, 지웠다고 말하지도 않음(다음에 게임을 저장할 때 지움)
         this.setGameData("autelia", au);   // 철회하면 서버에 있던 마음 기록을 바로 지움(위 규칙으로 빼고 다시 저장). 게임에서 적은 기기의 기록은 그대로
