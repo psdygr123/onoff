@@ -9,7 +9,7 @@
    - 저장 위치: usage/{무작위 문서 이름}, 게임을 한 번 연 것마다 문서 하나. 지우기는 그 문서 이름을 아는 기기(본인)와, 보관 기간이 지난 것에 한해 관리자만 할 수 있습니다. */
 window.OnOff = window.OnOff || {};
 OnOff.Usage = (function () {
-  const PLAN = { notice: "", start: "", hold: false };
+  const PLAN = { notice: "2026-12-31", start: "2027-01-08", hold: false };
   /* 연구 활용에 동의한 분의 행동 기록을 게임 통계에도 셀지. 새 연구 동의에는 연구 목적만 적으므로 시행일부터는 세지 않습니다(목적이 다르면 동의도 따로).
      처리방침에 알리는 것으로 충분하다는 답을 118에서 들으면 true 로 바꾸고 아래 문구와 처리방침(js/views.js 2항)을 함께 고칩니다. 시행 전에는 예전 동의에 '서비스 개선 분석'이 들어 있어 그대로 셉니다. */
   const COUNT_RESEARCH = false;

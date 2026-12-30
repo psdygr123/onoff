@@ -57,7 +57,7 @@ if (require.main === module) (async () => {
       await p.evaluate(() => { location.hash = "#mypage"; }); t("꺼짐: 마이페이지에 새 항목 없음", !(await p.locator("#main").innerText()).includes("이용 기록 끄기")); });
     // 2) 알림만(시행 전)
     await run("알림", 8813, async (p) => { t("알림: 안내 띠가 보임", await p.locator("#usage-bar").isVisible()); await reg(p, "wait1", false); await play(p, story); await leave(p); t("알림: 시행 전에는 기록하지 않음", (await list("usage")).length === 0);
-      await p.evaluate(() => { location.hash = "#privacy"; }); const x = await p.locator("#main").innerText(); t("알림: 처리방침은 옛 문구 + 전후 비교표", x.includes("처리방침·약관 변경 안내") && x.includes("본인만 읽을 수 있는 별도 문서") && x.includes("[공개 전에 채움]") && x.includes("연락처: 추후 게시") && x.includes("관리자도 기록을 고치거나 지울 수 없습니다") && (await p.locator(".usage-diff tbody tr").count()) >= 20, x.slice(0, 200)); await p.screenshot({ path: SHOTS + "/privacy_notice.png" });
+      await p.evaluate(() => { location.hash = "#privacy"; }); const x = await p.locator("#main").innerText(); t("알림: 처리방침은 옛 문구 + 전후 비교표", x.includes("처리방침·약관 변경 안내") && x.includes("본인만 읽을 수 있는 별도 문서") && !x.includes("[공개 전에 채움]") && x.includes("연락처: 추후 게시") && x.includes("관리자도 기록을 고치거나 지울 수 없습니다") && (await p.locator(".usage-diff tbody tr").count()) >= 20, x.slice(0, 200)); await p.screenshot({ path: SHOTS + "/privacy_notice.png" });
       await p.click('[data-usage="close"]'); await p.reload(); await p.waitForSelector(".site-header"); t("알림: 닫으면 다시 안 나옴", (await p.locator("#usage-bar").count()) === 0); });
     // 3) 켜짐: 미동의 계정
     let plainId = "";

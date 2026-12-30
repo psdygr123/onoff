@@ -1196,7 +1196,7 @@ ${U.active() ? `            <dl class="kv">${u.loginId ? `<dt>아이디</dt><dd>
   /* 11-30 정식 문서: 이용약관·개인정보 처리방침(공정위 온라인게임 표준약관·개인정보위 작성지침 구성 기반). 운영자·문의 정보는 OPERATOR 한곳에서 바꿉니다. */
   const OPERATOR = { name: "온앤오프", rep: "렬", officer: "렬 (대표)", email: "추후 게시", posted: "2026년 11월 30일" };
   /* 새 처리방침과 함께 쓰는 대표자 이름·보호책임자·문의 이메일(2026-12-30 공개하기로 정함). 시행일부터 OPERATOR 대신 쓰고, 알림 기간에는 전후 비교표에만 보임 */
-  const NEXT = { rep: "", officer: "", email: "" };
+  const NEXT = { rep: "백광렬", officer: "백광렬 (대표)", email: "wksk456@gmail.com" };
   const nx = (k) => NEXT[k] || "[공개 전에 채움]";
   const REP = "대표: " + OPERATOR.rep + " · 문의: " + OPERATOR.email, REP2 = "대표: " + nx("rep") + " · 문의: " + nx("email");
   const doc = (title, lead, sections) => ({
