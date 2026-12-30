@@ -30,7 +30,7 @@ function open({ now, hash = "", store = {}, edit, demo }) {
   const save = (name) => { if (process.env.OUT) fs.writeFileSync(path.join(process.env.OUT, name + ".html"), '<body class="' + w.document.body.className + '">' + w.document.body.innerHTML + "</body>"); };
   return { w, $, $$, to, click, errors, save };
 }
-const DAY31 = "2026-12-31T12:00:00+09:00", AFTER = "2027-01-09T12:00:00+09:00", CLOSED = { "onoff-usage-notice:2027-01-08": "1" };
+const DAY31 = "2026-12-31T12:00:00+09:00", AFTER = "2027-01-09T12:00:00+09:00", PLAN = /const PLAN = \{[^}]*\}/.exec(read("js/usage.js"))[0], CLOSED = { ["onoff-usage-notice:" + /start: "([^"]+)"/.exec(PLAN)[1] + (/fixed: "[^"]/.test(PLAN) ? ":2" : "")]: "1" };   // 닫은 표시의 이름은 js/usage.js barKey 와 같게(안내를 고쳐 다시 알리면 이름이 바뀜)
 // 실제 글에 기대지 않는 시험용 개인정보 글(올린 글이 업데이트뿐이어도 띠와 겹치지 않는지 볼 수 있게)
 const PRIV = { id: "test-privacy", kind: "privacy", date: "2026-12-31", title: "시험용 개인정보 공지", sections: [["항목", [["가", "나"]]]], link: { text: "비교해 보기", to: "privacy" } };
 const addPriv = (a) => a.unshift(PRIV);
