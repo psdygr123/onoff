@@ -67,10 +67,10 @@ const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.
   await ev(() => { AU.UI.close(); AU.UI.open('menu'); }); await sleep(150); const mb = await p.$('text=음악 제작자'); note('E1', '메뉴에 음악 제작자 단추', !!mb); if (mb) await mb.click(); await sleep(150);
   const rows = await ev(() => [...document.querySelectorAll('.musiclist li')].map((l) => ({ t: l.textContent, a: [...l.querySelectorAll('a')].map((x) => x.href) }))), all = await ev(() => AU.MUSIC.map((x) => ({ title: x.title, artist: x.artist, lic: x.license, url: x.url, credit: x.credit })));
   const miss = all.filter((x) => !rows.some((q) => q.t.includes(x.title) && q.t.includes(x.artist) && q.t.includes(x.lic.name) && q.a.includes(x.lic.url) && q.a.some((u) => u.startsWith('https://')))); const kind = (n) => all.filter((x) => x.lic.name === n), by4 = kind('CC BY 4.0');
-  note('E2', '13곡의 곡·제작자·조건·조건 링크가 보임(CC0 ' + kind('CC0 1.0').length + '곡, CC BY 4.0 ' + by4.length + '곡)', !miss.length && rows.length === 13 && kind('CC0 1.0').length === 5 && by4.length === 8, miss.map((x) => x.title).join(','));
+  note('E2', '13곡의 곡·제작자·조건·조건 링크가 보임(CC0 ' + kind('CC0 1.0').length + '곡, CC BY 4.0 ' + by4.length + '곡)', !miss.length && rows.length === 13 && kind('CC0 1.0').length === 2 && by4.length === 11, miss.map((x) => x.title).join(','));
   /* 제작자가 누리집에 적어 둔 표시 문구가 곡마다 그대로 보여야 함 */
   const plain = by4.filter((x) => !rows.some((q) => q.t.includes('"' + x.title + '" Kevin MacLeod (incompetech.com)Licensed under Creative Commons: By Attribution 4.0 Licensehttp://creativecommons.org/licenses/by/4.0/') && q.a.includes('http://creativecommons.org/licenses/by/4.0/')));
-  note('E2b', 'CC BY 8곡에 제작자가 정한 표시 문구가 그대로 있음', by4.length === 8 && !plain.length, plain.map((x) => x.title).join(','));
+  note('E2b', 'CC BY 11곡에 제작자가 정한 표시 문구가 그대로 있음', by4.length === 11 && !plain.length, plain.map((x) => x.title).join(','));
   note('E3', '바꾼 점을 밝힘', await ev(() => document.querySelector('.win, #window, body').textContent.includes(AU.MUSIC.CHANGES)));
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/music_credits.png' });
   await set(false); await ev(() => { AU.UI.open('menu'); }); await sleep(100); note('E4', '준비된 곡이 없으면 단추도 없음', !(await p.$('text=음악 제작자')));
