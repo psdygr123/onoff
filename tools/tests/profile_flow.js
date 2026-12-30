@@ -8,7 +8,8 @@ const plain = (v) => (v.arrayValue ? (v.arrayValue.values || []).map(plain) : v.
 const user = async (name) => { const r = await (await fetch(FS + "/users?pageSize=300", { headers: OWN })).json(), d = (r.documents || []).map((x) => ({ id: x.name.split("/").pop(), ...Object.fromEntries(Object.entries(x.fields).map(([k, v]) => [k, plain(v)])) })); return d.find((x) => x.name === name); };
 const log = async (id) => { const r = await (await fetch(FS + "/users/" + id + "/consentLog?pageSize=300", { headers: OWN })).json(); return (r.documents || []).map((x) => x.fields.item.stringValue + ":" + x.fields.granted.booleanValue).filter((x) => /^profile/.test(x)).sort().join(); };
 const go = async (p, h) => { await p.evaluate((x) => { location.hash = "#" + x; }, h); await p.waitForTimeout(300); }, main = (p) => p.locator("#main").innerText(), PW = "abcd1234", NOW = new Date().toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
-const again = async (p) => { await p.reload(); await p.waitForFunction(() => window.OnOff && OnOff.State.user); await p.waitForTimeout(900); };
+const noToast = (p) => p.addStyleTag({ content: ".toast{display:none!important}" });   // 그림을 가리지 않게
+const again = async (p) => { await p.reload(); await p.waitForFunction(() => window.OnOff && OnOff.State.user); await noToast(p); await p.waitForTimeout(900); };
 const empty = (u) => !!u && !u.gender && !u.goals.length && !u.goalsFree;
 async function step1(p, id, byId) { await go(p, "signup"); await p.waitForTimeout(500); await p.fill(byId ? "#su-id" : "#su-name", id); await p.fill("#su-pw", PW); await p.fill("#su-pw2", PW); await p.fill("#su-email", id + "@example.com"); await p.click('[data-su="next"]'); await p.check("#su-adult"); await p.check("#su-terms"); }
 async function fillMore(p, root) { await p.click(root + ' input[name="gender"][value="f"]'); await p.check(root + ' input[name="goals"][value="stress"]'); await p.check(root + ' input[name="goals"][value="fun"]'); await p.fill(root + ' textarea', "저녁에 푹 쉬기"); }
@@ -18,15 +19,15 @@ const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isM
 
 (async () => {
   F.serve(ROOT, { notice: ymd(-9), start: ymd(0) }, 8841); F.serve(ROOT, { notice: ymd(-1), start: ymd(7) }, 8842);
-  const b = await F.browser(), run = async (n, port, fn, opt) => { await F.clear(); const p = await F.newPage(b, opt); await F.open(p, port); await p.addStyleTag({ content: "#toast,.toast{display:none!important}" }); try { await fn(p); } catch (e) { t(n + ": 끝까지 진행", false, String(e).slice(0, 500)); await p.screenshot({ path: SHOTS + "/fail_profile.png" }); } t(n + ": 화면 오류와 바깥 요청 없음", !p.errs.length && !p.out.length, [p.errs, p.out]); await p.context().close(); };
+  const b = await F.browser(), run = async (n, port, fn, opt) => { await F.clear(); const p = await F.newPage(b, opt); await F.open(p, port); await noToast(p); try { await fn(p); } catch (e) { t(n + ": 끝까지 진행", false, String(e).slice(0, 500)); await p.screenshot({ path: SHOTS + "/fail_profile.png" }); } t(n + ": 화면 오류와 바깥 요청 없음", !p.errs.length && !p.out.length, [p.errs, p.out]); await p.context().close(); };
   try {
     await publish("new");
     await run("아이디 가입", 8841, async (p) => {
       await step1(p, "with_info", true);
       t("가입: 미리 표시되어 있지 않고 칸도 닫혀 있음", !(await p.isChecked("#su-profile")) && !(await p.locator("#su-more").isVisible()) && !(await p.isChecked("#su-sensitive")) && !(await p.isChecked("#su-research")));
-      await p.screenshot({ path: SHOTS + "/signup_closed_pc.png", fullPage: true });
+      await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: SHOTS + "/signup_closed_pc.png", fullPage: true });
       await p.check("#su-profile"); t("가입: 동의하면 칸이 열리고 미리 고른 답이 없음", (await p.locator("#su-more").isVisible()) && (await p.locator('#su-more input[name="goals"]:checked').count()) === 0 && (await p.locator('#su-more input[name="gender"]:checked').inputValue()) === "");
-      await fillMore(p, "#su-more"); await p.screenshot({ path: SHOTS + "/signup_open_pc.png", fullPage: true }); await done(p, true);
+      await fillMore(p, "#su-more"); await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: SHOTS + "/signup_open_pc.png", fullPage: true }); await done(p, true);
       let u = await user("with_info"); t("가입: 동의하면 내용과 날짜가 저장됨", u.gender === "f" && u.goals.join() === "stress,fun" && u.goalsFree === "저녁에 푹 쉬기" && u.consents.profile === NOW, u); t("가입: 동의 기록이 남음", (await log(u.id)) === "profile:true", await log(u.id)); t("가입: 민감정보·연구 동의는 따로 비어 있음", u.consents.sensitive === "" && u.consents.research === "");
       await verified(p, "with_info@example.com"); await go(p, "mypage"); t("마이페이지: 적은 내용과 동의한 날", (await main(p)).includes(NOW + "에 동의하셨습니다") && (await p.inputValue("#mp-free")) === "저녁에 푹 쉬기"); await p.locator("#sec-goals").screenshot({ path: SHOTS + "/mypage_on_pc.png" });
       await p.fill("#mp-free", "산책"); await p.click('#more-form [type="submit"]'); await p.waitForTimeout(700); u = await user("with_info"); t("마이페이지: 고쳐도 동의한 날과 동의 기록은 그대로", u.goalsFree === "산책" && u.consents.profile === NOW && (await log(u.id)) === "profile:true", u);
@@ -78,7 +79,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isM
     await run("옛 규칙·예전 회원", 8841, async (p) => { await legacy(p, "oldr"); await go(p, "games"); await p.waitForTimeout(700); t("옛 규칙: 저장할 수 없는 질문은 띄우지 않음", (await p.locator("dialog.reask").count()) === 0); await go(p, "mypage"); await p.click("#old-clear"); await p.waitForSelector("#mp-profile"); t("옛 규칙: 예전 내용 지우기는 됨", empty(await user("oldr"))); });
     /* 문구와 휴대폰 화면 */
     await publish("new");
-    await run("휴대폰 가입 화면", 8841, async (p) => { await step1(p, "phone1", true); await p.check("#su-profile"); await fillMore(p, "#su-more"); await p.screenshot({ path: SHOTS + "/signup_open_phone.png", fullPage: true }); t("휴대폰: 가로로 넘치지 않음", await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); }, PHONE);
+    await run("휴대폰 가입 화면", 8841, async (p) => { await step1(p, "phone1", true); await p.check("#su-profile"); await fillMore(p, "#su-more"); await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: SHOTS + "/signup_open_phone.png", fullPage: true }); t("휴대폰: 가로로 넘치지 않음", await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); }, PHONE);
     for (const [n, port] of [["시행", 8841], ["알림", 8842]]) await run("문구 " + n, port, async (p) => { for (const h of ["privacy", "terms", "signup"]) { await go(p, h); const x = await p.locator("#main").evaluate((e) => { const c = e.cloneNode(true), o = c.querySelector("#policy-old"); if (o) o.remove(); return c.textContent; }); t(n + " " + h + ": 받지 않는다는 옛 문구가 없음", !/새로 받지 않습니다|예전에 적은 (성별|회원)|예전 회원만|성별과 이용 목표를 받지 않/.test(x)); if (h === "privacy") t(n + ": 처리방침에 새 문구와 고친 사실", x.includes("맞춤 추천(성별과 이용 목표를") ); } });
   } finally { await publish("new"); await b.close(); }
   process.exit(process.exitCode || 0);
