@@ -632,11 +632,21 @@ OnOff.Views = (function () {
       stage.addEventListener("click", (e) => { if (e.target.closest('[data-action="stub-open"]')) open("games/_stub/index.html"); });
       open(null);
       /* 전체화면: 게임 틀(플랫폼 쪽 상자)을 통째로 화면 가득. 브라우저 전체화면을 못 쓰는 기기(아이폰 사파리)는 화면을 덮는 방식으로 대신함.
-         휴대폰은 전체화면이 되면 가로로 고정을 시도(안드로이드 크롬). 나갈 때는 ✕ 버튼, Esc, 뒤로 가기 */
+         휴대폰은 전체화면이 되면 가로로 고정을 시도(안드로이드 크롬). 나갈 때는 ✕ 버튼, Esc, 뒤로 가기.
+         12-30 Esc를 창 닫기·메뉴에 쓰는 게임(games.js의 escKey)은 짧은 Esc를 게임이 먼저 받고, 길게 누르면 브라우저가 전체화면을 끝냄. 못 하는 브라우저는 예전처럼 바로 끝남 */
       const shell = root.querySelector("#play-shell"), fsBtn = root.querySelector("#fs-btn"), fsExit = root.querySelector("#fs-exit"), fsStart = root.querySelector("#fs-start");
       const realFs = () => document.fullscreenElement || document.webkitFullscreenElement;
       const focusGame = () => { const f = stage.querySelector("iframe"); if (f) try { f.focus(); } catch (e) { /* 무시 */ } };
-      const sync = () => { const on = !!realFs() || document.body.classList.contains("fs-fake"); document.body.classList.toggle("fs-on", on); if (fsBtn) fsBtn.textContent = on ? "전체화면 끝내기" : "전체화면"; };
+      /* Esc를 게임에 넘기기: 크롬·엣지는 Keyboard Lock(전체화면이 된 뒤 맨 바깥 문서에서만), 사파리 26.4·파이어폭스 151부터는 requestFullscreen의 keyboardLock.
+         길게 눌러 나가는 길은 두 방식 모두 브라우저가 지키므로 페이지가 막을 수 없음 */
+      const kb = g.escKey && navigator.keyboard && navigator.keyboard.lock ? navigator.keyboard : null; let escLock = false, escOpt = false;   // escOpt: 이 브라우저가 keyboardLock 선택 항목을 읽어 감
+      const fsOpt = () => (g.escKey ? { navigationUI: "hide", get keyboardLock() { escOpt = true; return "browser"; } } : { navigationUI: "hide" });
+      const hint = () => { if (fsExit) fsExit.textContent = "✕ 전체화면 끝내기" + (realFs() && (escLock || escOpt) ? " (Esc 길게)" : ""); };
+      const lockEsc = (on) => {
+        if (kb && on !== escLock) { escLock = on; try { if (on) kb.lock(["Escape"]).catch(() => { escLock = false; hint(); }); else kb.unlock(); } catch (e) { escLock = false; } }
+        hint();
+      };
+      const sync = () => { const on = !!realFs() || document.body.classList.contains("fs-fake"); document.body.classList.toggle("fs-on", on); if (fsBtn) fsBtn.textContent = on ? "전체화면 끝내기" : "전체화면"; lockEsc(!!realFs()); };
       const enter = () => {
         if (fsStart) fsStart.remove();
         const req = shell.requestFullscreen || shell.webkitRequestFullscreen;
@@ -644,7 +654,8 @@ OnOff.Views = (function () {
         };
         if (!req) return fake();
         try {
-          const p = req.call(shell, { navigationUI: "hide" });
+          let p = req.call(shell, fsOpt());
+          if (escOpt && p && p.catch) p = p.catch((e) => { if (e && (e.name === "TypeError" || e.name === "NotSupportedError")) { escOpt = false; return req.call(shell, { navigationUI: "hide" }); } throw e; });   // 값을 받아 주지 않는 브라우저는 예전 방식으로
           const after = () => { sync(); focusGame(); if (OnOff.Device.touch() && screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {}); };
           let done = false; const ok = () => { if (done) return; done = true; after(); }, no = () => { if (done) return; done = true; fake(); };
           if (p && p.then) p.then(ok).catch(no); else setTimeout(() => (realFs() ? ok() : no()), 300);
@@ -652,9 +663,9 @@ OnOff.Views = (function () {
         } catch (e) { fake(); }
       };
       const exit = () => { document.body.classList.remove("fs-fake"); if (realFs()) { try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* 무시 */ } (document.exitFullscreen || document.webkitExitFullscreen).call(document); } sync(); };
-      const onEsc = (e) => { if (e.key === "Escape" && document.body.classList.contains("fs-fake")) exit(); };
+      const onEsc = (e) => { if (e.key !== "Escape") return; if (document.body.classList.contains("fs-fake")) exit(); else if (realFs() && (escLock || escOpt)) { e.preventDefault(); focusGame(); } };   // 초점이 바깥에 있었으면 다음 Esc부터 게임이 받게
       document.addEventListener("fullscreenchange", sync); document.addEventListener("webkitfullscreenchange", sync); document.addEventListener("keydown", onEsc);
-      fsCleanup = () => { document.removeEventListener("fullscreenchange", sync); document.removeEventListener("webkitfullscreenchange", sync); document.removeEventListener("keydown", onEsc); exit(); document.body.classList.remove("fs-on"); };
+      fsCleanup = () => { document.removeEventListener("fullscreenchange", sync); document.removeEventListener("webkitfullscreenchange", sync); document.removeEventListener("keydown", onEsc); exit(); lockEsc(false); document.body.classList.remove("fs-on"); };
       if (fsExit) fsExit.addEventListener("click", exit);
       /* 12-01 아이폰 사파리: 웹페이지 전체화면이 막혀 있어(애플 정책) 버튼으로는 주소창이 안 사라짐 →
          '홈 화면에 추가'로 앱처럼 여는 방법을 그림과 단계로 안내. 홈 화면 앱으로 열었으면 안내 없이 바로 화면을 채움 */

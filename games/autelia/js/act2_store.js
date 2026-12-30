@@ -134,7 +134,7 @@ window.AU = window.AU || {};
         "'세 아이네, 외상 백두 통.' 그 옆에 다른 글씨로 적혀 있습니다. '남편 내려보냄. 외상 지움.' 장마다 같은 줄이 있습니다.",
         L(HERO, "(내려보냄. 일하러 간 게 아니라... 물값으로 사람을 받았어.)")] },
       { id: "st_box", img: "ob_none", x: 1862, kind: "investigate", label: "돌아온 상자", get lines() { const op = S_() && S_().flags.choice_night_box === "open"; return [
-        "첫날 밤의 그 작은 상자입니다. 밀랍은 이미 떼어졌고, 안에는 접힌 쪽지 하나뿐입니다." + (op ? " 그날 밤에는 텅 비어 보이던 상자입니다. 바닥 널이 한 겹 들려 있습니다." : ""),
+        "첫날 밤의 그 작은 상자입니다. 밀랍은 이미 떼어졌고, 안에는 접힌 쪽지 하나뿐입니다." + (op ? " 그날 밤, 열려다가 파블로스의 떨리는 손 때문에 그만둔 상자입니다." : " 흔들었을 때 사각, 하고 스치던 것이 이 종이였습니다."),
         "'그릇은 옮겼다. 다음 물건은 항구를 거치지 말고 북쪽으로.' 아래에 물결무늬가 찍혀 있습니다.",
         L(HERO, "(그릇... 아지트의 기록에 적힌 '검은 그릇 계획'이다. 옮겼다면 아직 끝나지 않았다는 뜻이야. 내가 지킨 상자가 이걸 나른 거야.)")]; } },
       { id: "st_pillar", img: "ob_none", x: 2690, kind: "investigate", label: "기둥 아래의 표시", lines: [
@@ -208,7 +208,7 @@ window.AU = window.AU || {};
   SC.on(HALL, {
     enter() {
       wet.length = 0; talking = false; const F = S_().flags; if (step("q_v11") !== 0 || F.vasan_met) return;
-      SC.when(() => AU.UI.say(VA, [L(VA, "물도둑이네."), L(HERO, "사람을 어디로 내려보냈어요?"), L(VA, "궁금하면 이기고 물어봐. 지면 직접 보게 될 거고.")], { end: () => { F.vasan_met = true; AU.G.save("story"); } }), 300);
+      SC.when(() => AU.UI.say(VA, [L(VA, "벽 뒤에 쥐가 있다더니."), L(VA, "물도둑이네."), L(HERO, "사람을 어디로 내려보냈어요?"), L(VA, "궁금하면 이기고 물어봐. 지면 직접 보게 될 거고.")], { end: () => { F.vasan_met = true; AU.G.save("story"); } }), 300);
     },
     tick(W) {
       if (!W.isBlocked()) { for (const v of wet) v.t -= 0.1; while (wet.length && wet[0].t <= 0) wet.shift(); }
