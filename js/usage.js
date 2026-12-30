@@ -1,5 +1,6 @@
 /* 게임 개선용 이용 기록: 언제·얼마나 하고, 이야기 어디에서 멈추고, 어디에서 쓰러지는지를 연구 자료와 따로 모읍니다.
-   ▶ 스위치(PLAN): notice = 처리방침 변경을 알리기 시작하는 날, start = 새 처리방침이 시행되고 기록·아이디 가입을 시작하는 날(한국 시각 0시, 알린 날부터 7일 뒤 이후). 날짜가 되면 저절로 바뀝니다. 둘 다 비우면 모두 꺼집니다.
+   ▶ 스위치(PLAN): notice = 처리방침 변경을 알리기 시작하는 날, start = 새 처리방침이 시행되고 기록·아이디 가입을 시작하는 날(한국 시각 0시, 알린 날부터 7일 뒤 이후). 날짜가 되면 저절로 바뀝니다. fixed = 알린 내용을 고쳐 다시 알린 날(없으면 빈칸).
+     시행일은 마지막으로 알린 날에서 꽉 찬 7일이 지난 뒤여야 합니다(12월 31일에 알리면 1월 8일, 1월 1일에 알리면 1월 9일). 둘 다 비우면 모두 꺼집니다.
    ▶ 이용 기록만 멈추기: hold 를 true 로 바꾸고 이 파일의 ?v= 를 올려 반영하면 됩니다. 처리방침·아이디 가입은 그대로 시행되고, 이용 기록은 남기지 않으며, 안내 문구도 '시작을 미루었습니다'로 바뀝니다(예: 118에서 동의가 필요하다는 답을 들었을 때).
    ▶ firestore.rules 를 시행일까지 게시하지 못하면: 이용 기록은 서버가 거절해 남지 않고, 가입은 아이디 대신 이메일로 됩니다(js/views.js signupNew). 게시하면 그때부터 저절로 됩니다.
    - 누구인지: 계정 번호·이름·이메일·IP·기기 번호를 넣지 않고, 이 기기에서 만든 무작위 코드만 넣습니다. 코드는 계정에서 계산한 값이 아니고, 30일마다 새로 만들며, 계정과 잇는 표를 서버에 두지 않습니다.
@@ -9,7 +10,7 @@
    - 저장 위치: usage/{무작위 문서 이름}, 게임을 한 번 연 것마다 문서 하나. 지우기는 그 문서 이름을 아는 기기(본인)와, 보관 기간이 지난 것에 한해 관리자만 할 수 있습니다. */
 window.OnOff = window.OnOff || {};
 OnOff.Usage = (function () {
-  const PLAN = { notice: "2026-12-31", start: "2027-01-08", hold: false };
+  const PLAN = { notice: "2026-12-31", start: "2027-01-08", hold: false, fixed: "2026-12-31" };
   /* 연구 활용에 동의한 분의 행동 기록을 게임 통계에도 셀지. 새 연구 동의에는 연구 목적만 적으므로 시행일부터는 세지 않습니다(목적이 다르면 동의도 따로).
      처리방침에 알리는 것으로 충분하다는 답을 118에서 들으면 true 로 바꾸고 아래 문구와 처리방침(js/views.js 2항)을 함께 고칩니다. 시행 전에는 예전 동의에 '서비스 개선 분석'이 들어 있어 그대로 셉니다. */
   const COUNT_RESEARCH = false;
@@ -148,7 +149,7 @@ OnOff.Usage = (function () {
   /* ---------- 안내 문구 ---------- */
   const ko = (d) => { const m = /^(\d+)-(\d+)-(\d+)$/.exec(d); return m ? m[1] + "년 " + +m[2] + "월 " + +m[3] + "일" : "시행일 미정"; };
   const ITEMS = "무작위 코드, 날짜와 시간대(3시간 단위), 화면을 본 시간(5분 단위), 진행한 막·장과 마지막 장소, 쓰러진 장소와 횟수, 기기 종류(PC·터치), 게임 버전";
-  const barKey = () => "onoff-usage-notice:" + PLAN.start;
+  const barKey = () => "onoff-usage-notice:" + PLAN.start + (PLAN.fixed ? ":2" : "");   // 안내를 고쳐 다시 알리면 닫았던 분께도 한 번 더 보임
   const barClosed = () => { try { return localStorage.getItem(barKey()) === "1"; } catch (e) { return false; } };
   function bar() {   // 사이트 위쪽 안내 띠: 알리기 시작한 날부터 시행 30일 뒤까지, 닫으면 이 기기에서는 다시 안 나옴
     if (!noticed() || barClosed() || Date.now() > at(PLAN.start) + 30 * DAY) return "";
@@ -188,7 +189,7 @@ OnOff.Usage = (function () {
   const untilKo = () => { const t = at(PLAN.start); return isNaN(t) ? "" : ko(new Date(t + KST - DAY).toISOString().slice(0, 10)); };   // 시행일 전날
   const add = (where, b) => { const t = text(where, "", b); return t ? [t] : []; };
   const HELD = ["게임 개선용 이용 기록: 시작을 미루었습니다", ["아래에 적은 게임 개선용 이용 기록은 아직 남기지 않습니다. 시작하기 전에 이 화면과 사이트 위쪽에 다시 알립니다."]];
-  const compare = (ask) => (noticed() ? (held() ? [HELD] : []).concat([["처리방침·약관 변경 안내 (" + ko(PLAN.start) + " 시행)", ["변경을 알린 날: " + ko(PLAN.notice) + " · 시행일: " + ko(PLAN.start) + ". 바뀐 곳은 아래와 같습니다." + (ask ? " 바뀌는 내용에 대한 문의와 처리정지 요청: " + ask : ""),
+  const compare = (ask) => (noticed() ? (held() ? [HELD] : []).concat([["처리방침·약관 변경 안내 (" + ko(PLAN.start) + " 시행)", ["변경을 알린 날: " + ko(PLAN.notice) + (PLAN.fixed ? (PLAN.fixed === PLAN.notice ? "(같은 날" : "(" + ko(PLAN.fixed)) + " 성별·이용 목표 부분을 고쳐 다시 알림)" : "") + " · 시행일: " + ko(PLAN.start) + ". 바뀐 곳은 아래와 같습니다." + (PLAN.fixed ? " 처음 알릴 때 성별과 이용 목표를 새로 받지 않는다고 적었으나, 따로 동의하신 분께만 받는 것으로 고쳤습니다." : "") + (ask ? " 바뀌는 내용에 대한 문의와 처리정지 요청: " + ask : ""),
     `<div class="adm-table"><table class="usage-diff"><thead><tr><th>항목</th><th>변경 전</th><th>변경 뒤</th></tr></thead><tbody>${changes.filter((x) => x[0].indexOf("이용약관") !== 0).concat(changes.filter((x) => x[0].indexOf("이용약관") === 0)).map(([w, a, b]) => `<tr><td>${w}</td><td>${a || "(없음)"}</td><td>${b || "(삭제)"}</td></tr>`).join("")}</tbody></table></div>`]]]) : []);
 
   return { countResearch: () => !active() || COUNT_RESEARCH, active, noticed, held, stale, allowed, session, erase, bar, signupNote, mypageBox, mypageMount, text, add, asOld, untilKo, compare, ITEMS, MAX_DAYS, KEEP_DAYS, CODE_DAYS, get start() { return PLAN.start; }, policyVersion: (base) => (active() ? PLAN.start : base), startKo: () => ko(PLAN.start), today, DAY };

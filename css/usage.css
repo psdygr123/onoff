@@ -88,6 +88,8 @@
 .reask-sub a { color: var(--accent-ink); white-space: nowrap; }
 .reask-qs { display: grid; gap: 0 34px; align-items: start; }
 .reask.two .reask-qs { grid-template-columns: 1fr 1fr; }
+.reask.three { width: min(1240px, calc(100vw - 24px)); }
+@media (min-width: 1100px) { .reask.three .reask-qs { grid-template-columns: 1fr 1fr 1fr; } }
 .rq { display: grid; gap: 14px; align-content: start; padding: 20px 0 6px; border-top: 1px solid var(--line); min-width: 0; }
 .rq-h { display: flex; gap: 14px; align-items: baseline; }
 .rq-h .no { font-size: 1.9rem; line-height: 1; color: var(--bronze-ink); }
@@ -115,6 +117,9 @@
   .reask-act { flex-wrap: wrap; position: sticky; bottom: 0; background: var(--surface); margin: 0 -18px -20px; padding: 12px 18px 16px; border-top: 1px solid var(--line); }
   .reask-act .btn { flex: 1 1 auto; padding-left: 12px; padding-right: 12px; }
   .reask-act [data-r="later"] { margin-right: 0; }
-  .reask.two[data-step="0"] [data-r="next"], .reask.two[data-step="1"] [data-r="prev"] { display: inline-flex; }
-  .reask.two[data-step="0"] [data-r="save"] { display: none; }
+  .reask.two:not(.last) [data-r="next"], .reask.two:not(.first) [data-r="prev"] { display: inline-flex; }
+  .reask.two:not(.last) [data-r="save"] { display: none; }
 }
+
+/* 성별·이용 목표 적는 칸: 동의에 표시하면 열림(가입 화면·마이페이지) */
+.more-box:not([hidden]) { display: grid; gap: 18px; padding: 18px; border: 1px solid var(--line); border-radius: var(--r-md); }
