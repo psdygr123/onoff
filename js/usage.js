@@ -6,11 +6,14 @@
    - 누구인지: 계정 번호·이름·이메일·IP·기기 번호를 넣지 않고, 이 기기에서 만든 무작위 코드만 넣습니다. 코드는 계정에서 계산한 값이 아니고, 30일마다 새로 만들며, 계정과 잇는 표를 서버에 두지 않습니다.
    - 무엇을: 날짜, 3시간 단위 시간대, 화면을 본 시간(5분 단위), 진행한 막·장, 마지막 장소, 쓰러진 장소와 횟수, 기기 종류, 게임 버전. 설문 답·미션 메모·기분·글·대화 선택은 넣지 않습니다.
    - 누구를 빼는지: 체험·관리자·로그인하지 않은 사람, 기록을 끈 사람, 그리고 연구 활용에 동의한 사람. 연구 동의자는 이미 users/{uid}/events 에 정확한 시각이 남으므로,
-     두 곳에 함께 남기면 시각을 맞춰 누구인지 알 수 있습니다. 그래서 한 사람의 기록은 둘 중 한 곳에만 남깁니다.
+     두 곳에 함께 남기면 시각을 맞춰 누구인지 알 수 있습니다. 그래서 한 사람의 기록은 둘 중 한 곳에만 남깁니다. 시행일부터 연구 동의자는 게임 통계에서 빠집니다.
    - 저장 위치: usage/{무작위 문서 이름}, 게임을 한 번 연 것마다 문서 하나. 지우기는 그 문서 이름을 아는 기기(본인)와, 보관 기간이 지난 것에 한해 관리자만 할 수 있습니다. */
 window.OnOff = window.OnOff || {};
 OnOff.Usage = (function () {
   const PLAN = { notice: "", start: "" };
+  /* 연구 활용에 동의한 분의 행동 기록을 게임 통계에도 셀지. 새 연구 동의에는 연구 목적만 적으므로 시행일부터는 세지 않습니다(목적이 다르면 동의도 따로).
+     처리방침에 알리는 것으로 충분하다는 답을 118에서 들으면 true 로 바꾸고 아래 문구와 처리방침(js/views.js 2항)을 함께 고칩니다. 시행 전에는 예전 동의에 '서비스 개선 분석'이 들어 있어 그대로 셉니다. */
+  const COUNT_RESEARCH = false;
   const CODE_DAYS = 30, KEEP_DAYS = 60, MAX_DAYS = 90, DAY = 864e5, KST = 9 * 36e5;
   const GAMES = ["autelia", "maze", "maul", "farm"], MAX_WRITES = 60, GAP_MS = 60000, BEAT_MS = 300000;
   const S = OnOff.State;
@@ -151,7 +154,7 @@ OnOff.Usage = (function () {
     const off = isOff(u), res = !!(u.consents && u.consents.research);
     return `<h3 style="margin-top:6px">게임 개선용 이용 기록</h3>
       <p style="font-size:var(--fs-sm);color:var(--ink-2)">게임을 고치는 데 쓰려고 ${ITEMS}을 기록합니다. 이름·이메일·계정 번호는 넣지 않고, 최대 ${MAX_DAYS}일 뒤 지우며, 연구에는 쓰지 않습니다.${active() ? "" : " " + ko(PLAN.start) + "부터 시작합니다."}</p>
-      <p style="font-size:var(--fs-sm)"><b>지금: ${off ? "기록하지 않음" : res ? "이 기록은 남기지 않음(연구 활용에 동의하셔서 연구용 행동 기록에서 같은 통계를 냅니다)" : active() ? "기록하는 중" : "시행일부터 기록함"}</b></p>
+      <p style="font-size:var(--fs-sm)"><b>지금: ${off ? "기록하지 않음" : res ? "이 기록은 남기지 않음(연구 활용에 동의하신 분은 게임 통계에 넣지 않습니다)" : active() ? "기록하는 중" : "시행일부터 기록함"}</b></p>
       <div class="consent-act"><button class="btn ghost sm" type="button" id="${off ? "usage-on" : "usage-off"}">${off ? "이용 기록 다시 켜기" : "이용 기록 끄기"}</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">${off ? "꺼 둔 동안에는 어느 기기에서도 기록하지 않습니다." : "끄면 바로 멈추고 이 기기에서 남긴 기록을 지웁니다. 다른 기기에서 남긴 기록은 그 기기에서 다시 로그인할 때, 늦어도 " + MAX_DAYS + "일 안에 지워집니다. 게임 이용에는 제한이 없습니다."}</p></div>`;
   }
   function mypageMount(root) {
@@ -173,5 +176,5 @@ OnOff.Usage = (function () {
   const compare = () => (noticed() ? [["처리방침·약관 변경 안내 (" + ko(PLAN.start) + " 시행)", ["변경을 알린 날: " + ko(PLAN.notice) + " · 시행일: " + ko(PLAN.start) + ". 바뀐 곳은 아래와 같습니다.",
     `<div class="adm-table"><table class="usage-diff"><thead><tr><th>항목</th><th>변경 전</th><th>변경 뒤</th></tr></thead><tbody>${changes.filter((x) => x[0].indexOf("이용약관") !== 0).concat(changes.filter((x) => x[0].indexOf("이용약관") === 0)).map(([w, a, b]) => `<tr><td>${w}</td><td>${a || "(없음)"}</td><td>${b || "(삭제)"}</td></tr>`).join("")}</tbody></table></div>`]]] : []);
 
-  return { active, noticed, allowed, session, erase, bar, signupNote, mypageBox, mypageMount, text, add, compare, ITEMS, MAX_DAYS, KEEP_DAYS, CODE_DAYS, get start() { return PLAN.start; }, policyVersion: (base) => (active() ? PLAN.start : base), startKo: () => ko(PLAN.start), today, DAY };
+  return { countResearch: () => !active() || COUNT_RESEARCH, active, noticed, allowed, session, erase, bar, signupNote, mypageBox, mypageMount, text, add, compare, ITEMS, MAX_DAYS, KEEP_DAYS, CODE_DAYS, get start() { return PLAN.start; }, policyVersion: (base) => (active() ? PLAN.start : base), startKo: () => ko(PLAN.start), today, DAY };
 })();

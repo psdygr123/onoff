@@ -1,5 +1,5 @@
 /* 관리자 화면의 '게임 개선용 통계'. 여러 명을 합친 숫자만 보여 주고, 3명 미만인 칸은 숫자를 가립니다(한 사람이 드러나지 않게).
-   자료는 두 곳에서 오며 한 사람이 양쪽에 함께 있지 않습니다: usage(이름 없는 이용 기록)와, 연구 활용에 동의한 분의 events(동의 내용에 '서비스 개선 분석' 포함).
+   자료는 두 곳에서 오며 한 사람이 양쪽에 함께 있지 않습니다: usage(이름 없는 이용 기록)와, 연구 활용에 동의한 분의 events. 뒤의 것은 시행일 전까지만 셉니다(예전 동의에는 '서비스 개선 분석'이 있고 새 연구 동의에는 없음).
    배치: 위쪽 숫자 네 개 → 이야기 순서표(막은 접고, 가장 많이 멈춘 막만 펼침) → 날짜·시간대·플레이 시간·재방문·쓰러진 곳. */
 window.OnOff = window.OnOff || {};
 OnOff.UsageDash = (function () {
@@ -140,8 +140,8 @@ OnOff.UsageDash = (function () {
     let r; const nm = await loadNames();
     try { r = await OnOff.Cloud.adminUsage(U.KEEP_DAYS); }
     catch (e) { console.warn("이용 기록을 읽지 못했습니다.", e); box.innerHTML = '<section class="panel"><p>이용 기록을 읽지 못했어요. 새 보안 규칙(firestore.rules)이 게시되었는지 확인해 주세요.</p></section>'; return; }
-    const ev = fromEvents(people.filter((p) => p.research), nm, U.today() - U.KEEP_DAYS * DAY), data = fromUsage(r.rows).concat(ev);
-    const note = ["이름과 아이디 없이 센 숫자이며, 3명 미만인 칸은 '적음'으로 가립니다. 연구에는 쓰지 않습니다.", ev.length ? "연구 활용에 동의한 분의 기록도 숫자에만 합쳤습니다." : "", "코드가 " + U.CODE_DAYS + "일마다 바뀌어, 오래 한 사람은 여러 명으로 셀 수 있습니다.", U.active() ? "" : "이용 기록은 " + U.startKo() + "부터 쌓입니다.", r.removed ? U.KEEP_DAYS + "일이 지난 기록 " + r.removed + "건을 방금 지웠습니다." : "", r.cleaned ? "" : "<b>오래된 기록을 지우지 못했습니다. 보안 규칙을 확인해 주세요.</b>", r.full ? "기록이 많아 최근 5,000건만 셌습니다." : ""].filter(Boolean).join(" ");
+    const ev = fromEvents(U.countResearch() ? people.filter((p) => p.research) : [], nm, U.today() - U.KEEP_DAYS * DAY), data = fromUsage(r.rows).concat(ev);
+    const note = ["이름과 아이디 없이 센 숫자이며, 3명 미만인 칸은 '적음'으로 가립니다. 연구에는 쓰지 않습니다.", ev.length ? "연구 활용에 동의한 분의 기록도 숫자에만 합쳤습니다." : U.countResearch() ? "" : "연구 활용에 동의한 분은 이 숫자에 없습니다.", "코드가 " + U.CODE_DAYS + "일마다 바뀌어, 오래 한 사람은 여러 명으로 셀 수 있습니다.", U.active() ? "" : "이용 기록은 " + U.startKo() + "부터 쌓입니다.", r.removed ? U.KEEP_DAYS + "일이 지난 기록 " + r.removed + "건을 방금 지웠습니다." : "", r.cleaned ? "" : "<b>오래된 기록을 지우지 못했습니다. 보안 규칙을 확인해 주세요.</b>", r.full ? "기록이 많아 최근 5,000건만 셌습니다." : ""].filter(Boolean).join(" ");
     draw(box, data, nm, { days: 28, game: "autelia" }, note);
   }
   return { mount, draw, compute, loadNames, fromUsage, fromEvents };
