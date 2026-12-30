@@ -1,0 +1,62 @@
+/* 공지사항 글쓰기·수정 화면(js/notice-edit.js). 색·글꼴은 tokens.css의 토큰만 씁니다. */
+.ne-bar { position: sticky; top: calc(68px + env(safe-area-inset-top, 0px)); z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 0; background: var(--bg); border-bottom: 1px solid var(--ink); }
+.ne-bar h1 { margin-right: auto; font-family: var(--font-display); font-size: 1.5rem; white-space: nowrap; }
+.ne-state { font-size: 14px; color: var(--ink-2); }
+.ne-msg { margin-top: 16px; padding: 14px 18px; border-radius: var(--r-md); background: var(--note-bg); font-size: var(--fs-sm); }
+.ne-msg > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ne-link { padding: 4px; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.ne-panes { display: none; }
+.ne-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; margin-top: 24px; align-items: start; }
+.ne-form { display: grid; gap: 18px; min-width: 0; }
+.ne .legend, .ne legend { padding: 0; font-weight: 700; font-size: var(--fs-sm); }
+.ne .field .hint { font-weight: 400; }
+.ne-form input[type="text"], .ne-form input[type="date"], .ne-form textarea, .ne-form select { width: 100%; min-height: 46px; padding: 9px 12px; border: 1px solid var(--ink-2); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; line-height: 1.7; }
+.ne-form input[type="date"], .ne-form select { max-width: 240px; }
+.ne-form textarea { resize: vertical; word-break: keep-all; overflow-wrap: anywhere; }
+.ne-form :is(input, textarea, select):focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.ne-form ::placeholder { color: var(--ink-2); opacity: .8; }
+.ne-kind { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.ne-kind legend { margin-bottom: 6px; }
+.ne-kind label { cursor: pointer; }
+.ne-kind input { position: absolute; opacity: 0; }
+.ne-kind span { display: inline-block; padding: 9px 18px; border: 1px solid var(--ink-2); border-radius: var(--r-sm); font-size: var(--fs-sm); }
+.ne-kind input:checked + span { background: var(--btn); border-color: var(--btn); color: var(--on-btn); }
+.ne-kind input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ne-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.ne-secs { display: grid; gap: 12px; }
+.ne-secs-head { display: flex; align-items: center; justify-content: space-between; }
+.ne-secs-head button, .ne-add, .ne-move button, .ne-drop { min-height: 36px; padding: 6px 8px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 14px; cursor: pointer; }
+.ne-secs-head button:hover, .ne-move button:hover, .ne-drop:hover { color: var(--ink); text-decoration: underline; }
+.ne-add { justify-self: start; padding-left: 0; color: var(--accent-ink); font-size: var(--fs-sm); font-weight: 700; }
+.ne-add:hover { text-decoration: underline; }
+.ne-drop { justify-self: start; padding-left: 0; color: var(--danger); }
+.ne-move { flex: none; white-space: nowrap; }
+.ne-move button:disabled { opacity: .35; cursor: default; text-decoration: none; }
+.ne-sec { padding: 4px 16px 10px; border: 1px solid var(--line); border-radius: var(--r-md); }
+.ne-sec summary { padding: 10px 0; cursor: pointer; }
+.ne-sec summary small { margin-left: 6px; color: var(--ink-2); font-size: 14px; }
+.ne-sec ul { display: grid; gap: 12px; margin: 14px 0 6px; padding: 0; list-style: none; }
+.ne-row { display: flex; align-items: center; gap: 8px; }
+.ne-item { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ne-item > .ne-row input { font-weight: 700; }
+.ne-see { position: sticky; top: calc(150px + env(safe-area-inset-top, 0px)); display: grid; gap: 8px; min-width: 0; }
+.ne-paper { max-width: none; max-height: calc(100vh - 210px); margin: 0; overflow: auto; padding: 20px 26px 26px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.ne-paper header { margin-top: 0; }
+.ne-paper h1 { font-size: 1.625rem; }
+.ne-paper section { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 900px) {
+  .ne-cols { grid-template-columns: minmax(0, 1fr); margin-top: 16px; }
+  .ne-panes { display: flex; gap: 24px; margin-top: 8px; border-bottom: 1px solid var(--line); }
+  .ne-panes button { min-height: 44px; padding: 10px 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--ink-2); font: inherit; cursor: pointer; }
+  .ne-panes button[aria-pressed="true"] { border-bottom-color: var(--bronze-ink); color: var(--ink); font-weight: 700; }
+  .ne[data-pane="write"] .ne-see, .ne[data-pane="see"] .ne-form { display: none; }
+  .ne-see { position: static; }
+  .ne-see .legend { display: none; }
+  .ne-paper { max-height: none; }
+  .ne-state { order: 5; width: 100%; }
+}
+@media (max-width: 480px) {
+  .ne-bar h1 { font-size: 1.25rem; }
+  .ne-bar .btn.sm { padding: 6px 12px; }
+  .ne-sec { padding-left: 12px; padding-right: 12px; }
+}
