@@ -560,21 +560,26 @@ window.AU = window.AU || {};
     flushAfter() { while (this.afterDialog.length) { const n = this.afterDialog.shift(); this.open(n); } },
 
     /* ============ 확인 창 ============ */
-    /* 게임 종료 확인 문구: 진행 중인 일상 미션(현실 미션)이 있으면 강요하지 않는 말투로 이어서 해 보기를 권함 */
-    exitMessage() {
+    /* 게임 종료 확인: 진행 중인 일상 미션(현실 미션)이 있으면 미션을 카드로 먼저 보여 주고(12-30 렬이 고른 1안), 강요하지 않는 말투로 이어서 해 보기를 권함. 없으면 짧은 확인만 */
+    confirmExit() {
       let list = [];
       try { if (AU.G.S.flags.missionsUnlocked) list = AU.G.activeMissionsByDue(); } catch (e) { list = []; }
-      if (!list.length) return "정말로 종료하겠습니까?\n현재까지 게임을 저장합니다.";
-      const lines = list.slice(0, 3).map((m) => { const p = AU.G.missionProgress(m.id) || {}; return "· " + m.title + (p.span > 1 ? " (" + p.day + "일째 / " + p.span + "일)" : "") + (p.overdue ? " · 기간이 지났어요" : p.left === 0 ? " · 오늘까지" : ""); });
-      if (list.length > 3) lines.push("· 그 밖에 " + (list.length - 3) + "개");
-      return "진행 중인 일상 미션이 " + list.length + "개 있어요.\n" + lines.join("\n") +
-        "\n\n게임을 닫은 뒤에 오늘 잠깐이라도 해 보면 어떨까요? 해 본 다음 다시 들러 기록해 주면 보상도 받을 수 있어요. 하기 어려운 날이면 쉬어 가도 괜찮아요." +
-        "\n\n현재까지 게임을 저장하고 종료할까요?";
+      const quit = () => AU.main.exitGame();
+      if (!list.length) return this.confirm("정말로 종료하겠습니까?\n현재까지 게임을 저장합니다.", "저장하고 종료", quit);
+      const card = (m) => { const p = AU.G.missionProgress(m.id) || {};
+        return h("div", { class: "xcard" }, h("img", { src: "assets/gallery/mission.webp", alt: "", draggable: "false" }), h("b", { text: m.title }),
+          h("span", { class: "xtags" }, p.span > 1 ? h("span", { class: "xtag day", text: p.day + "일째 / " + p.span + "일" }) : null,
+            p.overdue ? h("span", { class: "xtag late", text: "기간이 지났어요" }) : p.left === 0 ? h("span", { class: "xtag", text: "오늘까지" }) : null)); };
+      this.confirm("현재까지 게임을 저장하고 종료할까요?", "저장하고 종료", quit, { cls: "exitask", body: [
+        h("h3", null, "진행 중인 일상 미션이 ", h("em", { text: list.length + "개" }), " 있어요"),
+        ...list.slice(0, 3).map(card), list.length > 3 ? h("p", { class: "xmore", text: "그 밖에 " + (list.length - 3) + "개" }) : null,
+        h("p", { class: "xsoft", text: "게임을 닫은 뒤에 오늘 잠깐이라도 해 보면 어떨까요? 해 본 다음 다시 들러 기록해 주면 보상도 받을 수 있어요. 하기 어려운 날이면 쉬어 가도 괜찮아요." })] });
     },
-    confirm(text, yes, fn) {
+    confirm(text, yes, fn, opt) {   // opt: { cls, body } 물음 위에 놓을 내용
       this.modal = true; this.modalEl.classList.remove("hidden"); this.modalEl.innerHTML = "";
       const close = () => { this.modal = false; this.modalEl.classList.add("hidden"); this.modalEl.innerHTML = ""; };
-      this.modalEl.append(h("div", { class: "panel modal" }, h("p", { text: text }), h("div", { class: "choices" }, btn(yes, "primary", () => { close(); fn(); }), btn("취소", "", close))));
+      const ask = [h("p", { text: text }), h("div", { class: "choices" }, btn(yes, "primary", () => { close(); fn(); }), btn("취소", "", close))];
+      this.modalEl.append(h("div", { class: "panel modal" + (opt ? " " + opt.cls : "") }, ...(opt ? [...opt.body, h("div", { class: "xfoot" }, ...ask)] : ask)));
     },
 
     /* ============ 키 처리(입력 → UI) ============ */
@@ -748,7 +753,7 @@ window.AU = window.AU || {};
     b.append(h("div", { class: "menugrid" }, items.map(([label, name]) => btn(h("span", null, label, h("em", { text: WIN_KEYS[name] ? "[" + keyOf(WIN_KEYS[name]) + "]" : "" })), "menuitem", () => this.open(name)))));
     const row = h("div", { class: "menurow" },
       btn("게임으로 돌아가기", "primary", () => this.close()),
-      btn("게임 종료하기", "", () => this.confirm(this.exitMessage(), "저장하고 종료", () => AU.main.exitGame())),
+      btn("게임 종료하기", "", () => this.confirmExit()),
       AU.musicCredits && AU.musicCredits().length ? btn("음악 제작자", "", () => this.open("music")) : null);
     b.append(row);
   };
