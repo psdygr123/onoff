@@ -203,8 +203,13 @@ OnOff.State = (function () {
     get canLogEvents() { const u = s.user; return !!(u && !u.demo && u.consents && u.consents.research && cloud()); },
     addEvent(game, type, data, sid) {
       if (!this.canLogEvents || !game || !type) return;
-      const id = s.user.id, q = readQ(id);
-      q.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10), game: String(game).slice(0, 20), type: String(type).slice(0, 30), t: Date.now(), sid: String(sid || "").slice(0, 40), data: cleanData(data) });
+      const id = s.user.id, q = readQ(id); data = cleanData(data);
+      // 새 처리방침 시행 뒤: 이야기 속 선택과 활동 평점은 마음 상태와 관련될 수 있어, 민감정보 처리와 연구 활용에 모두 동의한 계정만 연구 자료로 보냄
+      if (OnOff.Usage && OnOff.Usage.active() && !s.user.consents.sensitive) {
+        if (type === "dialogue_choice") return;
+        if (type === "mission") { delete data.efficacy; delete data.satisfaction; delete data.challenge; }
+      }
+      q.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10), game: String(game).slice(0, 20), type: String(type).slice(0, 30), t: Date.now(), sid: String(sid || "").slice(0, 40), data });
       if (q.length > 3000) q.splice(0, q.length - 3000);
       writeQ(id, q);
       if (!evTimer) evTimer = setTimeout(() => { evTimer = null; if (s.user) flushEvents(s.user.id); }, 15000);
