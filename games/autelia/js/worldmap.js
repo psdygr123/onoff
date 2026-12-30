@@ -14,14 +14,15 @@ window.AU = window.AU || {};
     north_forest: [9, 85], north_flower: [33, 81], north_fall: [23, 57], north_coast: [17, 34], north_snow: [31, 14], north_town: [45, 61], north_ruin: [63, 82], north_swamp: [87, 70], north_cave: [92, 43], north_root: [69, 46], north_shrine: [61, 23], north_grave: [84, 19],
     east_pass: [9, 46], east_dune: [13, 16], east_town: [40, 46], east_camp: [17, 69], east_mirage: [50, 74], east_sky: [41, 14], east_library: [80, 82], east_ash: [74, 40], east_forge: [84, 56], east_anvil: [94, 66], east_glass: [86, 25], east_obs: [70, 13], east_altar: [93, 10],
     o_road: [15, 82], o_arche: [13, 36], o_orchard: [17, 57], o_temple: [31, 17], o_sanctum: [38, 7], o_crypt: [45, 78], o_roots: [33, 62], o_spring: [48, 52], o_meadow: [76, 64], o_sea: [84, 88], o_ruins: [74, 32], o_stair: [82, 20], o_gate: [91, 7], o_core: [97, 21],
+    d_road: [30, 80], d_city: [59, 58],   // 12-30 2막 사막
     // 12-11 6막 지하·7막 바다(각각 한 자리로 묶음)
     r_market: [70, 45], t_deck: [76, 88]
   };
   const WORLD = { south: [57, 68], west: [21, 28], north: [51, 15], east: [82, 46], origin: [62, 49] };
-  const EXIT = { south: { west: [7, 36], origin: [27, 24] }, west: { south: [92, 94], north: [70, 12] }, north: { west: [7, 71], east: [94, 57] }, east: { north: [8, 33] }, origin: { south: [6, 94] } };   // 다른 권역으로 나가는 길 표지
+  const EXIT = { south: { west: [7, 36], origin: [27, 24], east: [94, 59] }, west: { south: [92, 94], north: [70, 12] }, north: { west: [7, 71], east: [94, 57] }, east: { north: [8, 33], south: [9, 90] }, origin: { south: [6, 94] } };   // 다른 권역으로 나가는 길 표지
   const HIDE = "hide_outer", GROUP = { hide_outer: [/^hide_/, "검은 아지트"], r_market: [/^r_/, "포르투 노바 지하"], t_deck: [/^t_/, "남쪽 바다"] };   // 여러 구역을 한 자리로(아지트 안쪽, 12-11 6막 지하·7막 바다)
   const groupOf = (id) => Object.keys(GROUP).find((g) => GROUP[g][0].test(id)), subsOf = (id) => GROUP[id] ? Object.keys(AU.MAPS).filter((k) => GROUP[id][0].test(k)) : [id];
-  const nodeOf = (id) => { const m = AU.MAPS[id]; if (!m) return id; const g = groupOf(id); if (g) return g; return m.parent ? nodeOf(m.parent) : id; };
+  const nodeOf = (id) => { const m = AU.MAPS[id]; if (!m) return id; if (!POS[id]) { if (id === "harbor_clearing" || id === "d_camp") return "east_road"; if (/^d_/.test(id)) return "d_city"; }   /* 12-30 장면용 맵: 지도에는 바깥 지역으로 표시 */ const g = groupOf(id); if (g) return g; return m.parent ? nodeOf(m.parent) : id; };
   const regions = () => AU.WORLD_REGIONS, regionOf = (id) => (regions().find((r) => (r.maps || []).includes(id)) || { id: "south" }).id;
   const seenMap = (id) => subsOf(id).some((k) => AU.G.S.visited[k]);
   const seenRegion = (id) => Object.keys(POS).some((m) => AU.MAPS[m] && regionOf(m) === id && seenMap(m));
@@ -47,6 +48,7 @@ window.AU = window.AU || {};
       const ns = new Set([...spots].filter(Boolean).map(nodeOf));
       for (const n of ns) { const d = D[n] = D[n] || { kind, qs: [] }; if (AU.QRANK[kind] < AU.QRANK[d.kind]) d.kind = kind; d.qs.push([kind, q.title.replace(" (임시)", "")]); }
     }
+    { const o = AU.Way && AU.Way.next(); if (o && o.map && (o.kind === "take" || (o.kind === "train" && !o.sub))) { const n = nodeOf(o.map), k = AU.questKind(o.id), d = D[n] = D[n] || { kind: k, qs: [] }; if (AU.QRANK[k] < AU.QRANK[d.kind]) d.kind = k; d.qs.unshift([k, AU.QUESTS[o.id].title.replace(" (임시)", "") + (o.kind === "take" ? " (의뢰 받기)" : " (레벨을 올리기 좋은 곳)")]); } }   // 12-30 길라잡이의 '지금 갈 곳'(아직 받지 않은 다음 메인, 레벨 올릴 곳)도 ★로
     return D;
   }
   const badge = (kind) => kind ? h("u", { class: "dk-" + kind, text: AU.QKIND[kind].icon, title: AU.QKIND[kind].label + " 퀘스트 목적지" }) : null;

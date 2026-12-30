@@ -76,6 +76,7 @@ AU.ACTIONS = [
   { id: "equipment", label: "장비창", code: "KeyE" },
   { id: "stats", label: "스탯창", code: "KeyS" },
   { id: "worldmap", label: "월드맵", code: "KeyW" },
+  { id: "way", label: "길라잡이", code: "KeyG" },
   { id: "quests", label: "퀘스트창", code: "KeyQ" },
   { id: "skills", label: "스킬창", code: "KeyK" },
   { id: "journal", label: "모험일지·일상 미션", code: "KeyJ" },
