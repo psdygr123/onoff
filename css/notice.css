@@ -1,0 +1,93 @@
+/* 공지사항(목록·글·첫 화면의 한 줄)과 하단 메뉴. 색·글꼴은 tokens.css의 토큰만 씁니다. */
+.nt-kind { flex: none; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.nt-update { color: var(--accent-ink); }
+.nt-privacy { color: var(--bronze-ink); }
+
+.nt-list { max-width: 860px; margin: 0 auto; }
+.nt-list h1, .nt-post h1 { font-family: var(--font-display); font-size: var(--fs-2xl); }
+.nt-tabs { display: flex; gap: 28px; margin-top: 24px; border-bottom: 1px solid var(--ink); }
+.nt-tabs button { background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 12px 0; min-height: 44px; font-size: 16px; color: var(--ink-2); cursor: pointer; }
+.nt-tabs button:hover { color: var(--ink); }
+.nt-tabs button[aria-pressed="true"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--bronze-ink); }
+.nt-rows { list-style: none; margin: 0; padding: 0; }
+.nt-row { display: flex; align-items: baseline; gap: 16px; padding: 22px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.nt-row .nt-kind { width: 88px; }
+.nt-text { flex: 1 1 0; min-width: 0; display: grid; gap: 4px; }
+.nt-text b { font-size: 18px; font-weight: 500; line-height: 1.5; }
+.nt-text small { font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.6; }
+.nt-row time { flex: none; font-size: var(--fs-sm); color: var(--ink-2); }
+.nt-row:hover b, .nt-strip .nt-title:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.nt-none { padding: 40px 0; color: var(--ink-2); }
+
+.nt-post { max-width: 760px; margin: 0 auto; }
+.nt-back { display: inline-block; padding: 8px 0; font-size: var(--fs-sm); color: var(--ink-2); text-decoration: none; }
+.nt-back:hover { color: var(--ink); text-decoration: underline; }
+.nt-post header { display: grid; gap: 12px; margin: 16px 0 28px; padding-bottom: 26px; border-bottom: 1px solid var(--ink); }
+.nt-meta { display: flex; gap: 14px; align-items: baseline; font-size: var(--fs-sm); color: var(--ink-2); }
+.nt-post dl { display: flex; flex-wrap: wrap; gap: 4px 44px; margin: 0; font-size: var(--fs-sm); }
+.nt-post dl div { display: flex; gap: 12px; }
+.nt-post dt { color: var(--ink-2); white-space: nowrap; }
+.nt-post dd { margin: 0; font-weight: 500; }
+.nt-lead { margin-bottom: 28px; font-size: 17px; line-height: 1.8; }
+.nt-post section { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 8px 28px; padding: 22px 0; border-top: 1px solid var(--line); }
+.nt-post header + section { padding-top: 0; border-top: 0; }
+.nt-post section h2 { font-family: var(--font-display); font-weight: 400; font-size: 20px; line-height: 1.5; }
+.nt-post section ul { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.nt-post section li { position: relative; padding-left: 16px; font-size: 16px; line-height: 1.75; color: var(--ink-2); }
+.nt-post section li::before { content: ""; position: absolute; left: 0; top: .78em; width: 5px; height: 5px; border-radius: 50%; background: var(--bronze-ink); }
+.nt-post section b, .nt-post section li span { display: block; }
+.nt-post section b { font-weight: 700; color: var(--ink); }
+.nt-post section li span { word-break: keep-all; overflow-wrap: anywhere; }
+.nt-words div { display: grid; gap: 12px; }
+.nt-words p { margin: 0; font-size: 16px; line-height: 1.8; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
+.nt-tail { padding-top: 20px; border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-2); }
+.nt-act { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+
+/* 첫 화면 배너 아래의 한 줄 */
+.nt-strip { margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 0 max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--line); }
+.nt-strip .wrap { display: flex; align-items: center; gap: 22px; min-height: 76px; }
+.nt-strip .nt-title { min-width: 0; color: var(--ink); font-weight: 500; text-decoration: none; padding: 10px 0; }
+.nt-strip time { margin-left: auto; font-size: var(--fs-sm); color: var(--ink-2); white-space: nowrap; }
+.nt-strip .link-line { white-space: nowrap; }
+
+/* 게임 화면 제목 줄의 단추. 휴대폰은 줄이 좁아 게임 이름이 잘리므로 숨김 */
+.nt-play { white-space: nowrap; }
+
+/* 하단 메뉴: 완성한 항목만 넣음(js/app.js footer) */
+.foot-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 32px 60px; padding-top: 56px; padding-bottom: 36px; }
+.foot-cols { display: flex; gap: 0 32px; }
+.foot-cols > div { width: 190px; }
+.foot-cols h2 { margin-bottom: 8px; font-size: var(--fs-xs); font-weight: 400; color: var(--on-deep-2); }
+.foot-cols ul { list-style: none; margin: 0; padding: 0; }
+.foot-cols a { display: inline-block; padding: 6px 0; font-size: var(--fs-sm); color: var(--on-deep); text-decoration: none; }
+.foot-cols a:hover { color: var(--gold); }
+.foot-end { max-width: var(--maxw); padding: 18px 0 28px; border-top: 1px solid rgba(237, 231, 218, .18); }
+
+/* 상단 메뉴가 한 칸 늘어 좁은 화면에서 줄이 바뀌지 않게 */
+@media (min-width: 761px) {
+  .nav a { padding-left: 10px; padding-right: 10px; white-space: nowrap; }
+  .nav { gap: 4px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .header-row { gap: 10px; }
+  .nav { margin-left: 0; }
+  .site-header .brand small, .site-header .who { display: none; }
+}
+
+@media (max-width: 760px) {
+  .nt-list h1, .nt-post h1 { font-size: 1.75rem; }
+  .nt-tabs { gap: 22px; margin-top: 16px; }
+  .nt-row { flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 16px 0 18px; }
+  .nt-row .nt-kind { width: auto; }
+  .nt-text { order: 3; flex: 1 0 100%; }
+  .nt-text b { font-size: 17px; }
+  .nt-post dl { display: grid; }
+  .nt-post dt { width: 78px; }
+  .nt-post section { grid-template-columns: minmax(0, 1fr); padding: 20px 0; }
+  .nt-strip .wrap { display: grid; justify-items: start; gap: 0; min-height: 0; padding: 14px 0; }
+  .nt-strip .nt-title { padding: 6px 0; }
+  .nt-strip time, .nt-strip .link-line { display: none; }
+  .nt-play { display: none; }
+  .foot-cols { width: 100%; gap: 0; }
+  .foot-cols > div { width: 50%; }
+}

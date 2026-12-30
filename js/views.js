@@ -121,6 +121,7 @@ OnOff.Views = (function () {
           <button class="banner-ctrl" type="button" data-banner="toggle" aria-label="자동 넘김 멈춤">❚❚</button>
         </div></div>
       </section>
+      ${OnOff.Notice ? OnOff.Notice.strip() : ""}
       <div class="statement"><div class="wrap"><p>성장과 행복, <em>마음 건강</em>을 응원하는 심리 서비스</p></div></div>
       <section class="section reveal" id="lib" aria-labelledby="lib-title"><div class="wrap">
         <div class="section-head row"><div><p class="eyebrow"><span class="no">01</span>추천 게임</p><h2 id="lib-title">지금 만날 수 있는 게임</h2></div><p>하나의 계정으로 게임을 고르고, 게임마다 따로 저장됩니다.</p></div>
@@ -924,7 +925,7 @@ ${U.active() ? `            <dl class="kv">${u.loginId ? `<dt>아이디</dt><dd>
       if (!g || g.status === "soon") return notfound.render();
       if (!OnOff.Device.canPlay(g)) return `<div class="wrap page"><div class="page-narrow"><div class="panel"><h1>${esc(g.title)}</h1><p>${esc(OnOff.PC_ONLY_NOTE)}</p><div><button class="btn" type="button" data-action="go" data-to="games">게임 둘러보기</button></div></div></div></div>`;
       return `<div class="wrap page">
-        <div class="play-bar"><h1>${esc(g.title)}</h1><div class="play-acts"><button class="btn ghost sm" type="button" id="fs-btn" style="white-space:nowrap">전체화면</button><button class="btn ghost sm" type="button" data-action="go" data-to="games" style="white-space:nowrap"><span class="hide-sm">플랫폼으로 </span>돌아가기</button></div></div>
+        <div class="play-bar"><h1>${esc(g.title)}</h1><div class="play-acts"><a class="btn ghost sm nt-play" href="#notice" target="_blank" rel="noopener">공지사항</a><button class="btn ghost sm" type="button" id="fs-btn" style="white-space:nowrap">전체화면</button><button class="btn ghost sm" type="button" data-action="go" data-to="games" style="white-space:nowrap"><span class="hide-sm">플랫폼으로 </span>돌아가기</button></div></div>
         <div class="play-shell" id="play-shell">
           <div class="stage" id="stage" aria-live="polite"></div>
           <button class="fs-exit" type="button" id="fs-exit" aria-label="전체화면 끝내기">✕ 전체화면 끝내기</button>
