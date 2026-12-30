@@ -462,8 +462,8 @@ OnOff.Views = (function () {
               ? `<button class="btn ghost sm" type="button" id="research-off">연구 활용 동의 철회</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">철회하면 그 뒤로 수집되는 정보는 연구에 쓰지 않고, 걱정 풍선에 적은 글도 기록하지 않습니다. 이미 분석·발표된 결과에서는 제외하기 어려울 수 있습니다. 서비스 이용에는 제한이 없습니다.</p>`
               : `<button class="btn ghost sm" type="button" id="research-on">연구 활용에 다시 동의하기</button>`}</div>
             <div class="consent-act" ${u.demo ? "hidden" : ""}>${(u.consents || {}).sensitive
-              ? `<button class="btn ghost sm" type="button" id="sensitive-off">민감정보 처리 동의 철회</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">철회하면 그 뒤로 마음 상태 관련 응답과 직접 적은 글을 기록하거나 연구에 쓰지 않습니다. 서비스 이용에는 제한이 없습니다.</p>`
-              : `<button class="btn ghost sm" type="button" id="sensitive-on">민감정보 처리에 동의하기</button>`}</div>
+              ? `<button class="btn ghost sm" type="button" id="sensitive-off">민감정보 처리 동의 철회</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">철회하면 서버에 있던 마음 점검 점수와 활동 소감·메모를 지우고, 그 뒤로는 서버에 기록하거나 연구에 쓰지 않습니다. 게임에서 직접 적은 기기에는 그대로 남습니다. 서비스 이용에는 제한이 없습니다.</p>`
+              : `<button class="btn ghost sm" type="button" id="sensitive-on">민감정보 처리에 동의하기</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">지금은 마음 점검 점수와 활동 소감·메모가 적은 기기에만 저장됩니다. 동의하면 이 기기에 이미 적어 둔 것도 다음에 아우텔리아를 할 때 내 계정(서버)에 저장되어, 다른 기기에서도 볼 수 있습니다.</p>`}</div>
             ${U.mypageBox()}
           </section>
 
@@ -512,7 +512,7 @@ OnOff.Views = (function () {
       if (ron) ron.addEventListener("click", () => setResearch(true, ron));
       // 민감정보 처리 동의 철회 / 동의
       const soff = root.querySelector("#sensitive-off"), son = root.querySelector("#sensitive-on");
-      const setSensitive = async (on, btn) => { btn.disabled = true; const r = await S.setConsent("sensitive", on); if (r.ok) { toast(on ? "민감정보 처리에 동의했습니다." : "민감정보 처리 동의를 철회했습니다."); OnOff.App.render(); } else { btn.disabled = false; toast("저장하지 못했습니다. 잠시 후 다시 시도해 주세요."); } };
+      const setSensitive = async (on, btn) => { btn.disabled = true; const r = await S.setConsent("sensitive", on); if (r.ok) { toast(on ? "민감정보 처리에 동의했습니다." : r.eraseFailed ? "동의를 철회했습니다. 서버 기록은 다음에 게임을 할 때 지웁니다." : "동의를 철회하고 서버에 있던 마음 기록을 지웠습니다."); OnOff.App.render(); } else { btn.disabled = false; toast("저장하지 못했습니다. 잠시 후 다시 시도해 주세요."); } };
       if (soff) soff.addEventListener("click", () => setSensitive(false, soff));
       if (son) son.addEventListener("click", () => setSensitive(true, son));
       U.mypageMount(root);
@@ -529,7 +529,7 @@ OnOff.Views = (function () {
       ["마음 능력치·피로도", "현실 미션으로 쌓이는 5개 영역 점수와 변화, 피로도 상태"],
       ["스트레스·웰빙 설문(‘나의 마음 점검’)", "스트레스(PSS)와 웰빙(K-PERMA) 척도의 문항별 응답, 점수, 응답한 날짜와 시각. 하고 싶을 때만 합니다."],
       ["한 줄 메모(선택)", "점검할 때 직접 적은 메모. 적지 않아도 되며, 적으면 위 설문 기록과 함께 연구 자료가 될 수 있습니다."],
-      ["플레이 사건 기록(서버 저장)", "레벨업·직업 변경 시점, 퀘스트 수락·완료, 대화에서 고른 선택, 쓰러짐, 지역 이동, 피로도 변화, 일상 미션 상태와 평점(숫자), 프롤로그 장면 진행. 메모·기분 글 같은 글 내용은 보내지 않습니다." + (U.active() ? " 대화에서 고른 선택과 평점은 민감정보 처리에도 동의한 계정만 보냅니다." : "")]
+      ["플레이 사건 기록(서버 저장)", "레벨업·직업 변경 시점, 퀘스트 수락·완료, 대화에서 고른 선택, 쓰러짐, 지역 이동, 피로도 변화, 일상 미션 상태와 평점(숫자), 프롤로그 장면 진행. 대화에서 고른 선택과 평점은 민감정보 처리에도 동의한 계정만 보냅니다. 메모·기분 글 같은 글 내용은 보내지 않습니다."]
     ],
     maul: [
       ["걱정 글(자유 서술)", "‘걱정 풍선’에 직접 적은 글 전문(최대 35자씩), 적은 시각. 이름·연락처 같은 개인정보는 적지 않도록 안내합니다. 적지 않아도 게임을 할 수 있습니다."],
@@ -551,7 +551,7 @@ OnOff.Views = (function () {
         <li>언제든 동의를 철회할 수 있고, 철회한 뒤 수집되는 정보는 연구에 쓰지 않습니다.</li>
         <li>모든 게임 공통으로 게임을 연 시각(시간대·요일), 머문 시간(실제로 화면을 본 시간), 사용 기기 종류(PC·터치)를 기록합니다.</li>
         <li>'서버 저장'이라고 적힌 행동 기록은 연구 활용에 동의한 가입 계정에 한해 서버(서울)에 저장됩니다. 동의하지 않았거나 체험 계정이면 서버에 남기지 않습니다. 글 내용(걱정 글·메모)은 서버 행동 기록에 넣지 않습니다.</li>
-        <li>연구 자료는 이름·이메일을 지운 가명정보로만 쓰고 탈퇴 또는 동의 철회 시까지 보관합니다. 그 밖의 응답·메모·글은 이 기기(브라우저 화면)에만 저장되며, 마이페이지에서 CSV로 내려받을 수 있습니다.</li>
+        <li>연구 자료는 이름·이메일을 지운 가명정보로만 쓰고 탈퇴 또는 동의 철회 시까지 보관합니다. ${g.id === "autelia" ? "마음 점검 점수·메모와 활동 소감·메모는 민감정보 처리에 동의하면 내 계정(서버)에 저장되고, 동의하지 않으면 적은 기기에만 저장됩니다. 설문의 문항별 응답은 동의와 상관없이 적은 기기에만 저장됩니다." : "그 밖의 응답·메모·글은 이 기기(브라우저 화면)에만 저장되며, 마이페이지에서 CSV로 내려받을 수 있습니다."}</li>
       </ul>`;
   };
 
@@ -751,7 +751,10 @@ OnOff.Views = (function () {
     else if (k) keys = { "autelia.active": loc("autelia.active"), "autelia.save": loc("autelia.save"), "autelia.save.2": loc("autelia.save.2"), "autelia.save.3": loc("autelia.save.3") };
     if (!keys) return null;
     const slot = [1, 2, 3].includes(keys["autelia.active"]) ? keys["autelia.active"] : 1, st = keys[slot === 1 ? "autelia.save" : "autelia.save." + slot];
-    return st && typeof st === "object" ? st : null;
+    if (!st || typeof st !== "object") return null;
+    // 민감정보에 동의하지 않은 계정은 서버 기록에 마음 기록이 없으므로, 이 기기에 있는 것을 합쳐 보여 줌
+    const mine = loc(slot === 1 ? "autelia.save" : "autelia.save." + slot);
+    return mine && window.OnOffPrivate ? OnOffPrivate.merge(JSON.parse(JSON.stringify(st)), mine) : st;
   }
   const dstr = (t) => { const s = String(t || ""); return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10).replace(/-/g, ".") : s; };
   function bookPages(names) {

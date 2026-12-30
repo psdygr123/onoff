@@ -49,15 +49,21 @@ window.AU = window.AU || {};
     });
   }
   /* ---------- 11-30 계정 저장: 캐릭터 3칸·설정을 한 묶음으로 플랫폼에 보내 계정(서버)에 저장. 어느 기기에서 로그인해도 이어서 하기 ----------
-     게임을 열 때 서버 묶음과 이 기기 기록 중 더 최근 것을 씁니다(같은 계정이 다른 기기에서 더 나중에 저장했으면 서버 것). */
+     게임을 열 때 서버 묶음과 이 기기 기록 중 더 최근 것을 씁니다(같은 계정이 다른 기기에서 더 나중에 저장했으면 서버 것).
+     마음 기록(점검 점수·소감·메모)은 민감정보에 동의한 계정만 서버에 남습니다. 빼는 일은 플랫폼(js/store.js)이 하고, 여기서는 어느 쪽을 쓰든 다른 쪽에만 있는 마음 기록을 합쳐 잃지 않게 합니다(private_save.js). */
   const SYNC_KEYS = ["autelia.save", "autelia.save.2", "autelia.save.3", "autelia.active", "autelia.settings", "autelia.introSeen"];
+  const PV = window.OnOffPrivate;
   main.cloudLoad = function (gd) {
     const local = Number(AU.Store.get("autelia.syncAt")) || 0;
     if (gd && typeof gd === "object" && gd.keys && typeof gd.keys === "object" && (Number(gd.updatedAt) || 0) > local) {
       const save = AU.Store.onSet; AU.Store.onSet = null;   // 받아 쓰는 동안은 다시 올려 보내지 않음
-      for (const k of SYNC_KEYS) if (k in gd.keys) { if (gd.keys[k] == null) AU.Store.remove(k); else AU.Store.set(k, gd.keys[k]); }
+      for (const k of SYNC_KEYS) if (k in gd.keys) { const v = gd.keys[k]; if (v == null) AU.Store.remove(k); else AU.Store.set(k, PV.SLOTS.includes(k) ? PV.merge(v, AU.Store.get(k)) : v); }
       AU.Store.set("autelia.syncAt", Number(gd.updatedAt)); AU.Store.onSet = save;
-    } else if (local) setTimeout(() => main.cloudPush(), 2000);   // 이 기기 기록이 더 최근이면 서버로 올림
+    } else if (local) {   // 이 기기 기록이 더 최근이면 서버로 올림
+      const save = AU.Store.onSet; AU.Store.onSet = null;
+      if (gd && gd.keys && typeof gd.keys === "object") for (const k of PV.SLOTS) { const mine = AU.Store.get(k); if (mine && gd.keys[k]) AU.Store.set(k, PV.merge(mine, gd.keys[k])); }   // 서버에만 남아 있던 마음 기록도 기기에 받아 둠
+      AU.Store.onSet = save; setTimeout(() => main.cloudPush(), 2000);
+    }
     else if (AU.Store.get("autelia.save")) setTimeout(() => main.cloudPush(), 2000);   // 예전(기기 전용) 저장을 처음으로 계정에 올림
   };
   let pushT = null;
@@ -69,6 +75,9 @@ window.AU = window.AU || {};
   };
   AU.Store.onSet = (key) => { if (!SYNC_KEYS.includes(key) || !embedded) return; clearTimeout(pushT); pushT = setTimeout(main.cloudPush, 1500); };
   window.addEventListener("pagehide", () => { if (pushT) { clearTimeout(pushT); main.cloudPush(); } });   // 닫기 직전 남은 저장을 보냄
+  /* 적은 글이 어디에 저장되는지 알려 주는 문장. 민감정보 처리에 동의한 가입 계정만 서버에도 저장됨 */
+  main.keepsMind = () => !!(embedded && main.platform && main.platform.saveKey && !main.isDemo() && main.platform.consents && main.platform.consents.sensitive);
+  main.noteWhere = () => (main.keepsMind() ? "적은 글은 내 계정에도 저장돼, 다른 기기에서도 볼 수 있어요." : "적은 글은 이 기기에만 저장돼요.");
   main.reportProgress = function () {
     if (!embedded || !AU.G.S) return;
     const S = AU.G.S; if (AU.Prologue && AU.Prologue.on) { main.post("progress", { label: "프롤로그", percent: 0 }); return; }

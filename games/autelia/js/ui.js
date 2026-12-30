@@ -1111,7 +1111,7 @@ window.AU = window.AU || {};
         const ta = h("textarea", { class: "memo", maxlength: "200", rows: "3", placeholder: "예: 창문을 열고 5분 동안 새소리를 들으며 눈을 감고 있었어요." });
         ta.value = didText; ta.addEventListener("input", () => { didText = ta.value; });
         const ready = ["challenge", "meaning", "satisfaction"].every((k) => ans[k]);
-        body.push(h("p", { class: "rv-q", text: ropts.didQ || "구체적으로 무엇을 하며 쉬었나요?" }), h("p", { class: "note rv-hint", text: ropts.didHint || "어디서, 무엇을, 어떻게 했는지 한두 줄로 적어 주세요. 적은 글은 이 기기에만 저장돼요." }), ta);
+        body.push(h("p", { class: "rv-q", text: ropts.didQ || "구체적으로 무엇을 하며 쉬었나요?" }), h("p", { class: "note rv-hint", text: ropts.didHint || "어디서, 무엇을, 어떻게 했는지 한두 줄로 적어 주세요. " + AU.main.noteWhere() }), ta);
         if (evidencePanel.root) body.push(evidencePanel.root);   // 12-10 일반 활동도 마지막에 '무엇을 했는지'를 묻게 되어, 사진·시간 첨부를 여기로
         acts.push(btn("이전", "", () => go(step - 1)), btn(ropts.rest ? "쉼 기록하고 마치기" : next === "partial" ? "시도 기록하기" : "기록하고 완료하기", "primary", submit, ready ? {} : { disabled: "" }));
         wrap.append(h("div", { class: "panel modal restnote review-step" }, ...head, ...body, h("div", { class: "choices" }, ...acts), h("div", { class: "rv-foot" }, btn("취소", "", close))));
@@ -1187,7 +1187,7 @@ window.AU = window.AU || {};
   /* 완료 방법: 어디서 무엇을 하고 어디에 기록하는지 한 줄로 */
   UI.missionHow = function (m) {
     const k = AU.MissionEvidence ? AU.MissionEvidence.kind(m) : "record";
-    const how = { timer: "③ 앱 안의 타이머를 켜고 해 보세요. 시간이 쌓이면 인증돼요.", photo: "③ 결과물 사진을 올릴 수 있어요(선택). 사진은 이 기기에만 저장되고, 올리지 않아도 완료할 수 있어요.", record: "③ 무엇을 했는지 한 줄을 이 게임 안에 적어요(선택). 적은 글은 이 기기에만 저장돼요." }[k] || "";
+    const how = { timer: "③ 앱 안의 타이머를 켜고 해 보세요. 시간이 쌓이면 인증돼요.", photo: "③ 결과물 사진을 올릴 수 있어요(선택). 사진은 이 기기에만 저장되고, 올리지 않아도 완료할 수 있어요.", record: "③ 무엇을 했는지 한 줄을 이 게임 안에 적어요(선택). " + AU.main.noteWhere() }[k] || "";
     return "이렇게 해요 · ① 일상에서 직접 해 봅니다. ② 모험일지 ▸ 일상 활동 ▸ 내 활동에서 '완료했어요'를 누릅니다. " + how;
   };
   /* 접속 안내: 기한이 지난 일상미션이 있으면 한 번 알려 줌 */
@@ -1312,7 +1312,7 @@ window.AU = window.AU || {};
       catch (e) { AU.G.toast(String(e && e.message || e), "info"); busy = false; }
     });
     wrap.append(h("div", { class: "panel modal restnote review-step" }, h("h3", { text: m.title + " · 인증하기" }),
-      h("p", { class: "note", text: "인증하면 남은 보상(토큰 +" + rw.extra.tokens + (rw.extra.mind ? " · 마음 +" + rw.extra.mind : "") + ")을 받습니다. 인증 내용은 이 기기에만 보관됩니다." }),
+      h("p", { class: "note", text: "인증하면 남은 보상(토큰 +" + rw.extra.tokens + (rw.extra.mind ? " · 마음 +" + rw.extra.mind : "") + ")을 받습니다. 사진은 이 기기에만 보관됩니다. " + AU.main.noteWhere() }),
       panel.root, h("div", { class: "choices" }, ok, btn("닫기", "", close))));
   };
 
