@@ -20,7 +20,7 @@ window.AU = window.AU || {};
         const ok = G.setMissionState(m.id, "done", f, e);
         if (ok !== false && G.S.flags.firstDoneGuideSeen) later(() => UI.missionNextPick(m, "done"));   // 첫 완료 때는 사용법 안내가 먼저 뜸
         return ok;
-      }, { feeling: true, feelQ: "해 보니 어땠나요? 소감을 적어 주세요.", didAsk: true, didQ: "어떻게 했는지 간단히 적어 주세요.", didHint: "어디서, 무엇을, 어떻게 했는지 한두 줄이면 충분해요. 비워 두어도 돼요. 적은 글은 이 기기에만 저장돼요." });
+      }, { feeling: true, feelQ: "해 보니 어땠나요? 소감을 적어 주세요.", didAsk: true, didQ: "어떻게 했는지 간단히 적어 주세요.", didHint: "어디서, 무엇을, 어떻게 했는지 한두 줄이면 충분해요. 비워 두어도 돼요. " + AU.main.noteWhere() });
     }
     if (kind === "stop") {
       return UI.missionReview(m, "partial", (f, e) => {

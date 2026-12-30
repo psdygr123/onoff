@@ -75,7 +75,7 @@ window.AU = window.AU || {};
       }
       v.append(sec);
     }
-    v.append(h("p", { class: "note", text: "응답은 이 기기의 저장 공간에만 보관됩니다. 연구용 사전·사후 측정은 게임과 별도로 진행합니다." }));
+    v.append(h("p", { class: "note", text: (AU.main.keepsMind() ? "문항별 응답은 이 기기에만 보관되고, 점수와 메모는 내 계정에도 저장돼 다른 기기에서도 볼 수 있어요." : "응답과 점수, 메모는 이 기기에만 보관됩니다.") + " 연구용 사전·사후 측정은 게임과 별도로 진행합니다." }));
     return v;
   }
 
