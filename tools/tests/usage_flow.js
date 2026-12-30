@@ -33,6 +33,9 @@ async function newPage(b, opt) {
 }
 const open = async (p, port, hash) => { await p.goto("http://127.0.0.1:" + port + "/index.html#" + (hash || "home")); await p.waitForFunction(() => window.OnOff && OnOff.App && document.querySelector(".site-header")); };
 const reg = (p, name, research) => p.evaluate(([n, r]) => OnOff.State.register({ email: n + "@example.com", name: n, gender: "", goals: [], goalsFree: "", consents: { terms: "x", privacy: "x", research: r ? new Date().toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }) : "", sensitive: "" } }, "abcd1234").then((x) => { if (!x.ok) throw new Error(x.error); return OnOff.State.user.id; }), [name, research]);
+// 시행일 전에 가입한 회원으로 만듦(서버에 적힌 가입일을 앞당김)
+const joinedLongAgo = async (name) => { const r = await (await fetch(FS + "/users?pageSize=300", { headers: OWN })).json(), d = r.documents.find((x) => x.fields.name.stringValue === name); await fetch("http://127.0.0.1:8085/v1/" + d.name + "?updateMask.fieldPaths=joined", { method: "PATCH", headers: OWN, body: JSON.stringify({ fields: { joined: { stringValue: "2026. 11. 30." } } }) }); };
+module.exports.joinedLongAgo = joinedLongAgo;
 module.exports.browser = browser; module.exports.newPage = newPage; module.exports.open = open; module.exports.reg = reg;
 /* 게임을 열고 실제 게임 창에서 이야기 상태와 사건을 만들어 봄 */
 async function play(p, script) {

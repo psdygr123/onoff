@@ -154,11 +154,11 @@ OnOff.Cloud = (function () {
       const c = profile.consents || {};
       const batch = db.batch();   // 한 묶음: 하나라도 막히면(그사이 아이디를 다른 사람이 씀 등) 아무것도 저장되지 않음
       batch.set(ref, {
-        name: id || profile.name, gender: profile.gender || "", adult: true, goals: profile.goals || [], goalsFree: profile.goalsFree || "",   // 아이디 가입: 이름 자리에 아이디를 넣고, 성별·이용 목표는 받지 않음(빈 값)
-        consents: { terms: c.terms || "", privacy: c.privacy || "", research: c.research || "", sensitive: c.sensitive || "" },
+        name: id || profile.name, gender: profile.gender || "", adult: true, goals: profile.goals || [], goalsFree: profile.goalsFree || "",   // 아이디 가입: 이름 자리에 아이디를 넣음. 성별·이용 목표는 따로 동의한 경우에만 들어옴(아니면 빈 값)
+        consents: { terms: c.terms || "", privacy: c.privacy || "", research: c.research || "", sensitive: c.sensitive || "", ...(id ? { profile: c.profile || "" } : {}) },   // profile(성별·이용 목표 동의)은 새 규칙에서만 받음. 규칙 게시 전 이메일 가입은 칸 없이 내용만 넣고, 가입한 날을 동의한 날로 봄(js/reconsent.js profileDate)
         joined: new Date().toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }), createdAt: FV.serverTimestamp()
       });
-      ["terms", "privacy", "research", "sensitive"].filter((k) => !(k === "privacy" && profile.privacyNotice)).forEach((k) => {   // 가입에 꼭 필요한 정보를 안내만 한 가입(시행일부터)은 동의로 적지 않음
+      ["terms", "privacy", "research", "sensitive", ...(id ? ["profile"] : [])].filter((k) => !(k === "privacy" && profile.privacyNotice)).forEach((k) => {   // 가입에 꼭 필요한 정보를 안내만 한 가입(시행일부터)은 동의로 적지 않음
         batch.set(ref.collection("consentLog").doc(), { item: k, granted: !!c[k], version: policyVersion(), at: FV.serverTimestamp() });
       });
       if (id) {
@@ -222,6 +222,16 @@ OnOff.Cloud = (function () {
     batch.set(ref.collection("consentLog").doc(), { item, granted: !!granted, version: policyVersion(), at: FV.serverTimestamp() });
     await batch.commit();
     return value;
+  };
+  /* 성별·이용 목표와 그 동의를 한 묶음으로 저장(철회 = 내용과 동의 날짜를 함께 비움). since: 이미 동의한 날(내용만 고칠 때), plain: 새 규칙 게시 전에는 내용만 저장해도 되는지. 돌려주는 값: 동의 날짜, 내용만 저장했으면 undefined */
+  out.setProfileInfo = async function (uid, info, granted, since, plain) {
+    const ref = db.collection("users").doc(uid), value = !granted ? "" : since || new Date().toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
+    const data = { gender: info.gender, goals: info.goals, goalsFree: info.goalsFree, updatedAt: FV.serverTimestamp() };
+    const batch = db.batch();
+    batch.update(ref, { ...data, "consents.profile": value });
+    if (!(granted && since)) batch.set(ref.collection("consentLog").doc(), { item: "profile", granted: !!granted, version: policyVersion(), at: FV.serverTimestamp() });
+    try { await batch.commit(); return value; } catch (e) { if (!(plain && denied(e))) throw e; }
+    await ref.update(data);
   };
   // 연구 활용 철회: 그 동의로 모은 게임 행동 기록(before까지)을 지움. 지우는 중에 끊기면 같은 before로 다시 부름
   out.eraseEvents = async function (uid, before) {
@@ -324,8 +334,9 @@ OnOff.Cloud = (function () {
     const rows = [];
     for (const doc of us.docs) {
       const d = doc.data() || {}, c = d.consents || {};
+      const joined = d.joined || koDate(d.createdAt), mine = !OnOff.Usage || !OnOff.Usage.active() || !!OnOff.Reconsent.profileDate({ ...d, joined });   // 시행일부터 성별·이용 목표는 그 동의도 있는 분만. 직접 적은 목표는 늘 읽어 오지 않음
       const row = {
-        uid: doc.id, gender: d.gender || "", goals: d.goals || [], joined: d.joined || koDate(d.createdAt),
+        uid: doc.id, gender: mine ? d.gender || "" : "", goals: mine ? d.goals || [] : [], joined,
         createdAt: d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().getTime() : 0,
         research: !!c.research, sensitive: !!c.sensitive, saves: {}, gameData: {}
       };
