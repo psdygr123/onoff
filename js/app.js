@@ -55,6 +55,7 @@ OnOff.App = (function () {
     if (view.mount) view.mount(main, { param: route.param, route });
     if (!firstRender) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
     firstRender = false;
+    OnOff.Reconsent.maybe(route);
   }
 
   function openGame(id) {

@@ -29,6 +29,14 @@ window.OnOffPrivate = (function () {
     return b;
   }
 
+  // 새 동의 문구에 아직 답하지 않은 계정(플랫폼 js/reconsent.js): 활동 평점만 빼고 나머지는 예전에 동의한 대로 저장
+  const RATE = ["challenge", "meaning", "satisfaction", "efficacy"];
+  function stripRatings(bundle) {
+    if (!obj(bundle)) return bundle; const b = copy(bundle);
+    if (obj(b.keys)) SLOTS.forEach((k) => { const s = b.keys[k]; if (obj(s) && obj(s.missions)) arr(s.missions.log).forEach((e) => { if (obj(e) && obj(e.reflection)) RATE.forEach((r) => { if (r in e.reflection) e.reflection[r] = null; }); }); });
+    return b;
+  }
+
   // 같은 날 같은 활동이 여러 번 있을 수 있어 몇 번째인지까지 맞춤
   const index = (list, key) => { const n = {}, m = new Map(); arr(list).forEach((e) => { if (!obj(e)) return; const k = key(e); n[k] = (n[k] || 0) + 1; m.set(k + "#" + n[k], e); }); return m; };
   const fill = (to, from, keys) => keys.forEach((k) => { if (empty(to[k]) && !empty(from[k])) to[k] = from[k]; });
@@ -48,7 +56,7 @@ window.OnOffPrivate = (function () {
     // 메모 칸이 이미 있으면(지운 것도 "") 그쪽 뜻을 따름
     if (obj(from.memos)) to.memos = Object.assign({}, from.memos, obj(to.memos) ? to.memos : {});
     const A = obj(to.missions) ? to.missions : {}, B = obj(from.missions) ? from.missions : {}, mk = (e) => [e.t, e.id, e.state, e.repeat ? 1 : 0].join("|");
-    const bl = index(B.log, mk); index(A.log, mk).forEach((e, k) => { const f = bl.get(k); if (!f) return; fill(e, f, LOG); if (obj(f.supplementary) && !empty(f.supplementary.text) && obj(e.supplementary) && empty(e.supplementary.text)) e.supplementary = f.supplementary; });
+    const bl = index(B.log, mk); index(A.log, mk).forEach((e, k) => { const f = bl.get(k); if (!f) return; fill(e, f, LOG); if (obj(e.reflection) && obj(f.reflection)) fill(e.reflection, f.reflection, RATE); if (obj(f.supplementary) && !empty(f.supplementary.text) && obj(e.supplementary) && empty(e.supplementary.text)) e.supplementary = f.supplementary; });
     if (obj(A.states) && obj(B.states)) Object.keys(A.states).forEach((id) => { const r = A.states[id], f = B.states[id]; if (!obj(r) || !obj(f)) return;
       fill(r, f, TEXT); if (r.startDate !== f.startDate) return;   // 기간을 새로 시작했으면 지난번의 하루 기록은 옮기지 않음
       if (obj(r.mid) && obj(f.mid)) fill(r.mid, f.mid, ["text"]); if (obj(r.daily) && obj(f.daily)) fill(r.daily, f.daily, Object.keys(r.daily)); });
@@ -65,5 +73,5 @@ window.OnOffPrivate = (function () {
     const data = {}; MISSION_KEEP.forEach((k) => { if (obj(e.data) && k in e.data) data[k] = e.data[k]; });
     return Object.assign({}, e, { data });
   }
-  return { SLOTS, MARK, clean, strip, merge, event };
+  return { SLOTS, MARK, clean, strip, stripRatings, merge, event };
 })();

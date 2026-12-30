@@ -47,13 +47,14 @@ OnOff.State = (function () {
     return o;
   };
   // 이야기 속 선택과 활동 평점은 민감정보 처리에도 동의한 계정만 연구 자료로 보냄. 빼는 규칙(private_save.js)을 읽지 못했으면 아우텔리아 사건은 보내지 않음
-  const mindOk = (userId) => !!(s.user && s.user.id === userId && s.user.consents && s.user.consents.sensitive);
+  const stale = (item) => !!(OnOff.Reconsent && OnOff.Reconsent.stale(item, s.user));   // 바뀐 동의 문구에 아직 답하지 않음(js/reconsent.js)
+  const mindOk = (userId) => !!(s.user && s.user.id === userId && s.user.consents && s.user.consents.sensitive) && !stale("sensitive");
   // 걱정 글의 평균 길이(text_len_mean)는 직접 적은 글에서 나온 값이라 누구 것도 연구 자료로 보내지 않음(마이페이지에서 내려받는 CSV에는 남음)
   const noLen = (e) => { if (e && e.data) delete e.data.text_len_mean; return e; };
   const evAllowed = (userId, e) => (noLen(e), mindOk(userId) ? e : window.OnOffPrivate ? OnOffPrivate.event(e) : e && e.game === "autelia" ? null : e);
   let evTimer = null, evBusy = false;
   function flushEvents(userId, list) {
-    const c = cloud(); if (!c || !userId || evBusy) return Promise.resolve();
+    const c = cloud(); if (!c || !userId || evBusy || stale("research")) return Promise.resolve();
     // 모아 둔 뒤에 동의를 철회했거나 예전 코드가 모아 둔 것도 있어, 보내기 직전에 한 번 더 뺌
     const all = list || readQ(userId), q = all.map((e) => evAllowed(userId, e)).filter(Boolean);
     if (!list && q.length !== all.length) writeQ(userId, q);
@@ -64,10 +65,18 @@ OnOff.State = (function () {
       if (!list && q.length > 100) setTimeout(() => flushEvents(userId), 500);
     }).catch((e) => console.warn("행동 기록 서버 저장 실패(다음에 다시 보냄)", e)).finally(() => { evBusy = false; });
   }
+  /* 연구 활용을 철회하면 그 동의로 모은 게임 행동 기록을 지움(새 처리방침 시행 뒤). 끊기면 이 기기에 시각을 남겨 두었다가 다음에 접속할 때 마저 지움 */
+  const EVX = (id) => "onoff-evdel:" + id;
+  const eraseAt = (id) => { try { return +localStorage.getItem(EVX(id)) || 0; } catch (e) { return 0; } };
+  function eraseEvents(userId, before) {
+    const c = cloud(); if (!c || !c.eraseEvents || !before) return Promise.resolve(true);
+    try { localStorage.setItem(EVX(userId), String(before)); } catch (e) { /* 표시를 못 남겨도 지금은 지움 */ }
+    return c.eraseEvents(userId, before).then(() => { try { localStorage.removeItem(EVX(userId)); } catch (e) { /* 무시 */ } return true; }, (e) => { console.warn("게임 행동 기록을 모두 지우지 못했습니다(다음에 다시 지움)", e); return false; });
+  }
   const subs = [];
   const emit = () => subs.forEach((f) => f());
   const uid = () => "u" + Math.random().toString(36).slice(2, 10);
-  const today = () => new Date().toLocaleDateString("ko-KR");
+  const today = () => new Date().toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
   const pub = (a) => { const { password, ...rest } = a; return rest; };
   const cloud = () => (OnOff.Cloud && OnOff.Cloud.enabled ? OnOff.Cloud : null);
   const warn = (e) => { console.warn("서버 저장 실패", e); if (OnOff.UI && OnOff.UI.toast) OnOff.UI.toast("서버에 저장하지 못했습니다. 잠시 후 다시 시도해 주세요."); };
@@ -89,7 +98,7 @@ OnOff.State = (function () {
 
     get cloud() { return !!cloud(); },
     /* 서버 연결 시 로그인 상태가 바뀔 때(새로고침 후 복원 포함) 불립니다. */
-    _fromCloud(user, saves, gameData) { s.user = user; if (user) { s.saves[user.id] = saves || {}; s.gameData[user.id] = gameData || {}; setTimeout(() => flushEvents(user.id), 3000); } emit(); },   // 지난번에 못 보낸 기록이 있으면 보냄
+    _fromCloud(user, saves, gameData) { s.user = user; if (user) { s.saves[user.id] = saves || {}; s.gameData[user.id] = gameData || {}; setTimeout(() => { if (eraseAt(user.id)) eraseEvents(user.id, eraseAt(user.id)); flushEvents(user.id); }, 3000); } emit(); },   // 지난번에 못 보낸 기록이 있으면 보냄
 
     emailTaken(email) { return s.accounts.some((a) => a.email.toLowerCase() === email.toLowerCase()); },
 
@@ -147,7 +156,9 @@ OnOff.State = (function () {
       if (!c || s.user.demo) return Promise.resolve(apply(granted ? today() : ""));
       const uid = s.user.id;
       return c.setConsent(uid, item, granted).then((v) => {
-        const r = apply(v), au = item === "sensitive" && !granted && s.gameData[uid] && s.gameData[uid].autelia;
+        const r = apply(v);
+        if (item === "research" && !granted && OnOff.Usage && OnOff.Usage.active()) { writeQ(uid, []); return eraseEvents(uid, Date.now()).then((ok) => (ok ? { ok: true, erased: true } : { ok: true, eraseFailed: true })); }
+        const au = item === "sensitive" && !granted && s.gameData[uid] && s.gameData[uid].autelia;
         if (!au) return r;
         if (!window.OnOffPrivate) return { ok: true, eraseFailed: true };   // 빼는 규칙을 읽지 못했으면 아무것도 보내지 않고, 지웠다고 말하지도 않음(다음에 게임을 저장할 때 지움)
         this.setGameData("autelia", au);   // 철회하면 서버에 있던 마음 기록을 바로 지움(위 규칙으로 빼고 다시 저장). 게임에서 적은 기기의 기록은 그대로
@@ -199,6 +210,8 @@ OnOff.State = (function () {
       if (!s.user || !data || typeof data !== "object" || Array.isArray(data)) return;
       if (gameId === "autelia" && !this.sensitiveConsent) {   // 마음 점검 점수·소감·메모는 민감정보 처리에 동의한 계정만 서버에 남김(빼는 규칙을 읽지 못했으면 아예 보내지 않음)
         if (!window.OnOffPrivate) return; data = OnOffPrivate.strip(data);
+      } else if (gameId === "autelia" && stale("sensitive")) {   // 새 문구에 답하기 전에는 새로 적힌 항목(활동 평점)을 기기에만 둠
+        if (!window.OnOffPrivate) return; data = OnOffPrivate.stripRatings(data);
       }
       let json; try { json = JSON.stringify(data); } catch (e) { return; }
       if (json.length > (gameId === "autelia" ? 900000 : 20000)) return;   // 아우텔리아는 캐릭터·진행 전체라 크게 허용
@@ -219,7 +232,7 @@ OnOff.State = (function () {
     },
     getRecords(gameId) { return s.user && s.records[s.user.id] ? s.records[s.user.id][gameId] || [] : []; },
     /* 행동 기록 한 건 추가(연구 동의 가입 계정만). sid = 회기(한 번 게임을 연 것) 구분 값 */
-    get canLogEvents() { const u = s.user; return !!(u && !u.demo && u.consents && u.consents.research && cloud()); },
+    get canLogEvents() { const u = s.user; return !!(u && !u.demo && u.consents && u.consents.research && cloud()) && !stale("research"); },
     addEvent(game, type, data, sid) {
       if (!this.canLogEvents || !game || !type) return;
       const id = s.user.id, q = readQ(id), ev = evAllowed(id, { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10), game: String(game).slice(0, 20), type: String(type).slice(0, 30), t: Date.now(), sid: String(sid || "").slice(0, 40), data: cleanData(data) });

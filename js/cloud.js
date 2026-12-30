@@ -138,12 +138,20 @@ OnOff.Cloud = (function () {
   // 선택 동의(연구 활용·민감정보) 변경(철회 = 빈 문자열). 프로필의 동의 날짜를 바꾸고 동의 기록(consentLog)에 남깁니다.
   out.setConsent = async function (uid, item, granted) {
     if (item !== "research" && item !== "sensitive") throw new Error("bad consent item");
-    const ref = db.collection("users").doc(uid), value = granted ? new Date().toLocaleDateString("ko-KR") : "";
+    const ref = db.collection("users").doc(uid), value = granted ? new Date().toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }) : "";   // 시행일(한국 날짜)과 비교하므로 한국 날짜로 적음
     const batch = db.batch();
     batch.update(ref, { ["consents." + item]: value, updatedAt: FV.serverTimestamp() });
     batch.set(ref.collection("consentLog").doc(), { item, granted: !!granted, version: policyVersion(), at: FV.serverTimestamp() });
     await batch.commit();
     return value;
+  };
+  // 연구 활용 철회: 그 동의로 모은 게임 행동 기록(before까지)을 지움. 지우는 중에 끊기면 같은 before로 다시 부름
+  out.eraseEvents = async function (uid, before) {
+    const col = db.collection("users").doc(uid).collection("events");
+    for (;;) {
+      const old = await col.where("t", "<=", before).limit(400).get(); if (old.empty) return;
+      const batch = db.batch(); old.docs.forEach((d) => batch.delete(d.ref)); await batch.commit();
+    }
   };
   /* ---------- 게임 개선용 이용 기록(js/usage.js) ----------
      usage/{무작위 문서 이름}. 문서에 계정 번호를 넣지 않습니다. 끄기 여부만 계정(consents.usage = 끈 날짜)에 남깁니다. */

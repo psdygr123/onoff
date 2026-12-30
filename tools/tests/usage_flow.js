@@ -31,7 +31,7 @@ async function newPage(b, opt) {
   p.errs = []; p.on("pageerror", (e) => p.errs.push(String(e))); p.out = out; return p;
 }
 const open = async (p, port, hash) => { await p.goto("http://127.0.0.1:" + port + "/index.html#" + (hash || "home")); await p.waitForFunction(() => window.OnOff && OnOff.App && document.querySelector(".site-header")); };
-const reg = (p, name, research) => p.evaluate(([n, r]) => OnOff.State.register({ email: n + "@example.com", name: n, gender: "", goals: [], goalsFree: "", consents: { terms: "x", privacy: "x", research: r ? "x" : "", sensitive: "" } }, "abcd1234").then((x) => { if (!x.ok) throw new Error(x.error); return OnOff.State.user.id; }), [name, research]);
+const reg = (p, name, research) => p.evaluate(([n, r]) => OnOff.State.register({ email: n + "@example.com", name: n, gender: "", goals: [], goalsFree: "", consents: { terms: "x", privacy: "x", research: r ? new Date().toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }) : "", sensitive: "" } }, "abcd1234").then((x) => { if (!x.ok) throw new Error(x.error); return OnOff.State.user.id; }), [name, research]);
 module.exports.browser = browser; module.exports.newPage = newPage; module.exports.open = open; module.exports.reg = reg;
 /* 게임을 열고 실제 게임 창에서 이야기 상태와 사건을 만들어 봄 */
 async function play(p, script) {
