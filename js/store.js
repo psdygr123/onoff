@@ -8,12 +8,27 @@ OnOff.State = (function () {
   const s = { user: null, accounts: [], saves: {}, pending: null, records: {}, gameData: {} };
   const gdTimers = {};
   // 이 기기(브라우저 저장소)에 남은 계정별 기록을 지웁니다: 미니게임 기록("...@<계정>:<게임>")과 안내 확인 표시
-  // full=true(탈퇴)면 아우텔리아의 기기 저장(캐릭터 등, "onoff:<계정>:..." )까지 지웁니다. 로그아웃 때는 서버에 없는 아우텔리아 진행을 잃지 않도록 남깁니다.
+  // full=true(탈퇴)면 아우텔리아의 기기 저장(캐릭터 등, 마음 점검 포함, "<게임 키>:onoff:<계정>:autelia")까지 지웁니다. 로그아웃 때는 서버에 없는 아우텔리아 진행을 잃지 않도록 남깁니다.
   function clearDeviceData(userId, full) {
     try {
       const keys = []; for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
-      keys.forEach((k) => { if (k && (k.indexOf("@" + userId + ":") > -1 || k.indexOf("onoff-ack:" + userId + ":") === 0 || (full && k.indexOf("onoff:" + userId + ":") === 0))) localStorage.removeItem(k); });
+      keys.forEach((k) => { if (k && (k.indexOf("@" + userId + ":") > -1 || k.indexOf("onoff-ack:" + userId + ":") === 0 || (full && k.indexOf(":onoff:" + userId + ":") > -1))) localStorage.removeItem(k); });
     } catch (e) { /* 저장소를 못 쓰면 지울 것도 없음 */ }
+  }
+  /* 탈퇴할 때 이 기기의 활동 인증 사진(IndexedDB)도 지웁니다. 사진에는 계정 표시가 없어 그 계정의 저장 기록에 적힌 사진 번호로 찾고,
+     이 기기에 다른 계정의 기록이 없으면 남은 사진도 모두 지웁니다(지운 활동의 사진처럼 어디에도 적히지 않은 것). mission_evidence.js 의 db() 와 같은 이름·모양이어야 합니다. */
+  function clearPhotos(userId, saves) {
+    try {
+      let mine = JSON.stringify(saves || {}), others = false;
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.indexOf(":onoff:" + userId + ":") > -1) mine += localStorage.getItem(k); else if (k.indexOf(":onoff:") > -1) others = true; }
+      const q = indexedDB.open("autelia-private-activity-photos", 1);
+      q.onupgradeneeded = () => q.result.createObjectStore("photos");
+      q.onsuccess = () => {
+        const db = q.result, tx = db.transaction("photos", "readwrite"), st = tx.objectStore("photos"), ks = st.getAllKeys();
+        ks.onsuccess = () => ks.result.forEach((id) => { if (!others || mine.indexOf(String(id)) > -1) st.delete(id); });
+        tx.oncomplete = tx.onabort = () => db.close();
+      };
+    } catch (e) { /* 사진 저장소를 못 쓰면 지울 것도 없음 */ }
   }
   // 아직 서버로 보내지 않은(2초 대기 중) 미니게임 기록을 바로 보냅니다(로그아웃 직전)
   function flushGameData(userId) {
@@ -47,11 +62,14 @@ OnOff.State = (function () {
     return o;
   };
   // 이야기 속 선택과 활동 평점은 민감정보 처리에도 동의한 계정만 연구 자료로 보냄. 빼는 규칙(private_save.js)을 읽지 못했으면 아우텔리아 사건은 보내지 않음
-  const mindOk = (userId) => !!(s.user && s.user.id === userId && s.user.consents && s.user.consents.sensitive);
-  const evAllowed = (userId, e) => (mindOk(userId) ? e : window.OnOffPrivate ? OnOffPrivate.event(e) : e && e.game === "autelia" ? null : e);
+  const stale = (item) => !!(OnOff.Reconsent && OnOff.Reconsent.stale(item, s.user));   // 바뀐 동의 문구에 아직 답하지 않음(js/reconsent.js)
+  const mindOk = (userId) => !!(s.user && s.user.id === userId && s.user.consents && s.user.consents.sensitive) && !stale("sensitive");
+  // 걱정 글의 평균 길이(text_len_mean)는 직접 적은 글에서 나온 값이라 누구 것도 연구 자료로 보내지 않음(마이페이지에서 내려받는 CSV에는 남음)
+  const noLen = (e) => { if (e && e.data) delete e.data.text_len_mean; return e; };
+  const evAllowed = (userId, e) => (noLen(e), mindOk(userId) ? e : window.OnOffPrivate ? OnOffPrivate.event(e) : e && e.game === "autelia" ? null : e);
   let evTimer = null, evBusy = false;
   function flushEvents(userId, list) {
-    const c = cloud(); if (!c || !userId || evBusy) return Promise.resolve();
+    const c = cloud(); if (!c || !userId || evBusy || stale("research")) return Promise.resolve();
     // 모아 둔 뒤에 동의를 철회했거나 예전 코드가 모아 둔 것도 있어, 보내기 직전에 한 번 더 뺌
     const all = list || readQ(userId), q = all.map((e) => evAllowed(userId, e)).filter(Boolean);
     if (!list && q.length !== all.length) writeQ(userId, q);
@@ -62,16 +80,27 @@ OnOff.State = (function () {
       if (!list && q.length > 100) setTimeout(() => flushEvents(userId), 500);
     }).catch((e) => console.warn("행동 기록 서버 저장 실패(다음에 다시 보냄)", e)).finally(() => { evBusy = false; });
   }
+  /* 연구 활용을 철회하면 그 동의로 모은 게임 행동 기록을, 민감정보 처리를 철회하면 그 가운데 평점과 이야기 속 선택을 지움(새 처리방침 시행 뒤). 끊기면 이 기기에 시각을 남겨 두었다가 다음에 접속할 때 마저 지움 */
+  const EVX = (id, mind) => (mind ? "onoff-evdel-mind:" : "onoff-evdel:") + id;
+  const eraseAt = (id, mind) => { try { return +localStorage.getItem(EVX(id, mind)) || 0; } catch (e) { return 0; } };
+  function eraseEvents(userId, before, mind) {
+    const c = cloud(); if (!c || !before) return Promise.resolve(true);
+    try { localStorage.setItem(EVX(userId, mind), String(before)); } catch (e) { /* 표시를 못 남겨도 지금은 지움 */ }
+    return (mind ? c.eraseMindEvents(userId, before) : c.eraseEvents(userId, before)).then(() => { try { localStorage.removeItem(EVX(userId, mind)); } catch (e) { /* 무시 */ } return true; }, (e) => { console.warn("게임 행동 기록을 모두 지우지 못했습니다(다음에 다시 지움)", e); return false; });
+  }
   const subs = [];
   const emit = () => subs.forEach((f) => f());
   const uid = () => "u" + Math.random().toString(36).slice(2, 10);
-  const today = () => new Date().toLocaleDateString("ko-KR");
+  const today = () => new Date().toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
   const pub = (a) => { const { password, ...rest } = a; return rest; };
   const cloud = () => (OnOff.Cloud && OnOff.Cloud.enabled ? OnOff.Cloud : null);
   const warn = (e) => { console.warn("서버 저장 실패", e); if (OnOff.UI && OnOff.UI.toast) OnOff.UI.toast("서버에 저장하지 못했습니다. 잠시 후 다시 시도해 주세요."); };
   const authError = (e) => {
     const c = e && e.code || "";
     if (c === "auth/email-already-in-use") return "email-taken";
+    if (c === "onoff/id-taken") return "id-taken";
+    if (c === "onoff/id-off") return "id-off";
+    if (c === "auth/expired-action-code" || c === "auth/invalid-action-code") return "bad-link";
     if (c === "auth/invalid-credential" || c === "auth/wrong-password" || c === "auth/user-not-found" || c === "auth/invalid-login-credentials") return "mismatch";
     if (c === "auth/too-many-requests") return "too-many";
     if (c === "auth/network-request-failed") return "network";
@@ -87,8 +116,12 @@ OnOff.State = (function () {
 
     get cloud() { return !!cloud(); },
     /* 서버 연결 시 로그인 상태가 바뀔 때(새로고침 후 복원 포함) 불립니다. */
-    _fromCloud(user, saves, gameData) { s.user = user; if (user) { s.saves[user.id] = saves || {}; s.gameData[user.id] = gameData || {}; setTimeout(() => flushEvents(user.id), 3000); } emit(); },   // 지난번에 못 보낸 기록이 있으면 보냄
+    _fromCloud(user, saves, gameData) { s.user = user; if (user) { s.saves[user.id] = saves || {}; s.gameData[user.id] = gameData || {}; setTimeout(() => { [false, true].forEach((m) => { if (eraseAt(user.id, m)) eraseEvents(user.id, eraseAt(user.id, m), m); }); flushEvents(user.id); }, 3000); } emit(); },   // 지난번에 못 보낸 기록이 있으면 보냄
 
+    /* 서버가 아이디를 받을 준비가 됐는지(firestore.rules 게시 여부). 연결이 안 되면 준비된 것으로 보고 가입할 때 다시 확인 */
+    idReady() { const c = cloud(); return c ? c.idReady() : Promise.resolve(true); },
+    /* 아이디 중복 확인. 서버에 묻지 못하면(연결 문제 등) false로 두고, 가입할 때 서버가 다시 막습니다. */
+    idTaken(id) { const c = cloud(); return c ? c.idTaken(id).catch((e) => { console.warn(e); return false; }) : Promise.resolve(s.accounts.some((a) => a.loginId === id)); },
     emailTaken(email) { return s.accounts.some((a) => a.email.toLowerCase() === email.toLowerCase()); },
 
     register(profile, password) {
@@ -97,21 +130,22 @@ OnOff.State = (function () {
         return c.register(profile, password).then((r) => { s.user = r.user; s.saves[r.user.id] = r.saves; s.gameData[r.user.id] = r.gameData || {}; emit(); return { ok: true }; })
           .catch((e) => { console.warn(e); return { ok: false, error: authError(e) }; });
       }
+      if (profile.loginId && s.accounts.some((a) => a.loginId === profile.loginId)) return { ok: false, error: "id-taken" };
       if (this.emailTaken(profile.email)) return { ok: false, error: "email-taken" };
-      const acc = { ...profile, id: uid(), password, demo: false, joined: today() };
+      const acc = { gender: "", goals: [], goalsFree: "", ...profile, name: profile.loginId || profile.name, id: uid(), password, demo: false, joined: today() };
       s.accounts.push(acc);
       s.user = pub(acc);
       emit();
       return { ok: true };
     },
 
-    login(email, password) {
+    login(idOrEmail, password) {
       const c = cloud();
       if (c) {
-        return c.login(email, password).then((r) => { s.user = r.user; s.saves[r.user.id] = r.saves; s.gameData[r.user.id] = r.gameData || {}; emit(); return { ok: true }; })
+        return c.login(idOrEmail, password).then((r) => { s.user = r.user; s.saves[r.user.id] = r.saves; s.gameData[r.user.id] = r.gameData || {}; emit(); return { ok: true }; })
           .catch((e) => { console.warn(e); return { ok: false, error: authError(e) }; });
       }
-      const acc = s.accounts.find((a) => a.email.toLowerCase() === email.toLowerCase());
+      const key = idOrEmail.toLowerCase(), acc = s.accounts.find((a) => a.email.toLowerCase() === key || a.loginId === key);
       if (!acc || acc.password !== password) return { ok: false, error: "mismatch" };
       s.user = pub(acc);
       emit();
@@ -144,8 +178,12 @@ OnOff.State = (function () {
       const c = cloud();
       if (!c || s.user.demo) return Promise.resolve(apply(granted ? today() : ""));
       const uid = s.user.id;
-      return c.setConsent(uid, item, granted).then((v) => {
-        const r = apply(v), au = item === "sensitive" && !granted && s.gameData[uid] && s.gameData[uid].autelia;
+      return c.setConsent(uid, item, granted).then(async (v) => {
+        let r = apply(v);
+        if (item === "research" && !granted && OnOff.Usage && OnOff.Usage.active()) { writeQ(uid, []); return eraseEvents(uid, Date.now()).then((ok) => (ok ? { ok: true, erased: true } : { ok: true, eraseFailed: true })); }
+        const au = item === "sensitive" && !granted && s.gameData[uid] && s.gameData[uid].autelia;
+        const noMind = item === "sensitive" ? !granted : granted && !s.user.consents.sensitive;   // 연구에만 동의한 분: 예전에 연구 동의만으로 모은 평점과 선택도 지움
+        if (noMind && OnOff.Usage && OnOff.Usage.active() && !(await eraseEvents(uid, Date.now(), true))) r = { ok: true, eraseFailed: true };
         if (!au) return r;
         if (!window.OnOffPrivate) return { ok: true, eraseFailed: true };   // 빼는 규칙을 읽지 못했으면 아무것도 보내지 않고, 지웠다고 말하지도 않음(다음에 게임을 저장할 때 지움)
         this.setGameData("autelia", au);   // 철회하면 서버에 있던 마음 기록을 바로 지움(위 규칙으로 빼고 다시 저장). 게임에서 적은 기기의 기록은 그대로
@@ -153,17 +191,38 @@ OnOff.State = (function () {
         return c.setGameData(uid, "autelia", s.gameData[uid].autelia).then(() => r, (e) => { console.warn(e); return { ok: true, eraseFailed: true }; });
       }).catch((e) => { console.warn(e); return { ok: false }; });
     },
+    /* 게임 개선용 이용 기록 끄기(consents.usage = 끈 날짜, 비어 있으면 켜짐) */
+    setUsageOff(off) {
+      const c = cloud(); if (!c || !s.user || s.user.demo) return Promise.resolve({ ok: false });
+      return c.setUsageOff(s.user.id, off).then((v) => { s.user = { ...s.user, consents: { ...(s.user.consents || {}), usage: v } }; emit(); return { ok: true }; }).catch((e) => { console.warn(e); return { ok: false, denied: !!e && e.code === "permission-denied" }; });
+    },
     setResearchConsent(granted) { return this.setConsent("research", granted); },
     get researchConsent() { return !!(s.user && s.user.consents && s.user.consents.research); },
     get sensitiveConsent() { return !!(s.user && s.user.consents && s.user.consents.sensitive); },
     /* 계정 탈퇴: 서버 기록과 로그인 계정을 지우고, 이 기기에 남은 기록과 화면의 기록도 지웁니다. */
-    deleteAccount() {
+    deleteAccount(password) {
       if (!s.user) return Promise.resolve({ ok: false });
       const u = s.user, c = cloud();
-      Object.keys(gdTimers).forEach((k) => { if (k.indexOf(u.id + ":") === 0) { clearTimeout(gdTimers[k]); gdTimers[k] = null; } });   // 지운 뒤 다시 저장되지 않게
-      const wipe = () => { clearDeviceData(u.id, true); delete s.saves[u.id]; delete s.records[u.id]; delete s.gameData[u.id]; s.accounts = s.accounts.filter((a) => a.id !== u.id); s.user = null; s.pending = null; emit(); return { ok: true }; };
+      const stopTimers = () => Object.keys(gdTimers).forEach((k) => { if (k.indexOf(u.id + ":") === 0) { clearTimeout(gdTimers[k]); gdTimers[k] = null; } });   // 지운 뒤 다시 저장되지 않게
+      const wipe = () => { stopTimers(); clearPhotos(u.id, s.saves[u.id]); clearDeviceData(u.id, true); delete s.saves[u.id]; delete s.records[u.id]; delete s.gameData[u.id]; s.accounts = s.accounts.filter((a) => a.id !== u.id); s.user = null; s.pending = null; emit(); return { ok: true }; };
       if (!c || u.demo) return Promise.resolve(wipe());
-      return c.deleteAccount(u.id).then(wipe).catch((e) => { console.warn(e); return { ok: false, error: e && e.code === "auth/requires-recent-login" ? "recent-login" : "server" }; });
+      stopTimers();
+      // 비밀번호를 먼저 확인한 뒤에 지움(틀리면 아무것도 지우지 않음). 이용 기록은 계정 번호가 없어, 이 기기가 아는 문서 이름으로 계정보다 먼저 지움
+      const check = password === undefined ? Promise.resolve() : c.checkPassword(password);
+      return check.then(() => (OnOff.Usage ? OnOff.Usage.erase(u.id, true).catch(() => {}) : null)).then(() => c.deleteAccount(u.id, password)).then(wipe).catch((e) => { console.warn(e); return { ok: false, error: e && e.code === "auth/requires-recent-login" ? "recent-login" : authError(e) }; });
+    },
+    /* 가입 이메일 확인(새 회원) */
+    resendVerify() { const c = cloud(); return c ? c.resendVerify().then(() => ({ ok: true })).catch((e) => ({ ok: false, error: authError(e) })) : Promise.resolve({ ok: true }); },
+    checkVerified() {
+      const c = cloud(); if (!c || !s.user) return Promise.resolve(false);
+      return c.checkVerified().then((v) => { if (v && s.user) { s.user = { ...s.user, emailVerified: true, needVerify: false }; emit(); } return v; }).catch((e) => { console.warn(e); return false; });
+    },
+    /* 메일 링크 처리 */
+    applyVerify(code) { const c = cloud(); return c ? c.applyVerify(code).then(() => ({ ok: true })).catch((e) => ({ ok: false, error: authError(e) })) : Promise.resolve({ ok: false, error: "server" }); },
+    checkResetCode(code) { const c = cloud(); return c ? c.checkResetCode(code).then((email) => ({ ok: true, email })).catch((e) => ({ ok: false, error: authError(e) })) : Promise.resolve({ ok: false, error: "server" }); },
+    confirmReset(code, email, password) {
+      return cloud().confirmReset(code, email, password).then((r) => { s.user = r.user; s.saves[r.user.id] = r.saves; s.gameData[r.user.id] = r.gameData || {}; emit(); return { ok: true }; })
+        .catch((e) => { console.warn(e); return { ok: false, error: authError(e) }; });
     },
     sendReset(email) { const c = cloud(); return c ? c.sendReset(email).then(() => ({ ok: true })).catch((e) => ({ ok: false, error: authError(e) })) : Promise.resolve({ ok: true, local: true }); },
 
@@ -191,6 +250,8 @@ OnOff.State = (function () {
       if (!s.user || !data || typeof data !== "object" || Array.isArray(data)) return;
       if (gameId === "autelia" && !this.sensitiveConsent) {   // 마음 점검 점수·소감·메모는 민감정보 처리에 동의한 계정만 서버에 남김(빼는 규칙을 읽지 못했으면 아예 보내지 않음)
         if (!window.OnOffPrivate) return; data = OnOffPrivate.strip(data);
+      } else if (gameId === "autelia" && stale("sensitive")) {   // 새 문구에 답하기 전에는 새로 적힌 항목(활동 평점)을 기기에만 둠
+        if (!window.OnOffPrivate) return; data = OnOffPrivate.stripRatings(data);
       }
       let json; try { json = JSON.stringify(data); } catch (e) { return; }
       if (json.length > (gameId === "autelia" ? 900000 : 20000)) return;   // 아우텔리아는 캐릭터·진행 전체라 크게 허용
@@ -211,7 +272,7 @@ OnOff.State = (function () {
     },
     getRecords(gameId) { return s.user && s.records[s.user.id] ? s.records[s.user.id][gameId] || [] : []; },
     /* 행동 기록 한 건 추가(연구 동의 가입 계정만). sid = 회기(한 번 게임을 연 것) 구분 값 */
-    get canLogEvents() { const u = s.user; return !!(u && !u.demo && u.consents && u.consents.research && cloud()); },
+    get canLogEvents() { const u = s.user; return !!(u && !u.demo && u.consents && u.consents.research && cloud()) && !stale("research"); },
     addEvent(game, type, data, sid) {
       if (!this.canLogEvents || !game || !type) return;
       const id = s.user.id, q = readQ(id), ev = evAllowed(id, { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10), game: String(game).slice(0, 20), type: String(type).slice(0, 30), t: Date.now(), sid: String(sid || "").slice(0, 40), data: cleanData(data) });

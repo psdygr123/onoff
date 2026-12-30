@@ -25,14 +25,14 @@ OnOff.App = (function () {
       <nav class="nav" aria-label="주 메뉴"><a href="#home"${cur("home")}>홈</a><a href="#games"${cur("games")}>게임 둘러보기</a>${u && !u.demo ? '<a href="#space-autelia"' + cur("space") + '>나만의 공간</a>' : ""}<a href="#about"${cur("about")}>서비스 소개</a>${u && u.admin ? '<a href="#admin"' + cur("admin") + ' class="nav-admin">관리자 대시보드</a>' : ""}</nav>
       <div class="header-actions">${actions}</div>
       <button class="menu-toggle" type="button" data-action="toggle-menu" aria-expanded="false" aria-controls="site-header">메뉴</button>
-    </div></header>`;
+    </div></header>${OnOff.Usage ? OnOff.Usage.bar() : ""}`;
   }
 
   function footer() {
     return `<div class="wrap footer-row">
       <div><a class="brand" href="#home" style="font-size:1.125rem">${logo(30)}<span>On &amp; Off</span></a>
       <p class="footer-copy" style="margin-top:10px">심리학 전공자들이 만든 성장형 게임 플랫폼</p></div>
-      <div><ul class="footer-links"><li><a href="#terms">이용약관</a></li><li><a href="#privacy">개인정보처리방침</a></li><li><a href="#contact">문의</a></li></ul>
+      <div><ul class="footer-links"><li><a href="#terms">이용약관</a></li><li><a href="#privacy">${OnOff.Usage && OnOff.Usage.active() ? "<b>개인정보 처리방침</b>" : "개인정보처리방침"}</a></li><li><a href="#contact">문의</a></li></ul>
       <p class="footer-copy" style="margin-top:10px">© 2026 On &amp; Off</p></div></div>`;
   }
 
@@ -40,10 +40,14 @@ OnOff.App = (function () {
     const route = parse();
     const u = S.user;
     if (current && current.unmount) current.unmount();
+    if (OnOff.Usage && OnOff.Usage.stale() && route.name !== "play") { location.reload(); return; }   // 화면을 열어 둔 사이 새 처리방침 시행일이 됨
 
     if ((route.name === "mypage" || route.name === "intro" || route.name === "play" || route.name === "space" || route.name === "admin") && !u) { S.pending = route.raw; return go("login"); }
     if ((route.name === "login" || route.name === "signup") && u) return go("games");
     if (route.name === "space" && u && u.demo) { OnOff.UI.toast("나만의 공간은 가입한 계정에서 이용할 수 있어요."); return go("mypage"); }   // 체험 계정 제한
+
+    // 이메일 확인을 마치지 않은 새 회원: 게임·마이페이지 대신 확인 화면으로
+    if (u && u.needVerify && ["intro", "play", "space", "mypage", "admin"].includes(route.name)) { if (route.name !== "mypage") S.pending = route.raw; return go("verify"); }
 
     const view = Vw[route.name] && route.name !== "GATED" ? Vw[route.name] : Vw.notfound;
     current = view;
@@ -55,6 +59,7 @@ OnOff.App = (function () {
     if (view.mount) view.mount(main, { param: route.param, route });
     if (!firstRender) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
     firstRender = false;
+    OnOff.Reconsent.maybe(route);
   }
 
   function openGame(id) {
@@ -80,7 +85,11 @@ OnOff.App = (function () {
     else if (a === "skip") { e.preventDefault(); document.getElementById("main").focus(); }
   });
 
+  // 메일 링크(비밀번호 재설정·이메일 확인)로 들어왔으면 일회용 값을 꺼내고 주소창에서 지움
+  const q = new URLSearchParams(location.search);
+  if (q.get("mode") && q.get("oobCode")) { OnOff.mailAction = { mode: q.get("mode"), code: q.get("oobCode") }; history.replaceState(null, "", location.pathname + "#account"); }
+
   window.addEventListener("hashchange", render);
   S.onChange(() => { /* 로그인 상태가 바뀌면 현재 화면을 다시 그립니다. */ });
-  return { render, start: render };
+  return { render, start: render, refreshHeader: () => { document.getElementById("chrome-top").innerHTML = header(parse()); } };
 })();

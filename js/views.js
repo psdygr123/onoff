@@ -7,6 +7,8 @@ OnOff.Views = (function () {
   const CLOUD = () => !!(OnOff.Cloud && OnOff.Cloud.enabled);
   const first = () => GAMES.find((g) => g.status !== "soon" && OnOff.Device.canPlay(g)) || GAMES.find((g) => g.status !== "soon");
   const go = (to) => { location.hash = to; };
+  const RC = OnOff.Reconsent, RN = RC.RESEARCH;   // 새 동의 문구와 다시 여쭙는 창(js/reconsent.js)
+  const U = OnOff.Usage;   // 게임 개선용 이용 기록(js/usage.js). 시행일을 정하기 전에는 아래 문구와 화면이 모두 예전 그대로 나옴
   // 개발용 표시(게임 연결 기록·연결 규격)는 내 컴퓨터(localhost)에서 개발할 때만 보임. 12-28 관리자 계정에서도 숨김(주소의 ?dev=1로도 열리지 않음)
   const DEV_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 
@@ -50,8 +52,23 @@ OnOff.Views = (function () {
     keep: "회원 탈퇴 시 또는 이 동의를 철회할 때까지(철회 뒤에는 새로 기록하지 않습니다). 연구 자료는 가명처리 후 연구에 필요한 기간 동안 보관",
     refuse: "동의하지 않아도 가입과 게임 이용에 제한이 없습니다. 다만 위 응답과 글은 기록하거나 연구에 쓰지 않습니다."
   };
+  // 새 처리방침(시행 뒤): 활동 평점을 항목에 드러내 적고, 이야기 속 선택은 연구에 쓸 때만 이 동의에 넣음(이야기를 이어 가는 데 필요한 저장은 게임 진행 기록)
+  const SENSITIVE_NEW = {
+    items: "마음 상태와 관련될 수 있는 응답과 글: 마음 점검 설문 응답(지각된 스트레스 척도 PSS, 웰빙 척도 K-PERMA 등), 일상 활동 뒤에 남긴 평점·기분·소감·메모. 연구 활용에도 동의하신 경우에는 이야기 속에서 고른 선택도 연구에 씁니다. 걱정 풍선에 적은 글은 서버로 보내지 않습니다. 민감정보 처리와 연구 활용에 모두 동의하신 경우에만 화면을 열어 둔 동안 내려받을 수 있는 기록에 담기며, 새로고침하면 사라집니다.",
+    keep: "회원 탈퇴 시 또는 이 동의를 철회할 때까지. 철회하면 서버에 있던 마음 기록과, 연구용으로 모은 평점·이야기 속 선택을 지우고 새로 기록하지 않습니다.",
+    refuse: "동의하지 않아도 가입과 게임 이용에 제한이 없습니다. 다만 위 응답과 글은 서버에 저장하거나 연구에 쓰지 않습니다. 이야기 속에서 고른 선택은 이야기를 이어 가는 데만 씁니다."
+  };
+  const SENSITIVE_OLD = Object.assign({}, SENSITIVE);
+  if (U.active()) {   // 시행일부터 가입 화면은 아이디 가입으로 바뀌고 성별·이용 목표를 받지 않음. '서비스 개선'은 동의가 아니라 따로 알리는 이용 기록으로 함
+    /* 가입과 게임 제공에 꼭 필요한 정보는 동의가 아니라 안내로 바꿈: 계약 이행에 필요한 정보는 동의 없이 처리할 수 있고(제15조 제1항 제4호), 동의받는 정보와 나누어 알려야 하며(제22조 제3항),
+       개인정보 처리 통합 안내서(2025.7.)는 이런 항목을 동의란에서 빼라고 함 */
+    CONSENT.privacy = ["받는 정보", "아이디(이메일로 가입하면 화면에 보이는 이름), 이메일, 비밀번호, 성인 여부, 게임 진행·기록, 토큰 내역, 로그인 기기 표시값(무작위 식별자)"];
+    CONSENT.purpose = ["쓰는 곳", "회원 가입·로그인, 이메일 확인, 아이디·비밀번호 찾기, 게임 제공·이어하기, 문의 응대"];
+    CONSENT.refuse = ["알아 두실 점", "가입하지 않으시면 이 정보를 받지 않습니다. 회원 인증 정보는 Google LLC(미국 등)에서 처리될 수 있습니다(개인정보 처리방침 6항)."];
+  }
+  if (U.active()) Object.assign(SENSITIVE, SENSITIVE_NEW);
   const sensitiveDetail = () => `<details class="consent-more"><summary>민감정보 처리 내용 보기</summary><dl class="kv"><dt>처리 항목</dt><dd>${SENSITIVE.items}</dd><dt>처리 목적</dt><dd>${SENSITIVE.purpose}</dd><dt>보유 기간</dt><dd>${SENSITIVE.keep}</dd><dt>거부할 권리</dt><dd>${SENSITIVE.refuse}</dd></dl></details>`;
-  const researchDetail = () => `<details class="consent-more"><summary>연구 목적 활용 내용 보기</summary><ol>
+  const researchDetail = () => U.active() ? `<details class="consent-more"><summary>연구 목적 활용 내용 보기</summary><ol>${RN.detail.map(([a, b]) => `<li><b>${a}</b>: ${b}</li>`).join("")}</ol></details>` : `<details class="consent-more"><summary>연구 목적 활용 내용 보기</summary><ol>
       <li><b>활용 대상</b>: ${RESEARCH_REQUIRED ? "" : "동의하시면 "}온앤오프에서 수집되는 정보(위 수집 항목과 게임 행동 기록: 게임을 연 시각·머문 시간, 단계 결과·속도, 퀘스트·활동 상태·점수)가 심리학 연구와 서비스 개선 분석에 활용됩니다.</li>
       <li><b>활용 범위</b>: 스트레스·웰빙·습관·충동 조절·게임 이용 행동 등 심리·행동에 관한 연구에 활용됩니다. 이 동의로 앞으로 진행되는 위 범위의 연구에 활용되며, 연구를 진행할 때는 필요한 연구윤리 절차를 거칩니다.</li>
       <li><b>사용 방식</b>: 연구에는 이름·이메일 등 개인을 직접 알아볼 수 있는 정보를 지운 가명정보만 쓰고, 결과는 개인을 알아볼 수 없는 통계 형태로만 발표·제공합니다.</li>
@@ -208,7 +225,7 @@ OnOff.Views = (function () {
       return `<div class="wrap page"><div class="page-narrow" style="max-width:720px;display:grid;gap:28px">
         <div class="section-head" style="margin:0"><p class="eyebrow">서비스 소개</p><h1 style="font-family:var(--font-display);font-size:var(--fs-2xl)">일상 밖의 모험, 일상 속의 성장</h1></div>
         <p class="lead" style="max-width:none">온앤오프는 심리학 전공자들이 만든 성장형 게임 플랫폼입니다. 하나의 계정으로 여러 게임을 즐기며, 행복과 성장에 한 걸음 더 가까워지시기를 바랍니다.</p>
-        <div class="panel"><h2>미리 알려 드립니다</h2><ul class="checklist"><li>치료를 목적으로 한 서비스가 아니며, 의료·상담을 대신하지 않습니다.</li><li>효과를 부풀려 말하지 않습니다.</li><li>${RESEARCH_REQUIRED ? "이용 중 수집되는 정보는 심리학 연구 자료로 활용되며, 가입할 때 이에 대한 동의를 받습니다. 연구 범위는 아직 정해지지 않았고, 정해지면 안내합니다." : "수집되는 정보의 심리학 연구 활용은 가입할 때 선택 동의로 받으며, 동의하지 않아도 이용에 제한이 없습니다. 연구 범위는 아직 정해지지 않았고, 정해지면 안내합니다."}</li></ul></div>
+        <div class="panel"><h2>미리 알려 드립니다</h2><ul class="checklist"><li>치료를 목적으로 한 서비스가 아니며, 의료·상담을 대신하지 않습니다.</li><li>효과를 부풀려 말하지 않습니다.</li><li>${RESEARCH_REQUIRED ? "이용 중 수집되는 정보는 심리학 연구 자료로 활용되며, 가입할 때 이에 대한 동의를 받습니다. 연구 범위는 아직 정해지지 않았고, 정해지면 안내합니다." : "수집되는 정보의 심리학 연구 활용은 가입할 때 선택 동의로 받으며, 동의하지 않아도 이용에 제한이 없습니다. " + (U.active() ? "실제 연구에 쓰기 전에는 연구 내용을 알리고 다시 동의를 받습니다." : "연구 범위는 아직 정해지지 않았고, 정해지면 안내합니다.")}</li></ul></div>
         <div class="panel"><h2>계정과 저장 데이터</h2><p>하나의 계정으로 여러 게임을 이용합니다. 게임별 캐릭터와 진행 기록은 서로 독립적으로 저장되도록 설계했습니다.</p></div>
         <div><button class="btn" type="button" data-action="go" data-to="games">게임 둘러보기</button></div>
       </div></div>`;
@@ -318,9 +335,9 @@ OnOff.Views = (function () {
 
           <fieldset data-pane="3" hidden style="border:0;padding:0;margin:0;display:grid;gap:16px;min-width:0"><legend class="sr-only">약관 동의</legend>
             <div class="field" data-field="su-terms"><label class="choice"><input type="checkbox" id="su-terms" name="terms"><span><b>[필수]</b> 서비스 이용약관에 동의합니다. <a href="#terms" target="_blank" rel="noopener">내용 보기</a></span></label><div class="err-msg" id="su-terms-err" role="alert"></div></div>
-            <div class="field" data-field="su-privacy"><label class="choice"><input type="checkbox" id="su-privacy" name="privacy"><span><b>[필수]</b> 개인정보 수집·이용에 동의합니다. <a href="#privacy" target="_blank" rel="noopener">처리방침 보기</a></span></label>${privacyDetail()}<div class="err-msg" id="su-privacy-err" role="alert"></div></div>
+            <div class="field" data-field="su-privacy"><label class="choice"><input type="checkbox" id="su-privacy" name="privacy"><span><b>[필수]</b> 개인정보 수집·이용에 동의합니다. <a href="#privacy" target="_blank" rel="noopener">처리방침 보기</a></span></label>${privacyDetail()}${U.signupNote()}<div class="err-msg" id="su-privacy-err" role="alert"></div></div>
             <div class="field" data-field="su-sensitive"><label class="choice"><input type="checkbox" id="su-sensitive" name="sensitive"><span><b>[선택]</b> 마음 상태와 관련될 수 있는 응답과 글(<b>민감정보</b>)의 처리에 동의합니다. 동의하지 않아도 이용에 제한이 없습니다.</span></label>${sensitiveDetail()}</div>
-            <div class="field" data-field="su-research"><label class="choice"><input type="checkbox" id="su-research" name="research"><span><b>${TAG}</b> 수집되는 모든 정보를 <b>심리학 연구 자료로 활용</b>하는 것에 동의합니다. 연구 범위는 아직 정해지지 않았으며, 정해지면 안내받고 언제든 철회할 수 있습니다.</span></label>${researchDetail()}<div class="err-msg" id="su-research-err" role="alert"></div></div>
+            <div class="field" data-field="su-research"><label class="choice"><input type="checkbox" id="su-research" name="research"><span><b>${TAG}</b> ${U.active() ? RN.sign : "수집되는 모든 정보를 <b>심리학 연구 자료로 활용</b>하는 것에 동의합니다. 연구 범위는 아직 정해지지 않았으며, 정해지면 안내받고 언제든 철회할 수 있습니다."}</span></label>${researchDetail()}<div class="err-msg" id="su-research-err" role="alert"></div></div>
             ${CLOUD() ? `` : `<div class="note"><strong>시제품 안내</strong> 입력한 정보는 서버로 전송되지 않고, 이 탭을 새로고침하면 사라집니다. 실제 개인정보는 입력하지 않아도 됩니다.</div>`}
           </fieldset>
 
@@ -373,12 +390,13 @@ OnOff.Views = (function () {
       let busy = false;
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (U.stale()) { location.reload(); return; }   // 적는 사이 시행일이 되면 새 화면에서 다시
         if (busy || !validate(3)) return;
         busy = true; const dbtn = form.querySelector('[data-su="done"]'); if (dbtn) dbtn.disabled = true;
         const r = await S.register({
           email: val(form, "email").trim(), name: val(form, "name").trim(), gender: vals(form, "gender")[0] || "", adult: true,
           goals: vals(form, "goals"), goalsFree: val(form, "goalsFree").trim(),
-          consents: (() => { const d = new Date().toLocaleDateString("ko-KR"); return { terms: d, privacy: d, research: form.querySelector("#su-research").checked ? d : "", sensitive: form.querySelector("#su-sensitive").checked ? d : "" }; })()
+          consents: (() => { const d = new Date().toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }); return { terms: d, privacy: d, research: form.querySelector("#su-research").checked ? d : "", sensitive: form.querySelector("#su-sensitive").checked ? d : "" }; })()
         }, val(form, "password"));
         busy = false; if (dbtn) dbtn.disabled = false;
         if (!r.ok) {
@@ -394,12 +412,303 @@ OnOff.Views = (function () {
     }
   };
 
+  /* ==================== 시행일부터 쓰는 가입·로그인 화면(처리방침 새 판과 함께) ====================
+     시행 전에는 위의 login·reset·signup, 시행일부터는 아래 것을 씁니다(맨 아래 pick). 시행 뒤 안정되면 위의 예전 화면 세 개는 지워도 됩니다. */
+  // 메일 보내기 버튼: 잇달아 누르지 못하게 잠시 막고 남은 초를 보여 줌(무료 서버의 하루 발송 한도 보호)
+  function cooldown(btn, label, sec) {
+    btn.disabled = true;
+    const tick = () => { if (!btn.isConnected) return; if (sec <= 0) { btn.disabled = false; btn.textContent = label; return; } btn.textContent = label + " (" + sec-- + "초 뒤)"; setTimeout(tick, 1000); };
+    tick();
+  }
+
+  /* ---------- 로그인(시행일부터: 아이디 또는 이메일) ---------- */
+  const loginNew = {
+    render() {
+      const why = S.pending ? `<div class="note">게임을 시작하려면 로그인이 필요합니다. 로그인하면 바로 이어서 진행합니다.</div>` : "";
+      return `<div class="wrap page"><div class="page-narrow">
+        <form class="panel" id="login-form" novalidate>
+          <h1>로그인</h1>${why}
+          <div class="note err summary-err" id="login-summary" role="alert" tabindex="-1"></div>
+          ${field({ id: "li-id", name: "loginId", label: "아이디 또는 이메일", auto: "username", required: true })}
+          ${field({ id: "li-pw", name: "password", label: "비밀번호", type: "password", auto: "current-password", required: true })}
+          <button class="btn block" type="submit">로그인</button>
+          <div class="link-row"><button type="button" data-action="go" data-to="reset">아이디·비밀번호 찾기</button><button type="button" data-action="go" data-to="signup">회원가입</button></div>
+          <hr style="border:0;border-top:1px solid var(--line);width:100%">
+          ${CLOUD() ? `` : `<div class="note"><strong>시제품 안내</strong> 실제 인증은 아직 없습니다. 이 화면에서 가입한 계정으로만 로그인되며, 새로고침하면 사라집니다. 화면 구성을 보려면 체험 계정을 쓰세요.</div>`}
+          <button class="btn ghost block" type="button" data-action="demo">체험 계정으로 둘러보기</button>
+        </form></div></div>`;
+    },
+    mount(root) {
+      const form = root.querySelector("#login-form"), sum = root.querySelector("#login-summary");
+      let busy = false;
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (busy) return;
+        const id = val(form, "loginId").trim(), pw = val(form, "password");
+        const e1 = !id ? "아이디나 이메일을 입력해 주세요." : id.includes("@") ? V.email(id) : "", e2 = pw ? "" : "비밀번호를 입력해 주세요.";
+        setError(form, "li-id", e1); setError(form, "li-pw", e2);
+        sum.classList.remove("show");
+        if (e1 || e2) { form.querySelector(e1 ? "#li-id" : "#li-pw").focus(); return; }
+        busy = true; const sb = form.querySelector('[type="submit"]'); if (sb) sb.disabled = true;
+        const r = await S.login(id, pw);
+        busy = false; if (sb) sb.disabled = false;
+        if (!r.ok) {
+          const m = { "too-many": "로그인 시도가 너무 많습니다. 잠시 뒤에 다시 시도해 주세요.", network: "서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.", server: "로그인 중 문제가 생겼습니다. 잠시 뒤에 다시 시도해 주세요." }[r.error];
+          sum.textContent = m || (CLOUD() ? "아이디(이메일) 또는 비밀번호가 맞지 않습니다." + (id.includes("@") ? "" : " 메일로 비밀번호를 새로 정하신 뒤라면, 이번 한 번만 이메일로 로그인해 주세요.") : "아이디(이메일) 또는 비밀번호가 맞지 않습니다. 시제품에서는 이 화면에서 가입한 계정만 쓸 수 있습니다.");
+          sum.classList.add("show"); sum.focus(); return;
+        }
+        if (S.user.needVerify) { go("verify"); return; }
+        toast("로그인했습니다.");
+        const p = S.pending; S.pending = null; go(p || "games");
+      });
+    }
+  };
+
+  /* ---------- 아이디·비밀번호 찾기 ----------
+     재설정 링크를 메일로 보냅니다. Firebase 콘솔의 재설정 메일 양식에 %DISPLAY_NAME%(=아이디)을 넣으면 메일에서도 아이디를 볼 수 있음(docs/온앤오프_아이디가입_콘솔설정.md) */
+  const resetNew = {
+    render() {
+      return `<div class="wrap page"><div class="page-narrow">
+        <form class="panel" id="reset-form" novalidate>
+          <h1>아이디·비밀번호 찾기</h1>
+          <p style="color:var(--ink-2)">가입할 때 적은 이메일로 <b>비밀번호를 새로 정하는 링크</b>를 보내 드려요. 로그인은 이메일로도 할 수 있고, <b>아이디</b>는 로그인한 뒤 마이페이지에 나와요. 비밀번호 자체는 운영자도 볼 수 없어 알려 드릴 수 없습니다.</p>
+          ${field({ id: "rs-email", name: "email", label: "이메일", type: "email", auto: "email", required: true })}
+          <button class="btn block" type="submit">메일 받기</button>
+          <div id="reset-result" role="status"></div>
+          <div class="link-row"><button type="button" data-action="go" data-to="login">로그인으로 돌아가기</button></div>
+        </form></div></div>`;
+    },
+    mount(root) {
+      const form = root.querySelector("#reset-form"), out = root.querySelector("#reset-result");
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const em = val(form, "email").trim(), err = V.email(em);
+        setError(form, "rs-email", err);
+        if (err) { out.innerHTML = ""; form.querySelector("#rs-email").focus(); return; }
+        if (CLOUD()) {
+          const sb = form.querySelector('[type="submit"]'); if (sb.disabled) return; sb.disabled = true;
+          const r = await S.sendReset(em);
+          cooldown(sb, "메일 다시 받기", r.ok || r.error === "mismatch" ? 60 : 3);
+          out.innerHTML = r.ok || r.error === "mismatch"
+            ? `<div class="note"><strong>안내</strong> 가입된 이메일이라면 비밀번호 재설정 메일이 발송됩니다. 몇 분 안에 오지 않으면 스팸함을 확인해 주세요.</div>`
+            : `<div class="note err">${r.error === "network" ? "서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요." : r.error === "too-many" ? "요청이 너무 많습니다. 잠시 뒤에 다시 시도해 주세요." : "요청을 처리하지 못했습니다. 잠시 뒤에 다시 시도해 주세요."}</div>`;
+          return;
+        }
+        out.innerHTML = `<div class="note"><strong>시제품 안내</strong> 입력한 형식은 올바릅니다. 시제품에는 메일 서버가 없어 실제로 메일을 보내지 않았습니다. 서비스 출시 때 이 자리에서 재설정 안내를 보냅니다.</div>`;
+      });
+    }
+  };
+
+  /* ---------- 회원가입(시행일부터: 아이디, 2단계) ----------
+     서버 규칙(firestore.rules)이 아직 게시되지 않았으면 아이디를 저장할 수 없으므로, 아이디 대신 '화면에 보이는 이름'을 받고 이메일로 로그인하는 계정을 만듭니다(예전 회원과 같은 계정). 성별·이용 목표는 어느 쪽에서도 받지 않습니다. */
+  const STEPS2 = ["계정 만들기", "약관 동의"];
+  const signupNew = {
+    render() {
+      return `<div class="wrap page"><div class="page-narrow">
+        <form class="panel" id="su-form" novalidate>
+          <h1>회원가입</h1>
+          <ol class="steps" aria-label="가입 단계">${STEPS2.map((s, i) => `<li data-step="${i}">${i + 1}. ${s}</li>`).join("")}</ol>
+          <div class="note err summary-err" id="su-summary" role="alert" tabindex="-1"></div>
+
+          <fieldset data-pane="0" style="border:0;padding:0;margin:0;display:grid;gap:20px;min-width:0"><legend class="sr-only">계정 만들기</legend>
+            <div id="su-name-box" hidden>${field({ id: "su-name", name: "name", label: "화면에 보이는 이름", required: true, hint: "게임과 화면에 보이는 별명이에요. 실명은 넣지 마세요." })}</div>
+            <div id="su-id-box">${field({ id: "su-id", name: "loginId", label: "아이디", auto: "username", required: true, hint: "영문 소문자로 시작하는 4~20자(영문 소문자·숫자·밑줄). 이름·전화번호·학번은 넣지 마세요." })}</div>
+            ${field({ id: "su-pw", name: "password", label: "비밀번호", type: "password", auto: "new-password", required: true, hint: "8자 이상, 영문 소문자와 숫자를 함께 넣어 주세요." })}
+            ${field({ id: "su-pw2", name: "password2", label: "비밀번호 확인", type: "password", auto: "new-password", required: true })}
+            ${field({ id: "su-email", name: "email", label: "이메일", type: "email", auto: "email", required: true, hint: "확인 메일을 보내 드려요. 아이디나 비밀번호를 잊었을 때 이 메일로 찾습니다." })}
+          </fieldset>
+
+          <fieldset data-pane="1" hidden style="border:0;padding:0;margin:0;display:grid;gap:16px;min-width:0"><legend class="sr-only">약관 동의</legend>
+            <div class="field" data-field="su-adult"><label class="choice"><input type="checkbox" id="su-adult" name="adult"><span><b>[필수]</b> 만 19세 이상 성인입니다.</span></label><div class="err-msg" id="su-adult-err" role="alert"></div></div>
+            <div class="field" data-field="su-terms"><label class="choice"><input type="checkbox" id="su-terms" name="terms"><span><b>[필수]</b> 서비스 이용약관에 동의합니다. <a href="#terms" target="_blank" rel="noopener">내용 보기</a></span></label><div class="err-msg" id="su-terms-err" role="alert"></div></div>
+            <div class="field" id="su-need"><div class="note"><strong>가입에 꼭 필요한 정보 안내</strong> 아이디·이메일·비밀번호와 게임 진행 기록은 가입과 게임 제공에 꼭 필요해서, 동의를 따로 받지 않고 알려 드립니다(개인정보 보호법 제15조 제1항 제4호). 탈퇴하면 지웁니다. <a href="#privacy" target="_blank" rel="noopener">처리방침 보기</a></div>${privacyDetail()}${U.signupNote()}</div>
+            <div class="field" data-field="su-sensitive"><label class="choice"><input type="checkbox" id="su-sensitive" name="sensitive"><span><b>[선택]</b> 마음 상태와 관련될 수 있는 응답과 글(<b>민감정보</b>)의 처리에 동의합니다. 동의하지 않아도 이용에 제한이 없습니다.</span></label>${sensitiveDetail()}</div>
+            <div class="field" data-field="su-research"><label class="choice"><input type="checkbox" id="su-research" name="research"><span><b>${TAG}</b> ${RN.sign}</span></label>${researchDetail()}<div class="err-msg" id="su-research-err" role="alert"></div></div>
+            ${CLOUD() ? `` : `<div class="note"><strong>시제품 안내</strong> 입력한 정보는 서버로 전송되지 않고, 이 탭을 새로고침하면 사라집니다. 실제 개인정보는 입력하지 않아도 됩니다.</div>`}
+          </fieldset>
+
+          <div class="form-actions">
+            <button class="btn ghost" type="button" data-su="prev">이전</button>
+            <button class="btn" type="button" data-su="next">다음</button>
+            <button class="btn" type="submit" data-su="done" hidden>가입 완료</button>
+          </div>
+          <div class="link-row"><span>이미 계정이 있나요?</span><button type="button" data-action="go" data-to="login">로그인</button></div>
+        </form></div></div>`;
+    },
+    mount(root) {
+      const form = root.querySelector("#su-form"), sum = root.querySelector("#su-summary");
+      const panes = Array.from(form.querySelectorAll("[data-pane]")), lis = Array.from(form.querySelectorAll(".steps li"));
+      const prev = form.querySelector('[data-su="prev"]'), next = form.querySelector('[data-su="next"]'), done = form.querySelector('[data-su="done"]');
+      let step = 0;
+
+      const idIn = form.querySelector("#su-id"), idHint = form.querySelector("#su-id-hint"), idHint0 = idHint.textContent;
+      const readId = () => (idIn.value = idIn.value.trim().toLowerCase());
+      idIn.addEventListener("input", () => { idHint.textContent = idHint0; idHint.classList.remove("ok"); });
+      idIn.addEventListener("change", async () => {   // 칸을 벗어나면 바로 중복 확인
+        const id = readId(), e0 = V.loginId(id); setError(form, "su-id", e0); if (e0) return;
+        const taken = await S.idTaken(id); if (idIn.value !== id) return;
+        setError(form, "su-id", taken ? "이미 쓰고 있는 아이디입니다. 다른 아이디를 적어 주세요." : "");
+        if (!taken) { idHint.textContent = "쓸 수 있는 아이디입니다."; idHint.classList.add("ok"); }
+      });
+
+      // 서버가 아이디를 받을 준비가 됐는지(규칙 게시) 먼저 확인. 안 됐으면 이메일 가입으로 바꿈
+      let byId = true;
+      const useEmail = () => { byId = false; form.querySelector("#su-id-box").hidden = true; form.querySelector("#su-name-box").hidden = false; form.querySelector("#su-email-hint").textContent = "이 이메일로 로그인해요."; if (document.activeElement === idIn || document.activeElement === document.body) form.querySelector("#su-name").focus(); };
+      const ready = S.idReady().then((ok) => { if (!ok && form.isConnected) useEmail(); });
+
+      const validate = (n) => {
+        let first = null;
+        const set = (id, msg) => { setError(form, id, msg); if (msg && !first) first = form.querySelector("#" + id); };
+        if (n === 0) {
+          const em = val(form, "email").trim(), pw = val(form, "password"), p2 = val(form, "password2");
+          if (byId) set("su-id", V.loginId(readId())); else { const nm = val(form, "name").trim(); set("su-name", !nm ? "이름을 입력해 주세요." : nm.length > 40 ? "40자까지 쓸 수 있습니다." : ""); }
+          let e1 = V.email(em); if (!e1 && S.emailTaken(em)) e1 = "이미 이 화면에서 가입한 이메일입니다.";
+          set("su-pw", V.password(pw));
+          set("su-pw2", p2 ? (p2 === pw ? "" : "비밀번호가 서로 다릅니다.") : "비밀번호를 한 번 더 입력해 주세요.");
+          set("su-email", e1);
+        }
+        if (n === 1) {
+          set("su-adult", form.querySelector("#su-adult").checked ? "" : "성인만 가입할 수 있습니다. 확인란을 체크해 주세요.");
+          set("su-terms", form.querySelector("#su-terms").checked ? "" : "이용약관 동의가 필요합니다.");
+          if (RESEARCH_REQUIRED) set("su-research", form.querySelector("#su-research").checked ? "" : "연구 목적 활용 동의가 필요합니다.");
+        }
+        sum.classList.remove("show");
+        if (first) { sum.textContent = "입력을 확인해 주세요. 표시된 항목을 고치면 다음으로 넘어갈 수 있습니다."; sum.classList.add("show"); first.focus(); return false; }
+        return true;
+      };
+      const show = (n) => {
+        step = n;
+        panes.forEach((p, i) => { p.hidden = i !== n; });
+        lis.forEach((li, i) => { li.toggleAttribute("aria-current", i === n); if (i === n) li.setAttribute("aria-current", "step"); li.classList.toggle("done", i < n); });
+        prev.hidden = n === 0; next.hidden = n === STEPS2.length - 1; done.hidden = n !== STEPS2.length - 1;
+        const f = panes[n].querySelector("input,textarea"); if (f) f.focus();
+      };
+      next.addEventListener("click", async () => {
+        if (next.disabled) return;
+        next.disabled = true; await ready; next.disabled = false;
+        if (!validate(step)) return;
+        if (!byId) { show(step + 1); return; }
+        next.disabled = true; const taken = await S.idTaken(idIn.value); next.disabled = false;
+        if (taken) { setError(form, "su-id", "이미 쓰고 있는 아이디입니다. 다른 아이디를 적어 주세요."); idIn.focus(); return; }
+        show(step + 1);
+      });
+      prev.addEventListener("click", () => show(step - 1));
+      let busy = false;
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (step !== 1) { next.click(); return; }   // 첫 단계에서 엔터: 다음으로
+        if (U.stale()) { location.reload(); return; }   // 적는 사이 시행일이 되면 새 화면에서 다시
+        if (busy || !validate(1)) return;
+        busy = true; const dbtn = form.querySelector('[data-su="done"]'); if (dbtn) dbtn.disabled = true;
+        const r = await S.register({
+          ...(byId ? { loginId: idIn.value } : { name: val(form, "name").trim() }), email: val(form, "email").trim(), adult: true, privacyNotice: true,   // consents.privacy 에는 동의한 날이 아니라 필수 정보를 안내한 날이 들어감(서버 규칙이 빈 값을 받지 않음)
+          consents: (() => { const d = new Date().toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }); return { terms: d, privacy: d, research: form.querySelector("#su-research").checked ? d : "", sensitive: form.querySelector("#su-sensitive").checked ? d : "" }; })()
+        }, val(form, "password"));
+        busy = false; if (dbtn) dbtn.disabled = false;
+        if (!r.ok) {
+          if (r.error === "id-taken") { show(0); setError(form, "su-id", "방금 다른 분이 먼저 쓴 아이디입니다. 다른 아이디를 적어 주세요."); return; }
+          if (r.error === "email-taken") { show(0); setError(form, "su-email", CLOUD() ? "이미 가입된 이메일입니다. 로그인하거나 아이디·비밀번호 찾기를 이용해 주세요." : "이미 이 화면에서 가입한 이메일입니다."); return; }
+          if (r.error === "id-off") { useEmail(); show(0); return; }   // 확인한 뒤에 규칙이 바뀐 드문 경우
+          const sm = form.querySelector("#su-summary");
+          if (sm) { sm.textContent = r.error === "network" ? "서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요." : r.error === "weak" ? "비밀번호가 너무 단순합니다. 다른 비밀번호를 입력해 주세요." : r.error === "too-many" ? "가입 시도가 너무 많습니다. 잠시 뒤에 다시 시도해 주세요." : "가입 중 문제가 생겨 가입이 완료되지 않았습니다. 잠시 뒤에 다시 시도해 주세요."; sm.classList.add("show"); sm.focus(); }
+          return;
+        }
+        if (S.user.needVerify) { go("verify"); return; }
+        toast(CLOUD() ? "가입했습니다." : "가입했습니다. (시제품: 실제 계정은 만들어지지 않았습니다)");
+        const p = S.pending; S.pending = null; go(p || "games");
+      });
+      show(0);
+    }
+  };
+
+  /* ---------- 이메일 확인 기다리기(#verify) ----------
+     확인 전에는 게임을 시작하지 않습니다: 이메일을 잘못 적으면 그 주소의 주인이 재설정 링크로 계정을 가져갈 수 있어서, 기록이 쌓이기 전에 본인 메일인지 확인합니다. */
+  let verifyTimer = null, verifyFocus = null;
+  const verify = {
+    render() {
+      const u = S.user;
+      if (!u || !u.needVerify) return `<div class="wrap page"><div class="page-narrow"><div class="panel"><h1>이메일 확인</h1><p>확인할 이메일이 없습니다.</p><div><button class="btn" type="button" data-action="go" data-to="${u ? "games" : "login"}">${u ? "게임 둘러보기" : "로그인"}</button></div></div></div></div>`;
+      return `<div class="wrap page"><div class="page-narrow"><div class="panel">
+        <h1>메일함을 확인해 주세요</h1>
+        <p><b>${esc(u.email)}</b> 주소로 확인 메일을 보냈어요. 메일 속 링크를 누르면 가입이 끝나고 게임을 시작할 수 있어요.</p>
+        <p class="hint">몇 분 안에 오지 않으면 스팸함도 살펴봐 주세요.</p>
+        <button class="btn block" type="button" id="vf-check">확인했어요</button>
+        <button class="btn ghost block" type="button" id="vf-resend">메일 다시 받기</button>
+        <div id="vf-msg" role="status"></div>
+        <details class="consent-more"><summary>이메일을 잘못 적었어요</summary><form id="vf-redo" novalidate style="display:grid;gap:14px;margin-top:12px"><p>지금 만든 계정을 지우고 처음부터 다시 가입합니다. 아이디는 다시 쓸 수 있어요.</p>
+          ${field({ id: "vf-pw", name: "password", label: "비밀번호", type: "password", auto: "current-password", required: true })}
+          <div><button class="btn ghost sm" type="submit">계정 지우고 다시 가입하기</button></div></form></details>
+        <div class="link-row"><button type="button" data-action="logout">로그아웃</button></div>
+      </div></div></div>`;
+    },
+    mount(root) {
+      const chk = root.querySelector("#vf-check"); if (!chk) return;
+      const msg = root.querySelector("#vf-msg"), re = root.querySelector("#vf-resend");
+      const done = () => { toast("이메일을 확인했습니다. 환영합니다!"); const p = S.pending; S.pending = null; go(p || "games"); };
+      const look = async () => { const v = await S.checkVerified(); if (v && chk.isConnected) done(); return v; };
+      chk.addEventListener("click", async () => { chk.disabled = true; const v = await look(); chk.disabled = false; if (!v) msg.innerHTML = `<div class="note err">아직 확인되지 않았습니다. 메일 속 링크를 누른 뒤 다시 눌러 주세요.</div>`; });
+      re.addEventListener("click", async () => {
+        re.disabled = true; const r = await S.resendVerify();
+        msg.innerHTML = r.ok ? `<div class="note">확인 메일을 다시 보냈습니다.</div>` : `<div class="note err">${r.error === "too-many" ? "요청이 너무 많습니다. 잠시 뒤에 다시 시도해 주세요." : "메일을 보내지 못했습니다. 잠시 뒤에 다시 시도해 주세요."}</div>`;
+        cooldown(re, "메일 다시 받기", r.ok ? 60 : 10);
+      });
+      root.querySelector("#vf-redo").addEventListener("submit", async (e) => {
+        e.preventDefault(); const f = e.target, b = f.querySelector("button"), pw = val(f, "password");
+        setError(f, "vf-pw", pw ? "" : "비밀번호를 입력해 주세요."); if (!pw || b.disabled) return;
+        b.disabled = true; const r = await S.deleteAccount(pw); b.disabled = false;
+        if (r.ok) { toast("계정을 지웠습니다. 다시 가입해 주세요."); go("signup"); }
+        else setError(f, "vf-pw", r.error === "mismatch" ? "비밀번호가 맞지 않습니다." : "지우지 못했습니다. 잠시 뒤에 다시 시도해 주세요.");
+      });
+      verifyTimer = setInterval(() => { if (!document.hidden) look(); }, 8000);   // 다른 창·휴대폰에서 링크를 눌러도 자동으로 넘어감
+      verifyFocus = () => look(); window.addEventListener("focus", verifyFocus);
+    },
+    unmount() { clearInterval(verifyTimer); if (verifyFocus) window.removeEventListener("focus", verifyFocus); verifyFocus = null; }
+  };
+
+  /* ---------- 메일 링크로 들어온 화면(#account) ----------
+     Firebase 콘솔 > Authentication > 템플릿의 '작업 URL'을 이 사이트 주소로 정하면 ?mode=…&oobCode=… 로 열립니다(app.js 가 OnOff.mailAction 에 담고 주소에서 지움).
+     정하지 않으면 Firebase 기본 화면에서 처리되고, 그때는 비밀번호를 바꾼 뒤 한 번만 이메일로 로그인하면 됩니다. */
+  const account = {
+    render() { return `<div class="wrap page"><div class="page-narrow"><div class="panel" id="ac-box"><h1>확인하는 중…</h1></div></div></div>`; },
+    async mount(root) {
+      const box = root.querySelector("#ac-box"), a = OnOff.mailAction || {}; OnOff.mailAction = null;
+      const show = (title, html) => { box.innerHTML = `<h1>${title}</h1>${html}`; };
+      const btn = (to, label) => `<div><button class="btn" type="button" data-action="go" data-to="${to}">${label}</button></div>`;
+      const bad = (r, retry) => (r.error === "network" ? show("연결하지 못했습니다", `<p>인터넷 연결을 확인한 뒤 메일의 링크를 다시 눌러 주세요.</p>`) : show("쓸 수 없는 링크입니다", `<p>이미 사용했거나 기간이 지난 링크입니다.</p>${retry}`));
+      if (a.mode === "verifyEmail" && a.code) {
+        const r = await S.applyVerify(a.code);
+        if (!r.ok) return bad(r, `<p>이미 확인을 마치셨다면 그대로 로그인하시면 됩니다.</p>${btn("login", "로그인")}`);
+        if (S.user && S.user.needVerify) await S.checkVerified();
+        return show("이메일을 확인했습니다", `<p>가입이 끝났어요. 이제 게임을 시작할 수 있습니다.</p>${S.user && !S.user.needVerify ? btn("games", "게임 둘러보기") : btn("login", "로그인")}`);
+      }
+      if (a.mode !== "resetPassword" || !a.code) return show("쓸 수 없는 링크입니다", btn("login", "로그인"));
+      const c = await S.checkResetCode(a.code);
+      if (!c.ok) return bad(c, btn("reset", "메일 다시 받기"));
+      show("비밀번호 새로 정하기", `<p>${esc(c.email)} 계정의 새 비밀번호를 적어 주세요.</p><form id="ac-form" novalidate style="display:grid;gap:20px">
+        <input type="hidden" autocomplete="username" value="${esc(c.email)}">
+        ${field({ id: "ac-pw", name: "password", label: "새 비밀번호", type: "password", auto: "new-password", required: true, hint: "8자 이상, 영문 소문자와 숫자를 함께 넣어 주세요." })}
+        ${field({ id: "ac-pw2", name: "password2", label: "새 비밀번호 확인", type: "password", auto: "new-password", required: true })}
+        <button class="btn block" type="submit">비밀번호 바꾸기</button></form>`);
+      const f = box.querySelector("#ac-form");
+      f.addEventListener("submit", async (e) => {
+        e.preventDefault(); const pw = val(f, "password"), p2 = val(f, "password2"), b = f.querySelector('[type="submit"]'); if (b.disabled) return;
+        const e1 = V.password(pw), e2 = p2 === pw ? "" : "비밀번호가 서로 다릅니다."; setError(f, "ac-pw", e1); setError(f, "ac-pw2", e2);
+        if (e1 || e2) { f.querySelector(e1 ? "#ac-pw" : "#ac-pw2").focus(); return; }
+        b.disabled = true; const r = await S.confirmReset(a.code, c.email, pw); b.disabled = false;
+        if (!r.ok) { if (r.error === "bad-link") return bad(r, btn("reset", "메일 다시 받기")); setError(f, "ac-pw", r.error === "weak" ? "비밀번호가 너무 단순합니다. 다른 비밀번호를 적어 주세요." : "바꾸지 못했습니다. 잠시 뒤에 다시 시도해 주세요."); return; }
+        const u = S.user; OnOff.App.refreshHeader();
+        show("비밀번호를 바꿨습니다", `${u.loginId ? `<p>회원님의 아이디는 <b>${esc(u.loginId)}</b>입니다.</p>` : ""}<p>새 비밀번호로 로그인했습니다. 다른 기기에서는 로그아웃됩니다.</p>${btn("games", "게임 둘러보기")}`);
+      });
+    }
+  };
+
   /* ---------- 마이페이지 ---------- */
   const mypage = {
     render() {
       const u = S.user;
       const gname = (OnOff.GENDERS.find((g) => g.id === u.gender) || {}).label || "입력 안 함";
       const goals = u.goals.map((id) => (OnOff.GOALS.find((g) => g.id === id) || {}).label).filter(Boolean);
+      const old = u.demo || !U.active() ? [] : [u.gender && "성별: " + gname, goals.length && "이용 목표: " + goals.join(", "), u.goalsFree && "직접 적은 목표: " + u.goalsFree].filter(Boolean);   // 시행 전에 가입한 회원만 있음
       const rows = GAMES.filter((g) => g.status !== "soon").map((g) => {
         const sv = S.getSave(g.id);
         return `<div class="game-row"><img src="${g.cover}" alt="" width="96" height="64"><div><h3>${esc(g.title)}</h3>
@@ -410,7 +719,7 @@ OnOff.Views = (function () {
       return `<div class="wrap page"><div class="account-grid">
         <nav class="side" aria-label="마이페이지 메뉴">
           <a href="#mypage" data-action="scroll" data-target="sec-account">계정 정보</a>
-          <a href="#mypage" data-action="scroll" data-target="sec-goals">이용 목표</a>
+          ${U.active() ? "" : `<a href="#mypage" data-action="scroll" data-target="sec-goals">이용 목표</a>`}
           <a href="#mypage" data-action="scroll" data-target="sec-games">이용 중인 게임</a>
           <a href="#mypage" data-action="scroll" data-target="sec-records">내 플레이 기록</a>
           <a href="#mypage" data-action="scroll" data-target="sec-consent">동의 관리</a>
@@ -422,19 +731,23 @@ OnOff.Views = (function () {
           ${u.admin ? '<div class="note"><strong>관리자 계정</strong> 전체 데이터는 상단 메뉴의 <a href="#admin">관리자 대시보드</a>에서 볼 수 있어요. 아우텔리아에서는 시작 화면의 ‘장면 이동’과 F2(개발 창)를 쓸 수 있어요.</div>' : ""}
 
           <section class="panel" id="sec-account" aria-labelledby="h-account"><h2 id="h-account">계정 정보</h2>
-            <dl class="kv"><dt>이메일</dt><dd>${esc(u.email)}</dd><dt>이름</dt><dd>${esc(u.name)}</dd><dt>성별</dt><dd>${esc(gname)}</dd><dt>가입일</dt><dd>${esc(u.joined)}</dd></dl>
+${U.active() ? `            <dl class="kv">${u.loginId ? `<dt>아이디</dt><dd>${esc(u.loginId)}</dd>` : ""}<dt>이메일</dt><dd>${esc(u.email)}${u.loginId && u.emailVerified ? " (확인됨)" : ""}</dd><dt>화면에 보이는 이름</dt><dd>${esc(u.name)}</dd><dt>가입일</dt><dd>${esc(u.joined)}</dd></dl>
+            <form id="profile-form" novalidate style="display:grid;gap:16px">
+              ${field({ id: "mp-name", name: "name", label: "화면에 보이는 이름 바꾸기", value: u.name, required: true })}
+              <div><button class="btn sm" type="submit">저장</button></div></form>
+            ${old.length ? `<div class="note" id="old-info"><strong>예전에 받은 정보</strong> 이제 가입할 때 성별과 이용 목표를 받지 않습니다. 예전에 적으신 내용은 그대로 남아 있고, 원하시면 지울 수 있습니다.<br>${esc(old.join(" / "))}<div style="margin-top:10px"><button class="btn ghost sm" type="button" id="old-clear">예전 정보 지우기</button></div></div>` : ""}` : `            <dl class="kv"><dt>이메일</dt><dd>${esc(u.email)}</dd><dt>이름</dt><dd>${esc(u.name)}</dd><dt>성별</dt><dd>${esc(gname)}</dd><dt>가입일</dt><dd>${esc(u.joined)}</dd></dl>
             <form id="profile-form" novalidate style="display:grid;gap:16px"><h3>기본정보 수정</h3>
               ${field({ id: "mp-name", name: "name", label: "이름", value: u.name, auto: "name", required: true })}
               <div class="field"><span class="legend">성별</span>${checks("gender", OnOff.GENDERS, [u.gender], "radio", true)}</div>
-              <div><button class="btn sm" type="submit">저장</button></div></form>
+              <div><button class="btn sm" type="submit">저장</button></div></form>`}
           </section>
 
-          <section class="panel" id="sec-goals" aria-labelledby="h-goals"><h2 id="h-goals">서비스 이용 목표</h2>
+          ${U.active() ? "" : `<section class="panel" id="sec-goals" aria-labelledby="h-goals"><h2 id="h-goals">서비스 이용 목표</h2>
             <p style="color:var(--ink-2);font-size:var(--fs-sm)">이 목표는 개별 게임이 아니라 온앤오프 전체에 적용됩니다.${goals.length ? " 현재: " + esc(goals.join(", ")) : " 현재 선택한 목표가 없습니다."}</p>
             <form id="goal-form" style="display:grid;gap:16px">${checks("goals", OnOff.GOALS, u.goals, "checkbox", true)}
               ${field({ id: "mp-free", name: "goalsFree", label: "직접 적기", area: true, value: u.goalsFree })}
               <div><button class="btn sm" type="submit">저장</button></div></form>
-          </section>
+          </section>`}
 
           <section class="panel" id="sec-games" aria-labelledby="h-games"><h2 id="h-games">이용 중인 게임</h2><p class="note">모험을 시작하지 않고도 나만의 공간에서 현실 활동과 갤러리 기록을 관리할 수 있습니다.</p>${u.demo ? `<p class="note">나만의 공간은 가입한 계정에서 이용할 수 있어요.</p>` : `<a class="btn" href="#space-autelia">나만의 공간 열기</a>`}<div>${rows}</div>
             <p style="color:var(--ink-2);font-size:var(--fs-xs)">게임별 진행 기록은 서로 독립적으로 저장됩니다.</p></section>
@@ -444,41 +757,44 @@ OnOff.Views = (function () {
             ${GAMES.filter((g) => g.status !== "soon").map((g) => { const n = S.getRecords(g.id).length; return `<div class="game-row" style="grid-template-columns:1fr auto"><div><h3>${esc(g.title)}</h3><p>${n ? n + "건의 기록이 있습니다." : "아직 기록이 없습니다."}</p></div><button class="btn sm ${n ? "" : "ghost"}" type="button" data-action="export-records" data-id="${g.id}" ${n && !u.demo ? "" : "disabled"}>${u.demo ? "가입 후 이용" : "CSV 내려받기"}</button></div>`; }).join("")}
           </section>
 
-          <section class="panel" id="sec-consent" aria-labelledby="h-consent"><h2 id="h-consent">개인정보 및 이용 동의</h2>
-            <dl class="kv"><dt>이용약관</dt><dd>동의함 (${esc((u.consents || {}).terms || "-")})</dd><dt>개인정보 수집·이용</dt><dd>동의함 (${esc((u.consents || {}).privacy || "-")})</dd><dt>민감정보 처리</dt><dd>${(u.consents || {}).sensitive ? `동의함 (${esc(u.consents.sensitive)})` : "동의하지 않음"}</dd><dt>연구 목적 활용</dt><dd>${(u.consents || {}).research ? `동의함 (${esc(u.consents.research)}). 연구 범위가 정해지면 안내합니다.` : "동의하지 않음"}</dd></dl>
-            ${sensitiveDetail()}
+          <section class="panel" id="sec-consent" aria-labelledby="h-consent"><h2 id="h-consent">개인정보 및 이용 동의</h2>${RC.mypageBox()}
+            <dl class="kv"><dt>이용약관</dt><dd>동의함 (${esc((u.consents || {}).terms || "-")})</dd>${U.active() ? `<dt>가입에 꼭 필요한 정보</dt><dd>동의 없이 처리(계약 이행). 안내한 날: ${esc((u.consents || {}).privacy || "-")}</dd>` : `<dt>개인정보 수집·이용</dt><dd>동의함 (${esc((u.consents || {}).privacy || "-")})</dd>`}<dt>민감정보 처리</dt><dd>${(u.consents || {}).sensitive ? `동의함 (${esc(u.consents.sensitive)})${RC.stale("sensitive") ? ". 바뀐 내용에는 아직 답하지 않음" : ""}` : "동의하지 않음"}</dd><dt>연구 목적 활용</dt><dd>${(u.consents || {}).research ? `동의함 (${esc(u.consents.research)})${RC.stale("research") ? ". 바뀐 내용에는 아직 답하지 않음" : U.active() ? "" : ". 연구 범위가 정해지면 안내합니다."}` : "동의하지 않음"}</dd></dl>
+            ${sensitiveDetail()}${U.active() ? researchDetail() : ""}
             <h3 style="margin-top:6px">게임 이용 안내와 연구 수집 정보</h3>
             <div class="note"><strong>알아 두세요.</strong> 게임은 의료·상담을 대신하지 않습니다. 하다가 마음이 불편해지면 언제든 멈추셔도 되고, 마음이 많이 힘들 때는 가까운 전문 상담기관이나 의료기관의 도움을 받아 보세요. 게임에서 입력하거나 응답한 내용은 가입 때 연구 활용에 동의하신 경우에 한해 심리학 연구 자료로 활용될 수 있습니다.</div>
             ${GAMES.filter((g) => g.status !== "soon" && RESEARCH_ITEMS[g.id]).map((g) => `<details class="consent-more"><summary>${esc(g.title)} — 연구 자료로 수집되는 정보</summary>${researchPage(g)}</details>`).join("")}
             ${u.demo ? `<p class="note">체험 계정은 동의 내용을 바꿀 수 없어요. 가입하면 동의를 관리할 수 있어요.</p>` : ""}<div class="consent-act" ${u.demo ? "hidden" : ""}>${(u.consents || {}).research
-              ? `<button class="btn ghost sm" type="button" id="research-off">연구 활용 동의 철회</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">철회하면 그 뒤로 수집되는 정보는 연구에 쓰지 않고, 걱정 풍선에 적은 글도 기록하지 않습니다. 이미 분석·발표된 결과에서는 제외하기 어려울 수 있습니다. 서비스 이용에는 제한이 없습니다.</p>`
+              ? `<button class="btn ghost sm" type="button" id="research-off">연구 활용 동의 철회</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">${U.active() ? "철회하면 모아 둔 게임 행동 기록을 지우고 새로 모으지 않습니다. 이미 분석을 마친 통계 결과에서는 제외하기 어려울 수 있습니다. 서비스 이용에는 제한이 없습니다." : "철회하면 그 뒤로 수집되는 정보는 연구에 쓰지 않고, 걱정 풍선에 적은 글도 기록하지 않습니다. 이미 분석·발표된 결과에서는 제외하기 어려울 수 있습니다. 서비스 이용에는 제한이 없습니다."}</p>`
               : `<button class="btn ghost sm" type="button" id="research-on">연구 활용에 다시 동의하기</button>`}</div>
             <div class="consent-act" ${u.demo ? "hidden" : ""}>${(u.consents || {}).sensitive
-              ? `<button class="btn ghost sm" type="button" id="sensitive-off">민감정보 처리 동의 철회</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">철회하면 서버에 있던 마음 점검 점수와 활동 소감·메모를 지우고, 그 뒤로는 서버에 기록하거나 연구에 쓰지 않습니다. 게임에서 직접 적은 기기에는 그대로 남습니다. 서비스 이용에는 제한이 없습니다.</p>`
+              ? `<button class="btn ghost sm" type="button" id="sensitive-off">민감정보 처리 동의 철회</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">${U.active() ? "철회하면 서버에 있던 마음 점검 점수, 활동 평점·소감·메모와 연구용으로 모은 평점·이야기 속 선택을 지우고," : "철회하면 서버에 있던 마음 점검 점수와 활동 소감·메모를 지우고,"} 그 뒤로는 서버에 기록하거나 연구에 쓰지 않습니다. 게임에서 직접 적은 기기에는 그대로 남습니다. 서비스 이용에는 제한이 없습니다.</p>`
               : `<button class="btn ghost sm" type="button" id="sensitive-on">민감정보 처리에 동의하기</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">지금은 마음 점검 점수와 활동 소감·메모가 적은 기기에만 저장됩니다. 동의하면 이 기기에 이미 적어 둔 것도 다음에 아우텔리아를 할 때 내 계정(서버)에 저장되어, 다른 기기에서도 볼 수 있습니다.</p>`}</div>
+            ${U.mypageBox()}
           </section>
 
           <section class="panel" id="sec-leave" aria-labelledby="h-leave"><h2 id="h-leave">로그아웃 · 계정 탈퇴</h2>
             <p style="font-size:var(--fs-sm);color:var(--ink-2)">로그아웃하면 이 기기에 남은 미니게임 기록을 지웁니다(서버에 저장된 기록은 다시 로그인하면 돌아옵니다).</p>
             <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" type="button" data-action="logout">로그아웃</button><button class="btn danger" type="button" id="leave-btn" aria-expanded="false" aria-controls="leave-info">계정 탈퇴</button></div>
             <div id="leave-info" hidden class="note">
-              <p><strong>탈퇴하면 되돌릴 수 없습니다.</strong> 계정과 함께 서버에 저장된 프로필, 게임 진행, 미니게임 기록, 게임 행동 기록, 동의 기록, 그리고 이 기기에 남은 게임 기록이 모두 삭제됩니다. 이미 분석·발표된 연구 결과에서는 제외하기 어려울 수 있습니다.</p>
+              <p><strong>탈퇴하면 되돌릴 수 없습니다.</strong> 계정과 함께 서버에 저장된 프로필, 게임 진행, 미니게임 기록, 게임 행동 기록, 동의 기록, 그리고 이 기기에 남은 게임 기록이 모두 삭제됩니다.${U.active() ? " 게임 개선용 이용 기록은 이 기기에서 남긴 것을 함께 지우고, 다른 기기에서 남긴 것은 최대 " + U.MAX_DAYS + "일 안에 지워집니다." : ""} 이미 분석·발표된 연구 결과에서는 제외하기 어려울 수 있습니다.</p>
               <label class="choice" style="margin-top:10px"><input type="checkbox" id="leave-ok"><span>위 내용을 확인했고, 계정과 기록을 모두 삭제합니다.</span></label>
+              ${!U.active() || u.demo || !CLOUD() ? "" : `<div style="margin-top:12px">${field({ id: "leave-pw", name: "leavePw", label: "비밀번호 확인", type: "password", auto: "current-password", required: true })}</div>`}
               <div style="margin-top:10px"><button class="btn danger" type="button" id="leave-go" disabled>계정과 기록 영구 삭제</button></div>
             </div>
           </section>
         </div></div></div>`;
     },
     mount(root) {
-      const pf = root.querySelector("#profile-form"), gf = root.querySelector("#goal-form");
+      const pf = root.querySelector("#profile-form"), gf = root.querySelector("#goal-form"), oc = root.querySelector("#old-clear");
       pf.addEventListener("submit", (e) => {
         e.preventDefault();
-        const err = V.required(val(pf, "name"), "이름을 입력해 주세요."); setError(pf, "mp-name", err);
+        const nm = val(pf, "name").trim(), err = !nm ? "이름을 입력해 주세요." : nm.length > 40 ? "40자까지 쓸 수 있습니다." : ""; setError(pf, "mp-name", err);
         if (err) { pf.querySelector("#mp-name").focus(); return; }
-        S.updateUser({ name: val(pf, "name").trim(), gender: vals(pf, "gender")[0] || u.gender || "" });
-        toast(CLOUD() && !u.demo ? "저장했습니다." : "저장했습니다. (시제품: 이 탭에서만 유지됩니다)"); OnOff.App.render();
+        S.updateUser(gf ? { name: nm, gender: vals(pf, "gender")[0] || S.user.gender || "" } : { name: nm });
+        toast(CLOUD() && !S.user.demo ? "저장했습니다." : "저장했습니다. (시제품: 이 탭에서만 유지됩니다)"); OnOff.App.render();
       });
-      gf.addEventListener("submit", (e) => {
+      if (oc) oc.addEventListener("click", () => { S.updateUser({ gender: "", goals: [], goalsFree: "" }); toast("예전에 적은 성별과 이용 목표를 지웠습니다."); OnOff.App.render(); });
+      if (gf) gf.addEventListener("submit", (e) => {
         e.preventDefault();
         S.updateUser({ goals: vals(gf, "goals"), goalsFree: val(gf, "goalsFree").trim() });
         toast("이용 목표를 저장했습니다."); OnOff.App.render();
@@ -489,23 +805,27 @@ OnOff.Views = (function () {
       const lok = root.querySelector("#leave-ok"), lgo = root.querySelector("#leave-go");
       lok.addEventListener("change", () => { lgo.disabled = !lok.checked; });
       lgo.addEventListener("click", async () => {
+        const pwEl = root.querySelector("#leave-pw");
+        if (pwEl) { setError(root, "leave-pw", pwEl.value ? "" : "비밀번호를 입력해 주세요."); if (!pwEl.value) { pwEl.focus(); return; } }
         lgo.disabled = true; lgo.textContent = "삭제하는 중…";
-        const r = await S.deleteAccount();
+        const r = await S.deleteAccount(pwEl ? pwEl.value : undefined);
         if (r.ok) { toast("계정과 기록을 모두 삭제했습니다."); go("home"); return; }
         lgo.disabled = false; lgo.textContent = "계정과 기록 영구 삭제";
-        toast(r.error === "recent-login" ? "보안을 위해 다시 로그인한 뒤 탈퇴해 주세요." : "삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        if (pwEl && r.error === "mismatch") { setError(root, "leave-pw", "비밀번호가 맞지 않습니다."); pwEl.focus(); return; }
+        toast(r.error === "too-many" ? "시도가 너무 많습니다. 잠시 뒤에 다시 시도해 주세요." : r.error === "recent-login" ? "보안을 위해 다시 로그인한 뒤 탈퇴해 주세요." : "삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.");
         if (r.error === "recent-login") { S.logout(); S.pending = "mypage"; go("login"); }
       });
       // 연구 활용 동의 철회 / 다시 동의
       const roff = root.querySelector("#research-off"), ron = root.querySelector("#research-on");
-      const setResearch = async (on, btn) => { btn.disabled = true; const r = await S.setResearchConsent(on); if (r.ok) { toast(on ? "연구 활용에 동의했습니다." : "연구 활용 동의를 철회했습니다."); OnOff.App.render(); } else { btn.disabled = false; toast("저장하지 못했습니다. 잠시 후 다시 시도해 주세요."); } };
+      const setResearch = async (on, btn) => { btn.disabled = true; const r = await S.setResearchConsent(on); if (r.ok) { toast(on ? "연구 활용에 동의했습니다." : r.eraseFailed ? "동의를 철회했습니다. 남은 기록은 다음에 접속할 때 마저 지웁니다." : r.erased ? "동의를 철회하고 모아 둔 게임 행동 기록을 지웠습니다." : "연구 활용 동의를 철회했습니다."); OnOff.App.render(); } else { btn.disabled = false; toast("저장하지 못했습니다. 잠시 후 다시 시도해 주세요."); } };
       if (roff) roff.addEventListener("click", () => setResearch(false, roff));
       if (ron) ron.addEventListener("click", () => setResearch(true, ron));
       // 민감정보 처리 동의 철회 / 동의
       const soff = root.querySelector("#sensitive-off"), son = root.querySelector("#sensitive-on");
-      const setSensitive = async (on, btn) => { btn.disabled = true; const r = await S.setConsent("sensitive", on); if (r.ok) { toast(on ? "민감정보 처리에 동의했습니다." : r.eraseFailed ? "동의를 철회했습니다. 서버 기록은 다음에 게임을 할 때 지웁니다." : "동의를 철회하고 서버에 있던 마음 기록을 지웠습니다."); OnOff.App.render(); } else { btn.disabled = false; toast("저장하지 못했습니다. 잠시 후 다시 시도해 주세요."); } };
+      const setSensitive = async (on, btn) => { btn.disabled = true; const r = await S.setConsent("sensitive", on); if (r.ok) { toast(on ? "민감정보 처리에 동의했습니다." : r.eraseFailed ? (U.active() ? "동의를 철회했습니다. 남은 서버 기록은 다음에 접속하거나 게임을 할 때 마저 지웁니다." : "동의를 철회했습니다. 서버 기록은 다음에 게임을 할 때 지웁니다.") : "동의를 철회하고 서버에 있던 마음 기록을 지웠습니다."); OnOff.App.render(); } else { btn.disabled = false; toast("저장하지 못했습니다. 잠시 후 다시 시도해 주세요."); } };
       if (soff) soff.addEventListener("click", () => setSensitive(false, soff));
       if (son) son.addEventListener("click", () => setSensitive(true, son));
+      U.mypageMount(root); RC.mypageMount(root);
     }
   };
 
@@ -538,10 +858,10 @@ OnOff.Views = (function () {
       <ul class="checklist">
         <li>연구 활용은 <b>${RESEARCH_REQUIRED ? "필수" : "선택"}</b>입니다. ${RESEARCH_REQUIRED ? "" : "동의하지 않아도 게임을 그대로 이용할 수 있습니다."}</li>
         ${g.id === "autelia" ? "<li>‘나의 마음 점검’ 결과는 내가 변화를 보기 위한 기록이며, 진단이 아니고 게임 진행에 영향을 주지 않습니다.</li>" : "<li>이 기록은 점수나 진단이 아니며, 게임 진행에 영향을 주지 않습니다.</li>"}
-        <li>언제든 동의를 철회할 수 있고, 철회한 뒤 수집되는 정보는 연구에 쓰지 않습니다.</li>
+        <li>언제든 동의를 철회할 수 있고, ${U.active() ? "철회하면 모아 둔 게임 행동 기록을 지우고 새로 모으지 않습니다" : "철회한 뒤 수집되는 정보는 연구에 쓰지 않습니다"}.</li>
         <li>모든 게임 공통으로 게임을 연 시각(시간대·요일), 머문 시간(실제로 화면을 본 시간), 사용 기기 종류(PC·터치)를 기록합니다.</li>
         <li>'서버 저장'이라고 적힌 행동 기록은 연구 활용에 동의한 가입 계정에 한해 서버(서울)에 저장됩니다. 동의하지 않았거나 체험 계정이면 서버에 남기지 않습니다. 글 내용(걱정 글·메모)은 서버 행동 기록에 넣지 않습니다.</li>
-        <li>연구 자료는 이름·이메일을 지운 가명정보로만 쓰고 탈퇴 또는 동의 철회 시까지 보관합니다. 그 밖의 응답·메모·글은 이 기기(브라우저 화면)에만 저장되며, 마이페이지에서 CSV로 내려받을 수 있습니다.</li>
+        <li>연구 자료는 이름·이메일을 지운 가명정보로만 쓰고 탈퇴 또는 동의 철회 시까지 보관합니다. ${g.id === "autelia" ? "마음 점검 점수·메모와 활동 소감·메모는 민감정보 처리에 동의하면 내 계정(서버)에 저장되고, 동의하지 않으면 적은 기기에만 저장됩니다. 설문의 문항별 응답은 동의와 상관없이 적은 기기에만 저장됩니다." : "그 밖의 응답·메모·글은 이 기기(브라우저 화면)에만 저장되며, 마이페이지에서 CSV로 내려받을 수 있습니다."}</li>
       </ul>`;
   };
 
@@ -875,74 +1195,94 @@ OnOff.Views = (function () {
   /* ---------- 정책·문의·없는 화면 ---------- */
   /* 11-30 정식 문서: 이용약관·개인정보 처리방침(공정위 온라인게임 표준약관·개인정보위 작성지침 구성 기반). 운영자·문의 정보는 OPERATOR 한곳에서 바꿉니다. */
   const OPERATOR = { name: "온앤오프", rep: "렬", officer: "렬 (대표)", email: "추후 게시", posted: "2026년 11월 30일" };
+  /* 새 처리방침과 함께 쓰는 대표자 이름·보호책임자·문의 이메일(2026-12-30 공개하기로 정함). 시행일부터 OPERATOR 대신 쓰고, 알림 기간에는 전후 비교표에만 보임 */
+  const NEXT = { rep: "백광렬", officer: "백광렬 (대표)", email: "wksk456@gmail.com" };
+  const nx = (k) => NEXT[k] || "[공개 전에 채움]";
+  const REP = "대표: " + OPERATOR.rep + " · 문의: " + OPERATOR.email, REP2 = "대표: " + nx("rep") + " · 문의: " + nx("email");
   const doc = (title, lead, sections) => ({
     render() {
-      const body = sections.map((s) => `<section style="display:grid;gap:8px"><h2 style="font-size:var(--fs-lg)">${s[0]}</h2>${s[1].map((t) => `<p>${t}</p>`).join("")}</section>`).join("");
+      const list = typeof sections === "function" ? sections() : sections;
+      const body = list.map((s) => `<section style="display:grid;gap:8px"><h2 style="font-size:var(--fs-lg)">${s[0]}</h2>${s[1].map((t) => (t.indexOf("<div") === 0 ? t : `<p>${t}</p>`)).join("")}</section>`).join("");
       return `<div class="wrap page"><div class="page-narrow"><div class="panel" style="display:grid;gap:22px"><h1>${title}</h1>${lead ? `<p class="note">${lead}</p>` : ""}${body}<div><button class="btn ghost" type="button" data-action="go" data-to="home">홈으로</button></div></div></div></div>`;
     }
   });
   const terms = doc("이용약관", "", [
     ["제1조(목적)", ["이 약관은 " + OPERATOR.name + "(이하 ‘회사’)이 제공하는 온앤오프 플랫폼과 그 안의 게임(이하 ‘서비스’)의 이용 조건과 절차, 회사와 회원의 권리·의무를 정합니다."]],
-    ["제2조(용어)", ["① ‘회원’: 이 약관에 동의하고 계정을 만든 성인 ② ‘계정’: 회원이 등록한 이메일과 비밀번호 ③ ‘게임 내 재화’: 서비스 안에서만 쓰는 토큰·은화 등 ④ ‘게시물’: 회원이 서비스에 입력한 글·사진"]],
+    ["제2조(용어)", ["① ‘회원’: 이 약관에 동의하고 계정을 만든 성인 ② ‘계정’: " + U.text("이용약관 제2조", "회원이 등록한 이메일과 비밀번호", "회원이 등록한 아이디·이메일과 비밀번호") + " ③ ‘게임 내 재화’: 서비스 안에서만 쓰는 토큰·은화 등 ④ ‘게시물’: 회원이 서비스에 입력한 글·사진"]],
     ["제3조(약관의 게시와 변경)", ["① 회사는 이 약관을 서비스 화면과 가입 화면에 게시합니다.", "② 약관을 바꿀 때는 시행 7일 전(회원에게 불리한 변경은 30일 전)부터 바뀐 내용과 시행일을 알립니다.", "③ 회원이 시행일까지 거부 의사를 밝히지 않고 계속 이용하면 동의한 것으로 봅니다. 거부하면 언제든 탈퇴할 수 있습니다."]],
-    ["제4조(이용계약의 성립)", ["① 이용계약은 가입 신청자가 이 약관과 필수 개인정보 수집·이용에 동의하고 회사가 승낙하면 성립합니다.", "② 성인이 아니면 가입할 수 없습니다.", "③ 다른 사람의 정보를 쓰거나 허위 정보를 입력한 경우 승낙하지 않거나 나중에 계약을 해지할 수 있습니다."]],
+    ["제4조(이용계약의 성립)", [U.text("이용약관 제4조", "① 이용계약은 가입 신청자가 이 약관과 필수 개인정보 수집·이용에 동의하고 회사가 승낙하면 성립합니다.", "① 이용계약은 가입 신청자가 이 약관에 동의하고 회사가 승낙하면 성립합니다. 가입에 꼭 필요한 개인정보는 가입 화면에서 알려 드립니다."), "② 성인이 아니면 가입할 수 없습니다.", "③ 다른 사람의 정보를 쓰거나 허위 정보를 입력한 경우 승낙하지 않거나 나중에 계약을 해지할 수 있습니다."]],
     ["제5조(계정 관리)", ["① 계정과 비밀번호의 관리 책임은 회원에게 있습니다.", "② 한 계정은 한 기기에서만 로그인된 상태를 유지하며, 다른 기기에서 로그인하면 이전 기기는 로그아웃됩니다.", "③ 계정을 다른 사람에게 양도·대여할 수 없습니다."]],
-    ["제6조(회사의 의무)", ["회사는 안정적으로 서비스를 제공하도록 노력하고, 회원의 개인정보를 개인정보 처리방침에 따라 보호하며, 회원의 의견·불만을 문의 창구(" + OPERATOR.email + ")로 받아 처리합니다."]],
+    ["제6조(회사의 의무)", ["회사는 안정적으로 서비스를 제공하도록 노력하고, 회원의 개인정보를 개인정보 처리방침에 따라 보호하며, 회원의 의견·불만을 문의 창구(" + (U.active() ? nx("email") : OPERATOR.email) + ")로 받아 처리합니다."]],
     ["제7조(회원의 의무)", ["회원은 다음 행위를 하지 않습니다. ① 다른 사람의 정보 도용 ② 서비스의 정상 운영을 방해하거나 프로그램·데이터를 무단으로 바꾸는 행위(게임 내 재화 조작 포함) ③ 타인의 권리를 침해하거나 법령에 어긋나는 게시물 입력 ④ 회사의 동의 없는 영리 목적 이용"]],
     ["제8조(서비스의 제공·변경·중단)", ["① 서비스는 연중무휴 24시간 제공을 원칙으로 하되, 점검·장애·천재지변 등으로 일시 중단할 수 있습니다.", "② 게임 내용이나 기능은 운영상 필요에 따라 바뀔 수 있으며, 중요한 변경은 미리 알립니다.", "③ 서비스를 종료할 때는 30일 전에 알립니다."]],
     ["제9조(게임 내 재화)", ["① 토큰·은화 등은 회사가 무상으로 제공하는 것으로, 현금이나 재산적 가치가 없으며 환급·양도·매매할 수 없습니다.", "② 회사는 회원의 활동에 따라 토큰을 주는 기준과 하루 한도를 정하고 바꿀 수 있습니다.", "③ 부정한 방법으로 얻은 재화는 회수할 수 있습니다."]],
     ["제10조(이용 제한과 계약 해지)", ["① 회원이 제7조를 어기면 회사는 경고, 일시 정지, 영구 정지 순으로 이용을 제한할 수 있고, 그 사유를 알립니다.", "② 회원은 이의를 제기할 수 있습니다.", "③ 회원은 언제든 마이페이지에서 탈퇴할 수 있으며, 탈퇴하면 게임 기록과 게임 내 재화는 삭제되어 복구할 수 없습니다."]],
     ["제11조(게시물)", ["회원이 입력한 글·사진의 권리는 회원에게 있습니다. 회사는 서비스 제공에 필요한 범위에서만 이를 저장·표시하고, 연구 활용은 개인정보 처리방침과 회원의 동의에 따릅니다."]],
-    ["제12조(연구 활용)", ["서비스 이용 중 수집되는 정보는 회원이 가입할 때 [선택]으로 동의한 경우 심리학 연구에 활용됩니다. 동의하지 않아도 서비스 이용에 제한이 없으며, 자세한 내용은 개인정보 처리방침을 따릅니다."]],
+    ["제12조(연구 활용)", [U.text("이용약관 제12조", "서비스 이용 중 수집되는 정보는 회원이 가입할 때 [선택]으로 동의한 경우 심리학 연구에 활용됩니다.", "회사는 회원이 [선택]으로 동의한 경우에만 개인정보 처리방침에 적은 정보를 심리학 연구에 활용합니다.") + " 동의하지 않아도 서비스 이용에 제한이 없으며, 자세한 내용은 개인정보 처리방침을 따릅니다."]],
     ["제13조(마음 돌봄 기능에 대한 안내)", ["서비스의 일상 활동·쉼·마음 점검 기능은 여가와 자기 돌봄을 돕기 위한 것으로, 의료·상담·치료를 대신하지 않으며 효과를 보장하지 않습니다. 마음이 많이 힘들거나 위기 상황이라면 자살예방상담전화 109 등 전문 기관에 연락해 주십시오."]],
     ["제14조(책임 제한)", ["① 회사는 천재지변, 회원의 귀책사유, 통신사업자의 장애 등 회사의 고의·과실이 없는 손해에는 책임지지 않습니다.", "② 다만 회사의 고의 또는 중과실로 인한 손해는 예외로 합니다."]],
     ["제15조(분쟁 해결과 관할)", ["① 회사와 회원은 분쟁을 원만히 해결하기 위해 협의합니다.", "② 소송은 민사소송법에 따른 법원을 관할로 하고, 대한민국 법을 적용합니다."]],
-    ["부칙", ["이 약관은 회원이 동의한 때부터 적용됩니다. (게시일: " + OPERATOR.posted + ")", "운영자: " + OPERATOR.name + " · 대표: " + OPERATOR.rep + " · 문의: " + OPERATOR.email]]
+    ["부칙", [U.text("이용약관 부칙", "이 약관은 회원이 동의한 때부터 적용됩니다. (게시일: " + OPERATOR.posted + ")", "이 약관은 " + U.startKo() + "부터 시행합니다. (처음 게시한 날: " + OPERATOR.posted + ")"), "운영자: " + OPERATOR.name + " · " + U.text("이용약관 부칙, 문의 화면", REP, REP2)]]
   ]);
-  const privacy = doc("개인정보 처리방침", OPERATOR.name + "(이하 ‘회사’)은 개인정보 보호법에 따라 이용자의 개인정보를 보호하고, 이와 관련한 고충을 신속하게 처리하기 위해 다음과 같이 처리방침을 공개합니다.", [
+  const GAME_ROW = "[필수] 게임 제공·이어하기, 게임 내 재화(토큰) 관리, 동시 로그인 방지 — 게임 진행·기록(아우텔리아·마율·인내의 미로·나의 작은 농장), 토큰 내역, 로그인 기기 표시값(무작위 식별자) — 탈퇴 시까지";
+  const policy = () => [
     ["1. 처리 목적·항목·보유 기간", [
-      "[필수] 회원 가입·로그인·본인 확인, 공지·문의 응대 — 이메일, 비밀번호(암호화 저장), 이름(닉네임), 성인 여부, 동의 기록 — 탈퇴 시까지",
-      "[필수] 게임 제공·이어하기, 게임 내 재화(토큰) 관리, 동시 로그인 방지 — 게임 진행·기록(아우텔리아·마율·인내의 미로·나의 작은 농장), 토큰 내역, 로그인 기기 표시값(무작위 식별자) — 탈퇴 시까지",
-      "[선택] 맞춤 추천·통계 — 성별, 이용 목표, 목표 자유 서술 — 탈퇴 또는 동의 철회 시까지",
-      "[선택·연구 활용 동의] 심리학 연구와 서비스 개선 분석 — 위 정보와 게임 행동 기록(게임을 연 시각·요일·기기 종류·화면 크기·머문 시간, 단계 결과·속도, 퀘스트·활동 상태·점수) — 탈퇴 또는 동의 철회 시까지",
-      "[선택·민감정보 동의] 마음 상태 돌아보기와 연구 — 마음 점검 응답, 활동 소감·메모, 걱정 풍선에 적은 글 — 탈퇴 또는 동의 철회 시까지",
-      "활동 인증 사진은 찍은 위치·날짜·기기 정보와 파일 이름을 지운 뒤 이용자의 기기(브라우저)에만 저장되고 회사로 전송되지 않습니다. 다른 법령이 보관을 정한 경우에는 그 기간 동안 보관합니다."
+      ...U.add("1. 처리 목적·항목·보유 기간", "동의 없이 처리하는 정보와 동의를 받아 처리하는 정보를 나누어 적었습니다(개인정보 보호법 제22조 제3항). 동의는 모두 선택이며, 하지 않아도 가입과 이용에 제한이 없습니다."),
+      U.text("1. 처리 목적·항목·보유 기간", "[필수] 회원 가입·로그인·본인 확인, 공지·문의 응대 — 이메일, 비밀번호(암호화 저장), 이름(닉네임), 성인 여부, 동의 기록 — 탈퇴 시까지", "[동의 없이 처리·가입에 꼭 필요] 회원 가입·로그인·본인 확인, 이메일 확인, 아이디·비밀번호 찾기, 공지·문의 응대 — 아이디, 이메일, 비밀번호(암호화 저장), 화면에 보이는 이름(처음에는 아이디), 성인 여부, 동의 기록 — 탈퇴 시까지. 근거: 개인정보 보호법 제15조 제1항 제4호(계약의 체결과 이행)"),
+      U.text("1. 처리 목적·항목·보유 기간", GAME_ROW, GAME_ROW.replace("[필수]", "[동의 없이 처리·이용에 꼭 필요]") + ". 근거: 개인정보 보호법 제15조 제1항 제4호(계약의 이행). 게임 진행에는 이야기 속에서 고른 선택이 들어 있으며, 이야기를 이어 가는 데만 쓰고 마음 상태를 짐작하는 데 쓰지 않습니다(연구에 쓰는 것은 민감정보 처리와 연구 활용에 모두 동의하신 경우뿐입니다)."),
+      ...U.add("1. 처리 목적·항목·보유 기간", "[동의 없이 처리·언제든 끌 수 있음] 게임 개선(어디서 막히고 그만두는지 살펴 난이도·이야기·오류를 고침) — 이용 기록: " + U.ITEMS + " — 수집한 날부터 최대 " + U.MAX_DAYS + "일. 근거: 개인정보 보호법 제15조 제1항 제6호(회사의 정당한 이익)"),
+      U.text("1. 처리 목적·항목·보유 기간", "[선택] 맞춤 추천·통계 — 성별, 이용 목표, 목표 자유 서술 — 탈퇴 또는 동의 철회 시까지", "[동의를 받아 처리·예전 회원만] 성별, 이용 목표, 목표 자유 서술은 새로 받지 않습니다. " + U.startKo() + " 전에 가입한 회원이 적은 내용만 탈퇴하거나 직접 지울 때까지 보관합니다."),
+      U.text("1. 처리 목적·항목·보유 기간", "[선택·연구 활용 동의] 심리학 연구와 서비스 개선 분석 — 위 정보와 게임 행동 기록(게임을 연 시각·요일·기기 종류·화면 크기·머문 시간, 단계 결과·속도, 퀘스트·활동 상태·점수) — 탈퇴 또는 동의 철회 시까지", RN.policyItem),
+      U.text("1. 처리 목적·항목·보유 기간", "[선택·민감정보 동의] 마음 상태 돌아보기와 연구 — 마음 점검 응답, 활동 소감·메모, 걱정 풍선에 적은 글 — 탈퇴 또는 동의 철회 시까지", "[동의를 받아 처리·선택] 민감정보: 마음 상태 돌아보기와 연구 — 마음 점검 응답, 활동 평점·기분·소감·메모, 이야기 속에서 고른 선택(연구 활용에도 동의하신 경우의 연구) — 탈퇴 또는 동의 철회 시까지. 근거: 개인정보 보호법 제23조 제1항 제1호(별도 동의)"),
+      "활동 인증 사진은 찍은 위치·날짜·기기 정보와 파일 이름을 지운 뒤 이용자의 기기(브라우저)에만 저장되고 회사로 전송되지 않습니다. 다른 법령이 보관을 정한 경우에는 그 기간 동안 보관합니다.",
+      ...U.add("1. 처리 목적·항목·보유 기간", "이용자의 기기에만 두는 정보: 활동 인증 사진, 그리고 민감정보 처리에 동의하지 않은 분의 마음 점검 응답과 활동 평점·기분·소감·메모. 게임에서 지우거나 브라우저의 사이트 데이터를 지우면 바로 없어집니다. 탈퇴하면 그 기기에 있던 것도 지웁니다. 다른 기기에 남은 것은 그 기기에서 지워 주세요.")
     ]],
-    ["2. 저장과 전송", [...(CLOUD() ? ["가입하면 이메일과 비밀번호는 로그인 서비스(Google Firebase Authentication)가 관리하고, 이름·성별·이용 목표·동의 기록·게임 진행 정보는 데이터베이스(Google Cloud Firestore, 서울 리전)에 저장됩니다. 이메일은 데이터베이스 문서에 따로 복사하지 않습니다.", "로그인 상태는 이 브라우저에 유지될 수 있으며, 로그아웃하면 해제됩니다. 로그아웃하면 이 기기에 남은 미니게임 기록도 지웁니다(서버 기록은 다시 로그인하면 돌아옵니다).", "인내의 미로·마율의 기록(단계 기록, 호흡 수 등)은 계정별로 같은 데이터베이스에 저장됩니다. 걱정 풍선에 적은 글의 내용은 이 기록에 넣지 않습니다.", "연구 활용에 동의한 가입 계정은 게임 행동 기록(게임을 연 시각과 머문 시간, 미로의 시도별 결과·속도, 마율의 호흡 회기, 아우텔리아의 레벨업·퀘스트·미션 상태 등 숫자 위주의 기록)도 같은 데이터베이스에 저장됩니다. 글 내용은 담지 않으며, 동의하지 않았거나 체험 계정이면 저장하지 않습니다. 아직 보내지 못한 기록은 이 기기에 잠시 보관했다가 보내고, 보낸 뒤 지웁니다.", "운영자(지정된 관리자 계정)는 관리 화면에서 전체 가입자 수와 동의 현황을 보고, 연구 활용에 동의한 분의 게임 기록만 이름·이메일 없이 가명 번호로 볼 수 있습니다. 관리자도 기록을 고치거나 지울 수 없습니다."] : ["입력한 정보는 이 브라우저 화면 안에서만 임시로 쓰이며 서버로 전송되거나 저장되지 않습니다. 새로고침하거나 창을 닫으면 사라집니다."]), "게임 화면으로 전달되는 정보에는 이메일이 포함되지 않습니다. 이름(닉네임)은 ‘나의 작은 농장’의 농장 이름 표시에만 전달됩니다."]],
-    ["3. 연구 목적 활용 (선택 동의)", ["가입할 때 [선택] 연구 활용에 동의하신 경우, 서비스 이용 중 수집되는 정보(1항의 정보와 게임 행동 기록)는 심리학 연구와 서비스 개선 분석에 활용됩니다. 동의하지 않아도 가입과 서비스 이용에 제한이 없습니다.", "활용 범위는 심리·행동(스트레스, 웰빙, 습관, 충동 조절, 게임 이용 행동 등)에 관한 연구이며, 연구를 진행할 때는 필요한 연구윤리 절차를 거칩니다.", "연구에는 이름·이메일 등 개인을 직접 알아볼 수 있는 정보를 지운 가명정보만 쓰고, 결과는 개인을 알아볼 수 없는 통계 형태로만 발표합니다. 연구 자료를 외부에 제공하는 경우에도 같은 형태로만 제공합니다.", "동의는 마이페이지에서 언제든 철회할 수 있으며, 철회한 뒤 수집되는 정보는 연구에 쓰지 않습니다. 이미 분석·발표된 결과에서는 제외하기 어려울 수 있습니다.", "연구 활용에 동의하지 않은 분의 정보도 개인정보 보호법 제28조의2에 따라 가명처리한 경우 통계 작성·과학적 연구에 활용될 수 있으며, 이때 가명처리에 쓴 추가 정보는 분리해 보관합니다."]],
-    ["4. 처리 위탁과 제3자 제공", ["회사는 개인정보를 제3자에게 제공하지 않습니다(법령에 따른 요청은 예외). 서비스 운영을 위해 6항의 업체에 회원 인증·데이터 저장·사이트 제공 업무를 맡기고 있습니다."]],
-    ["5. 민감정보 처리 (별도 동의)", ["마음 상태와 관련될 수 있는 응답과 글은 개인정보 보호법 제23조의 민감정보에 해당할 수 있어, 다른 동의와 분리해 [선택]으로 동의를 받습니다.", "처리 항목: " + SENSITIVE.items, "처리 목적: " + SENSITIVE.purpose, "보유 기간: " + SENSITIVE.keep, "거부할 권리: " + SENSITIVE.refuse, "연구에 쓰는 경우는 민감정보 처리와 연구 활용 두 동의가 모두 있을 때뿐이며, 연구마다 연구윤리 심의(IRB)를 거칩니다. 마이페이지에서 언제든 철회할 수 있습니다."]],
+    ["2. 저장과 전송", [...(CLOUD() ? [U.text("2. 저장과 전송", "가입하면 이메일과 비밀번호는 로그인 서비스(Google Firebase Authentication)가 관리하고, 이름·성별·이용 목표·동의 기록·게임 진행 정보는 데이터베이스(Google Cloud Firestore, 서울 리전)에 저장됩니다. 이메일은 데이터베이스 문서에 따로 복사하지 않습니다.", "가입하면 이메일과 비밀번호는 로그인 서비스(Google Firebase Authentication)가 관리하고, 아이디·화면에 보이는 이름·동의 기록·게임 진행 정보는 데이터베이스(Google Cloud Firestore, 서울 리전)에 저장됩니다. 이메일은 아이디 로그인을 위해 본인만 읽을 수 있는 별도 문서(서울 리전)에도 저장하며, 프로필·게임 기록에는 넣지 않습니다."), "로그인 상태는 이 브라우저에 유지될 수 있으며, 로그아웃하면 해제됩니다. 로그아웃하면 이 기기에 남은 미니게임 기록도 지웁니다(서버 기록은 다시 로그인하면 돌아옵니다).", "인내의 미로·마율의 기록(단계 기록, 호흡 수 등)은 계정별로 같은 데이터베이스에 저장됩니다. 걱정 풍선에 적은 글의 내용은 이 기록에 넣지 않습니다.", "연구 활용에 동의한 가입 계정은 게임 행동 기록(게임을 연 시각과 머문 시간, 미로의 시도별 결과·속도, 마율의 호흡 회기, 아우텔리아의 레벨업·퀘스트·미션 상태 등 숫자 위주의 기록)도 같은 데이터베이스에 저장됩니다. 글 내용은 담지 않으며, 동의하지 않았거나 체험 계정이면 저장하지 않습니다. 아직 보내지 못한 기록은 이 기기에 잠시 보관했다가 보내고, 보낸 뒤 지웁니다.", ...U.add("2. 저장과 전송", "연구 활용에 동의하지 않은 가입 계정은 게임 개선용 이용 기록을 같은 데이터베이스(서울)에 따로 저장합니다. 이름·이메일·계정 번호·IP 주소는 넣지 않고, 기기에서 만든 무작위 코드로만 구분하며, 코드는 " + U.CODE_DAYS + "일마다 새로 만듭니다. 설문 응답, 일상 활동의 메모와 기분, 직접 쓴 글, 대화에서 고른 선택은 넣지 않습니다. 연구 활용에 동의한 계정은 이 기록을 남기지 않으며, 연구용 게임 행동 기록은 게임 통계에 쓰지 않습니다."),
+      ...U.add("2. 저장과 전송", "이 기록만으로는 누구인지 알 수 없습니다. 다만 이용자가 적을 때 다른 서버 기록과 날짜를 맞춰 보면 짐작할 가능성이 있어 개인정보로 보호하며, 누구인지 알아내려고 맞춰 보지 않습니다. 연구에는 쓰지 않습니다."),
+      U.text("2. 저장과 전송", "운영자(지정된 관리자 계정)는 관리 화면에서 전체 가입자 수와 동의 현황을 보고, 연구 활용에 동의한 분의 게임 기록만 이름·이메일 없이 가명 번호로 볼 수 있습니다. 관리자도 기록을 고치거나 지울 수 없습니다.", "운영자(지정된 관리자 계정)는 관리 화면에서 연구 활용에 동의한 분의 가입 정보와 게임 기록만 이름·이메일 없이 가명 번호로 볼 수 있으며, 동의를 철회하면 볼 수 없습니다. 게임 개선용 이용 기록은 여러 명을 합친 통계로 보며, 3명 미만인 숫자는 가립니다. 관리자는 기록을 고칠 수 없고, 보관 기간이 지난 이용 기록만 지울 수 있습니다.")] : ["입력한 정보는 이 브라우저 화면 안에서만 임시로 쓰이며 서버로 전송되거나 저장되지 않습니다. 새로고침하거나 창을 닫으면 사라집니다."]), "게임 화면으로 전달되는 정보에는 이메일이 포함되지 않습니다. 이름(닉네임)은 ‘나의 작은 농장’의 농장 이름 표시에만 전달됩니다."]],
+    ["3. 연구 목적 활용 (선택 동의)", [U.text("3. 연구 목적 활용", "가입할 때 [선택] 연구 활용에 동의하신 경우, 서비스 이용 중 수집되는 정보(1항의 정보와 게임 행동 기록)는 심리학 연구와 서비스 개선 분석에 활용됩니다. 동의하지 않아도 가입과 서비스 이용에 제한이 없습니다.", RN.policyUse), U.text("3. 연구 목적 활용", "활용 범위는 심리·행동(스트레스, 웰빙, 습관, 충동 조절, 게임 이용 행동 등)에 관한 연구이며, 연구를 진행할 때는 필요한 연구윤리 절차를 거칩니다.", RN.policyScope), "연구에는 이름·이메일 등 개인을 직접 알아볼 수 있는 정보를 지운 가명정보만 쓰고, 결과는 개인을 알아볼 수 없는 통계 형태로만 발표합니다. 연구 자료를 외부에 제공하는 경우에도 같은 형태로만 제공합니다.", U.text("3. 연구 목적 활용", "동의는 마이페이지에서 언제든 철회할 수 있으며, 철회한 뒤 수집되는 정보는 연구에 쓰지 않습니다. 이미 분석·발표된 결과에서는 제외하기 어려울 수 있습니다.", RN.policyOff), U.text("3. 연구 목적 활용", "연구 활용에 동의하지 않은 분의 정보도 개인정보 보호법 제28조의2에 따라 가명처리한 경우 통계 작성·과학적 연구에 활용될 수 있으며, 이때 가명처리에 쓴 추가 정보는 분리해 보관합니다.", "연구 활용에 동의하지 않은 분의 정보는 연구에 쓰지 않습니다. 게임 개선용 이용 기록도 연구에 쓰지 않습니다. 회사는 동의 없이 가명정보를 만들어 통계나 연구에 쓰는 특례(개인정보 보호법 제28조의2)를 쓰지 않습니다.")]],
+    ["4. 처리 위탁과 제3자 제공", ["회사는 개인정보를 제3자에게 제공하지 않습니다(법령에 따른 요청은 예외). " + U.text("4. 처리 위탁과 제3자 제공", "서비스 운영을 위해 6항의 업체에 회원 인증·데이터 저장·사이트 제공 업무를 맡기고 있습니다.", "서비스 운영을 위해 Google LLC(클라우드 서비스)에 회원 인증과 데이터 저장을, GitHub, Inc.(웹 호스팅)에 사이트 제공을 맡기고 있습니다. 맡긴 정보와 보유 기간은 6항에 적었습니다.")]],
+    ["5. 민감정보 처리 (별도 동의)", ["마음 상태와 관련될 수 있는 응답과 글은 개인정보 보호법 제23조의 민감정보에 해당할 수 있어, 다른 동의와 분리해 [선택]으로 동의를 받습니다.", U.text("5. 민감정보 처리", "처리 항목: " + SENSITIVE_OLD.items, "처리 항목: " + SENSITIVE_NEW.items), "처리 목적: " + SENSITIVE.purpose, U.text("5. 민감정보 처리", "보유 기간: " + SENSITIVE_OLD.keep, "보유 기간: " + SENSITIVE_NEW.keep), U.text("5. 민감정보 처리", "거부할 권리: " + SENSITIVE_OLD.refuse, "거부할 권리: " + SENSITIVE_NEW.refuse), "연구에 쓰는 경우는 민감정보 처리와 연구 활용 두 동의가 모두 있을 때뿐이며, 연구마다 연구윤리 심의(IRB)를 거칩니다. 마이페이지에서 언제든 철회할 수 있습니다.", ...U.add("5. 민감정보 처리", "온앤오프에는 내 기록을 다른 이용자에게 보여 주는 기능이 없어, 위 내용이 다른 이용자에게 공개되지 않습니다.")]],
     ["6. 개인정보의 국외 이전", [
       "온앤오프는 서비스 제공(계약 이행)을 위해 아래와 같이 해외 사업자의 서버를 이용하며, 이 과정에서 개인정보가 국외로 이전될 수 있습니다(개인정보 보호법 제28조의8 제1항 제3호).",
-      "① 이전받는 자: Google LLC(Firebase Authentication) · 연락처: Google 개인정보 문의(policies.google.com/privacy) · 이전 국가: 미국 등 Google 데이터센터 소재국 · 이전 항목: 이메일, 비밀번호(암호화된 값), 로그인 기록 · 시기·방법: 가입·로그인할 때 암호화된 네트워크로 전송 · 목적: 로그인 인증과 계정 보안 · 보유 기간: 회원 탈퇴 시까지",
-      "② 이전받는 자: Google LLC(Google Cloud Firestore) · 보관 위치: 대한민국 서울 리전(asia-northeast3) · 항목: 이름, 성별, 이용 목표, 동의 기록, 게임 진행·미니게임 기록, 게임 행동 기록(연구 동의 시) · 목적: 서비스 제공 · 보유 기간: 회원 탈퇴 시까지 · 데이터는 서울에 보관되지만 운영사가 해외 사업자이므로 함께 안내합니다.",
-      "③ 이전받는 자: GitHub, Inc.(GitHub Pages, 사이트 호스팅) · 이전 국가: 미국 · 항목: 접속 IP 주소, 브라우저 정보 등 접속 기록 · 시기·방법: 사이트에 접속할 때 자동 전송 · 목적: 웹사이트 전송 · 보유 기간: GitHub 정책에 따름",
+      "① 이전받는 자: Google LLC(Firebase Authentication) · 연락처: Google 개인정보 문의(policies.google.com/privacy) · 이전 국가: 미국 등 Google 데이터센터 소재국 · 이전 항목: " + U.text("6. 개인정보의 국외 이전 ①", "이메일, 비밀번호(암호화된 값), 로그인 기록", "아이디, 이메일, 이메일 확인 여부, 비밀번호(암호화된 값), 로그인 기록") + " · 시기·방법: 가입·로그인할 때 암호화된 네트워크로 전송 · 목적: 로그인 인증과 계정 보안 · 보유 기간: 회원 탈퇴 시까지",
+      "② 이전받는 자: Google LLC(Google Cloud Firestore) · " + U.text("6. 개인정보의 국외 이전 ②", "", "연락처: Google 개인정보 문의(policies.google.com/privacy) · 시기·방법: 가입하거나 기록을 저장할 때 암호화된 네트워크로 전송 · ") + "보관 위치: 대한민국 서울 리전(asia-northeast3) · 항목: " + U.text("6. 개인정보의 국외 이전 ②", "이름, 성별, 이용 목표, 동의 기록", "아이디, 화면에 보이는 이름, 이메일(아이디 로그인용), 동의 기록, 성별·이용 목표(예전에 적은 회원만)") + ", 게임 진행·미니게임 기록, " + U.text("6. 개인정보의 국외 이전 ②", "게임 행동 기록(연구 동의 시) · 목적: 서비스 제공 · 보유 기간: 회원 탈퇴 시까지", "게임 행동 기록(연구 동의 시), 게임 개선용 이용 기록 · 목적: 서비스 제공과 개선 · 보유 기간: 회원 탈퇴 시까지(게임 개선용 이용 기록은 최대 " + U.MAX_DAYS + "일)") + " · 데이터는 서울에 보관되지만 운영사가 해외 사업자이므로 함께 안내합니다.",
+      "③ 이전받는 자: GitHub, Inc.(GitHub Pages, 사이트 호스팅) · " + U.text("6. 개인정보의 국외 이전 ③", "", "연락처: privacy@github.com · ") + "이전 국가: 미국 · 항목: 접속 IP 주소, 브라우저 정보 등 접속 기록 · 시기·방법: 사이트에 접속할 때 자동 전송 · 목적: 웹사이트 전송 · 보유 기간: GitHub 정책에 따름",
       "이전을 원하지 않으시면 가입하지 않거나 탈퇴하실 수 있습니다. 다만 ①~③ 없이는 서비스를 제공할 수 없습니다. 글꼴은 사이트에서 직접 제공해 해외 글꼴 서버로 접속 정보가 가지 않습니다."
     ]],
     ["7. 보관 기간과 파기", [
-      "회원 정보(이름, 성별, 이용 목표, 동의 기록)와 게임 기록은 회원 탈퇴 시까지 보관하고, 탈퇴하면 지체 없이 파기합니다. 마이페이지의 '계정 탈퇴'에서 바로 삭제되며, 서버의 프로필·진행·미니게임 기록·게임 행동 기록·동의 기록과 로그인 계정, 이 기기에 남은 기록이 함께 지워집니다.",
-      "온앤오프는 유료 결제를 운영하지 않아, 결제·계약 기록을 법령에 따라 따로 보관하는 대상이 없습니다. 접속 기록은 온앤오프가 직접 수집·보관하지 않으며, 위 국외 이전 사업자의 정책에 따릅니다.",
+      U.text("7. 보관 기간과 파기", "회원 정보(이름, 성별, 이용 목표, 동의 기록)", "회원 정보(아이디, 이메일, 화면에 보이는 이름, 동의 기록, 예전에 적은 성별·이용 목표)") + "와 게임 기록은 회원 탈퇴 시까지 보관하고, 탈퇴하면 지체 없이 파기합니다. 마이페이지의 '계정 탈퇴'에서 바로 삭제되며, 서버의 프로필·진행·미니게임 기록·게임 행동 기록·동의 기록과 로그인 계정, 이 기기에 남은 기록이 함께 지워집니다.",
+      U.text("7. 보관 기간과 파기", "온앤오프는 유료 결제를 운영하지 않아, 결제·계약 기록을 법령에 따라 따로 보관하는 대상이 없습니다. 접속 기록은 온앤오프가 직접 수집·보관하지 않으며, 위 국외 이전 사업자의 정책에 따릅니다.", "온앤오프는 유료 결제를 운영하지 않아, 결제·계약 기록을 법령에 따라 따로 보관하는 대상이 없습니다. 접속 IP 주소와 브라우저 정보는 온앤오프가 직접 수집·보관하지 않으며, 위 국외 이전 사업자의 정책에 따릅니다."),
+      ...U.add("7. 보관 기간과 파기", "게임 개선용 이용 기록은 수집한 날부터 최대 " + U.MAX_DAYS + "일 보관하며, " + U.KEEP_DAYS + "일이 지난 것부터 차례로 지웁니다. 기록을 끄거나 탈퇴하면 그 기기에서 남긴 기록을 바로 지웁니다. 계정과 잇는 정보를 서버에 두지 않아 다른 기기에서 남긴 기록은 찾아 지울 수 없으며, 그 기록은 위 기간 안에 지워집니다."),
       "장기간 이용하지 않은 계정의 별도 파기 의무는 2023년 9월 개정 개인정보 보호법 시행으로 없어졌습니다. 온앤오프는 탈퇴하실 때까지 정보를 보관하며, 장기 미이용 계정 정책을 정하면 미리 안내합니다.",
-      "연구 활용에 동의하신 분의 연구 자료는 가명처리(이름·이메일 등 직접 식별 정보 제거) 후 연구에 필요한 기간 동안 보관하고, 연구가 끝나면 파기합니다.",
+      U.text("7. 보관 기간과 파기", "연구 활용에 동의하신 분의 연구 자료는 가명처리(이름·이메일 등 직접 식별 정보 제거) 후 연구에 필요한 기간 동안 보관하고, 연구가 끝나면 파기합니다.", "연구 활용에 동의하신 분의 게임 행동 기록은 탈퇴하거나 동의를 철회할 때까지 보관합니다. 실제 연구에 쓸 자료의 보관 기간은 그 연구의 동의를 받을 때 따로 알립니다."),
+      ...U.add("7. 보관 기간과 파기", "파기 절차: 탈퇴하거나 동의를 철회하면 해당 기록을 바로 지웁니다. 보관 기간이 지난 이용 기록은 이용자가 로그인할 때와 관리자가 관리 화면을 열 때 골라 지웁니다."),
       "파기는 서버의 전자 파일을 복구할 수 없는 방법으로 삭제하는 방식으로 합니다."
     ]],
     ["8. 이용자의 권리", [
-      "마이페이지에서 프로필을 고치고, 연구 활용 동의를 철회하거나 다시 동의하고, 계정을 탈퇴(삭제)할 수 있습니다. 연구 동의를 철회하면 그 뒤 수집되는 정보는 연구에 쓰지 않으며, 걱정 풍선에 적은 글도 기록하지 않습니다."
+      U.text("8. 이용자의 권리", "마이페이지에서 프로필을 고치고, 연구 활용 동의를 철회하거나 다시 동의하고, 계정을 탈퇴(삭제)할 수 있습니다. 연구 동의를 철회하면 그 뒤 수집되는 정보는 연구에 쓰지 않으며, 걱정 풍선에 적은 글도 기록하지 않습니다.", "마이페이지에서 프로필을 고치고, 연구 활용과 민감정보 처리 동의를 각각 철회하거나 다시 동의하고, 계정을 탈퇴(삭제)할 수 있습니다. 연구 동의를 철회하면 모아 둔 게임 행동 기록을 지우고 새로 모으지 않습니다."),
+      ...U.add("8. 이용자의 권리", "게임 개선용 이용 기록은 마이페이지의 동의 관리에서 언제든 끌 수 있습니다(처리정지). 끄면 모든 기기에서 기록을 멈추며, 게임 이용에는 제한이 없습니다."),
+      ...U.add("8. 이용자의 권리", "열람·정정·삭제·처리정지를 요청하거나 동의를 철회하실 때는 마이페이지에서 직접 하시거나 " + nx("email") + "으로 보내 주세요. 가입한 이메일로 본인인지 확인한 뒤 10일 이내에 답합니다. 위임장을 보내시면 대리인도 요청하실 수 있습니다. 법에 정한 까닭으로 요청을 들어 드리지 못할 때는 그 까닭을 알려 드리며, 13항의 기관에 도움을 청하실 수 있습니다."),
+      ...U.add("8. 이용자의 권리", "게임 개선용 이용 기록은 누구의 것인지 서버에 적지 않아, 메일로 요청하셔도 찾아 드리지 못할 수 있습니다. 마이페이지에서 끄면 그 기기에서 남긴 기록이 바로 지워집니다.")
     ]],
-    ["9. 안전성 확보 조치", ["비밀번호 암호화 저장, 전송 구간 암호화(HTTPS), 본인만 자기 기록을 읽고 쓸 수 있는 접근 권한 규칙, 관리자 지정 최소화(관리자도 기록을 고치거나 지울 수 없음), 활동 인증 사진의 위치·날짜 정보 제거."]],
-    ["10. 자동 수집 장치", ["회사는 광고·추적용 쿠키를 쓰지 않습니다. 로그인 유지와 게임 저장을 위해 브라우저 저장소(로컬 스토리지)를 쓰며, 브라우저 설정에서 지울 수 있습니다(지우면 다시 로그인해야 합니다)."]],
+    ["9. 안전성 확보 조치", ["비밀번호 암호화 저장, 전송 구간 암호화(HTTPS), 본인만 자기 기록을 읽고 쓸 수 있는 접근 권한 규칙, " + U.text("9. 안전성 확보 조치", "관리자 지정 최소화(관리자도 기록을 고치거나 지울 수 없음)", "관리자 지정 최소화(관리자는 기록을 고칠 수 없고, 보관 기간이 지난 이용 기록만 지울 수 있음), 이용 기록에 계정 번호를 넣지 않음") + ", 활동 인증 사진의 위치·날짜 정보 제거."]],
+    ["10. 자동 수집 장치", ["회사는 광고·추적용 쿠키를 쓰지 않습니다. 로그인 유지와 게임 저장을 위해 브라우저 저장소(로컬 스토리지)를 쓰며, 브라우저 설정에서 지울 수 있습니다(지우면 다시 로그인해야 합니다).", ...U.add("10. 자동 수집 장치", "지우는 방법: 브라우저 설정의 개인정보 보호(인터넷 사용 기록) 항목에서 이 사이트의 쿠키와 사이트 데이터를 지웁니다."), ...U.add("10. 자동 수집 장치", "게임 개선용 이용 기록에 쓰는 무작위 코드도 브라우저 저장소에 둡니다. 원하지 않으면 마이페이지에서 기록을 끄면 됩니다.")]],
     ["11. 아동의 개인정보", ["서비스는 성인만 가입할 수 있으며 만 14세 미만 아동의 개인정보를 수집하지 않습니다."]],
-    ["12. 개인정보 보호책임자", ["책임자: " + OPERATOR.officer + " · 연락처: " + OPERATOR.email + ". 개인정보 열람·정정·삭제·처리정지 요청과 관련 문의에 10일 이내에 답합니다."]],
-    ["13. 권익침해 구제", ["개인정보분쟁조정위원회 1833-6972 (kopico.go.kr) · 개인정보침해신고센터 118 (privacy.kisa.or.kr) · 대검찰청 1301 · 경찰청 182"]],
-    ["14. 변경", ["이 처리방침은 이용자가 동의한 때부터 적용되며(게시일: " + OPERATOR.posted + "), 내용이 바뀌면 시행 7일 전부터 이 화면에 알립니다."]]
-  ]);
+    ["12. 개인정보 보호책임자", [U.text("12. 개인정보 보호책임자", "책임자: " + OPERATOR.officer + " · 연락처: " + OPERATOR.email, "책임자: " + nx("officer") + " · 연락처: " + nx("email")) + ". 개인정보 열람·정정·삭제·처리정지 요청과 관련 문의에 10일 이내에 답합니다."]],
+    ["13. 권익침해 구제", [U.text("13. 권익침해 구제", "개인정보분쟁조정위원회 1833-6972 (kopico.go.kr) · 개인정보침해신고센터 118 (privacy.kisa.or.kr) · 대검찰청 1301 · 경찰청 182", "회사의 답으로 해결되지 않으면 다음 기관에 도움을 청하실 수 있습니다. 개인정보분쟁조정위원회 1833-6972 (kopico.go.kr) · 개인정보침해신고센터 118 (privacy.kisa.or.kr) · 경찰청 182")]],
+    ["14. 변경", [U.text("14. 변경", "이 처리방침은 이용자가 동의한 때부터 적용되며(게시일: " + OPERATOR.posted + "), 내용이 바뀌면 시행 7일 전부터 이 화면에 알립니다.", "이 처리방침은 " + U.startKo() + "부터 시행합니다(처음 게시한 날: " + OPERATOR.posted + "). 내용이 바뀌면 시행 7일 전부터 이 화면에 알리고, 바뀌기 전과 뒤를 비교해 보여 드립니다."), ...U.add("14. 변경", "이전 처리방침은 이 화면 맨 아래에서 적용 기간과 함께 볼 수 있습니다.")]]
+  ];
+  const PRIVACY = policy();
+  /* 이전 처리방침(작성지침: 이전 버전과 적용 기간을 함께 공개). 시행일부터 맨 아래에 접어서 보여 줌. 다음에 또 바꿀 때는 그때까지의 문구를 이 목록에 더할 것 */
+  const older = U.active() ? [["이전 처리방침", [`<div><details class="consent-more" id="policy-old"><summary>${OPERATOR.posted} ~ ${U.untilKo()}에 적용한 처리방침 보기</summary>${U.asOld(policy).map((x) => `<h3>${x[0]}</h3>${x[1].map((q) => `<p>${q}</p>`).join("")}`).join("")}</details></div>`]]] : [];
+  const privacy = doc(U.active() ? "온앤오프 개인정보 처리방침" : "개인정보 처리방침", OPERATOR.name + "(이하 ‘회사’)은 개인정보 보호법에 따라 이용자의 개인정보를 보호하고, 이와 관련한 고충을 신속하게 처리하기 위해 다음과 같이 처리방침을 공개합니다.", () => U.compare(nx("email")).concat(PRIVACY, older));
   const contact = doc("문의", "", [
-    ["문의 창구", ["문의 이메일: " + OPERATOR.email + ". 문의 창구가 마련되면 이 화면에 안내합니다."]],
-    ["운영자", [OPERATOR.name + " · 대표: " + OPERATOR.rep]]
+    ["문의 창구", [U.active() ? "문의 이메일: " + nx("email") : "문의 이메일: " + OPERATOR.email + ". 문의 창구가 마련되면 이 화면에 안내합니다."]],
+    ["운영자", [OPERATOR.name + " · 대표: " + (U.active() ? nx("rep") : OPERATOR.rep)]]
   ]);
   /* ---------- 관리자(개발자) 데이터 화면: #admin ----------
      admins/{uid} 문서가 있는 계정만 볼 수 있습니다(서버 규칙으로 막음). 이름·이메일은 보여 주지 않고 가명 번호(P-xxxxxx)로 표시합니다.
-     개인별 기록은 연구 활용에 동의한 사람만, 전체 수치(가입자 수·동의율)는 모두를 셉니다. */
+     지금 연구 활용에 동의한 사람의 자료만 받아 옵니다. 전체 가입자 수는 Firebase 콘솔의 Authentication 에서 봅니다. */
   const admin = (() => {
     let rows = null, pid = {};
     const hash = async (s) => { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("onoff:" + s)); return "P-" + Array.from(new Uint8Array(b)).slice(0, 3).map((x) => x.toString(16).padStart(2, "0")).join(""); };
@@ -971,8 +1311,9 @@ OnOff.Views = (function () {
           <td>${maze(r) ? `${(m.unlocked | 0) + 1}단계 · 완주 ${t.clears | 0} · 실패 ${t.crashes | 0} · ${mins(t.playMs)}` : "-"}</td>
           <td>${maul(r) ? `호흡 ${l.breaths | 0} · 풍선 ${l.released | 0} · ${days(l)}일` : "-"}</td></tr>`; }).join("");
       return `
-        <section class="adm-grid">${card("가입자", N + "명", "최근 7일 +" + recent)}${card("연구 활용 동의", R.length + "명", pct(R.length, N) + "%")}${card("민감정보 동의", all.filter((r) => r.sensitive).length + "명", pct(all.filter((r) => r.sensitive).length, N) + "%")}${card("연구 미동의", (N - R.length) + "명", "개인 기록은 보지 않음")}</section>
-        <section class="panel adm-sec"><h2>이용 목표 (전체 가입자)</h2>${Object.keys(goals).length ? bars(Object.entries(goals).sort((a, b) => b[1] - a[1]).map(([k, v]) => [GOAL[k] || k, v, v + "명"]), gMax) : "<p>아직 없습니다.</p>"}</section>
+        <section class="adm-grid">${card("연구 활용 동의", N + "명", "최근 7일 가입 +" + recent)}${card("민감정보도 동의", all.filter((r) => r.sensitive).length + "명", "연구 동의자의 " + pct(all.filter((r) => r.sensitive).length, N) + "%")}</section>
+        <p class="note">연구에 동의하지 않은 분의 정보는 이 화면에서 볼 수 없어요. 전체 가입자 수는 Firebase 콘솔의 Authentication에서 확인해 주세요.</p>
+        <section class="panel adm-sec"><h2>이용 목표 <small>연구 동의자 기준${U.active() ? ", 예전 가입 화면에서 고른 분만" : ""}</small></h2>${Object.keys(goals).length ? bars(Object.entries(goals).sort((a, b) => b[1] - a[1]).map(([k, v]) => [GOAL[k] || k, v, v + "명"]), gMax) : "<p>아직 없습니다.</p>"}</section>
         <section class="panel adm-sec"><h2>게임별 요약 <small>연구 동의자 ${R.length}명 기준</small></h2>
           <div class="adm-grid">${card("아우텔리아 참여", AU.length + "명", "평균 진행 " + auAvg + "%")}${card("인내의 미로 참여", MZ.length + "명", "시도 " + mzT.tries + " · 완주 " + mzT.clears + " · 실패 " + mzT.crashes)}${card("미로 누적 플레이", mins(mzT.ms), MZ.length ? "1인 평균 " + mins(mzT.ms / MZ.length) : "")}${card("마율 참여", ML.length + "명", "호흡 " + mlT.br + " · 풍선 " + mlT.rel + " · 방문 " + mlT.days + "일")}</div>
           <h3 style="margin-top:20px">인내의 미로: 단계별 완주한 사람 수</h3>${MZ.length ? bars(stageClear.map((v, i) => [(i + 1) + "단계", v, v + "명"]), Math.max(1, MZ.length)) : "<p>아직 기록이 없습니다.</p>"}</section>
@@ -1063,7 +1404,7 @@ OnOff.Views = (function () {
     return {
       render() {
         return `<div class="wrap page adm"><div class="play-bar"><h1>관리자 대시보드</h1><button class="btn ghost sm" type="button" id="adm-reload">새로 불러오기</button></div>
-          <p class="note">이 화면은 지정된 관리자 계정만 볼 수 있어요. 이름·이메일은 보이지 않고, 개인별 기록은 연구 활용에 동의한 분만 가명 번호로 보여 줍니다. 내려받은 파일은 연구 목적 외로 쓰거나 외부에 공유하지 마세요.</p>
+          <p class="note">이 화면은 지정된 관리자 계정만 볼 수 있어요. 이름·이메일은 보이지 않고, 개인별 기록은 연구 활용에 동의한 분만 가명 번호로 보여 줍니다. ${U.noticed() ? "게임 개선용 통계는 여러 명을 합친 숫자만 보여 주며 연구에 쓰지 않습니다. " : ""}내려받은 파일은 연구 목적 외로 쓰거나 외부에 공유하지 마세요.</p>
           <div id="adm-body"><p>불러오는 중…</p></div></div>`;
       },
       async mount(root) {
@@ -1079,7 +1420,14 @@ OnOff.Views = (function () {
             rows = await OnOff.Cloud.adminLoad(); pid = {};
             for (const r of rows) pid[r.uid] = await hash(r.uid);
             rows.sort((a, b) => b.createdAt - a.createdAt);
-            box.innerHTML = body();
+            const two = U.noticed();   // 이용 기록을 알리기 시작한 뒤에만 두 칸으로 나눔
+            if (two) box.innerHTML = `<div class="us-tabs" role="tablist" aria-label="관리자 화면 구분"><button type="button" role="tab" id="us-tab-use" aria-controls="us-use" aria-selected="true">게임 개선용 통계</button><button type="button" role="tab" id="us-tab-res" aria-controls="us-res" aria-selected="false" tabindex="-1">연구 자료 <small>동의한 분만</small></button></div><div id="us-use" role="tabpanel" aria-labelledby="us-tab-use"></div><div id="us-res" role="tabpanel" aria-labelledby="us-tab-res" hidden>${body()}</div>`;
+            else box.innerHTML = body();
+            if (two) {
+              const tabs = [...box.querySelectorAll('[role="tab"]')], pick = (t, focus) => tabs.forEach((x) => { const on = x === t; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; box.querySelector("#" + x.getAttribute("aria-controls")).hidden = !on; if (on && focus) x.focus(); });
+              tabs.forEach((t, i) => { t.addEventListener("click", () => pick(t)); t.addEventListener("keydown", (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); pick(tabs[1 - i], true); } }); });
+              OnOff.UsageDash.mount(box.querySelector("#us-use"), rows);
+            }
             const save = (text, name) => { const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" })); const a = document.createElement("a"); a.href = url; a.download = name + "-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
             const b = box.querySelector("#adm-csv"); if (b) b.addEventListener("click", () => save(csv(), "onoff-admin"));
             const be = box.querySelector("#adm-ev-csv"); if (be) be.addEventListener("click", () => save(eventsCsv(), "onoff-events"));
@@ -1096,5 +1444,7 @@ OnOff.Views = (function () {
 
   const notfound = { render() { return `<div class="wrap page"><div class="page-narrow"><div class="panel"><h1>찾을 수 없는 화면입니다</h1><p>주소가 바뀌었거나 아직 없는 화면입니다.</p><div><button class="btn" type="button" data-action="go" data-to="home">홈으로</button></div></div></div></div>`; } };
 
-  return { home, games, about, login, reset, signup, mypage, intro, play, space, admin, terms, privacy, contact, notfound, GATED: { mypage: true } };
+  // 시행일을 기준으로 예전 화면과 새 화면 중 하나를 고름
+  const pick = (a, b) => { let v = a; return { render(c) { v = U.active() ? b : a; return v.render(c); }, mount(r, c) { if (v.mount) return v.mount(r, c); }, unmount() { if (v.unmount) v.unmount(); } }; };
+  return { home, games, about, login: pick(login, loginNew), reset: pick(reset, resetNew), signup: pick(signup, signupNew), verify, account, mypage, intro, play, space, admin, terms, privacy, contact, notfound, GATED: { mypage: true } };
 })();

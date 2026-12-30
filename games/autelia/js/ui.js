@@ -1647,7 +1647,7 @@ window.AU = window.AU || {};
         } else if (view === "partial") {
           const lastRate = (id) => { const e = (M.log || []).filter((x) => x.id === id && x.state === "partial" && x.reflection).pop(); return e ? e.reflection : null; };
           const g = h("div", { class: "missions" });
-          for (const m of partials) { const c = missionCard(m), rf = lastRate(m.id); if (!c) continue; if (rf) c.insertBefore(h("p", { class: "note", text: "내 평가 · 만족 " + rf.satisfaction + "/5 · 의미 " + rf.meaning + "/5 · 도전 " + rf.challenge + "/5" + (rf.efficacy ? " · 해낼 자신 " + rf.efficacy + "/5" : "") }), c.querySelector(".macts") || null); g.append(c); }
+          for (const m of partials) { const c = missionCard(m), rf = lastRate(m.id); if (!c) continue; if (rf && Number.isFinite(rf.satisfaction)) c.insertBefore(h("p", { class: "note", text: "내 평가 · 만족 " + rf.satisfaction + "/5 · 의미 " + rf.meaning + "/5 · 도전 " + rf.challenge + "/5" + (rf.efficacy ? " · 해낼 자신 " + rf.efficacy + "/5" : "") }), c.querySelector(".macts") || null); g.append(c); }
           b.append(h("div", { class: "msummary", "data-mine": "partial" }, h("b", { text: "일부만 했어요 " + partials.length + "개" }), h("p", { class: "note", text: "조금 해 본 활동이에요. 이어서 완료하거나 '다시 도전'으로 새로 시작할 수 있어요." }), g));
         } else
         b.append(h("div", { class: "msummary", "data-mine": "going" }, h("b", { text: "진행 중인 활동 " + going.length + "개" }),
