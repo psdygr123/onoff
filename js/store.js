@@ -157,7 +157,7 @@ OnOff.State = (function () {
       s.user = {
         id, demo: true, email: "체험 계정 (실제 이메일 없음)", name: "체험 이용자", gender: "", adult: true,
         goals: ["happiness", "growth"], goalsFree: "", joined: today(),
-        consents: { terms: today(), privacy: today(), research: today(), sensitive: today() }
+        consents: { terms: today(), privacy: today(), research: today(), sensitive: today(), profile: today() }
       };
       s.saves[id] = s.saves[id] || {};   // 체험 계정도 처음에는 저장 기록이 없습니다(가짜 "이어하기" 방지)
       emit();
@@ -195,6 +195,17 @@ OnOff.State = (function () {
     setUsageOff(off) {
       const c = cloud(); if (!c || !s.user || s.user.demo) return Promise.resolve({ ok: false });
       return c.setUsageOff(s.user.id, off).then((v) => { s.user = { ...s.user, consents: { ...(s.user.consents || {}), usage: v } }; emit(); return { ok: true }; }).catch((e) => { console.warn(e); return { ok: false, denied: !!e && e.code === "permission-denied" }; });
+    },
+    /* 성별·이용 목표(선택 동의 profile). info가 없으면 적어 둔 내용 그대로. 동의하지 않거나 모두 비우면 내용과 동의를 함께 지움 */
+    setProfileInfo(info, granted) {
+      const u = s.user; if (!u) return Promise.resolve({ ok: false });
+      const RC = OnOff.Reconsent, pick = (x) => ({ gender: x.gender || "", goals: x.goals || [], goalsFree: x.goalsFree || "" });
+      let next = pick(granted ? info || u : {}); granted = !!granted && RC.filled(next); if (!granted) next = pick({});
+      const since = granted ? RC.profileDate(u) : "";
+      const apply = (v) => { s.user = { ...s.user, ...next, consents: { ...(s.user.consents || {}), ...(v === undefined ? {} : { profile: v }) } }; const acc = s.accounts.find((a) => a.id === u.id); if (acc) Object.assign(acc, next, { consents: s.user.consents }); emit(); return { ok: true, granted }; };
+      const c = cloud();
+      if (!c || u.demo) return Promise.resolve(apply(granted ? since || today() : ""));
+      return c.setProfileInfo(u.id, next, granted, since, !granted || !RC.legacy(u)).then(apply).catch((e) => { console.warn(e); return { ok: false }; });
     },
     setResearchConsent(granted) { return this.setConsent("research", granted); },
     get researchConsent() { return !!(s.user && s.user.consents && s.user.consents.research); },
