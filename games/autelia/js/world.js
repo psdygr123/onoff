@@ -363,9 +363,8 @@ window.AU = window.AU || {};
     killMonster(m) {
       m.alive = false; m.respawnT = m.d.boss || m.d.noRespawn || m.tag === "sum" ? -1 : m.d.respawn || 8; m.hp = 0;   // 소환된 변형체(sum)는 다시 나오지 않음
       if (m.d.sprite && AU.Img.has(m.d.sprite)) this.fx.push({ kind: "ghost", img: (m.d.poses && m.d.poses.down) || m.d.sprite, sw: m.d.sw, refW: m.d.refW, still: !!m.d.poses, x: m.x, y: m.y, dir: m.dir, t: 0, dur: 0.55 });
-      const S = AU.G.S, mult = C.exp.killMultiplier;
-      const gap = S.level - (m.d.lv || S.level), gm = m.d.boss ? 1 : gap <= 0 ? Math.min(1.3, 1 - gap * 0.1) : gap <= 2 ? 1 : gap === 3 ? 0.7 : gap === 4 ? 0.45 : gap === 5 ? 0.25 : 0.1; // 몬스터 레벨 기준: 높은 상대는 보너스, 한참 낮은 상대는 경험치 급감
-      const exp = Math.max(1, Math.round(m.d.exp * mult * gm));
+      const S = AU.G.S;
+      const exp = AU.killExp(m.d, S.level);
       this.floater(m.x, m.y - m.d.h - 34, "+" + exp + " EXP", "#9FE870");
       this.spawnDrops(m); // 아이템·은화 모두 바닥에 떨어지고 직접 주움(은화는 확률로 떨어짐)
       if (m.d.boss) S.flags["boss_" + m.type] = true;
@@ -721,7 +720,7 @@ window.AU = window.AU || {};
         ctx.globalAlpha = near ? 1 : 0.8; ctx.fillStyle = guide ? "#FFD978" : "#F4E7C8"; ctx.strokeStyle = "rgba(50,38,26,.75)"; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(pt.x, GROUND - 150 + bob); ctx.lineTo(pt.x + 22, GROUND - 118 + bob); ctx.lineTo(pt.x + 9, GROUND - 118 + bob); ctx.lineTo(pt.x + 9, GROUND - 96 + bob);
         ctx.lineTo(pt.x - 9, GROUND - 96 + bob); ctx.lineTo(pt.x - 9, GROUND - 118 + bob); ctx.lineTo(pt.x - 22, GROUND - 118 + bob); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1;
-        ctx.font = "500 16px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(30,22,15,.75)"; ctx.strokeText(pt.label, pt.x, GROUND - 160 + bob); ctx.fillStyle = "#FFFFFF"; ctx.fillText(pt.label, pt.x, GROUND - 160 + bob); if (guide) { ctx.font = "700 14px 'Noto Sans KR', sans-serif"; ctx.fillStyle = "#FFD978"; ctx.strokeText("★ 퀘스트 길", pt.x, GROUND - 182 + bob); ctx.fillText("★ 퀘스트 길", pt.x, GROUND - 182 + bob); }
+        ctx.font = "500 16px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(30,22,15,.75)"; ctx.strokeText(pt.label, pt.x, GROUND - 160 + bob); ctx.fillStyle = "#FFFFFF"; ctx.fillText(pt.label, pt.x, GROUND - 160 + bob); if (guide) { ctx.font = "700 14px 'Noto Sans KR', sans-serif"; ctx.fillStyle = "#FFD978"; ctx.strokeText("★ 지금 갈 곳", pt.x, GROUND - 182 + bob); ctx.fillText("★ 지금 갈 곳", pt.x, GROUND - 182 + bob); }
       }
     },
     rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); },
