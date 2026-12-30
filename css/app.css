@@ -182,6 +182,7 @@ main { display: block; outline: none; }
 .field { display: grid; gap: 6px; }
 .field label, .field .legend { font-weight: 700; font-size: var(--fs-sm); }
 .field .hint { font-size: var(--fs-xs); color: var(--ink-2); }
+.field .hint.ok { color: var(--ink); font-weight: 700; }
 .field input[type="text"], .field input[type="email"], .field input[type="password"], .field textarea {
   width: 100%; min-height: 48px; padding: 10px 14px; border-radius: var(--r-sm); border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
 .field textarea { min-height: 88px; resize: vertical; }

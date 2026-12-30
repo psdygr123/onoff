@@ -2,7 +2,7 @@
    - Firebase 가 불러와지지 않았거나 enabled=false 이면 enabled=false 로 남고, store.js 가 시제품(메모리) 방식으로 동작합니다.
    - 저장 위치: users/{uid} 프로필, users/{uid}/saves/{게임id} 게임 진행, users/{uid}/consentLog/{id} 동의 기록(추가만 가능),
      users/{uid}/gameData/{게임id} 미니게임 상세 기록(인내의 미로·마율: 단계 기록, 호흡 수 등을 JSON 문자열 하나로. 자유 서술 글은 담지 않음).
-   - 이메일은 Authentication 에만 있고 Firestore 문서에는 넣지 않습니다. */
+   - 이메일은 Authentication 과 idlink/{확인 계정} 문서(본인만 읽음, 아래 '아이디 로그인' 참고)에만 있고, 프로필·기록 문서에는 넣지 않습니다. */
 window.OnOff = window.OnOff || {};
 OnOff.Cloud = (function () {
   const cfg = window.ONOFF_FIREBASE;
@@ -31,6 +31,8 @@ OnOff.Cloud = (function () {
     const d = snap.exists ? snap.data() : null;
     const user = {
       id: fb.uid, demo: false, email: fb.email || "",
+      loginId: fb.displayName || "", emailVerified: !!fb.emailVerified,
+      needVerify: !!fb.displayName && !fb.emailVerified,   // 아이디가 있는 새 회원만: 이메일 확인 전에는 게임을 시작하지 않음(예전 회원은 그대로)
       name: d ? d.name : "이용자", gender: d ? d.gender || "" : "", adult: true,
       goals: d ? d.goals || [] : [], goalsFree: d ? d.goalsFree || "" : "",
       joined: d ? d.joined || koDate(d.createdAt) : "", consents: d ? d.consents || {} : {}, incomplete: !d
@@ -82,45 +84,121 @@ OnOff.Cloud = (function () {
   out.enabled = true;
   out.bind = (fn) => { onUser = fn; if (held) { const h = held; held = null; fn(h[0], h[1], h[2]); } };
 
+  /* ---------- 아이디 로그인 ----------
+     Firebase 로그인은 이메일로만 되고 서버 코드(유료)도 없어서, 회원마다 로그인 계정을 두 개 둡니다.
+     - 본 계정: 실제 이메일 + 비밀번호. 모든 기록은 이 계정 번호(uid)에 붙고, 비밀번호 재설정 메일도 이 계정으로 갑니다.
+     - 확인 계정: 무작위 주소(받을 수 없는 주소) + 같은 비밀번호. '아이디의 비밀번호를 아는지'만 확인합니다.
+     ids/{아이디} = { key: 확인 계정 주소의 무작위 값 } (누구나 한 건씩 조회, 목록 조회 불가)
+     idlink/{확인 계정 uid} = { email, owner } (그 확인 계정으로 로그인한 사람만 읽음 = 비밀번호를 맞힌 사람만 이메일을 앎)
+     users/{uid}/login/current = { id, gate } (본인만)
+     메일로 비밀번호를 새로 정하면 확인 계정의 비밀번호는 옛것이므로, 이메일로 로그인할 때 확인 계정을 새로 만들어 갈아 끼웁니다(syncGate). */
+  const GATE_DOMAIN = "id." + cfg.config.authDomain;
+  const gateMail = (key) => "g" + key + "@" + GATE_DOMAIN;
+  const fail = (code) => Object.assign(new Error(code), { code });
+  const isMismatch = (e) => ["auth/invalid-credential", "auth/invalid-login-credentials", "auth/wrong-password", "auth/user-not-found"].includes(e && e.code);
+  let gateApp = null;
+  async function gateAuth() {   // 본 계정의 로그인 상태를 건드리지 않게 따로 연결하고, 기기에 남기지 않음
+    if (!gateApp) gateApp = firebase.initializeApp(cfg.config, "id-gate");
+    await gateApp.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
+    return gateApp.auth();
+  }
+  const idDoc = (id) => db.collection("ids").doc(id), linkDoc = (gate) => db.collection("idlink").doc(gate);
+  const loginDoc = (uid) => db.collection("users").doc(uid).collection("login").doc("current");
+  async function gateSignIn(id, password) {
+    const s = await idDoc(id).get(); if (!s.exists) throw fail("auth/invalid-credential");   // 없는 아이디도 '비밀번호가 틀림'과 같은 답
+    return (await (await gateAuth()).signInWithEmailAndPassword(gateMail(s.data().key), password)).user;
+  }
+  const gateSignOut = () => { if (gateApp) gateApp.auth().signOut().catch(() => {}); };
+  async function makeGate(password) {
+    const key = Array.from(crypto.getRandomValues(new Uint8Array(16))).map((x) => x.toString(16).padStart(2, "0")).join("");
+    const c = await (await gateAuth()).createUserWithEmailAndPassword(gateMail(key), password);
+    return { key, user: c.user };
+  }
+  async function emailById(id, password) {
+    try {
+      const g = await gateSignIn(id, password), s = await gateApp.firestore().collection("idlink").doc(g.uid).get();
+      if (!s.exists) throw fail("auth/invalid-credential");   // 갈아 끼우고 남은 옛 확인 계정
+      return s.data().email;
+    } finally { gateSignOut(); }
+  }
+  async function syncGate(fb, password) {
+    const s = await loginDoc(fb.uid).get(); if (!s.exists) return;   // 아이디가 없는 예전 회원
+    const { id, gate: old } = s.data();
+    try {
+      try { await gateSignIn(id, password); return; } catch (e) { if (!isMismatch(e)) throw e; }
+      const g = await makeGate(password);
+      try {
+        const b = db.batch();
+        b.update(idDoc(id), { key: g.key }); b.update(loginDoc(fb.uid), { gate: g.user.uid });
+        b.delete(linkDoc(old)); b.set(linkDoc(g.user.uid), { email: fb.email, owner: fb.uid });
+        await b.commit();
+      } catch (e) { await g.user.delete().catch(() => {}); throw e; }
+    } finally { gateSignOut(); }
+  }
+  // 아이디를 저장할 규칙이 게시됐는지: 게시 전에는 ids 조회 자체가 막힘
+  const denied = (e) => !!e && e.code === "permission-denied";
+  out.idReady = async () => { try { await idDoc("ready_check").get(); return true; } catch (e) { return !denied(e); } };
+  out.idTaken = async (id) => (await idDoc(id).get()).exists;
+
   out.register = async function (profile, password) {
     registering = true;
-    let cred;
+    let cred, gate;
     try {
+      const id = profile.loginId || "";   // 비어 있으면 이메일로 로그인하는 계정(시행 전 가입 화면, 또는 규칙이 아직 게시되지 않았을 때)
+      if (id && !(await out.idReady())) throw fail("onoff/id-off");
+      if (id && await out.idTaken(id)) throw fail("onoff/id-taken");
       cred = await auth.createUserWithEmailAndPassword(profile.email, password);
+      if (id) gate = await makeGate(password);
+      if (id) await cred.user.updateProfile({ displayName: id });   // 재설정 메일 양식의 %DISPLAY_NAME% 자리에 아이디가 들어감
       const uid = cred.user.uid, ref = db.collection("users").doc(uid);
       const c = profile.consents || {};
-      const body = {
-        name: profile.name, gender: profile.gender || "", adult: true,
-        goals: profile.goals || [], goalsFree: profile.goalsFree || "",
+      const batch = db.batch();   // 한 묶음: 하나라도 막히면(그사이 아이디를 다른 사람이 씀 등) 아무것도 저장되지 않음
+      batch.set(ref, {
+        name: id || profile.name, gender: profile.gender || "", adult: true, goals: profile.goals || [], goalsFree: profile.goalsFree || "",   // 아이디 가입: 이름 자리에 아이디를 넣고, 성별·이용 목표는 받지 않음(빈 값)
         consents: { terms: c.terms || "", privacy: c.privacy || "", research: c.research || "", sensitive: c.sensitive || "" },
-        joined: new Date().toLocaleDateString("ko-KR"), createdAt: FV.serverTimestamp()
-      };
-      await ref.set(body);
-      const batch = db.batch();
-      ["terms", "privacy", "research", "sensitive"].forEach((k) => {
+        joined: new Date().toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }), createdAt: FV.serverTimestamp()
+      });
+      ["terms", "privacy", "research", "sensitive"].filter((k) => !(k === "privacy" && profile.privacyNotice)).forEach((k) => {   // 가입에 꼭 필요한 정보를 안내만 한 가입(시행일부터)은 동의로 적지 않음
         batch.set(ref.collection("consentLog").doc(), { item: k, granted: !!c[k], version: policyVersion(), at: FV.serverTimestamp() });
       });
-      await batch.commit();
+      if (id) {
+        batch.set(idDoc(id), { key: gate.key });
+        batch.set(loginDoc(uid), { id, gate: gate.user.uid });
+        batch.set(linkDoc(gate.user.uid), { email: cred.user.email, owner: uid });
+      }
+      try { await batch.commit(); } catch (e) { if (id && denied(e) && await out.idTaken(id)) throw fail("onoff/id-taken"); throw e; }
+      if (id) try { await cred.user.sendEmailVerification(); } catch (e) { console.warn("확인 메일을 보내지 못했습니다(다시 보내기 가능)", e); }
       try { await claimSession(uid); } catch (e) { console.warn("로그인 기기 기록 실패", e); }
       const r = await loadUser(cred.user);
       watchSession(uid);
       return r;
     } catch (e) {
+      if (gate) await gate.user.delete().catch(() => {});
       if (cred && cred.user) { try { await cred.user.delete(); } catch (_) { try { await auth.signOut(); } catch (__) {} } } // 일부만 저장된 계정이 남지 않게 되돌립니다.
       throw e;
-    } finally { registering = false; }
+    } finally { registering = false; gateSignOut(); }
   };
 
-  out.login = async function (email, password) {
+  // 아이디 또는 이메일로 로그인. @가 있으면 이메일(아이디에는 @를 쓸 수 없음)
+  out.login = async function (idOrEmail, password, waitSync) {
     claiming = true;   // 로그인 직후 예전 기기 기록을 보고 스스로 쫓겨나지 않도록, 이 기기로 기록할 때까지 확인을 미룸
     try {
+      const byId = !idOrEmail.includes("@"), email = byId ? await emailById(idOrEmail.toLowerCase(), password) : idOrEmail;
       const cred = await auth.signInWithEmailAndPassword(email, password);
       try { await claimSession(cred.user.uid); } catch (e) { console.warn("로그인 기기 기록 실패", e); }
+      if (!byId) { const p = syncGate(cred.user, password).catch((e) => console.warn("아이디 로그인 맞추기 실패(다음에 이메일로 로그인할 때 다시 시도)", e)); if (waitSync) await p; }
       const r = await loadUser(cred.user);
       claiming = false; watchSession(cred.user.uid);
       return r;
     } finally { claiming = false; }
   };
+
+  /* 이메일 확인과 비밀번호 재설정(메일 링크). 링크는 Firebase 콘솔의 메일 양식에 적힌 주소로 열리며, 이 사이트로 지정하면 #account 화면이 처리합니다. */
+  out.resendVerify = () => auth.currentUser.sendEmailVerification();
+  out.checkVerified = async () => { const fb = auth.currentUser; if (!fb) return false; await fb.reload(); return !!auth.currentUser.emailVerified; };
+  out.applyVerify = (code) => auth.applyActionCode(code);
+  out.checkResetCode = (code) => auth.verifyPasswordResetCode(code);   // 맞는 링크면 이메일을 돌려줌
+  out.confirmReset = async (code, email, password) => { await auth.confirmPasswordReset(code, password); return out.login(email, password, true); };
   out.logout = () => { stopSession(); return auth.signOut(); };
   out.sendReset = (email) => auth.sendPasswordResetEmail(email);
 
@@ -188,9 +266,13 @@ OnOff.Cloud = (function () {
     return { rows: snap.docs.map((x) => { const v = x.data(); return Object.assign({}, v, { d: v.d.toMillis() }); }), removed, cleaned, full: snap.docs.length >= LIMIT };
   };
   // 계정 탈퇴: 이 계정의 서버 기록(진행·미니게임 기록·동의 기록·프로필)을 모두 지우고 로그인 계정을 삭제합니다.
-  // 최근에 로그인하지 않았으면 Firebase가 계정 삭제를 거부하므로(requires-recent-login), 그때는 다시 로그인하게 안내합니다.
-  out.deleteAccount = async function (uid) {
+  // 먼저 비밀번호를 확인합니다: 오래전에 로그인한 상태면 Firebase가 계정 삭제를 거부해 기록만 지워질 수 있고, 아이디 확인 계정도 비밀번호가 있어야 지울 수 있습니다.
+  out.checkPassword = async (password) => { const fb = auth.currentUser; if (!fb) throw new Error("not-signed-in"); await fb.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(fb.email, password)); };
+  out.deleteAccount = async function (uid, password) {
     const fb = auth.currentUser; if (!fb || fb.uid !== uid) throw new Error("not-signed-in");
+    if (password !== undefined) await out.checkPassword(password);   // 시행 전 탈퇴 화면은 비밀번호를 묻지 않음
+    const lg = await loginDoc(uid).get().catch(() => null), li = lg && lg.exists ? lg.data() : null;
+    let gate = null; if (li && password !== undefined) try { gate = await gateSignIn(li.id, password); } catch (e) { console.warn("아이디 확인 계정에 로그인하지 못했습니다(무작위 주소만 남음)", e); }
     const ref = db.collection("users").doc(uid);
     stopSession();
     for (const sub of ["saves", "gameData", "consentLog", "events", "session"]) {
@@ -199,7 +281,11 @@ OnOff.Cloud = (function () {
         const batch = db.batch(); snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref)); await batch.commit();
       }
     }
-    await ref.delete();
+    const last = db.batch(); last.delete(ref);
+    if (li) { last.delete(idDoc(li.id)); last.delete(loginDoc(uid)); last.delete(linkDoc(li.gate)); }
+    await last.commit();
+    if (gate) await gate.delete().catch((e) => console.warn(e));
+    gateSignOut();
     await fb.delete();
   };
   // 미니게임 상세 기록: 게임별 1문서, JSON 문자열(최대 2만 자)로 저장

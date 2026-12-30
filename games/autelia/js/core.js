@@ -148,6 +148,8 @@ window.AU = window.AU || {};
       eff: +eff.toFixed(2), costMult: 1 - eff / 100
     };
   };
+  // 한 마리에 받는 경험치. 몬스터 레벨 기준: 높은 상대는 보너스, 한참 낮은 상대는 급감(world.js killMonster와 길라잡이가 같이 씀)
+  AU.killExp = (d, level) => { const gap = level - (d.lv || level), gm = d.boss ? 1 : gap <= 0 ? Math.min(1.3, 1 - gap * 0.1) : gap <= 2 ? 1 : gap === 3 ? 0.7 : gap === 4 ? 0.45 : gap === 5 ? 0.25 : 0.1; return Math.max(1, Math.round(d.exp * C.exp.killMultiplier * gm)); };
   AU.expToNext = (level) => Math.round(C.exp.base * Math.pow(level, C.exp.exponent));
   AU.levelCap = (st) => (st.jobChanged ? C.exp.maxLevel : C.levels.capWithoutJob);
   AU.jobName = (st) => AU.JOBS[st.job].name;
@@ -162,6 +164,8 @@ window.AU = window.AU || {};
         // 11-24 칸 확장: 예전 기본키(물약 4·귀환 5)를 저장해 둔 경우는 새 기본키(Z·C)로 옮김(스킬 4·5와 겹치지 않게)
         if (saved.skill4 == null && saved.potion === "Digit4") delete saved.potion; if (saved.skill5 == null && saved.scroll === "Digit5") delete saved.scroll;
         for (const a of AU.ACTIONS) { const v = saved[a.id]; if (typeof v === "string" && (v === "" || /^[A-Za-z0-9]{2,20}$/.test(v))) this.bindings[a.id] = v; }   // 12-10 "" = 키를 비워 둔 기능(키보드 판에서 빼낸 것)
+        // 12-30 나중에 생긴 기능(길라잡이 G 등): 그 키를 이미 다른 기능에 쓰고 있으면 새 기능의 키를 비워 둠(아래 중복 검사에 걸려 키 설정이 모두 처음으로 돌아가지 않게)
+        for (const a of AU.ACTIONS) if (saved[a.id] === undefined && AU.ACTIONS.some((x) => x !== a && saved[x.id] !== undefined && this.bindings[x.id] === a.code)) this.bindings[a.id] = "";
         // 중복이 섞여 있으면 기본값으로 되돌림
         const codes = Object.values(this.bindings).filter(Boolean); if (new Set(codes).size !== codes.length) this.reset();
       }
