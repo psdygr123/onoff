@@ -454,8 +454,8 @@ OnOff.Views = (function () {
               ? `<button class="btn ghost sm" type="button" id="research-off">연구 활용 동의 철회</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">철회하면 그 뒤로 수집되는 정보는 연구에 쓰지 않고, 걱정 풍선에 적은 글도 기록하지 않습니다. 이미 분석·발표된 결과에서는 제외하기 어려울 수 있습니다. 서비스 이용에는 제한이 없습니다.</p>`
               : `<button class="btn ghost sm" type="button" id="research-on">연구 활용에 다시 동의하기</button>`}</div>
             <div class="consent-act" ${u.demo ? "hidden" : ""}>${(u.consents || {}).sensitive
-              ? `<button class="btn ghost sm" type="button" id="sensitive-off">민감정보 처리 동의 철회</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">철회하면 그 뒤로 마음 상태 관련 응답과 직접 적은 글을 기록하거나 연구에 쓰지 않습니다. 서비스 이용에는 제한이 없습니다.</p>`
-              : `<button class="btn ghost sm" type="button" id="sensitive-on">민감정보 처리에 동의하기</button>`}</div>
+              ? `<button class="btn ghost sm" type="button" id="sensitive-off">민감정보 처리 동의 철회</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">철회하면 서버에 있던 마음 점검 점수와 활동 소감·메모를 지우고, 그 뒤로는 서버에 기록하거나 연구에 쓰지 않습니다. 게임에서 직접 적은 기기에는 그대로 남습니다. 서비스 이용에는 제한이 없습니다.</p>`
+              : `<button class="btn ghost sm" type="button" id="sensitive-on">민감정보 처리에 동의하기</button><p class="hint" style="font-size:var(--fs-xs);color:var(--ink-2);margin-top:6px">지금은 마음 점검 점수와 활동 소감·메모가 적은 기기에만 저장됩니다. 동의하면 이 기기에 이미 적어 둔 것도 다음에 아우텔리아를 할 때 내 계정(서버)에 저장되어, 다른 기기에서도 볼 수 있습니다.</p>`}</div>
           </section>
 
           <section class="panel" id="sec-leave" aria-labelledby="h-leave"><h2 id="h-leave">로그아웃 · 계정 탈퇴</h2>
@@ -503,7 +503,7 @@ OnOff.Views = (function () {
       if (ron) ron.addEventListener("click", () => setResearch(true, ron));
       // 민감정보 처리 동의 철회 / 동의
       const soff = root.querySelector("#sensitive-off"), son = root.querySelector("#sensitive-on");
-      const setSensitive = async (on, btn) => { btn.disabled = true; const r = await S.setConsent("sensitive", on); if (r.ok) { toast(on ? "민감정보 처리에 동의했습니다." : "민감정보 처리 동의를 철회했습니다."); OnOff.App.render(); } else { btn.disabled = false; toast("저장하지 못했습니다. 잠시 후 다시 시도해 주세요."); } };
+      const setSensitive = async (on, btn) => { btn.disabled = true; const r = await S.setConsent("sensitive", on); if (r.ok) { toast(on ? "민감정보 처리에 동의했습니다." : r.eraseFailed ? "동의를 철회했습니다. 서버 기록은 다음에 게임을 할 때 지웁니다." : "동의를 철회하고 서버에 있던 마음 기록을 지웠습니다."); OnOff.App.render(); } else { btn.disabled = false; toast("저장하지 못했습니다. 잠시 후 다시 시도해 주세요."); } };
       if (soff) soff.addEventListener("click", () => setSensitive(false, soff));
       if (son) son.addEventListener("click", () => setSensitive(true, son));
     }
@@ -741,7 +741,10 @@ OnOff.Views = (function () {
     else if (k) keys = { "autelia.active": loc("autelia.active"), "autelia.save": loc("autelia.save"), "autelia.save.2": loc("autelia.save.2"), "autelia.save.3": loc("autelia.save.3") };
     if (!keys) return null;
     const slot = [1, 2, 3].includes(keys["autelia.active"]) ? keys["autelia.active"] : 1, st = keys[slot === 1 ? "autelia.save" : "autelia.save." + slot];
-    return st && typeof st === "object" ? st : null;
+    if (!st || typeof st !== "object") return null;
+    // 민감정보에 동의하지 않은 계정은 서버 기록에 마음 기록이 없으므로, 이 기기에 있는 것을 합쳐 보여 줌
+    const mine = loc(slot === 1 ? "autelia.save" : "autelia.save." + slot);
+    return mine && window.OnOffPrivate ? OnOffPrivate.merge(JSON.parse(JSON.stringify(st)), mine) : st;
   }
   const dstr = (t) => { const s = String(t || ""); return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10).replace(/-/g, ".") : s; };
   function bookPages(names) {

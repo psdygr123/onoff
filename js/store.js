@@ -137,7 +137,15 @@ OnOff.State = (function () {
       const apply = (v) => { s.user = { ...s.user, consents: { ...(s.user.consents || {}), [item]: v } }; emit(); return { ok: true }; };
       const c = cloud();
       if (!c || s.user.demo) return Promise.resolve(apply(granted ? today() : ""));
-      return c.setConsent(s.user.id, item, granted).then(apply).catch((e) => { console.warn(e); return { ok: false }; });
+      const uid = s.user.id;
+      return c.setConsent(uid, item, granted).then((v) => {
+        const r = apply(v), au = item === "sensitive" && !granted && s.gameData[uid] && s.gameData[uid].autelia;
+        if (!au) return r;
+        if (!window.OnOffPrivate) return { ok: true, eraseFailed: true };   // 빼는 규칙을 읽지 못했으면 아무것도 보내지 않고, 지웠다고 말하지도 않음(다음에 게임을 저장할 때 지움)
+        this.setGameData("autelia", au);   // 철회하면 서버에 있던 마음 기록을 바로 지움(위 규칙으로 빼고 다시 저장). 게임에서 적은 기기의 기록은 그대로
+        clearTimeout(gdTimers[uid + ":autelia"]); gdTimers[uid + ":autelia"] = null;
+        return c.setGameData(uid, "autelia", s.gameData[uid].autelia).then(() => r, (e) => { console.warn(e); return { ok: true, eraseFailed: true }; });
+      }).catch((e) => { console.warn(e); return { ok: false }; });
     },
     setResearchConsent(granted) { return this.setConsent("research", granted); },
     get researchConsent() { return !!(s.user && s.user.consents && s.user.consents.research); },
@@ -175,6 +183,9 @@ OnOff.State = (function () {
     getGameData(gameId) { return s.user && s.gameData[s.user.id] ? s.gameData[s.user.id][gameId] || null : null; },
     setGameData(gameId, data) {
       if (!s.user || !data || typeof data !== "object" || Array.isArray(data)) return;
+      if (gameId === "autelia" && !this.sensitiveConsent) {   // 마음 점검 점수·소감·메모는 민감정보 처리에 동의한 계정만 서버에 남김(빼는 규칙을 읽지 못했으면 아예 보내지 않음)
+        if (!window.OnOffPrivate) return; data = OnOffPrivate.strip(data);
+      }
       let json; try { json = JSON.stringify(data); } catch (e) { return; }
       if (json.length > (gameId === "autelia" ? 900000 : 20000)) return;   // 아우텔리아는 캐릭터·진행 전체라 크게 허용
       (s.gameData[s.user.id] = s.gameData[s.user.id] || {})[gameId] = JSON.parse(json);
