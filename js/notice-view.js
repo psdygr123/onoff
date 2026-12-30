@@ -19,12 +19,13 @@ OnOff.Notice = (function () {
       <p class="nt-none" role="status"${list.some((n) => tab === "all" || n.kind === tab) ? " hidden" : ""}>아직 올린 글이 없습니다.</p>
     </div></div>`;
 
-  const item = ([a, b]) => `<li><b>${esc(a)}${b ? ":" : ""}</b>${b ? " " + esc(b) : ""}</li>`;
+  const item = ([a, b]) => `<li><b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ""}</li>`;
   const postPage = (n) => `<div class="wrap page"><article class="nt-post">
       <a class="nt-back" href="#notice">← 공지사항</a>
       <header><p class="nt-meta">${kind(n)}${dot(n.date)}</p><h1>${esc(n.title)}</h1>
         ${(n.facts || []).length ? `<dl>${n.facts.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>` : ""}</header>
       ${n.lead ? `<p class="nt-lead">${esc(n.lead)}</p>` : ""}
+      ${(n.words || []).length ? `<section class="nt-words"><h2>개발자의 말</h2><div>${n.words.map((t) => `<p>${esc(t)}</p>`).join("")}</div></section>` : ""}
       ${(n.sections || []).map(([t, items]) => `<section><h2>${esc(t)}</h2><ul>${items.map(item).join("")}</ul></section>`).join("")}
       ${n.tail ? `<p class="nt-tail">${esc(n.tail)}</p>` : ""}
       <div class="nt-act">${n.link ? `<button class="btn" type="button" data-action="go" data-to="${esc(n.link.to)}">${esc(n.link.text)}</button>` : ""}<button class="btn ghost" type="button" data-action="go" data-to="notice">목록 보기</button></div>

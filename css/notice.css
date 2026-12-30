@@ -32,10 +32,14 @@
 .nt-post section { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 8px 28px; padding: 22px 0; border-top: 1px solid var(--line); }
 .nt-post header + section { padding-top: 0; border-top: 0; }
 .nt-post section h2 { font-family: var(--font-display); font-weight: 400; font-size: 20px; line-height: 1.5; }
-.nt-post section ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.nt-post section ul { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
 .nt-post section li { position: relative; padding-left: 16px; font-size: 16px; line-height: 1.75; color: var(--ink-2); }
 .nt-post section li::before { content: ""; position: absolute; left: 0; top: .78em; width: 5px; height: 5px; border-radius: 50%; background: var(--bronze-ink); }
+.nt-post section b, .nt-post section li span { display: block; }
 .nt-post section b { font-weight: 700; color: var(--ink); }
+.nt-post section li span { word-break: keep-all; overflow-wrap: anywhere; }
+.nt-words div { display: grid; gap: 12px; }
+.nt-words p { margin: 0; font-size: 16px; line-height: 1.8; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
 .nt-tail { padding-top: 20px; border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-2); }
 .nt-act { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
 

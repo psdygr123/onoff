@@ -53,7 +53,9 @@ const shown = (p) => p.$$(".nt-rows li").filter((l) => !l.hidden);
   // 글마다 주소가 있고, 단추가 가는 화면이 실제로 있음
   for (const n of N) {
     await p.to("#notice-" + n.id); p.save("post-" + n.id);
-    ok("글 화면 " + n.id, p.$("#main h1").textContent === n.title && p.$$(".nt-post section").length === n.sections.length);
+    ok("글 화면 " + n.id, p.$("#main h1").textContent === n.title && p.$$(".nt-post section:not(.nt-words)").length === n.sections.length);
+    ok("업데이트 글은 개발자의 말이 항목보다 앞에 있음 " + n.id, n.kind !== "update" || (p.$(".nt-post section").className === "nt-words" && p.$$(".nt-words p").length === n.words.length));
+    ok("항목마다 설명이 있음 " + n.id, p.$$(".nt-post li").length > 0 && p.$$(".nt-post li").every((l) => l.querySelector("b") && l.querySelector("span")));
     ok("단추가 가는 화면 " + n.id, !n.link || !!p.w.OnOff.Views[n.link.to.split("-")[0]]);
     ok("이메일 주소와 대표자 이름이 없음 " + n.id, !/@|대표/.test(p.$("#main").textContent));
   }
@@ -79,7 +81,7 @@ const shown = (p) => p.$$(".nt-rows li").filter((l) => !l.hidden);
 
   // 태그는 글자로, 틀린 글은 건너뜀, 날짜가 새로운 순서
   p = open({ now: DAY31, hash: "#notice", edit: (a) => a.push(
-    { id: "x-1", kind: "update", date: "2027-01-02", title: "<img src=x>", summary: "<b>", lead: "<em>", facts: [["<u>", "<u>"]], sections: [["<i>", [["<i>", "<a>"]]]], tail: "<i>", link: { text: "<s>", to: '"><img src=x>' } },
+    { id: "x-1", kind: "update", date: "2027-01-02", title: "<img src=x>", summary: "<b>", lead: "<em>", words: ["<em>"], facts: [["<u>", "<u>"]], sections: [["<i>", [["<i>", "<a>"]]]], tail: "<i>", link: { text: "<s>", to: '"><img src=x>' } },
     { id: "Bad ID", kind: "update", date: "2027-01-03", title: "a" }, { id: "x-2", kind: "etc", date: "2027-01-03", title: "a" }, null) });
   ok("새 날짜가 맨 위, 틀린 글 셋은 빠짐", p.$(".nt-rows b").textContent === "<img src=x>" && p.$$(".nt-rows li").length === M + 1);
   await p.to("#notice-x-1"); ok("태그가 글자로 보임", p.$("#main h1").textContent === "<img src=x>" && !p.$("#main img, #main i, #main em, #main u, #main s"));
