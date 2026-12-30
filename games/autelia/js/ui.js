@@ -96,9 +96,9 @@ window.AU = window.AU || {};
       this.hud.miniBox = h("div", { class: "panel minimap", onclick: () => this.toggleWin("worldmap") }, this.hud.mapLabel, this.hud.mini);
       this.hud.trackBody = h("div", { class: "tbody" });
       this.hud.trackFold = h("button", { class: "tfold", type: "button", title: "접기/펴기", onclick: (e) => { e.stopPropagation(); this.setTrackFold(!this.hud.tracker.classList.contains("fold")); } }, "▾");
-      this.hud.trackHead = h("div", { class: "thead", title: "끌어서 위치를 옮길 수 있어요" }, h("span", { class: "tgrip" }, "⋮⋮"), h("span", { class: "tname" }, "목표"), this.hud.trackFold);
-      this.hud.way = h("div", { class: "way", style: "display:none", onclick: () => this.open("way") });   // 12-30 지금 갈 곳(signpost.js)
-      this.hud.tracker = h("div", { class: "tracker panel" }, this.hud.trackHead, this.hud.way, this.hud.trackBody); this.hud.sign = h("div", { class: "signedge", "aria-hidden": "true" });
+      this.hud.trackWay = h("button", { class: "tway", type: "button", title: "길라잡이: 레벨대별 길 보기", onclick: (e) => { e.stopPropagation(); this.open("way"); } }, "길라잡이");   // 글자는 updateTracker가 키 설정에 맞춰 넣음
+      this.hud.trackHead = h("div", { class: "thead", title: "끌어서 위치를 옮길 수 있어요" }, h("span", { class: "tgrip" }, "⋮⋮"), h("span", { class: "tname" }, "목표"), this.hud.trackWay, this.hud.trackFold);
+      this.hud.tracker = h("div", { class: "tracker panel" }, this.hud.trackHead, this.hud.trackBody); this.hud.sign = h("div", { class: "signedge", "aria-hidden": "true" });
       this.initTrackerDrag();
       this.hud.keyhint = h("div", { class: "keyhint" });
       const topleft = h("div", { class: "topleft" }, this.hud.miniBox, this.hud.tracker);
@@ -304,18 +304,30 @@ window.AU = window.AU || {};
       // 12-10 목표창이 길어지지 않도록: 가장 최근에 받은 메인 1개 + 그 밖(서브 등) 1개만. 나머지는 퀘스트 창에서 보기
       const lastOf = (isMain) => list.map((e, i) => [e, e[1].at || i]).filter(([[id]]) => (AU.questKind(id) === "main") === isMain).sort((a, b) => a[1] - b[1]).map((x) => x[0]).pop();
       const picks = this.anyOpen() || (PR && PR.on) ? [] : [lastOf(true), lastOf(false)].filter(Boolean);
-      const way = AU.Way.card() ? AU.Way.next() : null, only = way && way.kind === "end";   // 12-30 맨 위 '지금 갈 곳' 칸
-      const goals = picks.length < 1 && !this.anyOpen() && !(PR && PR.on) && !only ? this.nextGoals(way && way.id).slice(0, way && way.kind !== "go" ? 1 : 2) : [];
+      // 12-31 '지금 갈 곳'은 따로 큰 칸을 두지 않고 그 퀘스트의 방향 줄로 보여 줌(크기는 길라잡이를 넣기 전과 같게: 사용자 요청). 아직 받지 않은 다음 메인(first)만 한 칸을 맨 위에 더함
+      const way = this.anyOpen() ? null : AU.Way.next(), only = way && way.kind === "end", first = way && (way.kind === "take" || way.kind === "train") ? way : null, nowId = way && (way.sub || way.id);
+      const goals = picks.length < 1 && !this.anyOpen() && !(PR && PR.on) && !only ? this.nextGoals(way && way.id).slice(0, first ? 1 : 2) : [];
+      this.setText(this.hud.trackWay, "tway", (AU.Input.bindings.way ? "[" + AU.keyLabel(AU.Input.bindings.way) + "] " : "") + "길라잡이");
       const reals = !this.anyOpen() && !(PR && PR.on) && S.flags.missionsUnlocked ? AU.G.activeMissionsByDue() : [];
       if (!picks.length && !goals.length && !reals.length && !way) { T.style.display = "none"; this.hud.cache.trk = null; this._trkDirs = []; return; }
-      const key = (way ? way.kind + way.id : "") + picks.map(([id, r]) => id + AU.questKind(id) + r.state + JSON.stringify(r.prog)).join("|") + "|" + AU.G.count("fur") + "|" + JSON.stringify(goals) + "|" + reals.map((m) => m.id + AU.G.ms(m.id).dueDate + AU.G.ms(m.id).state).join(",") + AU.dateStr();
+      const key = (way ? way.kind + way.id + "/" + way.what + "/" + (way.sub || "") : "") + picks.map(([id, r]) => id + AU.questKind(id) + r.state + JSON.stringify(r.prog)).join("|") + "|" + AU.G.count("fur") + "|" + JSON.stringify(goals) + "|" + reals.map((m) => m.id + AU.G.ms(m.id).dueDate + AU.G.ms(m.id).state).join(",") + AU.dateStr();
       if (this.hud.cache.trk !== key) {
         this.hud.cache.trk = key; t.innerHTML = ""; this._trkDirs = []; for (const k of Object.keys(this.hud.cache)) if (k.indexOf("trkd") === 0) delete this.hud.cache[k];
+        const boxOf = (id) => { const qk = AU.questKind(id); return h("div", { class: "tq qk-" + qk }, h("div", { class: "tt" }, h("span", { class: "qki", text: AU.QKIND[qk].icon }), h("span", { class: "qkl", text: AU.chapterTag(id) || AU.QKIND[qk].label }), AU.QUESTS[id].title.replace(" (임시)", ""))); };
+        const dirOf = (box, id) => { const el = h("div", { class: "td" + (id === nowId ? " now" : "") }); box.append(el); this._trkDirs.push({ el, id }); };
+        const giver = (id) => { const g = AU.QUESTS[id].giver, mp = this.npcMap(g); return "의뢰 받기: " + AU.NPCS[g].name.replace(" (임시)", "") + (mp ? " (" + this.areaName(mp) + ")" : ""); };
+        if (first) {
+          const box = boxOf(first.id);
+          if (first.kind === "take") box.append(h("div", { class: "to" }, giver(first.id)));
+          else box.append(h("div", { class: "to" }, "Lv." + first.lv + "부터" + (first.mon && !first.sub ? " · " + AU.MONSTERS[first.mon].name.replace(" (임시)", "") + " " + first.count + "마리쯤 더 잡기" : " 받을 수 있어요 (지금 Lv." + S.level + ")")));
+          if (!first.sub) dirOf(box, first.id); t.append(box);   // 곁의 이야기를 하며 레벨을 올릴 때는 방향이 그 퀘스트 칸에 나옴
+        }
+        if (only) { t.append(h("div", { class: "tq tnext" }, h("div", { class: "to" }, way.big))); if (way.id) { const box = boxOf(way.id); box.append(h("div", { class: "to" }, giver(way.id))); dirOf(box, way.id); t.append(box); } }
         picks.forEach(([id, rec]) => {
-          const q = AU.QUESTS[id], qk = AU.questKind(id); const box = h("div", { class: "tq qk-" + qk }); box.append(h("div", { class: "tt" }, h("span", { class: "qki", text: AU.QKIND[qk].icon }), h("span", { class: "qkl", text: AU.chapterTag(id) || AU.QKIND[qk].label }), q.title.replace(" (임시)", "")));
+          const q = AU.QUESTS[id], box = boxOf(id);
           if (rec.state === "ready") box.append(h("div", { class: "to ok" }, ((q.turnIn && q.turnIn !== q.giver) ? (q.turnInLabel || "보고하러 가기: ") : "의뢰인에게 돌아가기: ") + AU.NPCS[q.turnIn || q.giver].name.replace(" (임시)", "")));
           else this.shownObj(q, rec).forEach((o, i) => box.append(h("div", { class: "to" + (AU.G.objectiveDone(q, rec, i) ? " ok" : "") }, this.objText(o, rec, i))));
-          if (!(way && way.id === id && way.kind !== "train")) { const dir = h("div", { class: "td" }); box.append(dir); this._trkDirs.push({ el: dir, id }); } t.append(box);   // 방향은 맨 위 칸에 한 번만
+          dirOf(box, id); t.append(box);
         });
         if (reals.length) {   // 12-10: 일상 미션은 기한 지난 것 1개 + 오늘까지인 것 1개만. 나머지는 일지에서 보기
           const pgOf = (m) => AU.G.missionProgress(m.id) || {}, shown = [reals.find((m) => pgOf(m).overdue), reals.find((m) => !pgOf(m).overdue && pgOf(m).left === 0)].filter(Boolean);
@@ -328,15 +340,13 @@ window.AU = window.AU || {};
         const gRoom = picks.length ? 0 : 2;   // '지금 할 일'은 진행 중인 의뢰가 없을 때만
         if (goals.length && gRoom > 0) goals.slice(0, gRoom).forEach((g) => {   // 12-12 받기 전 퀘스트도 진행 중 퀘스트와 같은 모양으로(장 표시·제목 / 할 일 / 방향)
           if (!g.id) { t.append(h("div", { class: "tq tnext" }, h("div", { class: "to", style: "white-space:pre-line" }, g.text))); return; }
-          const q = AU.QUESTS[g.id], qk = AU.questKind(g.id), box = h("div", { class: "tq qk-" + qk });
-          box.append(h("div", { class: "tt" }, h("span", { class: "qki", text: AU.QKIND[qk].icon }), h("span", { class: "qkl", text: AU.chapterTag(g.id) || AU.QKIND[qk].label }), q.title.replace(" (임시)", "")));
-          if (g.kind === "avail") { const mp = this.npcMap(q.giver); box.append(h("div", { class: "to" }, "의뢰 받기: " + AU.NPCS[q.giver].name.replace(" (임시)", "") + (mp ? " (" + this.areaName(mp) + ")" : "")));
-            if (!way) { const dir = h("div", { class: "td" }); box.append(dir); this._trkDirs.push({ el: dir, id: g.id }); } }   // 맨 위 칸이 있으면 방향은 그 칸에만(목표창이 길어져 왼쪽 문을 가리지 않게)
+          const q = AU.QUESTS[g.id], box = boxOf(g.id);
+          if (g.kind === "avail") { box.append(h("div", { class: "to" }, giver(g.id))); if (!first) dirOf(box, g.id); }   // 방향은 맨 위 퀘스트에만(목표창이 길어지지 않게)
           else box.append(h("div", { class: "to" }, "Lv." + q.minLevel + "부터 받을 수 있어요 (지금 Lv." + S.level + ")"));
           t.append(box);
         });
       }
-      for (const d of this._trkDirs || []) { const txt = this.questGuide(d.id); this.setText(d.el, "trkd" + d.id, txt); d.el.style.display = txt ? "block" : "none"; }
+      for (const d of this._trkDirs || []) { const txt = d.id === nowId ? AU.Way.line(way) : this.questGuide(d.id); this.setText(d.el, "trkd" + d.id, txt); d.el.style.display = txt ? "block" : "none"; }
       T.style.display = "block";
     },
     /* 목표창: 접기와 끌어서 옮기기(위치·접힘은 이 브라우저에 기억) */
@@ -347,7 +357,7 @@ window.AU = window.AU || {};
       const put = (x, y) => { T.classList.add("moved"); T.style.left = x + "px"; T.style.top = y + "px"; };
       if (pos && isFinite(pos.x) && isFinite(pos.y)) put(pos.x, pos.y);
       let st = null;
-      H.addEventListener("pointerdown", (e) => { if (e.target === this.hud.trackFold) return; const st0 = document.getElementById("stage"), sc = st0 ? st0.getBoundingClientRect().width / 1280 : 1, r = T.getBoundingClientRect(), s0 = st0.getBoundingClientRect(); st = { sc, dx: (e.clientX - r.left) / sc, dy: (e.clientY - r.top) / sc, ox: s0.left, oy: s0.top }; H.setPointerCapture(e.pointerId); e.preventDefault(); });
+      H.addEventListener("pointerdown", (e) => { if (e.target === this.hud.trackFold || e.target === this.hud.trackWay) return; const st0 = document.getElementById("stage"), sc = st0 ? st0.getBoundingClientRect().width / 1280 : 1, r = T.getBoundingClientRect(), s0 = st0.getBoundingClientRect(); st = { sc, dx: (e.clientX - r.left) / sc, dy: (e.clientY - r.top) / sc, ox: s0.left, oy: s0.top }; H.setPointerCapture(e.pointerId); e.preventDefault(); });
       H.addEventListener("pointermove", (e) => { if (!st) return; const x = Math.max(0, Math.min(1280 - T.offsetWidth, (e.clientX - st.ox) / st.sc - st.dx)), y = Math.max(0, Math.min(720 - 40, (e.clientY - st.oy) / st.sc - st.dy)); put(x, y); pos = { x, y }; });
       const end = () => { if (st && pos) { try { localStorage.setItem("au_trk_pos", JSON.stringify(pos)); } catch (e) {} } st = null; };
       H.addEventListener("pointerup", end); H.addEventListener("pointercancel", end);
@@ -1681,7 +1691,7 @@ window.AU = window.AU || {};
     b.append(h("div", { class: "helpwrap" },
       h("p", { class: "helpintro", text: "처음 마을에 오면 낯선 화면이 많습니다. 아래를 한 번 읽어 두면 편합니다. 이 안내는 언제든 " + K("help") + " 키나 메뉴에서 다시 볼 수 있습니다." }),
       sec("기본 조작", [[K("left") + "·" + K("right"), "이동"], [K("jump"), "점프"], [K("attack"), "기본 공격(피로도가 쌓이지 않음)"], [K("interact"), "NPC와 대화, 물건 줍기, 포털 이동 확인"], [K("up") + "/" + K("down"), "밧줄·사다리 오르내리기, 포털 들어가기"], [K("skill1") + "~" + K("skill5"), "스킬 슬롯(전직 후 사용)"], [K("dash"), "이동기(Lv.5부터)"], [K("potion") + "·" + K("tonic") + "·" + K("scroll") + "·" + K("quick4"), "회복약·피로회복제·귀환 주문서·고급 회복약 빠른 사용"]]),
-      sec("화면 구성", [["왼쪽 위 미니맵", "내 위치(파란 점)와 NPC·몬스터·출구. 누르면 월드맵"], ["목표", "맨 위는 지금 갈 곳, 그 아래는 진행 중인 퀘스트. ▾로 접고, 끌어서 옮길 수 있음(더블클릭으로 원위치)"], ["아래 가운데", "레벨, HP(체력), 피로도(스킬을 쓸수록 쌓임), EXP(경험치)"], ["이름표", "발 밑에 이름이 표시됩니다. 몬스터는 머리 위에 레벨과 이름"], ["머리 위 ?", "받을 수 있는 퀘스트(노랑 메인·파랑 서브·회색은 내 레벨보다 한참 낮은 서브)"], ["머리 위 주황 ▼", "보고하거나 말을 걸어야 하는 퀘스트"]]),
+      sec("화면 구성", [["왼쪽 위 미니맵", "내 위치(파란 점)와 NPC·몬스터·출구. 누르면 월드맵"], ["목표", "진행 중인 퀘스트와 다음에 할 일. 노란 줄이 지금 갈 곳. ▾로 접고, 끌어서 옮길 수 있음(더블클릭으로 원위치)"], ["아래 가운데", "레벨, HP(체력), 피로도(스킬을 쓸수록 쌓임), EXP(경험치)"], ["이름표", "발 밑에 이름이 표시됩니다. 몬스터는 머리 위에 레벨과 이름"], ["머리 위 ?", "받을 수 있는 퀘스트(노랑 메인·파랑 서브·회색은 내 레벨보다 한참 낮은 서브)"], ["머리 위 주황 ▼", "보고하거나 말을 걸어야 하는 퀘스트"]]),
       sec("창 열기", [[K("inventory"), "인벤토리: 가진 물건, 사용·장착"], [K("equipment"), "장비창: 장착한 장비와 능력치 비교"], [K("stats"), "스탯창: 능력치 보기, 포인트 분배"], [K("skills"), "스킬창: 스킬 확인·배치, 휴식으로 피로도 줄이기"], [K("quests"), "퀘스트창: 진행 중·완료 퀘스트 자세히"], [K("worldmap"), "월드맵: 갈 수 있는 지역"], [K("way"), "길라잡이: 레벨대별 길과 지금 할 일. 화면 끝 이정표도 여기서 끄고 켬"], [K("journal"), "모험일지: 일상 활동 미션, 마음 기록, 지나온 막의 이야기 장면"], [K("keysettings"), "설정: 소리, 키 바꾸기"], ["Esc", "메뉴 / 열린 창 닫기"]]),
       sec("알아 두기", [["쓰러지면", "마을에서 일어나며 경험치를 5% 잃습니다. 문장을 하나 골라 마음을 가다듬는 시간이 있습니다."], ["마을(안전 지역)", "몬스터가 나오지 않는 곳입니다. 체력은 저절로 차지 않으니 회복약을 챙기세요."], ["상점", "상인 NPC와 대화해서 물건을 사고팝니다."], ["최대 레벨", "1막에서는 15레벨까지 오릅니다. 2막에서 전사로 전직하면 그 위로도 성장해 지금은 Lv.50까지 오릅니다(7막 끝 무렵)."]]),
       h("div", { class: "choices" }, btn("알겠습니다", "primary", () => UI.close()))));

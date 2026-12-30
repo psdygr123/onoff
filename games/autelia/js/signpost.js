@@ -1,5 +1,5 @@
 /* 길라잡이(12-30): "지금 갈 곳"을 한 곳에서 계산해(AU.Way.next) 네 군데에 똑같이 보여 줌
-   ① 목표창 맨 위 칸 ② 화면 끝 이정표 ③ 빛나는 문(world.js drawStructures) ④ 길라잡이 창(G)
+   ① 목표창의 노란 방향 줄 ② 화면 끝 이정표 ③ 빛나는 문(world.js drawStructures) ④ 길라잡이 창(G)
    - 순서: 진행 중인 메인 > 받을 수 있는 메인 > 레벨이 모자란 메인(레벨 올릴 곳) > 곁의 이야기. 메인이 하나도 없으면 "다음 이야기는 준비 중"
    - 가 보지 않은 곳은 이름을 보여 주지 않음(메인 퀘스트가 이미 알려 준 곳은 목표창과 같이 보여 줌). 레벨 올릴 곳도 가 본 곳에서만 고름
    - 이정표는 갈 문이나 사람이 화면 밖에 있을 때만. 대화·창·장면·잠입·싸움 중에는 숨음 */
@@ -9,7 +9,6 @@ window.AU = window.AU || {};
   const UI = AU.UI, h = UI.h, C = AU.CONFIG;
   const nm = (s) => String(s || "").replace(" (임시 명칭)", "").replace(" (임시)", "");
   const S_ = () => AU.G.S, pro = () => !!(AU.Prologue && AU.Prologue.on), kindOf = (id) => AU.questKind(id), icon = (id) => AU.QKIND[kindOf(id)].icon;
-  const ro = (w) => { const c = w.charCodeAt(w.length - 1) - 0xAC00, j = c >= 0 && c < 11172 ? c % 28 : 0; return w + (j && j !== 8 ? "으로" : "로"); };   // 로/으로(ㄹ 받침은 로)
   const npcName = (id) => nm((AU.NPCS[id] || {}).name), title = (id) => nm(AU.QUESTS[id].title).replace(/^\[\d막\] /, "");
   const lvJo = (n, yes, no) => "Lv." + n + ([1, 3, 6, 7, 8, 0].includes(n % 10) ? yes : no);   // 숫자를 읽었을 때의 받침
   const list = (v) => { try { return v() || []; } catch (e) { return []; } };   // 장면에 따라 달라지는 맵 정보(getter)를 읽다가 나는 오류는 무시
@@ -114,20 +113,8 @@ window.AU = window.AU || {};
       const end = [first].concat(rest); if (out[out.length - 1] !== o.place) end.push(o.place); return end.join(" → ");
     },
 
-    /* ---------- ① 목표창 맨 위 칸 ---------- */
-    card() {
-      const box = UI.hud.way; if (!box) return false; const o = UI.anyOpen() ? null : this.next();
-      if (!o) { box.style.display = "none"; return false; }
-      const sig = [o.kind, o.id, o.name, o.what, o.more, o.here, Math.round((o.bar || 0) * 100), AU.Input.bindings.way].join("|");
-      if (this._sig !== sig || !box.firstChild) {
-        this._sig = sig; box.innerHTML = ""; const key = AU.Input.bindings.way ? "[" + AU.keyLabel(AU.Input.bindings.way) + "] " : "";
-        this._dir = h("div", { class: "wy-d" });
-        box.append(...[h("div", { class: "wy-h" }, h("span", { text: o.kind === "end" ? "지금은 여기까지" : o.here && !o.npc ? "지금 여기" : "지금 갈 곳" }), h("button", { type: "button", class: "wy-open", text: key + "길라잡이", title: "레벨대별 길 보기", onclick: (e) => { e.stopPropagation(); UI.open("way"); } })),
-          h("div", { class: "wy-p", text: o.big || o.name || title(o.id) }), o.what ? h("div", { class: "wy-w", text: o.what }) : null, o.bar ? h("div", { class: "wy-b" }, h("i", { style: "width:" + Math.round(o.bar * 100) + "%" })) : null, o.more ? h("div", { class: "wy-n", text: o.more }) : null, this._dir].filter(Boolean));
-      }
-      const d = this.dir(o); if (this._dir._t !== d) { this._dir._t = d; this._dir.textContent = d; this._dir.style.display = d ? "" : "none"; }
-      box.style.display = ""; return true;
-    },
+    /* ---------- ① 목표창의 노란 방향 줄(ui.js updateTracker). 문 이름과 갈 곳이 같으면 한 번만 적음 ---------- */
+    line(o) { const d = this.dir(o); return d && !o.here && o.portal && o.portal.label !== o.place && o.place ? o.place + ": " + d : d; },
 
     /* ---------- ② 화면 끝 이정표 ---------- */
     signOff() { try { return localStorage.getItem("au_sign_off") === "1"; } catch (e) { return !!this._off; } },
@@ -143,7 +130,7 @@ window.AU = window.AU || {};
     },
     // 자리: 문 이름(높이 390부터)·미니맵·목표창·알림과 겹치지 않는 첫 자리
     signSpot(side, w, hh, boxes) {
-      const left = side < 0, edge = left ? 0 : C.W - w, ys = [262, 384 - hh, 200].concat(boxes.filter((b) => b.y + b.h > 150).map((b) => b.y + b.h + 10)).filter((y) => y >= 150 && y + hh <= 386);
+      const left = side < 0, edge = left ? 0 : C.W - w, ys = [262].concat(boxes.filter((b) => b.y + b.h > 150).map((b) => b.y + b.h + 10), [384 - hh, 200]).filter((y) => y >= 150 && y + hh <= 386);
       const xs = [edge].concat(boxes.map((b) => (left ? b.x + b.w + 8 : b.x - w - 8)));
       for (const x of xs) for (const y of ys) if (x >= 0 && x + w <= C.W && !boxes.some((b) => x < b.x + b.w && x + w > b.x && y < b.y + b.h && y + hh > b.y)) return { x, y };
       return null;
@@ -151,12 +138,12 @@ window.AU = window.AU || {};
     sign() {
       const el = UI.hud.sign; if (!el) return; const o = pro() || this.signOff() ? null : this.next(), side = o && !this.quiet() ? this.signSide(o) : 0;
       if (!side) { el.classList.remove("show"); return; }
-      const door = o.portal && o.portal.label !== o.name ? "'" + o.portal.label + "'" + ro(o.portal.label).slice(o.portal.label.length) : "", sig = side + o.name + door;
-      if (this._ss !== sig) { this._ss = sig; el.className = "signedge " + (side < 0 ? "l" : "r"); el.innerHTML = ""; el.append(...[h("s", { text: "지금 갈 곳" }), h("b", { text: o.name }), door ? h("em", { text: door }) : null, h("u", { text: side < 0 ? "◀" : "▶" })].filter(Boolean)); }
+      const name = o.portal ? o.portal.label : o.name, sig = side + name;   // 찾을 문이나 사람의 이름 하나만(설명은 목표창에)
+      if (this._ss !== sig) { this._ss = sig; el.className = "signedge " + (side < 0 ? "l" : "r"); el.innerHTML = ""; const u = h("u", { text: side < 0 ? "◀" : "▶" }), b = h("b", { text: name }); el.append(...(side < 0 ? [u, b] : [b, u])); }
       const R = (e, p) => (e && e.offsetHeight && e.style.display !== "none" ? { x: e.offsetLeft + (p ? p.offsetLeft : 0), y: e.offsetTop + (p ? p.offsetTop : 0), w: e.offsetWidth, h: e.offsetHeight } : null), H = UI.hud, T = H.tracker;
-      const at = this.signSpot(side, el.offsetWidth || 178, el.offsetHeight || 66, [R(H.miniBox, H.miniBox.parentNode), T.classList.contains("moved") ? R(T) : R(T, T.parentNode), H.toasts.children.length ? R(H.toasts) : null].filter(Boolean));
+      const at = this.signSpot(side, el.offsetWidth || 110, el.offsetHeight || 30, [R(H.miniBox, H.miniBox.parentNode), T.classList.contains("moved") ? R(T) : R(T, T.parentNode), H.toasts.children.length ? R(H.toasts) : null].filter(Boolean));
       if (!at) { el.classList.remove("show"); return; }
-      el.style.left = at.x + "px"; el.style.top = at.y + "px"; el.classList.toggle("in", at.x > 0 && at.x + (el.offsetWidth || 178) < C.W); el.classList.add("show");
+      el.style.left = at.x + "px"; el.style.top = at.y + "px"; el.classList.toggle("in", at.x > 0 && at.x + (el.offsetWidth || 110) < C.W); el.classList.add("show");
     },
 
     /* ---------- ④ 길라잡이 창 ---------- */

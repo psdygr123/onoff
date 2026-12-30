@@ -1186,17 +1186,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1F1A15; fon
 /* 휴대폰: 게임 화면이 절반쯤으로 줄어드니 글자를 키움(touch.js가 버튼도 키움) */
 html.touch .modal.exitask { width: 900px; } html.touch .exitask h3 { font-size: 32px; } html.touch .xcard b { font-size: 28px; } html.touch .xtag { font-size: 22px; } html.touch .modal.exitask p { font-size: 24px; }
 
-/* 12-30 길라잡이(signpost.js): 목표창 맨 위 '지금 갈 곳' 칸, 화면 끝 이정표, 길라잡이 창 */
-.tracker .way { margin: 2px 10px 7px; padding: 6px 10px 7px; border: 1.5px solid #FFD978; border-radius: 10px; background: rgba(96, 66, 20, .72); cursor: pointer; }
-.wy-h { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; color: #FFD978; letter-spacing: .04em; white-space: nowrap; }
-.wy-open { flex: none; font: inherit; font-size: 11px; letter-spacing: 0; line-height: 1.5; color: #FFE9B0; background: rgba(255, 233, 176, .16); border: 0; border-radius: 6px; padding: 1px 7px; cursor: pointer; } .wy-open:hover { background: rgba(255, 233, 176, .32); }
-.wy-p { font-size: 18px; font-weight: 700; line-height: 1.35; color: #fff; word-break: keep-all; } .wy-w { font-size: 13.5px; line-height: 1.45; color: #fff; word-break: keep-all; } .wy-n { font-size: 12px; line-height: 1.45; color: rgba(255, 255, 255, .85); word-break: keep-all; } .wy-d { margin-top: 3px; font-size: 13px; font-weight: 700; line-height: 1.4; color: #FFD978; word-break: keep-all; }
-.wy-b { height: 7px; margin: 5px 0 3px; border-radius: 4px; background: rgba(255, 255, 255, .22); overflow: hidden; } .wy-b i { display: block; height: 100%; background: #FFD978; }
-.tracker.fold .way { margin-bottom: 4px; } .tracker.fold .wy-w, .tracker.fold .wy-n, .tracker.fold .wy-b { display: none; }
-.signedge { position: absolute; left: 0; top: 262px; box-sizing: border-box; min-width: 150px; max-width: 260px; min-height: 58px; padding: 7px 50px 8px 16px; color: #fff6df; background: linear-gradient(#a5763a, #6e4c18); border: 2px solid #ffe2a0; border-radius: 10px; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); opacity: 0; transition: opacity .25s; pointer-events: none !important; }
-.signedge.show { opacity: .95; } .signedge.r { border-right: 0; border-radius: 10px 0 0 10px; } .signedge.l { border-left: 0; border-radius: 0 10px 10px 0; padding: 7px 16px 8px 50px; } .signedge.in { border: 2px solid #ffe2a0; border-radius: 10px; }
-.signedge s { display: block; font-size: 11.5px; font-weight: 700; line-height: 1.3; color: #ffe2a0; text-decoration: none; } .signedge b { display: block; font-size: 18px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .signedge em { display: block; font-size: 12px; font-style: normal; line-height: 1.35; color: #ffeec4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.signedge u { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 26px; line-height: 1; color: #ffe2a0; text-decoration: none; } .signedge.l u { right: auto; left: 14px; }
+/* 12-30 길라잡이(signpost.js): 목표창의 노란 방향 줄, 화면 끝 이정표, 길라잡이 창. 12-31 목표창은 길라잡이를 넣기 전 크기 그대로 */
+.tracker .td.now { color: #FFD978; font-weight: 700; }
+.tracker .tway { flex: none; font: inherit; font-size: 11px; line-height: 1; height: 22px; padding: 0 6px; color: rgba(255, 255, 255, .72); background: none; border: 0; border-radius: 6px; white-space: nowrap; cursor: pointer; } .tracker .tway:hover { color: #fff; background: rgba(255, 255, 255, .16); }
+.tracker.fold .tbody { max-height: none; padding-bottom: 5px; } .tracker.fold .tq .tt { margin-bottom: 0; } .tracker.fold .tq:not(.tnext) .to, .tracker.fold .tq .qkl { display: none; } .tracker.fold .td { display: none !important; }   /* 접었을 때: 퀘스트 이름만 끝까지 */
+.signedge { position: absolute; left: 0; top: 262px; display: flex; align-items: center; gap: 6px; box-sizing: border-box; max-width: 190px; height: 28px; padding: 0 10px; color: #fff; background: rgba(20, 28, 40, .62); border: 1px solid rgba(255, 217, 120, .55); border-radius: 8px; opacity: 0; transition: opacity .25s; pointer-events: none !important; }
+.signedge.show { opacity: 1; } .signedge.r { border-right: 0; border-radius: 8px 0 0 8px; } .signedge.l { border-left: 0; border-radius: 0 8px 8px 0; } .signedge.in { border: 1px solid rgba(255, 217, 120, .55); border-radius: 8px; }
+.signedge b { min-width: 0; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .signedge u { flex: none; font-size: 12px; color: #FFD978; text-decoration: none; }
 .window.win-way { width: 940px; } .window.win-way .wbody { padding: 14px 20px 18px; overflow: hidden; }
 .wy { display: flex; gap: 20px; height: 470px; }
 .wy-road { position: relative; flex: 0 0 340px; height: 470px; overflow-y: auto; padding-right: 6px; box-sizing: border-box; }
