@@ -3,6 +3,7 @@
    - 다른 기기에서 저장한 더 최근 기록을 서버에서 받아도, 이 기기에만 있는 항목은 잃지 않게 다시 합칩니다(merge).
    대상: 마음 점검 점수·메모(mind.checkins), 쓰러졌을 때 고른 말(mind.deathNotes), 모험일지 기분 메모(memos),
         일상 활동 소감·기분·글(missions.log, missions.states), 쉼 활동 기록(rest.log).
+   - 연구 자료로 보내는 사건(telemetry.js)에서도 이야기 속 선택과 활동 평점은 민감정보 처리와 연구 활용에 모두 동의한 계정 것만 보냅니다(event).
    새로 글이나 기분을 적는 칸을 만들면 여기에도 꼭 더해 주세요. 게임 진행(활동 상태·날짜·보상)은 그대로 서버에 남습니다. */
 window.OnOffPrivate = (function () {
   "use strict";
@@ -54,5 +55,15 @@ window.OnOffPrivate = (function () {
     if (obj(to.rest) && obj(from.rest)) { const rk = (e) => [e.t, e.id].join("|"), fl = index(from.rest.log, rk); index(to.rest.log, rk).forEach((e, k) => { const f = fl.get(k); if (f) fill(e, f, REST); }); }
     return to;
   }
-  return { SLOTS, MARK, clean, strip, merge };
+  // 연구 자료로 보내는 사건 한 건에서 마음과 관련된 것을 뺌. 통째로 빼야 하면 null
+  //  · dialogue_choice(이야기 속 선택): 사건 전체   · mission(일상 활동): 아래 항목만 남기고 평점(만족·효능·난이도)과 모르는 항목은 뺌
+  const MIND_EVENTS = ["dialogue_choice"], MISSION_KEEP = ["level", "map", "session_min", "mission", "state", "evidence"];
+  function event(e) {
+    if (!obj(e) || e.game !== "autelia") return e;
+    if (MIND_EVENTS.includes(e.type)) return null;
+    if (e.type !== "mission") return e;
+    const data = {}; MISSION_KEEP.forEach((k) => { if (obj(e.data) && k in e.data) data[k] = e.data[k]; });
+    return Object.assign({}, e, { data });
+  }
+  return { SLOTS, MARK, clean, strip, merge, event };
 })();

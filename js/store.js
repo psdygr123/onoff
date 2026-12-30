@@ -46,10 +46,16 @@ OnOff.State = (function () {
     }
     return o;
   };
+  // 이야기 속 선택과 활동 평점은 민감정보 처리에도 동의한 계정만 연구 자료로 보냄. 빼는 규칙(private_save.js)을 읽지 못했으면 아우텔리아 사건은 보내지 않음
+  const mindOk = (userId) => !!(s.user && s.user.id === userId && s.user.consents && s.user.consents.sensitive);
+  const evAllowed = (userId, e) => (mindOk(userId) ? e : window.OnOffPrivate ? OnOffPrivate.event(e) : e && e.game === "autelia" ? null : e);
   let evTimer = null, evBusy = false;
   function flushEvents(userId, list) {
     const c = cloud(); if (!c || !userId || evBusy) return Promise.resolve();
-    const q = list || readQ(userId); if (!q.length) return Promise.resolve();
+    // 모아 둔 뒤에 동의를 철회했거나 예전 코드가 모아 둔 것도 있어, 보내기 직전에 한 번 더 뺌
+    const all = list || readQ(userId), q = all.map((e) => evAllowed(userId, e)).filter(Boolean);
+    if (!list && q.length !== all.length) writeQ(userId, q);
+    if (!q.length) return Promise.resolve();
     evBusy = true; const chunk = q.slice(0, 100);
     return c.addEvents(userId, chunk).then((done) => {
       if (!list) { const set = new Set(done); writeQ(userId, readQ(userId).filter((e) => !set.has(e.id))); }
@@ -208,8 +214,8 @@ OnOff.State = (function () {
     get canLogEvents() { const u = s.user; return !!(u && !u.demo && u.consents && u.consents.research && cloud()); },
     addEvent(game, type, data, sid) {
       if (!this.canLogEvents || !game || !type) return;
-      const id = s.user.id, q = readQ(id);
-      q.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10), game: String(game).slice(0, 20), type: String(type).slice(0, 30), t: Date.now(), sid: String(sid || "").slice(0, 40), data: cleanData(data) });
+      const id = s.user.id, q = readQ(id), ev = evAllowed(id, { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10), game: String(game).slice(0, 20), type: String(type).slice(0, 30), t: Date.now(), sid: String(sid || "").slice(0, 40), data: cleanData(data) });
+      if (!ev) return; q.push(ev);
       if (q.length > 3000) q.splice(0, q.length - 3000);
       writeQ(id, q);
       if (!evTimer) evTimer = setTimeout(() => { evTimer = null; if (s.user) flushEvents(s.user.id); }, 15000);
