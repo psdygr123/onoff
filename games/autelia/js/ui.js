@@ -32,7 +32,7 @@ window.AU = window.AU || {};
   }
   const btn = (label, cls, fn, extra) => h("button", Object.assign({ type: "button", class: "btn " + (cls || ""), onclick: fn }, extra || {}), label);
   const WIN_KEYS = { inventory: "inventory", equipment: "equipment", stats: "stats", worldmap: "worldmap", quests: "quests", skills: "skills", journal: "journal", help: "help", keysettings: "keysettings" };
-  const WIN_TITLE = { inventory: "인벤토리", equipment: "장비", stats: "스탯", worldmap: "월드맵", quests: "퀘스트", skills: "스킬", journal: "모험일지", gallery: "나만의 공간", help: "기능 안내", keysettings: "설정 (소리·키보드)", menu: "메뉴", jobcard: "전직", shop: "상점", dev: "개발 테스트" };
+  const WIN_TITLE = { inventory: "인벤토리", equipment: "장비", stats: "스탯", worldmap: "월드맵", quests: "퀘스트", skills: "스킬", journal: "모험일지", gallery: "나만의 공간", help: "기능 안내", keysettings: "설정 (소리·키보드)", menu: "메뉴", jobcard: "전직", shop: "상점", dev: "개발 테스트", music: "음악 제작자" };
 
   /* ---------- 키 이름 표시 ---------- */
   AU.keyLabel = function (code) {
@@ -320,7 +320,7 @@ window.AU = window.AU || {};
         picks.forEach(([id, rec]) => {
           const q = AU.QUESTS[id], qk = AU.questKind(id); const box = h("div", { class: "tq qk-" + qk }); box.append(h("div", { class: "tt" }, h("span", { class: "qki", text: AU.QKIND[qk].icon }), h("span", { class: "qkl", text: AU.chapterTag(id) || AU.QKIND[qk].label }), q.title.replace(" (임시)", "")));
           if (rec.state === "ready") box.append(h("div", { class: "to ok" }, ((q.turnIn && q.turnIn !== q.giver) ? (q.turnInLabel || "보고하러 가기: ") : "의뢰인에게 돌아가기: ") + AU.NPCS[q.turnIn || q.giver].name.replace(" (임시)", "")));
-          else q.objectives.forEach((o, i) => box.append(h("div", { class: "to" + (AU.G.objectiveDone(q, rec, i) ? " ok" : "") }, this.objText(o, rec, i))));
+          else this.shownObj(q, rec).forEach((o, i) => box.append(h("div", { class: "to" + (AU.G.objectiveDone(q, rec, i) ? " ok" : "") }, this.objText(o, rec, i))));
           const dir = h("div", { class: "td" }); box.append(dir); this._trkDirs.push({ el: dir, id }); t.append(box);
         });
         if (reals.length) {   // 12-10: 일상 미션은 기한 지난 것 1개 + 오늘까지인 것 1개만. 나머지는 일지에서 보기
@@ -364,9 +364,12 @@ window.AU = window.AU || {};
       const B = AU.Input.bindings, K = AU.keyLabel, txt = "이동 " + K(B.left) + "·" + K(B.right) + "   점프 " + K(B.jump) + "   공격 " + K(B.attack) + "   말 걸기 " + K(B.interact);
       this.setText(el, "kh", on ? txt : ""); el.style.display = on ? "block" : "none";
     },
+    shownObj(q, rec) { const k = q.stepwise ? q.objectives.findIndex((o, i) => !AU.G.objectiveDone(q, rec || { prog: [], spots: {} }, i)) : -1; return k < 0 ? q.objectives : q.objectives.slice(0, k + 1); },   // 12-27 stepwise: 다음에 벌어질 일을 미리 보여 주지 않고 지금 할 일까지만 적음
     objText(o, rec, i) {
       const q0done = (r) => !!(r && r.spots && Object.keys(r.spots).length >= 2); // 조사·수리 지점을 모두 마친 뒤의 안내용
       const prog = rec ? (o.kind === "collect" ? Math.min(AU.G.count(o.item), o.count) : (rec.prog[i] || 0)) : 0;
+      if (o.label && !o.targets) return o.label + " (" + prog + "/" + (o.count || 1) + ")";   // 12-27 목표마다 정한 문구
+      if (o.label) { const n = rec && rec.spots ? o.targets.filter((t) => rec.spots[t]).length : 0; return o.label + " (" + n + "/" + o.targets.length + ")" + (n >= o.targets.length ? " ✔ 완료" : ""); }
       if (o.kind === "kill") return AU.MONSTERS[o.target].name.replace(" (임시)", "") + " 처치 (" + prog + "/" + o.count + ")";
       if (o.kind === "collect") return AU.ITEMS[o.item].name + " 수집 (" + prog + "/" + o.count + ")";
       if (o.kind === "repair" || o.kind === "investigate") { const n = rec && rec.spots ? o.targets.filter((t) => rec.spots[t]).length : 0; const one = o.kind === "investigate" && o.targets.length === 1 && AU.UI.spotLabel(o.targets[0]); return (o.kind === "repair" ? "방책 수리 " : one ? one + " 조사 " : "흔적 조사 ") + "(" + n + "/" + o.targets.length + ")" + (n >= o.targets.length ? " ✔ 완료" : ""); }
@@ -467,6 +470,7 @@ window.AU = window.AU || {};
       qid = nq.find((id) => AU.G.questStatus(id) === "available" && AU.QUESTS[id].giver === npcId);
       if (qid) {
         const q = AU.QUESTS[qid];
+        if (q.before && !S.flags["choice_" + q.before.id]) return this.say(npc, q.before.prompt, { noCancel: true, choices: q.before.options.map((op) => ({ label: op.label, key: null, fn: () => { S.flags["choice_" + q.before.id] = op.flag; AU.G.log("선택 [" + q.title + "]: " + op.label); AU.G.save("choice"); this.say(npc, op.reply, { end: () => this.talkNpc(npcId) }); } })) });   // 12-27 의뢰를 듣기 전의 갈림길(한 번만)
         if (q.fee && S.silver < q.fee) { this.toast("은화가 필요합니다. (" + q.fee + ")", "warn"); return this.say(npc, q.feeShort || ["은화가 모자랍니다."]); }
         { let wh = q.area && !q.noWhere && !/왼쪽|오른쪽|끝으로/.test(q.offer.join(" ")) ? this.whereText(AU.World.mapId, (AU.World.nearNpc || {}).x, q.area) : "";  if (wh) wh = this.toneWhere(wh, npcId, q); /* 11-30 말투 맞춤: 인물의 평소 대사(의뢰·혼잣말) 말투로 끝맺음 */ return this.say(npc, wh ? q.offer.concat([{ npc, t: wh, where: true }]) : q.offer, { accept: true, choices: [{ label: "수락 (Enter)", key: "enter", primary: true, fn: () => AU.G.startQuest(qid) }, { label: "나중에", key: "menu", fn: () => {} }] }); }
       }
@@ -507,7 +511,7 @@ window.AU = window.AU || {};
       const d = this.dialog; if (!d) return;
       this.applyCut(d);
       const cap = !!(d.opt.narr && typeof d.lines[d.i] === "string" && /^\(.*\)$/.test(d.lines[d.i])); // 해설 문장: 초상화·이름표 없이 큰 글씨로만 표시
-      const stage = !cap && typeof d.lines[d.i] === "string" && /니다[.!…]?$/.test(d.lines[d.i]) && d.lines.some((l) => l && typeof l === "object" && !l.where); // 12-12: 자동으로 붙는 길 안내 줄(where)은 셈하지 않음(의뢰 대사가 지문으로 보이던 문제). 12-11: 대사(L)와 섞인 맨 문장은 지문(누가 무엇을 하는지) — 초상화·이름 없이 차분한 글씨로
+      const stage = !cap && !!((d.lines[d.i] && d.lines[d.i].stage) || (typeof d.lines[d.i] === "string" && /니다[.!…]?$/.test(d.lines[d.i]) && d.lines.some((l) => l && typeof l === "object" && !l.where))); // 12-28: { stage: true, t }로 적은 줄은 언제나 지문. // 12-12: 자동으로 붙는 길 안내 줄(where)은 셈하지 않음(의뢰 대사가 지문으로 보이던 문제). 12-11: 대사(L)와 섞인 맨 문장은 지문(누가 무엇을 하는지) — 초상화·이름 없이 차분한 글씨로
       const last = d.i >= d.lines.length - 1, cur = d.lines[d.i], isObj = cur && typeof cur === "object", np = isObj ? cur.npc : d.npc, text = AU.Profile.fmt(isObj ? cur.t : cur).replace(/\{(attack|jump|interact|skills)\}/g, (m, k) => keyOf(k));
       if (np.portrait && !AU.Img.has(np.portrait) && !(d.waitPt && d.waitPt[np.portrait])) { // 본래 초상화가 아직 도착 전이면 도착하는 즉시 다시 그림(11-24: 대체 주민 그림으로 굳던 문제)
         (d.waitPt = d.waitPt || {})[np.portrait] = true; AU.Img.onReady(np.portrait, () => { if (this.dialog === d) this.renderDialog(); });
@@ -741,9 +745,18 @@ window.AU = window.AU || {};
     b.append(h("div", { class: "menugrid" }, items.map(([label, name]) => btn(h("span", null, label, h("em", { text: WIN_KEYS[name] ? "[" + keyOf(WIN_KEYS[name]) + "]" : "" })), "menuitem", () => this.open(name)))));
     const row = h("div", { class: "menurow" },
       btn("게임으로 돌아가기", "primary", () => this.close()),
-      btn("게임 종료하기", "", () => this.confirm(this.exitMessage(), "저장하고 종료", () => AU.main.exitGame())));
+      btn("게임 종료하기", "", () => this.confirm(this.exitMessage(), "저장하고 종료", () => AU.main.exitGame())),
+      AU.musicCredits && AU.musicCredits().length ? btn("음악 제작자", "", () => this.open("music")) : null);
     b.append(row);
     b.append(h("p", { class: "note", text: "저장 위치: 이 브라우저(" + (AU.Store.persistent ? "로컬 저장소" : "저장 공간을 쓸 수 없어 접속을 종료하면 사라집니다") + ") · 마지막 저장: " + (S.savedAt ? new Date(S.savedAt).toLocaleTimeString("ko-KR") : "없음") + " · 버전 " + AU.VERSION }));
+  };
+
+  /* 12-30 음악 제작자: CC BY 곡(Kevin MacLeod)은 곡, 제작자, 조건과 링크, 바꾼 점을 보여야 쓸 수 있음. 제작자가 적어 둔 문구(credit)를 그대로 보임(js/music_list.js) */
+  R.music = function (b) {
+    const link = (url, text) => h("a", { href: url, target: "_blank", rel: "noopener noreferrer", text });
+    b.append(h("p", { class: "note", text: "아래 곡은 제작자가 자유롭게 쓰도록 나누어 준 곡입니다. " + AU.MUSIC.CHANGES }),
+      h("ul", { class: "musiclist" }, AU.musicCredits().map((s) => h("li", null, h("b", null, link(s.url, s.title)), h("span", { text: s.artist }), h("span", null, link(s.license.url, s.license.name)), s.credit ? h("small", null, s.credit[0], h("br"), s.credit[1], h("br"), link(s.credit[2], s.credit[2])) : null))),
+      h("div", { class: "menurow" }, btn("메뉴로 돌아가기", "primary", () => this.open("menu"))));
   };
 
   // 제작 탭: 재료와 은화로 장비를 만듦(마을에서만)
@@ -1172,13 +1185,16 @@ window.AU = window.AU || {};
   };
   /* 접속 안내: 기한이 지난 일상미션이 있으면 한 번 알려 줌 */
   /* 잠입 구역에 처음 들어오면 규칙을 한 번 알려 줌(구역마다 1번). 숨는 법과 실패 조건 */
+  /* 상자를 미는 잠입(12-29)은 표시를 따로 둠: 예전 외곽 안내를 이미 본 저장에도 새 안내가 한 번 나오게 */
+  UI.stealthGuideKey = (id) => "stealthGuide_" + id + (((AU.MAPS[id] || {}).hideSpots || []).some((h) => h.push) ? "_push" : "");
   UI.stealthGuide = function (force) {
-    const W = AU.World, id = W && W.mapId, F = AU.G.S.flags, key = "stealthGuide_" + id;
+    const W = AU.World, id = W && W.mapId, F = AU.G.S.flags, push = !!(AU.PushCrate && AU.PushCrate.crates().length), key = UI.stealthGuideKey(id);
     if (!id || !W.stealthOn || !W.stealthOn() || (!force && F[key]) || UI.modal || (AU.Prologue && AU.Prologue.on)) return false;
     F[key] = true; AU.G.save && AU.G.save("stealth-guide");
     const wrap = UI.modalEl; UI.modal = true; wrap.classList.remove("hidden"); wrap.innerHTML = "";
     const close = () => { UI.modal = false; wrap.classList.add("hidden"); wrap.innerHTML = ""; };
     const sp = AU.keyLabel ? AU.keyLabel(AU.Input.bindings.interact) : "Space";
+    if (push) { wrap.append(UI.pushGuide(sp, close)); return true; }
     const rows = [
       ["몰래 지나가기", "경비에게 들키지 않고 구역 끝까지 가면 성공이에요. 잠입 중에는 공격과 기술을 쓸 수 없어요."],
       ["경비의 시야", "경비 앞에 보이는 붉은 부채꼴이 시야예요. 경비는 바라보는 쪽만 보니, 등 뒤로는 지나갈 수 있어요."],
@@ -1186,14 +1202,51 @@ window.AU = window.AU || {};
       ["이러면 실패해요", (W.map.stealthMission && W.map.stealthMission.notice)
         ? "시야 안에 잠시 머물거나, 경비가 나를 쫓아오기 시작하면 들킨 거예요. 경비 머리 위에 ?가 뜨고 시야가 노랗게 바뀌면 얼른 시야 밖으로 피하세요."
         : "시야 안에 들어가거나, 경비가 나를 쫓아오기 시작하면 들킨 거예요."],
-      ["실패해도 괜찮아요", "들키면 구역 입구에서 다시 시작해요. 불이익은 없고, 여러 번 들키면 경비 시야가 조금씩 좁아져요."]
+      ["실패해도 괜찮아요", "들키면 구역 입구에서" + (W.map.stealthMission && W.map.stealthMission.check ? "(중간의 " + (AU.MAPS[id].spots.find((v) => v.id === W.map.stealthMission.check.spot) || {}).label + "를 살핀 뒤에는 그 옆에서)" : "") + " 다시 시작해요. 불이익은 없고, 여러 번 들키면 경비 시야가 조금씩 좁아져요."]
     ];
     wrap.append(h("div", { class: "panel modal restnote review-step stealthguide" }, h("h3", { text: "잠입 임무 안내" }),
       h("ul", { class: "sg-list" }, rows.map(([t, d]) => h("li", null, h("b", { text: t }), h("span", { text: d })))),
       h("div", { class: "choices" }, btn("알겠어요", "primary", close))));
     return true;
   };
-  AU.Ev.on("mapchange", () => setTimeout(() => { try { UI.stealthGuide(); } catch (e) { /* 안내 실패는 게임에 영향 없음 */ } }, 900));
+  /* 상자 밀기 안내: 그림 세 장(안전·의심·들킴)과 짧은 설명 셋. 휴대폰에서는 화면이 반쯤으로 줄어드니 글씨를 크게 */
+  UI.pushGuide = function (sp, close) {
+    const cv = (kind) => {
+      const c = document.createElement("canvas"); c.width = 520; c.height = 300; const x = c.getContext("2d"), G = 262, im = (k) => (AU.Img.has(k) ? AU.Img.get(k) : null);
+      const draw = () => {
+        x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 520, 300); const g = x.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, "#5B5870"); g.addColorStop(0.8, "#7C6660"); g.addColorStop(0.81, "#5A463C"); g.addColorStop(1, "#46362E"); x.fillStyle = g; x.fillRect(0, 0, 520, 300);
+        const gx = 418, cx = kind === "out" ? 122 : 236, hx = kind === "safe" ? 96 : kind === "move" ? 88 : 262, edge = kind === "out" ? hx : cx + 92;
+        x.fillStyle = kind === "safe" ? "rgba(255,80,66,.5)" : kind === "move" ? "rgba(255,200,70,.65)" : "rgba(255,52,40,.72)"; x.beginPath(); x.moveTo(gx - 14, G - 150); x.lineTo(edge, G - 118); x.lineTo(edge, G - 6); x.closePath(); x.fill();
+        const cr = im("ob_hide_crate"); if (cr) { const w = 158 * cr.naturalWidth / cr.naturalHeight; x.drawImage(cr, cx - w / 2, G - 152, w, 158); } else { x.fillStyle = "#6A5038"; x.fillRect(cx - 88, G - 146, 176, 146); }
+        const m = im("mon_hide_guard"); if (m) { const h = 176, w = h * m.naturalWidth / m.naturalHeight; x.save(); x.translate(gx, 0); x.scale(-1, 1); x.drawImage(m, -w / 2, G - h + 4, w, h); x.restore(); }
+        const s = "pc_player_" + AU.Profile.gender(), pk = kind === "move" ? [s + "_push", "push2"] : [s + "_actions", "kneel"]; x.save(); x.translate(hx, G); x.scale(1.12, 1.12); if (AU.PArt && AU.PArt.spr && AU.Img.has(pk[0])) AU.PArt.spr(x, pk[0], pk[1], 0, 0, 1); x.restore();
+        if (kind === "move") { x.strokeStyle = "#FFE3A0"; x.lineWidth = 6; x.lineCap = "round"; for (const y of [92, 72]) { x.beginPath(); x.moveTo(cx - 40, y); x.lineTo(cx + 34, y); x.stroke(); } x.beginPath(); x.moveTo(cx + 34, 58); x.lineTo(cx + 62, 82); x.lineTo(cx + 34, 106); x.stroke(); }
+        const [t, bg, fg] = kind === "safe" ? ["✓", "#3E9B6B", "#fff"] : kind === "move" ? ["?", "#FFCB45", "#3A260A"] : ["!", "#E3261B", "#fff"]; x.beginPath(); x.arc(gx, 48, 34, 0, 7); x.fillStyle = bg; x.fill(); x.lineWidth = 5; x.strokeStyle = "#FFF6E4"; x.stroke(); x.fillStyle = fg; x.font = "900 46px 'Noto Sans KR', sans-serif"; x.textAlign = "center"; x.fillText(t, gx, 65);
+      };
+      draw(); let n = 0; const iv = setInterval(() => { if (!c.isConnected || ++n > 20) return clearInterval(iv); draw(); }, 300);   // 늦게 온 그림도 채워지게
+      return c;
+    };
+    const card = (kind, t, d) => h("div", { class: "pg-card pg-" + kind }, cv(kind), h("b", { text: t }), h("span", { text: d }));
+    return h("div", { class: "panel modal restnote review-step stealthguide pushguide" }, h("h3", { text: "두 번째 잠입: 상자를 밀며 숨기" }),
+      h("div", { class: "pg-cards" }, card("safe", "안전", "상자가 경비와 나 사이에 있으면 안 보여요."), card("move", "의심", "경비가 볼 때 상자를 밀면 살피러 와요. 바로 멈추세요."), card("out", "들킴", "경비와 같은 쪽에 있거나 너무 가까우면 들켜요.")),
+      h("ul", { class: "sg-list" }, [["움직이기", "붙고 떨어질 때는 상자 곁에서 [" + sp + "], 밀 때는 ◀ ▶를 눌러요."], ["지나가는 때", "경비가 안으로 들어간 사이에 그 앞을 지나가요. 불빛과 발소리가 나면 곧 나와요."], ["끝나는 곳", "'여기까지 밀기' 자리까지 밀면 성공이에요. 들켜도 잃는 것 없이 다시 해요."]].map(([t, d]) => h("li", null, h("b", { text: t }), h("span", { text: d })))),
+      h("div", { class: "choices" }, btn("알겠어요", "primary", close)));
+  };
+  /* 상자 밀기 구역은 들어오거나 이어 하기로 시작하면, 로딩 화면·대사·창이 모두 걷힌 뒤에 안내를 띄움. 다른 잠입은 전처럼 들어온 직후 한 번 */
+  let guideIv = 0; const isPush = () => /_push$/.test(UI.stealthGuideKey(AU.World.mapId));
+  const guideSoon = () => setTimeout(() => {
+    clearInterval(guideIv); if (!isPush()) return; const go = () => {
+      try {
+        const W = AU.World; if (AU.main && !AU.main.running) return;
+        if (!W || !W.map || !W.map.stealthMission || !W.stealthOn() || AU.G.S.flags[UI.stealthGuideKey(W.mapId)] || (AU.Prologue && AU.Prologue.on)) return clearInterval(guideIv);
+        if (UI.anyOpen() || W.trans || W.player.dead) return;
+        clearInterval(guideIv); UI.stealthGuide();
+      } catch (e) { clearInterval(guideIv); /* 안내 실패는 게임에 영향 없음 */ }
+    }; guideIv = setInterval(go, 150); go();
+  }, 900);
+  // 들어서자마자 대화가 이어지는 구역(경비 초소)에서는 안내가 대화를 덮지 않게, 대화가 끝난 뒤에 보여 줌
+  AU.Ev.on("mapchange", () => { guideSoon(); let id = null; const go = (ms) => setTimeout(() => { try { const m = AU.World.mapId; if (id && m !== id) return; id = m; if (isPush()) return; if (UI.dialog) go(250); else UI.stealthGuide(); } catch (e) { /* 안내 실패는 게임에 영향 없음 */ } }, ms); go(900); });
+  const winit = AU.World.init; AU.World.init = function () { const r = winit.apply(this, arguments); guideSoon(); return r; };
 
   UI.missionNotice = function () {
     const n = AU.G.overdueMissions().length; if (UI.modal) return false;
@@ -1310,7 +1363,7 @@ window.AU = window.AU || {};
       const q = sel.q, rec = sel.rec;
       const ch = AU.chapterOf(sel.key);
       det.append(h("h3", { text: q.title }), h("div", { class: "tags" }, h("span", { class: "tag t-" + sel.type, text: tagText(sel.type) }), ch ? h("span", { class: "tag t-" + sel.type, text: ch.act + "막 " + ch.ch + "장 " + ch.title + " (" + ch.n + "/" + ch.total + ")" }) : null, h("span", { class: "tag", text: rec.state === "done" ? "완료" : rec.state === "ready" ? "의뢰인에게 돌아가기" : "진행 중" })), h("p", { text: q.desc }),
-        h("h4", { text: "수행 조건" }), ...q.objectives.map((o, i) => h("div", { class: "obj" + (AU.G.objectiveDone(q, rec, i) ? " ok" : "") }, (AU.G.objectiveDone(q, rec, i) ? "✔ " : "□ ") + UI.objText(o, rec, i))),
+        h("h4", { text: "수행 조건" }), ...UI.shownObj(q, rec).map((o, i) => h("div", { class: "obj" + (AU.G.objectiveDone(q, rec, i) ? " ok" : "") }, (AU.G.objectiveDone(q, rec, i) ? "✔ " : "□ ") + UI.objText(o, rec, i))),
         h("h4", { text: "보상" }), h("p", { class: "rwline" }, ...rewardNodes(q.reward)), h("p", { class: "note", text: "의뢰인: " + AU.NPCS[q.giver].name }));
     } else if (sel && sel.m) {
       det.append(h("h3", { text: sel.m.title }), h("div", { class: "tags" }, h("span", { class: "tag", text: "일상" }), h("span", { class: "tag", text: AU.PERMA[sel.m.perma] }), h("span", { class: "tag", text: AU.MISSION_STATES[sel.r.state] })), h("p", { text: sel.m.desc }), h("p", { class: "note", text: "상태 변경은 모험일지(" + keyOf("journal") + ")에서 합니다." }),
@@ -1361,15 +1414,43 @@ window.AU = window.AU || {};
       ["q_a1_variant", "변형의 흔적", "부두 쥐에게서 검은 결정이 나왔다. 누군가 일부러 몬스터를 변형시키고 있었다."],
       ["q_a1_traces", "창고의 흔적", "부두 창고에 남은 이상한 흔적을 조사해 길드장에게 알렸다."],
       ["q_a2_secret", "바르샤의 전언", "잔다리 골목의 정보상 바르샤에게서 길드가 모르는 이야기를 들었다."],
-      ["q_a3_recon", "하차장 잠입", "검은 골짜기의 용병 하차장에 숨어들어 불도장 궤짝과 하차 장부를 살폈다."],
+      ["q_a3_recon", "하차장 잠입", "검은 골짜기의 용병 하차장에 숨어들어 하차 장부를 살폈다."],
       ["q_a3_scout", "천막의 밀담", "중계소 천막의 이야기를 엿듣다 들켰다. 도망치던 끝에 누군가의 도움을 받았다."],
       ["q_a3_jepeto", "제페토의 부탁", "새로 깨어난 힘으로 협곡의 변형된 늑대들을 물리쳤다."],
-      ["q_h1d", "파우스토스의 실험", "검은 아지트에 갇힌 사람들을 구하고, 그들을 몰래 돕던 연구원 비렌이 괴물로 변하는 것을 보았다."],
-      ["q_h1f", "어둠의 그릇", "달아난 파우스토스를 쫓아 아지트 심부에서 움브라를 쓰러뜨리고, 초록 밀랍 장부를 찾았다."],
-      ["q_h1g", "부두로 돌아온 동생", "구해 낸 레오를 형 니코스에게 데려다주고, 원석을 실어 온 것이 동쪽 사막의 카라반이라는 이야기를 들었다."]],
+      ["q_h1d", "파우스토스의 실험", "감방에서 레오와 카야를 만났다. 파우스토스는 손목의 낙인을 보고 용사를 알아보았고, 자기 연구원 비렌에게 검은 주사를 놓고 걸어 나갔다. 괴물로 변한 비렌은 검은 병을 마신 채 결정 속에 굳었다."],
+      ["q_h1f", "무너지는 아지트", "파우스토스는 쇠문으로 빠져나가며 아지트를 무너뜨렸다. 귀가 밝은 카야의 말을 듣고 서고 달리며 네 사람이 함께 탈출했다. 그때 주운 초록 밀랍 장부를 협곡에서 읽었다."],
+      ["q_h1g", "부두로 돌아온 동생", "함께 탈출한 레오를 형 니코스와 만나게 하고, 원석을 실어 온 것이 동쪽 사막의 카라반이라는 이야기를 들었다."],
+      ["q_h1h", "빈 상자", "레오와 공터를 살피다, 상자 바닥의 물결 불도장이 아버지의 금속 조각에 새겨진 무늬와 같다는 것을 알았다."]],
     a2: [["q_v1", "길드 특별 파견", "카시안의 파견증을 받고, 제페토에게서 전사의 길을 받았다."],
+      ["q_v2n", "사막의 첫날 밤", "상단의 첫 야영지에서 보초를 서다, 초록 밀랍이 찍힌 작은 상자만 노리는 도적을 뒤쫓았다."],
       ["q_v2", "모래 대상로의 카라반", "향신료 상인 파블로스의 상단을 지켜 동쪽 대상로의 모래 도적을 쫓아냈다."],
       ["q_v3", "모래 위의 교역 도시", "타마리스의 길드 지부에서 녹스 상회의 이름을 처음 들었다."],
+      ["q_v4", "지부의 첫 아침", "레안드로 일행이 묵었던 방은 먼지 하나 없이 치워져 있었다. 물장수 아딜을 만났다."],
+      ["q_v5", "물 세 통", "세 집에 물을 나르며, 같은 골목의 서로 다른 이야기를 들었다."],
+      ["q_v6", "뚜껑 덮인 우물", "말랐다던 우물 아래에서 물 흐르는 소리와 쇠로 돌을 치는 소리를 들었다."],
+      ["q_v7", "두 배 일당", "레안드로 일행이 떼어 간 공고가 아직도 공고판에 붙어 있었다."],
+      ["q_v8", "버려진 야영지", "귀가 떨어진 세모를 찾았다. 꼬리는 사막이 아니라 도시 쪽을 가리켰다."],
+      ["q_v9", "증거가 모자라다", "아딜의 부러진 바퀴살을 고치고, 밤마다 우물에 귀를 대는 까닭을 들었다."],
+      ["q_v10", "창고 안으로", "물값 대신 사람을 받은 장부와, 바닥을 가리키는 작은 세모 셋을 찾았다."],
+      ["q_v11", "창고 감독 바산", "창고 감독 바산과 싸웠다. 깨진 항아리 한가운데 칼을 들고 선 사람은 나뿐이었다."],
+      ["q_v12", "등을 돌린 거리", "쏟아진 물 앞에서 도시 사람들과 마주 섰다."],
+      ["q_v13", "초록 계약서", "이드라가 내민 계약서를 받아 들었다. 끝나는 날은 적혀 있지 않았다."],
+      ["q_v14", "작은 글씨", "사바와 아딜 곁에서 계약서의 작은 글씨를 끝까지 읽고, 알면서도 이름을 적었다."],
+      ["q_v15", "내려가는 두레박", "하늘이 동전만 해질 때까지 내려갔다. 벽에는 손톱으로 날짜를 센 자국이 있었다."],
+      ["q_v16", "첫 근무", "결정 전갈에게서 일꾼들을 지켰다. 호위가 지키는 것은 사람이 아니라 문이었다."],
+      ["q_v17", "물을 먹는 돌", "검은 결정이 물을 먹고 자란다는 것을 알았다. 갇혀 있던 방패잡이 다몬을 만났다."],
+      ["q_v18", "사흘", "레안드로와 코리나는 사흘 전 밤 북쪽으로 실려 갔다. 등 뒤에서 빗장이 떨어졌다."],
+      ["q_v19", "숨 고르는 법", "넷을 세며 들이마시고, 더 길게 내쉬었다. 벽 너머에서 모두가 같은 박자로 숨을 쉬고 있었다."],
+      ["q_v20", "네 사람의 조각", "물길, 시간, 열쇠, 나가는 자리. 십 년 동안 한 사람씩만 알고 있던 것이 한자리에 모였다."],
+      ["q_v21", "교대 시간", "마흔 번 숨을 쉬는 동안 열쇠를 가져왔다. 고맙다는 말은 안 한다던 노인이 수레를 엎었다."],
+      ["q_v22", "숨이 막히는 갱", "검은 가루 속을 한 줄로 걸었다. 쓰러진 아이 앞에 서서 떨어지는 돌을 쳐 냈다."],
+      ["q_v23", "수문 앞의 바산", "벽에 있던 가장 오래된 자국은 바산의 것이었다. 바산이 무거운 바퀴를 함께 잡았다."],
+      ["q_v24", "솟아오른 우물", "십 년 동안 마른 우물에서 물이 솟고, 사라졌던 사람들이 돌아왔다. 온 도시가 보았다."],
+      ["q_v25", "물이 끊긴 아침", "분수가 멎자 도시가 둘로 갈라졌다. 초록 깃발을 건 집에만 물을 준다고 했다."],
+      ["q_v26", "사바의 고백", "좋은 일이라고 권한 사람은 사바였다. 그 종이를 들고, 사바가 길드의 깃발을 내렸다."],
+      ["q_v27", "우물 세 곳", "도르래와 두레박과 돌 테. 손이 모이자 하루 만에 우물 셋이 살아났다."],
+      ["q_v28", "우물을 지키는 밤", "우물을 부수러 온 도적이 우물 앞에서 멈췄다. 그들도 외상 물을 마신 사람들이었다."],
+      ["q_v29", "이름을 읽는 아침", "장부에 없던 이름을 저마다 소리 내어 읽었다. 초록 깃발이 하나씩 내려갔다."],
       ["q_w1", "서쪽으로 가는 채비", "카시안의 추천서를 들고, 서쪽으로 떠날 채비를 마쳤다."],
       ["q_w2", "서부 고갯길", "서부 고갯길에서 버려진 수송 우리를 보고, 아글라이아에 닿았다."],
       ["q_w3", "빛의 감찰관", "감찰관 셀레네 앞에서 손목의 낙인을 어떻게 할지 정했다."],
@@ -1419,7 +1500,7 @@ window.AU = window.AU || {};
       ["q_t7", "꺼진 등대", "꺼진 등대 꼭대기에서 밤물결 제독 포르키스와 마주했다."],
       ["q_t8", "다섯 번째 조각", "셋이 함께 등대 불을 켜고 해적의 봉인 조각을 받았다. 다섯 조각이 모두 모였다."]]
   };
-  const ACT_NAMES = { a1: "1막 · 항구도시 포르투 노바", a2: "2막 · 서쪽의 그늘", a3: "3막 · 바람의 후손", a4: "4막 · 별을 읽는 사람", a5: "5막 · 아르케아의 뿌리", a6: "6막 · 그림자의 몫", a7: "7막 · 바다의 몫" };
+  const ACT_NAMES = { a1: "1막 · 항구도시 포르투 노바", get a2() { const S = AU.G && AU.G.S; return S && S.quests.q_w1 ? "2막 · 서쪽의 그늘" : "2막 · 사막의 교역 도시"; }, a3: "3막 · 바람의 후손", a4: "4막 · 별을 읽는 사람", a5: "5막 · 아르케아의 뿌리", a6: "6막 · 그림자의 몫", a7: "7막 · 바다의 몫" };
   const qDone = (id) => { const q = AU.G.S.quests && AU.G.S.quests[id]; return !!(q && q.state === "done"); };
   const cardImg = (qid) => { const q = AU.QUESTS[qid], m = q && AU.MAPS[q.area], a = m && AU.ASSETS[m.bg]; return a ? a.path : null; };
   const PRO_STEPS = [["stele_read", "마을길 끝의 기념비를 읽었다"], ["banners_done", "축제 깃발을 깃대에 달았다"], ["temple_work_complete", "신전 건축 현장에서 아버지를 도왔다"], ["festival_interaction_complete", "축제 광장에서 주민들과 이야기를 나눴다"], ["father_final_conversation_complete", "아버지와 마지막 이야기를 나눴다"], ["metal_fragment_acquired", "의문의 금속 조각을 손에 넣었다"], ["carpenter_bag_acquired", "목수 도구 가방을 챙겼다"], ["arkea_escape_complete", "아르케아를 탈출했다"], ["porto_nova_reached", "포르투 노바에 도착했다"]];
@@ -1691,6 +1772,8 @@ window.AU = window.AU || {};
         h("div", null, h("h4", { text: "설문 기록(PSS·PERMA)" }), btn(AU.Survey && AU.Survey.enabled() ? "설문 기능 끄기" : "설문 기능 켜기", "mini", () => { AU.Survey.setEnabled(!AU.Survey.enabled()); UI.renderWin(); }, { "data-dev": "survey-toggle" }), btn("PSS CSV", "mini", () => AU.Survey.download("pss"), { "data-dev": "survey-csv-pss" }), btn("PERMA CSV", "mini", () => AU.Survey.download("perma"), { "data-dev": "survey-csv-perma" }), btn("설문 기록 모두 지우기", "mini danger", () => { if (confirm("이 기기의 설문 응답을 모두 지웁니다.")) { AU.Survey.resetAll(); UI.renderWin(); } }, { "data-dev": "survey-reset" }), h("p", { class: "note", text: "기본은 꺼짐. 주소 끝에 ?survey=1 로도 켤 수 있습니다. 사용 허가·연구 승인 전에는 이용자에게 켜지 않습니다." })),
         h("div", null, h("h4", { text: "마음 기록 인터페이스 시험" }), btn("PSS 샘플 기록 추가", "mini", () => AU.G.addCheckin({ scale: "PSS", score: 12, items: null, source: "dev-sample" })), h("p", { class: "note", text: "기록 " + S.mind.checkins.length + "건. 게임 자원과 별도 저장되며, 점수→" + C.fatigue.name + " 환산은 하지 않습니다." }))));
     const PR = AU.Prologue, grid = b.querySelector(".devgrid");
+    // 12-27 이야기 건너뛰기 단추는 캐릭터를 되돌릴 수 없게 바꾸므로 시험 모드(따로 저장)에서만 보임. 원래 캐릭터로는 '장면 이동'을 씀
+    if (AU.Test && !AU.Test.on) { const o = AU.Test.opener("btn mini"); if (o && grid) grid.prepend(h("div", null, h("h4", { text: "이야기 장면" }), o, h("p", { class: "note", text: "시험 모드로 따로 열려서 지금 캐릭터는 바뀌지 않습니다." }))); return; }
     // 12-11 이미 그 막 이후까지 진행한 캐릭터는 되돌리지 못함(퀘스트·레벨·전직이 그대로 남아 버튼이 아무 일도 안 한 것처럼 보였음). k: 2막=0, 2막 2장=1, 3막=2 … 7막=6
     const pastAct = (k) => { const past = Object.keys(AU.G.S.quests).some((id) => { const m = /^q_([wxndort])[0-9]/.exec(id); return m && "wxndort".indexOf(m[1]) >= k; }); if (past) AU.G.toast("이 캐릭터는 이미 그 뒤까지 진행해서 되돌릴 수 없습니다. 새 캐릭터로 시작한 뒤 눌러 주세요.", "warn"); return past; };
     if (AU.Act2 && grid) grid.append(h("div", null, h("h4", { text: "2막~7막" }), btn("2막 첫머리로(Lv.15)", "mini", () => { if (pastAct(0)) return; if (!confirm("지금 캐릭터를 1막 완료 상태(Lv.15)로 바꿉니다. 되돌릴 수 없어요. 계속할까요?")) return; UI.close(); AU.Act2.devStart(); }, { "data-dev": "act2" }), [[2, "2막 2장으로(Lv.20)"], [3, "3막 첫머리로(Lv.24)"], [4, "4막 첫머리로(Lv.29)"], [5, "5막 첫머리로(Lv.35)"], [6, "6막 첫머리로(Lv.41)"], [7, "7막 첫머리로(Lv.45)"]].map(([n, t]) => btn(t, "mini", () => { if (pastAct(n - 1)) return; if (!confirm("지금 캐릭터를 그 시점까지 마친 상태로 바꿉니다. 되돌릴 수 없어요. 계속할까요?")) return; UI.close(); n === 7 ? AU.Act7.devStart() : n === 6 ? AU.Act6.devStart() : n === 5 ? AU.Act5.devStart() : n === 4 ? AU.Act4.devStart() : AU.Act3.devStart(n); }))));

@@ -16,12 +16,25 @@ OnOff.UsageDash = (function () {
   async function loadNames() {
     if (names) return names;
     const out = { chapters: [], maps: {}, ids: {} }, base = "games/autelia/", get = (u) => fetch(u, { cache: "no-cache" }).then((r) => (r.ok ? r.text() : "")).catch(() => "");
-    const list = [...(await get(base + "index.html")).matchAll(/<script src="(js\/(?:data|story|act|area|east|porto)[\w]*\.js)/g)].map((m) => m[1]);
-    (await Promise.all(list.map((f) => get(base + f)))).forEach((t) => {
-      for (const m of t.matchAll(/act:\s*(\d+),\s*ch:\s*(\d+),\s*title:\s*"([^"]+)",\s*ids:\s*\[([^\]]*)\]/g)) { const ids = [...m[4].matchAll(/"(\w+)"/g)].map((x) => x[1]); out.chapters.push({ act: +m[1], ch: +m[2], title: m[3], ids }); ids.forEach((i) => { out.ids[i] = m[1] + "-" + m[2]; }); }
-      for (const m of t.matchAll(/(?:AU\.MAPS\.)?(\w+)\s*[:=]\s*(?:field\((?:"\w+",\s*)?)?\{\s*name:\s*"([^"]+)",\s*bg:/g)) out.maps[m[1].toLowerCase()] = m[2];
-      for (const m of t.matchAll(/add\("(\w+)",\s*"\w+",\s*\{\s*name:\s*"([^"]+)"/g)) out.maps[m[1].toLowerCase()] = m[2];
+    const list = [...(await get(base + "index.html")).matchAll(/<script[^>]*? src="(js\/(?:data|story|act|area|east|porto|hide)[\w]*\.js)/g)].map((m) => m[1]);
+    const texts = (await Promise.all(list.map((f) => get(base + f)))).map((t) => t.replace(/^\s*\/\/.*$/gm, "")), later = [];
+    const lits = (x) => [...x.matchAll(/"(\w+)"/g)].map((m) => m[1]);
+    texts.forEach((t) => {
+      // 목록을 이름으로 적은 곳(ids: TEN.slice(), Q 등)은 같은 파일에서 그 이름의 값을 찾아 씀
+      const val = (x) => { const w = /^\s*(\w+)/.exec(x), m = w && !/^\s*["[]/.test(x) && new RegExp("\\b" + w[1] + "\\s*=\\s*(\\[[^\\]]*\\]|\"\\w+\")").exec(t); return lits(m ? m[1] : x); };
+      for (const m of t.matchAll(/act:\s*(\d+),\s*ch:\s*(\d+),\s*title:\s*"([^"]+)",\s*ids:\s*(\[[^\]]*\]|[\w.]+)/g)) out.chapters.push({ act: +m[1], ch: +m[2], title: m[3], ids: val(m[4]) });
+      // 나중에 장에 이어 붙인 퀘스트: CHAPTERS.find(…).ids.push(…) / .ids.splice(…)
+      t.split("\n").forEach((line) => { if (!/CHAPTERS\.find\(/.test(line)) return;
+        const at = /act === (\d+)/.exec(line), ch = /\bch === (\d+)/.exec(line), has = /includes\("(\w+)"\)/.exec(line), where = { act: at && +at[1], ch: ch && +ch[1], has: has && has[1] };
+        for (const m of line.matchAll(/ids\.splice\([\w.]*indexOf\("(\w+)"\),\s*0,\s*([^)]+)\)/g)) later.push(Object.assign({ before: m[1], add: val(m[2]) }, where));
+        for (const m of line.matchAll(/ids\.push\(([^)]*)\)/g)) later.push(Object.assign({ add: val(m[1]) }, where)); });
+      // 장소: AU.MAPS.이름 = { name: "…" }, AU.MAPS[변수] = …, add("이름", { name: … }), 이름: { name: …, bg: … }
+      for (const m of t.matchAll(/(?:MAPS\.(\w+)\s*=|MAPS\[\s*("?\w+"?)\s*\]\s*=|\badd\(\s*("\w+")\s*,|(\w+)\s*[:=])\s*(?:Object\.assign\(\s*)?(?:"\w+",\s*)?(?:field\((?:"\w+",\s*)?)?\{\s*name:\s*"([^"]+)"(,\s*bg:)?/g)) {
+        const id = m[1] || (m[2] || m[3] ? val(m[2] || m[3])[0] : m[6] ? m[4] : ""); if (id) out.maps[id.toLowerCase()] = m[5];
+      }
     });
+    later.forEach((x) => { const c = out.chapters.find((c) => (x.act == null || c.act === x.act) && (x.ch == null || c.ch === x.ch) && (!x.has || c.ids.includes(x.has))); if (!c) return; const i = x.before ? c.ids.indexOf(x.before) : -1; if (i >= 0) c.ids.splice(i, 0, ...x.add); else c.ids.push(...x.add); });
+    out.chapters.forEach((c) => c.ids.forEach((i) => { out.ids[i] = c.act + "-" + c.ch; }));
     out.chapters.sort((a, b) => a.act - b.act || a.ch - b.ch);
     return (names = out);
   }

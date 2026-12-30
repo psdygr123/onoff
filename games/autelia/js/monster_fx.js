@@ -1,6 +1,6 @@
 /* 12-10 몬스터 공격 이펙트: 몬스터마다 색과 모양을 정해 공격 동작에 이펙트를 붙입니다.
    기존 코드는 바꾸지 않고 World의 함수를 감싸서 더합니다(sfx_wire.js와 같은 방식). 이 파일이 없어도 게임은 그대로 동작합니다.
-   - 준비 동작(windup): 몸 쪽으로 빨려 드는 기운
+   - 준비 동작(windup)에는 아무 표시도 그리지 않음(12-29 동그란 고리를 없앰. 자세만 보고 알아봄)
    - 돌진(lunge): 지나간 자리에 흙먼지·그림자·잎·불씨 등
    - 돌진에 맞음: 할퀸 자국·칼자국·독니 등
    - 내려치기(slam): 몬스터 색의 충격 고리 + 돌·얼음·잎·불씨 파편이나 빛기둥
@@ -13,7 +13,10 @@ window.AU = window.AU || {};
   AU.MON_FX = {
     // 1막
     fox: D("#E8A15A", "dust", "claw"), wild_boar: D("#B08A5A", "dust", "bash"), snake: D("#8BCF5A", "dust", "fang"), rat: D("#A79C8E", "dust", "claw"), crab: D("#7CC7F2", "water", "bash"),
-    trial_boss: D("#8C6CD6", "shadow", "bash", "shadow", "shadow"),
+    trial_boss: D("#8C6CD6", "shadow", "bash", "shadow", "shadow"), umbra_boss: D("#8C6CD6", "shadow", "bash", "shadow", "shadow"),
+    lab_thrower: D("#A66BE8", "dust", "bash"), lab_injector: D("#A66BE8", "dust", "bash"), lab_summoner: D("#A66BE8", "dust", "bash"), hide_viren_mut: D("#A66BE8", "dust", "bash", "crystal"),
+    hide_researcher: D("#A66BE8", "dust", "bash", null, "flask"), hide_viren2: D("#A66BE8", "dust", "bash", null, "flask"),   // 바닥에 약병을 굴림
+    green_guard: D("#7FC4A4", "dust", "bash", "rock", "surge"), vasan_gate: D("#7CC7E6", "dust", "bash", "rock", "surge"),   // 바닥을 훑는 물살
     // 2막 서부
     west_wolf: D("#C9C2B5", "dust", "claw"), west_smuggler: D("#9ED8F0", "dust", "blade"), quarry_beast: D("#9ED8F0", "dust", "bash", "crystal"), iron_soldier: D("#B8BEC6", "dust", "blade"), iron_keeper: D("#B8BEC6", "dust", "blade"),
     black_captain: D("#9AA1AC", "shadow", "blade", "rock", "iron"),
@@ -34,7 +37,7 @@ window.AU = window.AU || {};
     // 6막 포르투 노바 지하
     canal_leech: D("#8E6BC9", "dust", "fang", null, "dirt"), shadow_thief: D("#4E4A66", "shadow", "blade"), clock_guard: D("#C9A15A", "dust", "bash", "rock"), crystal_chimera: D("#B48CFF", "wisp", "claw", null, "shadow"), shadow_eater: D("#3A3550", "shadow", "claw", "shadow", "shadow"),
     // 7막 남쪽 바다
-    coral_crab: D("#E07A5F", "dust", "claw", null, "dirt"), fog_jelly: D("#9FE3F0", "wisp", "fang"), drowned_sailor: D("#3F6E7A", "wisp", "blade"), barnacle_golem: D("#8A8F7A", "dust", "bash", "rock"), phorkys: D("#24485A", "wisp", "bash", "wisp", "wisp")
+    coral_crab: D("#E07A5F", "dust", "claw", null, "dirt"), fog_jelly: D("#9FE3F0", "wisp", "fang"), drowned_sailor: D("#3F6E7A", "wisp", "blade"), barnacle_golem: D("#8A8F7A", "dust", "bash", "rock"), phorkys: D("#24485A", "wisp", "bash", "wisp", "surge")
   };
   const DEF = D("#D9C79A", "dust", "bash", "rock", null);
   const fxOf = (m) => {
@@ -43,13 +46,15 @@ window.AU = window.AU || {};
   };
   const R = (a, b) => a + Math.random() * (b - a), MAX = 360;
   // GPT로 받은 이펙트 그림(assets/fx/mfx_*.webp). 아직 못 불러왔으면 캔버스 도형으로 대신 그림
-  const IMG = {}; for (const n of ["flame", "spore", "holy", "shadow", "water", "star", "page", "dirt", "claw", "blade", "burst", "slam", "p_slash", "p_strike", "p_spin", "p_heal", "p_guard", "p_hit", "levelup", "summon", "boss_in", "dash", "potion", "death"]) { const im = new Image(); im.onload = () => { IMG[n] = im; }; im.src = "assets/fx/mfx_" + n + ".webp?v=1"; }
+  const IMG = {}; AU.Img.after(() => { for (const n of ["flame", "spore", "holy", "shadow", "water", "star", "page", "dirt", "claw", "blade", "burst", "slam", "p_slash", "p_strike", "p_spin", "p_heal", "p_guard", "p_hit", "levelup", "summon", "boss_in", "dash", "potion", "death"]) { const im = new Image(); im.onload = () => { IMG[n] = im; }; im.src = "assets/fx/mfx_" + n + ".webp?v=1"; } });   // 12-29 첫 장소의 그림이 다 온 뒤에 받음
   const TINT = {};   // 몬스터 색으로 물들인 그림(그림·색·세기별로 한 번만 만듦)
   const tinted = (n, c, a) => { const im = IMG[n]; if (!im) return null; if (!c || !a) return im; const key = n + c + a; if (TINT[key]) return TINT[key]; const cv = document.createElement("canvas"); cv.width = im.width; cv.height = im.height; const x = cv.getContext("2d"); x.drawImage(im, 0, 0); x.globalCompositeOperation = "source-atop"; x.globalAlpha = a; x.fillStyle = c; x.fillRect(0, 0, cv.width, cv.height); return (TINT[key] = cv); };
   const img = (w, n, x, y, o) => { if (!IMG[n]) return false; push(w, Object.assign({ kind: "mimg", n, x, y, t: 0, dur: 0.35, w: 120, dir: 1, tint: null, ta: 0, grow: 0.3, base: false }, o)); return true; };
   const push = (w, f) => { if (w.fx.length < MAX) w.fx.push(f); };
   // 날아가는 조각 하나: 위치 = 시작 + 속도×t + 중력
   const bit = (w, x, y, o) => push(w, Object.assign({ kind: "mbit", x, y, t: 0, dur: 0.5, vx: 0, vy: 0, g: 0, size: 5, shape: "dot", rot: R(0, 6.28), spin: R(-8, 8) }, o));
+
+  AU.MFX = { bit, img, push, tinted, R };   // attacks.js가 같은 조각·그림을 씀
 
   const wrap = (name, before, after) => {
     const orig = W[name]; if (typeof orig !== "function") return;
@@ -60,12 +65,6 @@ window.AU = window.AU || {};
       return r;
     };
   };
-
-  /* ---------- 준비 동작: 바깥에서 몸 쪽으로 모이는 기운 ---------- */
-  wrap("startAttack", null, function (_, r, a) {
-    const m = a[0], f = fxOf(m), h = m.d.h || 90;
-    push(this, { kind: "mcharge", x: m.x, y: m.y - h * 0.5, t: 0, dur: Math.max(0.4, m.wt || 0.5), r: Math.max(60, (m.d.w || 80) * 0.8), color: f.c, boss: !!m.d.boss });
-  });
 
   /* ---------- 내려치기·쏘기: 기본 보라색을 몬스터 색으로 바꾸고 파편을 더함 ---------- */
   wrap("bossStrike", function (m) { return this.fx.length; }, function (n0, r, a) {
@@ -85,8 +84,8 @@ window.AU = window.AU || {};
         push(this, { kind: "mcrack", x: m.x, y: m.y - 2, t: 0, dur: 0.9, r: Rr * 0.8, color: shape === "ember" ? "#FF7A2E" : "rgba(40,30,20,.75)", seed: Math.random() * 100 });
       }
     } else if (m.pat === "wave") {
-      const q = this.projs[this.projs.length - 1]; if (q && q.owner === m) { q.fx = f; q.seed = Math.random() * 10; }
-      for (let i = 0; i < 6; i++) bit(this, m.x + m.dir * (m.d.w || 80) * 0.5, m.y - 30, { vx: m.dir * R(40, 160), vy: R(-120, 20), dur: 0.35, size: R(3, 5), shape: "glow", color: f.c });
+      const q = this.projs[this.projs.length - 1]; if (q && q.owner === m) { q.fx = f; q.seed = Math.random() * 10; if (f.pj === "flask") q.flask = true; }
+      if (!m.d.lift && !m.atk) for (let i = 0; i < 6; i++) bit(this, m.x + m.dir * ((m.d.w || 80) * 0.5 + i * 7), m.y - 30, f.pj === "surge" ? { vx: m.dir * R(40, 180), vy: R(-260, -80), g: 760, dur: 0.5, size: R(3, 6), shape: "drop", color: "#E6F6FC" } : { vx: m.dir * R(40, 160), vy: R(-120, 20), dur: 0.35, size: R(3, 5), shape: "glow", color: f.c });   // 손으로 던지는 물건에는 빛 알갱이를 붙이지 않음
     }
   });
 
@@ -115,7 +114,9 @@ window.AU = window.AU || {};
       else if (f.pj === "shadow") bit(this, q.x - q.dir * 18, y, { vx: -q.dir * 20, vy: R(-20, 10), dur: 0.45, size: R(10, 16), shape: "smoke", color: f.c });
       else if (f.pj === "page") bit(this, q.x - q.dir * 18, y, { vx: -q.dir * R(20, 50), vy: R(-30, 30), g: 60, dur: 0.6, size: R(5, 7), shape: "paper", color: "#F4EBD6" });
       else if (f.pj === "dirt") bit(this, q.x - q.dir * 14, q.y - 6, { vx: -q.dir * R(20, 60), vy: R(-140, -60), g: 800, dur: 0.4, size: R(3, 5), shape: "rock", color: f.c });
-      else if (f.pj !== "crescent") bit(this, q.x - q.dir * 22, y, { vx: -q.dir * R(10, 40), vy: R(-20, 20), dur: 0.35, size: R(2.5, 4), shape: "glow", color: f.c });
+      else if (f.pj === "surge") { bit(this, q.x + q.dir * R(0, 40), q.y - R(20, 66), { vx: q.dir * R(20, 120), vy: R(-190, -60), g: 760, dur: 0.5, size: R(2.5, 5), shape: "drop", color: "#E6F6FC" }); bit(this, q.x - q.dir * R(30, 70), q.y - 6, { vx: -q.dir * R(10, 40), vy: R(-50, -10), g: 200, dur: 0.45, size: R(8, 14), shape: "smoke", color: f.c }); }
+      else if (f.pj === "iron") bit(this, q.x - q.dir * 24, y + R(-34, 34), { vx: -q.dir * R(30, 90), vy: R(-30, 40), g: 200, dur: 0.4, size: R(2, 3.5), shape: "ember", color: "#C9D6E6" });
+      else if (f.pj !== "crescent" && f.pj !== "flask") bit(this, q.x - q.dir * 22, y, { vx: -q.dir * R(10, 40), vy: R(-20, 20), dur: 0.35, size: R(2.5, 4), shape: "glow", color: f.c });
     }
   });
 
@@ -123,7 +124,8 @@ window.AU = window.AU || {};
   wrap("hurtPlayer", function (m) { return AU.G && AU.G.S ? AU.G.S.hp : 0; }, function (hp0, r, a) {
     const m = a[0], S = AU.G.S, p = this.player; if (!m || !(S.hp < hp0)) return;
     const f = fxOf(m), x = p.x, y = p.y - 64, dir = Math.sign(x - m.x) || 1;
-    if (m.state === "lunge") {
+    if (m.atk && m.atk.fx) f.hit = m.atk.fx;
+    if (m.state === "lunge" || (m.atk && m.atk.fx && (m.state === "strike" || m.state === "recover"))) {
       if (f.hit === "claw") img(this, "claw", x, y, { w: 120, dir: -dir, tint: f.c, ta: 0.35, dur: 0.3, grow: 0.15 }) || push(this, { kind: "mclaw", x, y, t: 0, dur: 0.32, dir, color: "#FFFFFF", glow: f.c, n: 3 });
       else if (f.hit === "blade") img(this, "blade", x - dir * 10, y, { w: 140, dir, tint: f.c, ta: 0.3, dur: 0.28, grow: 0.2 }) || push(this, { kind: "mclaw", x, y, t: 0, dur: 0.28, dir, color: "#FFFFFF", glow: f.c, n: 1, wide: true });
       else if (f.hit === "fang") { push(this, { kind: "mbite", x, y, t: 0, dur: 0.35, color: f.c }); for (let i = 0; i < 5; i++) bit(this, x + R(-10, 10), y + 10, { vx: R(-40, 40), vy: R(-60, 0), g: 700, dur: 0.5, size: 3.5, shape: "drop", color: f.c }); }
@@ -162,11 +164,7 @@ window.AU = window.AU || {};
       if (f.kind === "mimg") {   // 그림 이펙트: 살짝 커지며 사라짐(base=true면 바닥 기준)
         const im = tinted(f.n, f.tint, f.ta); if (im) { const s = 1 + f.grow * Math.min(1, k * 2), w = f.w * s, h = w * im.height / im.width; ctx.globalAlpha = k < 0.35 ? 1 : 1 - (k - 0.35) / 0.65; ctx.translate(f.x, f.y); ctx.scale(f.dir, 1); ctx.drawImage(im, -w / 2, f.base ? -h : -h / 2, w, h); }
       } else       if (f.kind === "mbit") drawBit(ctx, f, k);
-      else if (f.kind === "mcharge") {   // 준비 동작: 바깥 고리가 몸 쪽으로 줄어듦 + 빛 알갱이가 빨려 듦
-        ctx.globalCompositeOperation = "lighter"; ctx.strokeStyle = f.color; ctx.fillStyle = f.color;
-        const rr = f.r * (1.2 - k); ctx.globalAlpha = 0.25 + 0.45 * k; ctx.lineWidth = f.boss ? 4 : 2.5; ctx.beginPath(); ctx.ellipse(f.x, f.y, rr, rr * 0.8, 0, 0, 7); ctx.stroke();
-        for (let i = 0; i < (f.boss ? 10 : 6); i++) { const a = i * 2.39 + f.t * 2, d = f.r * (1.3 - k) * (0.8 + (i % 3) * 0.15); ctx.globalAlpha = 0.7 * k + 0.2; ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d * 0.8, 3, 0, 7); ctx.fill(); }
-      } else if (f.kind === "mclaw") {   // 할퀸 자국(3줄) 또는 칼자국(1줄)
+      else if (f.kind === "mclaw") {   // 할퀸 자국(3줄) 또는 칼자국(1줄)
         ctx.translate(f.x, f.y); ctx.scale(f.dir, 1); ctx.lineCap = "round"; const grow = Math.min(1, k * 3), L = f.wide ? 90 : 60;
         for (let i = 0; i < f.n; i++) {
           const o = (i - (f.n - 1) / 2) * 16; ctx.globalAlpha = 1 - k;
@@ -190,16 +188,34 @@ window.AU = window.AU || {};
     ctx.restore();
   };
 
+  for (const k in AU.MON_FX) { const a = { surge: "atk_surge", iron: "atk_ironwave" }[AU.MON_FX[k].pj], d = AU.MONSTERS[k]; if (a && d) d.pjArt = a; }   // 장소별 그림 목록이 미리 받게 함
   /* ---------- 쏘는 공격의 모양 ---------- */
+  // 물살: 바닥을 훑고 오는 물결 하나. 결마다 겹쳐 칠하고 앞 끝이 말려 부서짐(그림 atk_surge가 오면 그것을 씀)
+  const surge = (ctx, q, c) => {
+    const T = q.t, born = Math.min(1, T / 0.2), end = Math.max(0, Math.min(1, (q.life - T) / 0.25)), k = born * (0.6 + 0.4 * end), wob = Math.sin(T * 13) * 3; ctx.save(); ctx.globalAlpha = end; ctx.translate(q.x, q.y + 3); ctx.scale(q.dir, 1);
+    if (AU.Img.has("atk_surge")) { const im = AU.Img.get("atk_surge"), h = 100 * k, w = h * 0.74 * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, 62 - w, 4 - h + Math.sin(q.t * 16) * 2, w, h); ctx.restore(); return; }
+    ctx.scale(1, k); const body = (o, a) => { ctx.beginPath(); ctx.moveTo(-104 + o, 2); ctx.bezierCurveTo(-70 + o, -8, -36 + o, -26 + a, -8 + o, -58 + a + wob); ctx.bezierCurveTo(8 + o, -80 + a, 44 + o, -82 + a, 54, -50 + a * 0.5); ctx.bezierCurveTo(42, -60 + a, 30, -50 + a, 30, -32); ctx.bezierCurveTo(30, -14, 44, -4, 66, 2); ctx.closePath(); };
+    let g = ctx.createLinearGradient(0, -84, 0, 2); g.addColorStop(0, "#EAF7FC"); g.addColorStop(0.28, c); g.addColorStop(1, "#2C5F7E"); body(0, 0); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "rgba(38,66,84,.75)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); body(0, 0); ctx.clip(); ctx.lineCap = "round"; for (let i = 0; i < 5; i++) { ctx.strokeStyle = i % 2 ? "rgba(255,255,255,.4)" : "rgba(30,72,98,.28)"; ctx.lineWidth = 5 - i * 0.6; ctx.beginPath(); ctx.moveTo(-92 + i * 12, 2 - i * 3); ctx.bezierCurveTo(-50 + i * 9, -14 - i * 5, -22 + i * 9, -34 - i * 5 + wob, 6 + i * 8, -66 + i * 9); ctx.stroke(); } ctx.restore();
+    const foam = [[56, -47, 5], [54, -55, 7], [47, -63, 8], [38, -70, 8.5], [27, -75, 8], [15, -75, 6.5], [4, -70, 4.5], [60, -38, 3.6], [64, -52, 2.6], [70, 0, 4], [63, -4, 6.5], [53, -5, 6.5], [44, -2, 5], [36, 0, 3.5]];   // 부서지는 앞 끝: 그늘을 깔고 흰 거품을 겹침
+    for (const [c2, dx, dy, m] of [["#7FB6CF", -2.5, 3, 1.08], ["#D6EEF7", -0.5, 0.8, 1], ["#FFFFFF", 1.2, -1.6, 0.62]]) { ctx.fillStyle = c2; ctx.beginPath(); for (const [x, y, r] of foam) { const px = x + dx + Math.sin(T * 17 + x) * 1.6, py = Math.min(1, y + dy + (y < -20 ? wob * 0.5 : 0) + Math.cos(T * 15 + x) * 1.4); ctx.moveTo(px + r * m, py); ctx.arc(px, py, r * m, 0, 7); } ctx.fill(); }
+    ctx.restore();
+  };
   const origProjs = W.drawProjs;
   W.drawProjs = function (ctx) {
     const rest = [];
     for (const q of this.projs) {
-      const f = q.fx; if (!f || f.pj === "crescent") { rest.push(q); continue; }
+      const f = q.fx; if (!f || q.own || q.flask || (f.pj !== "surge" && q.owner.d.projDraw)) { rest.push(q); continue; }
+      if (f.pj === "surge") { surge(ctx, q, f.c); continue; }
+      if (f.pj === "crescent" && !IMG.blade) { rest.push(q); continue; }
       const T = q.t, x = q.x, y = q.y - 30, c = f.c; ctx.save();
       try {
-        const PJ = { flame: ["flame", 120], spore: ["spore", 100], holy: ["holy", 140], star: ["star", 110], shadow: ["shadow", 120], page: ["page", 110], dirt: ["dirt", 100], water: ["water", 100], orb: ["water", 100] }[f.pj], im = PJ && tinted(PJ[0], f.pj === "shadow" ? c : f.pj === "orb" ? c : null, f.pj === "shadow" ? 0.75 : f.pj === "orb" ? 0.55 : 0);
-        if (im) { const w = PJ[1], h = w * im.height / im.width, bob = f.pj === "spore" ? Math.sin(T * 9) * 6 : f.pj === "page" ? Math.sin(T * 7) * 5 : 0; ctx.translate(x, (f.pj === "dirt" ? q.y - h / 2 + 4 : y) + bob); ctx.scale(q.dir, 1); ctx.drawImage(im, -w * 0.62, -h / 2, w, h); ctx.restore(); continue; }
+        const PJ = { flame: ["flame", 120], spore: ["spore", 100], holy: ["holy", 140], star: ["star", 110], shadow: ["shadow", 138], page: ["page", 110], dirt: ["dirt", 100], water: ["water", 100], orb: ["water", 100], iron: ["blade", 104], crescent: ["blade", 90] }[f.pj], im = f.pj === "iron" && AU.Img.has("atk_ironwave") ? AU.Img.get("atk_ironwave") : PJ && tinted(PJ[0], f.pj === "iron" ? "#AEBED2" : /shadow|orb|crescent/.test(f.pj) ? c : null, { shadow: 0.12, orb: 0.55, iron: 0.72, crescent: 0.45 }[f.pj] || 0);
+        if (im) {   // 손끝에서 커지며 나가고, 살아 움직이다가, 끝에서 흩어짐
+          const born = Math.min(1, T / 0.16), end = Math.min(1, (q.life - T) / 0.22), w = PJ[1] * (0.45 + 0.55 * born * (2 - born)) * (1 + 0.035 * Math.sin(T * 23 + (q.seed || 0))), h = w * im.height / im.width, bob = f.pj === "spore" ? Math.sin(T * 9) * 6 : f.pj === "page" ? Math.sin(T * 7) * 5 : f.pj === "dirt" ? 0 : Math.sin(T * 6 + (q.seed || 0)) * 2.5;
+          ctx.globalAlpha = Math.max(0, end); ctx.translate(x, (f.pj === "dirt" ? q.y - h / 2 + 4 - Math.abs(Math.sin(T * 11)) * 7 : y - (f.pj === "iron" ? 18 : 0)) + bob); ctx.scale(q.dir, 1); ctx.rotate(f.pj === "dirt" ? 0.06 * Math.sin(T * 22) : 0.03 * Math.sin(T * 8)); if (f.pj === "shadow") { const g = ctx.createRadialGradient(w * 0.12, 0, 6, w * 0.12, 0, h * 0.95); g.addColorStop(0, "rgba(170,112,255,.85)"); g.addColorStop(0.55, "rgba(140,84,236,.42)"); g.addColorStop(1, "rgba(120,70,220,0)"); ctx.fillStyle = g; ctx.fillRect(-w * 0.7, -h, w * 1.4, h * 2); }   // 어두운 바닥에서도 보이게 뒤에서 비추는 보랏빛
+          ctx.drawImage(im, -w * 0.62, -h / 2, w, h); ctx.restore(); continue;
+        }
         if (f.pj === "spore") {   // 통통 튀는 포자 세 알
           for (let i = 0; i < 3; i++) { const bx = x - q.dir * i * 18, by = y + 8 - Math.abs(Math.sin(T * 9 + i)) * 26; ctx.fillStyle = c; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(bx, by, 11 - i * 2, 0, 7); ctx.fill(); ctx.fillStyle = "#F4FFE0"; ctx.beginPath(); ctx.arc(bx - 3, by - 3, 3, 0, 7); ctx.fill(); }
         } else if (f.pj === "flame") {   // 불덩이

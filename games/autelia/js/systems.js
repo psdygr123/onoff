@@ -219,6 +219,8 @@ window.AU = window.AU || {};
       if (o.targets) return o.targets.every((t) => rec.spots && rec.spots[t]);   // 조사·수리: 지점을 모두 마쳐야 함
       return (rec.prog[i] || 0) >= (o.count || 1);
     },
+    // 12-27 after: 앞 목표를 모두 마쳐야 열리는 말 걸기·전달(순서가 있는 장면)
+    objOpen(q, rec, i) { return !q.objectives[i].after || q.objectives.every((o, j) => j >= i || this.objectiveDone(q, rec, j)); },
     startQuest(id) {
       if (this.questStatus(id) !== "available") return false;
       const q = AU.QUESTS[id];
@@ -247,7 +249,7 @@ window.AU = window.AU || {};
       if (next === "active" && !rec.noted) {
         const wk = q.objectives.findIndex((o) => (o.kind === "investigate" || o.kind === "repair") && this.objectiveDone(q, rec, q.objectives.indexOf(o)));
         const rest = q.objectives.find((o, i) => !this.objectiveDone(q, rec, i));
-        if (wk >= 0 && rest && rest.target && AU.NPCS[rest.target]) { rec.noted = true; this.toast("✔ " + (q.objectives[wk].kind === "repair" ? "수리" : "조사") + " 완료! " + AU.NPCS[rest.target].name.replace(" (임시)", "") + "에게 가서 결과를 알리세요.", "quest"); }
+        if (wk >= 0 && rest && !rest.label && rest.target && AU.NPCS[rest.target]) { rec.noted = true; this.toast("✔ " + (q.objectives[wk].kind === "repair" ? "수리" : "조사") + " 완료! " + AU.NPCS[rest.target].name.replace(" (임시)", "") + "에게 가서 결과를 알리세요.", "quest"); }
       }
       rec.state = next;
       if (next === "ready" && q.autoDone) this.turnIn(id);   // 현장 완료형: 의뢰인에게 돌아가지 않고 그 자리에서 완료
@@ -272,7 +274,7 @@ window.AU = window.AU || {};
       for (const [id, rec] of Object.entries(this.S.quests)) {
         if (rec.state !== "active") continue;
         const q = AU.QUESTS[id];
-        q.objectives.forEach((o, i) => { if (o.kind === "talk" && o.target === npcId) { if (!rec.prog[i] && o.lines && !said) said = typeof o.lines === "function" ? o.lines() : o.lines; rec.prog[i] = 1; } });
+        q.objectives.forEach((o, i) => { if (o.kind === "talk" && o.target === npcId && this.objOpen(q, rec, i)) { if (!rec.prog[i] && o.lines && !said) said = typeof o.lines === "function" ? o.lines(rec) : o.lines; rec.prog[i] = 1; } });
         this.refreshQuest(id);
       }
       this.changed();
@@ -303,7 +305,7 @@ window.AU = window.AU || {};
         const q = AU.QUESTS[id];
         for (let i = 0; i < q.objectives.length; i++) {
           const o = q.objectives[i];
-          if (o.kind === "deliver" && o.target === npcId && !this.objectiveDone(q, rec, i) && this.count(o.item) >= (o.count || 1)) {
+          if (o.kind === "deliver" && o.target === npcId && this.objOpen(q, rec, i) && !this.objectiveDone(q, rec, i) && this.count(o.item) >= (o.count || 1)) {
             this.takeItem(o.item, o.count || 1); rec.prog[i] = 1; this.refreshQuest(id);
             this.log("전달 완료: " + AU.ITEMS[o.item].name); this.save("quest"); this.changed();
             return (q.deliver && q.deliver[npcId]) || ["전해 주셔서 고맙습니다."];
@@ -927,7 +929,10 @@ window.AU = window.AU || {};
         if (bad.length) console.warn("[autelia] 알 수 없는 아이템 정리:", bad.join(", ")); }
       if (merged.quests.q_h1) AU.migrateHideout(merged);
       { const f = merged.quests.q_h1f, g = merged.quests.q_h1g;   // 12-12 아지트 개편: 4장 마무리(q_h1g)가 생기기 전 저장
-        if (f && f.state === "done" && !g) merged.quests.q_h1g = merged.quests.q_w1 ? { state: "done", prog: [1], spots: {}, doneAt: f.doneAt || "" } : { state: "active", prog: [0], spots: {} };
+        if (f && f.state === "done" && !g && !merged.quests.q_h1w) merged.quests.q_h1g = merged.quests.q_w1 ? { state: "done", prog: [1], spots: {}, doneAt: f.doneAt || "" } : { state: "active", prog: [0], spots: {} };
+        // 12-27 사이에 끼운 장면: 이미 그 뒤 이야기로 넘어간 저장에는 지난 것으로 적음(되돌아가 하지 않게)
+        const Q = merged.quests, past = (id, by) => { if (!Q[id] && by.some((k) => Q[k])) Q[id] = { state: "done", prog: [], spots: {}, doneAt: "" }; };
+        past("q_h1w", ["q_h1g"]); past("q_h1h", ["q_v1", "q_w1"]); past("q_v2n", ["q_v2"]);
         }
       { const a = merged.quests.q_h1a; if (a && a.state === "active" && (a.prog || []).length < 2) a.prog = [a.spots && a.spots.hide_cargo ? 1 : 0, 0];
         const b = merged.quests.q_h1b; if (b && b.state !== "done" && (b.prog || []).length !== 1) merged.quests.q_h1b = { state: "active", prog: [0], spots: {} };
@@ -935,8 +940,10 @@ window.AU = window.AU || {};
         const Q = merged.quests, c = Q.q_h1c, d = Q.q_h1d, e = Q.q_h1e, f = Q.q_h1f;
         if (c && c.state !== "done" && (c.prog || []).length !== 4) Q.q_h1c = { state: "active", prog: [0, 0, 0, 0], spots: {} };
         if (d && d.state !== "done" && (d.prog || []).length !== 1) Q.q_h1d = { state: "active", prog: [0], spots: {} };
-        if (e && e.state !== "done") { e.state = "done"; e.prog = [6]; if (!f) Q.q_h1f = { state: "active", prog: [0, 0], spots: {} }; }   // 늑대 습격 중이던 저장 → 바로 움브라 단계로
-        if (f && f.state !== "done" && (f.prog || []).length !== 2) Q.q_h1f = { state: "active", prog: [f.prog && f.prog[0] >= 1 ? 1 : 0, 0], spots: {} }; }   // 12-12 목표 2개(움브라 처치 + 초록 밀랍 장부 조사)   // 11-30 갱도 단계 변경(조사·늑대 처치 → 갱도 확인 후 제페토 보고)   // 11-30 외곽 1단계 목표 변경(장부 조사 → 연구원 처치): 진행 중이던 저장 정리   // 아지트 퀘스트 6단계 분할: 이전 저장의 q_h1을 단계별 기록으로 옮김   // 전직 시험 폐지: 이전 저장의 기록 제거
+        if (e && e.state !== "done") { e.state = "done"; e.prog = [6]; if (!f) Q.q_h1f = { state: "active", prog: [0, 0, 0], spots: {} }; }   // 늑대 습격 중이던 저장 → 닫힌 문부터
+        // 12-29 새 끝(문 → 탈출 → 장부, 목표 3개): 움브라를 이미 쓰러뜨린 저장은 협곡의 장부부터, 아직이면 닫힌 문부터
+        if (f && f.state !== "done" && (f.prog || []).length !== 3) { const k = !!(f.prog && f.prog[0] >= 1); Q.q_h1f = { state: "active", prog: k ? [1, 1, 0] : [0, 0, 0], spots: k ? { boss_door: true, esc_out: true } : {} }; if (merged.map === "hide_boss") merged.x = 200; }
+        if (Q.q_h1d && Q.q_h1d.state === "done" && !merged.flags.viren_crystal && !merged.flags.a1_new_end) merged.flags.a1_notice = true; }   // 옛 끝을 본 저장: 이야기가 바뀌었다는 안내를 한 번   // 12-12 목표 2개(움브라 처치 + 초록 밀랍 장부 조사)   // 11-30 갱도 단계 변경(조사·늑대 처치 → 갱도 확인 후 제페토 보고)   // 11-30 외곽 1단계 목표 변경(장부 조사 → 연구원 처치): 진행 중이던 저장 정리   // 아지트 퀘스트 6단계 분할: 이전 저장의 q_h1을 단계별 기록으로 옮김   // 전직 시험 폐지: 이전 저장의 기록 제거
       // 12-01 지금 게임에 없는 퀘스트(삭제·이름 변경된 예전 퀘스트) 기록이 남아 있으면 퀘스트창·추적창이 멈춤 → 정리. 길드 반복 의뢰(dq_/wq_)는 bounty.js가 따로 정리
       { const gone = Object.keys(merged.quests).filter((id) => !AU.QUESTS[id] && !/^(dq|wq)_/.test(id)); for (const id of gone) delete merged.quests[id]; if (gone.length) console.warn("[autelia] 없는 퀘스트 기록 정리:", gone.join(", ")); }
       // 프롤로그 추가 전(v1) 저장: 이미 시작한 본편 진행을 그대로 유지하고 프롤로그는 '완료'로 간주(필요하면 제목 화면에서 다시 볼 수 있음)

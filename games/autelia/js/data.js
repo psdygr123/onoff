@@ -146,7 +146,7 @@ AU.MAPS = {
     portals: [{ x: 100, to: "porto", toX: 2080, label: "나가기" }],
     npcs: [],
     spots: [
-      { id: "trace_stain", img: "ob_trace_stain", x: 560, w: 270 /* 바위가 하단 상태 막대에 가려 보이지 않아 크게 그림 */, kind: "investigate", label: "바위틈의 검은 얼룩", lines: ["바위틈에 말라붙은 검은 얼룩이 있습니다. 바닷물에도 씻기지 않은 듯 끈적하게 굳어 있습니다.", "짐승이 지나간 자리마다 이 얼룩이 남아 있습니다. 어둠의 기운이 짐승의 몸을 거쳐 흘러나온 흔적처럼 보입니다.", "얼룩은 창고 뒷문을 지나 뱀길 쪽으로 점점이 이어져 있습니다."] },
+      { id: "trace_stain", img: "ob_trace_stain", x: 560, w: 270 /* 바위가 하단 상태 막대에 가려 보이지 않아 크게 그림 */, kind: "investigate", label: "바위틈의 검은 얼룩", lines: ["바위틈에 말라붙은 검은 얼룩이 있습니다. 바닷물에도 씻기지 않은 듯 끈적하게 굳어 있습니다.", "짐승이 지나간 자리마다 이 얼룩이 남아 있습니다. 이상하게도 얼룩 위에는 햇빛이 들지 않습니다.", "얼룩은 창고 뒷문을 지나 뱀길 쪽으로 점점이 이어져 있습니다."] },
       { id: "trace_crate", img: "ob_trace_crystal_crate", x: 1140, kind: "investigate", label: "검은 결정이 든 상자", lines: ["상자의 옆면에 불도장이 찍혀 있습니다. 파도 같은 물결무늬입니다. 어디선가 본 듯한 모양입니다.", "열린 상자 안에 검은 결정이 가득합니다. 결정에 닿은 나무 판자가 검게 부식되어 있습니다."] }
     ],
     spawns: [], start: 220,
@@ -493,7 +493,7 @@ AU.npcQuestMark = (npcId) => {
   if (!ready && !avail && AU.G && AU.G.S) for (const id of Object.keys(AU.G.S.quests || {})) {
     const rec = AU.G.S.quests[id], q = AU.QUESTS[id]; if (!q || !rec || rec.state !== "active") continue;
     const others = q.objectives.every((o, i) => o.kind === "talk" || o.kind === "choice" || AU.G.objectiveDone(q, rec, i));
-    if (q.objectives.some((o, i) => o.target === npcId && (o.kind === "talk" || (o.kind === "choice" && others)) && !AU.G.objectiveDone(q, rec, i))) { const k = AU.questKind(id); if (better(talk, k)) talk = { mark: "▼", kind: k, color: AU.QMARK.turnin[k] }; }
+    if (q.objectives.some((o, i) => o.target === npcId && (o.kind === "talk" || (o.kind === "choice" && others)) && AU.G.objOpen(q, rec, i) && !AU.G.objectiveDone(q, rec, i))) { const k = AU.questKind(id); if (better(talk, k)) talk = { mark: "▼", kind: k, color: AU.QMARK.turnin[k] }; }
   }
   return ready || avail || talk;
 };

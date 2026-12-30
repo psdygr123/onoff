@@ -24,13 +24,21 @@ window.AU = window.AU || {};
   Object.assign(MAP_GROUP, { r_sewer: "hide_outer", r_vault: "hide_outer", r_lab: "hide_lab", r_market: "alley", r_well: "boss", t_deck: "ship", t_reef: "ship", t_wreck: "hide_outer", t_cave: "hide_tunnel", t_light: "boss" });   // 12-11 6막: 1막 아지트 곡을 다시 씀(파우스토스)
   const GAIN = { harbor: 1.7, porto: 1.8 };   // 원본 소리가 작은 곡 보정(새 곡들은 소리 크기를 맞춰 두었음)
   const CFG = { src: TRACKS.main, vol: 0.32, duckVol: 0.14, fadeInPerSec: 0.5, fadeOutPerSec: 1.6 };
-  const B = AU.Bgm = { cfg: CFG, el: null, vol: 0, failed: false, blocked: false, state: "idle", track: "main", cur: "main", group: "main", idx: {}, silentG: null, tracks: TRACKS, groups: GROUPS };
+  const B = AU.Bgm = { cfg: CFG, el: null, vol: 0, failed: false, blocked: false, state: "idle", track: "main", cur: "main", group: "main", idx: {}, silentG: null, tracks: TRACKS, groups: GROUPS, bad: {} };
+  /* 12-30 무료 음원(js/music_list.js): 파일이 준비된 곡만 장소에 연결. SWAP[맵][옛 묶음] = 새 곡 */
+  const SWAP = B.swap = {}, QUICK = { raid: true };   // QUICK: 기다리지 않고 바로 시작해 빨리 커지는 싸움 곡
+  B.wire = function () {
+    for (const k in SWAP) delete SWAP[k];
+    for (const s of AU.MUSIC || []) { if (!s.ready) continue; TRACKS[s.key] = BG + s.key + ".mp3?v=" + s.ver; GROUPS[s.key] = [s.key]; GAIN[s.key] = s.gain;
+      for (const m in s.places) { (SWAP[m] = SWAP[m] || {})[s.places[m]] = s.key; if (s.places[m] === "raid") QUICK[s.key] = true; } }
+  };
+  B.wire();
 
   function ensure() {
     if (B.el || B.failed) return B.el;
     try {
       const a = new Audio(TRACKS[B.cur] || CFG.src); a.loop = GROUPS[B.group].length === 1 && !ONE_SHOT[B.group]; a.preload = "auto"; a.volume = 0;
-      a.addEventListener("error", () => { B.failed = true; B.state = "missing"; });
+      a.addEventListener("error", () => { if (!a.error) return; if ((AU.MUSIC || []).some((s) => s.key === B.cur)) { B.bad[B.cur] = true; return; } B.failed = true; B.state = "missing"; });   // 새 곡을 못 읽으면 그 장소의 예전 곡으로 돌아감
       a.addEventListener("ended", () => { const g = B.group, L = GROUPS[g]; if (ONE_SHOT[g]) { B.silentG = g; return; } if (L.length > 1) B.idx[g] = ((B.idx[g] || 0) + 1) % L.length; });
       B.el = a;
     } catch (e) { B.failed = true; }
@@ -66,8 +74,8 @@ window.AU = window.AU || {};
     if (P && P.on) { if (P.introOn) return "intro"; if (B.endShown()) return "ending"; const st = AU.G && AU.G.S && AU.G.S.prologue && AU.G.S.prologue.state; if (st === "SCENE_06_PORT_VIEW") return "town"; if (st === "SCENE_02_FESTIVAL" && B.hasFestival) return "festival"; return st === "SCENE_03_ATTACK" || (st === "SCENE_04_FATHER" && P.v && P.v.brawl) ? "raid" : ((st === "SCENE_04_FATHER" || st === "SCENE_05_ESCAPE") && B.hasElegy) ? "elegy" : "arkea"; }   // 11-24: 유언 → 탈출까지 슬픈 곡 유지, 11-25: 항구 도시 소개 장면(SCENE_06)부터는 포르투 노바 새 곡을 처음부터 재생
     const me = AU.UI && AU.UI.modalEl; if (me && !me.classList.contains("hidden") && me.querySelector(".guided")) return "breath";
     const W = AU.World, m = W && W.map; if (!m) return "main";
-    if ((W.monsters || []).some((q) => q.alive && q.d && q.d.boss)) return "boss";
-    return MAP_GROUP[W.mapId] || MAP_GROUP[m.parent] || "main";
+    const g = (W.monsters || []).some((q) => q.alive && q.d && q.d.boss) ? "boss" : (m.bgm && (typeof m.bgm === "function" ? m.bgm() : m.bgm)) || MAP_GROUP[W.mapId] || MAP_GROUP[m.parent] || "main";
+    const nw = SWAP[W.mapId] && SWAP[W.mapId][g]; return nw && !B.bad[nw] ? nw : g;
   };
   B.pick = function () { const g = B.pickGroup(), L = GROUPS[g]; return { g, key: L[(B.idx[g] || 0) % L.length] }; };
 
@@ -81,7 +89,7 @@ window.AU = window.AU || {};
     try { const st0 = AU.G && AU.G.S && AU.G.S.prologue && AU.G.S.prologue.state; if (!B.rPre && AU.Prologue && AU.Prologue.on && (st0 === "SCENE_01B_BANNERS" || st0 === "SCENE_02_FESTIVAL")) { B.rPre = true; fetch(TRACKS.raid).catch(() => {}); } } catch (e) {}   // 습격 곡을 축제 장면에서 미리 받아 둠(습격 일러스트와 동시에 재생되도록)
     let target = 0; const pk = B.pick(); B.track = pk.key; if (pk.g !== B.group) { B.group = pk.g; B.silentG = null; if (B.el) B.el.loop = GROUPS[pk.g].length === 1 && !ONE_SHOT[pk.g]; }
     if (B.el && B.track !== B.cur) { // 곡이 바뀌면 지금 곡을 서서히 줄인 뒤 새 곡으로 교체
-      if (B.vol > 0.002 && pk.g !== "raid") { want && (B.vol = Math.max(0, B.vol - 0.9 * dt * CFG.vol)); B.el.volume = Math.max(0, Math.min(1, B.vol)); return; }
+      if (B.vol > 0.002 && !QUICK[pk.g]) { want && (B.vol = Math.max(0, B.vol - 0.9 * dt * CFG.vol)); B.el.volume = Math.max(0, Math.min(1, B.vol)); return; }
       B.el.pause(); B.el.src = TRACKS[B.track]; B.el.load(); B.cur = B.track; B.state = "idle"; B.blocked = false; return;
     }
     if (!B.el && B.track !== B.cur) B.cur = B.track;
@@ -89,7 +97,7 @@ window.AU = window.AU || {};
     if (AU.Sfx && AU.Sfx.applyVolume) AU.Sfx.applyVolume(); // 소리 끄기·효과음 음량: 효과음·환경음에 반영
     if (target === 0 && B.vol === 0 && !B.el) return;
     const a = ensure(); if (!a || B.failed) return;
-    const step = (B.vol < target ? CFG.fadeInPerSec * (B.group === "raid" ? 4 : 1) : CFG.fadeOutPerSec) * dt * CFG.vol;   // 습격 곡은 4배 빠르게 커짐
+    const step = (B.vol < target ? CFG.fadeInPerSec * (QUICK[B.group] ? 4 : 1) : CFG.fadeOutPerSec) * dt * CFG.vol;   // 습격 곡은 4배 빠르게 커짐
     B.vol = B.vol < target ? Math.min(target, B.vol + step) : Math.max(target, B.vol - step);
     a.volume = Math.max(0, Math.min(1, B.vol));
     if (B.vol > 0 && a.paused && !B.blocked) {

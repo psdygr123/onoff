@@ -43,9 +43,9 @@ window.AU = window.AU || {};
       let done = false; const fin = () => { if (!done) { done = true; resolve(); } };
       window.addEventListener("message", (e) => {
         if (!main.trusted(e)) return; const m = e.data; if (!m || m.source !== "onoff-platform") return;
-        if (m.type === "init") { main.platform = m; if (m.saveKey) { AU.Store.ns = "onoff:" + String(m.saveKey).slice(0, 80); main.cloudLoad(m.gameData); } fin(); }
+        if (m.type === "init") { main.platform = m; if (m.saveKey) { AU.Store.ns = "onoff:" + String(m.saveKey).slice(0, 80); if (!(AU.Test && AU.Test.arm())) main.cloudLoad(m.gameData); } fin(); }
       });
-      main.post("ready"); setTimeout(fin, 900);
+      main.post("ready"); setTimeout(fin, AU.Test && AU.Test.pending() ? 8000 : 900);   // 장면 이동 중이면 관리자 확인이 올 때까지 조금 더 기다림
     });
   }
   /* ---------- 11-30 계정 저장: 캐릭터 3칸·설정을 한 묶음으로 플랫폼에 보내 계정(서버)에 저장. 어느 기기에서 로그인해도 이어서 하기 ----------
@@ -88,7 +88,7 @@ window.AU = window.AU || {};
   };
   main.paintSlot = async function (cv, info) { // 설정한 성별·머리·조끼·바지 색으로 초상화를 그려 넣음(그림이 읽히는 동안 잠깐 기다림)
     const key = info.gender === "f" ? "pt_player_female" : "pt_player_male";
-    for (let i = 0; i < 50 && !(AU.Img.map[key] && AU.Img.map[key].orig); i++) await new Promise((r) => setTimeout(r, 100));
+    AU.Img.need(key); for (let i = 0; i < 300 && !AU.Img.settled(key); i++) await new Promise((r) => setTimeout(r, 100));
     let src = null; try { src = await AU.Tint.paint(key, info.look || {}); } catch (e) { /* 아래에서 원본으로 */ }
     if (!src) src = AU.Img.get(key); if (!src) return;
     const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, sz = Math.min(w, h), x = cv.getContext("2d");
@@ -109,8 +109,9 @@ window.AU = window.AU || {};
   async function boot() {
     fit(); window.addEventListener("resize", fit);
     if (AU.TOUCH) { if (window.visualViewport) visualViewport.addEventListener("resize", fit); window.addEventListener("orientationchange", () => setTimeout(fit, 300)); setTimeout(fit, 500); }
-    AU.Img.load();
+    AU.Img.load();   // 이름표만 만듦. 그림은 place_art.js가 장소별로 받음
     await handshake();
+    if (AU.Test) AU.Test.arm();   // 관리자용 장면 이동(test_mode.js): 관리자이고 이동표가 있을 때만 시험 모드
     AU.UI.devVisible = (main.isLocalHost() && /[?&]dev=1/.test(location.search)) || main.role() === "admin";   // 관리자 계정은 개발 버튼이 보임(체험·일반 계정은 숨김)
     main.slot = main.activeSlot(); C.save.key = main.slotKey(main.slot);
     const saved = AU.G.load(), state = saved || AU.newState();
@@ -129,7 +130,7 @@ window.AU = window.AU || {};
     });
 
     AU.Profile.apply();
-    buildTitle(!!saved);
+    if (AU.Test && AU.Test.on) AU.Test.start(); else buildTitle(!!saved);
     if (main.galleryOnly) {
       // 게임 루프를 시작하지 않은 상태에서 동일한 저장 슬롯의 갤러리만 엽니다.
       document.getElementById("title").classList.add("hidden");
@@ -153,7 +154,7 @@ window.AU = window.AU || {};
   function buildTitle(hasSave) {
     const S = AU.G.S, t = document.getElementById("title"); t.innerHTML = "";
     const P = AU.Prologue, inPro = P.inProgress();
-    const start = () => { t.classList.add("hidden"); main.running = true; window.focus(); if (P.onGameStart()) { main.reportProgress(); return; } AU.G.catchUpLevels(); AU.UI.mapBanner(AU.MAPS[AU.World.mapId].name); AU.G.save("start"); try { if (AU.G.S.flags.missionsUnlocked) AU.UI.missionNotice(); } catch (e) {} setTimeout(() => { try { AU.UI.stealthGuide(); } catch (e) {} }, 900); main.reportProgress(); };   // 잠입 구역에서 이어하면 처음 한 번 규칙 안내
+    const start = () => { if (P.isDone()) t.classList.add("hidden"); AU.Place.whenReady(begin); }, begin = () => { t.classList.add("hidden"); main.running = true; window.focus(); if (P.onGameStart()) { main.reportProgress(); return; } AU.G.catchUpLevels(); AU.UI.mapBanner(AU.MAPS[AU.World.mapId].name); AU.G.save("start"); try { if (AU.G.S.flags.missionsUnlocked) AU.UI.missionNotice(); } catch (e) {} setTimeout(() => { try { AU.UI.stealthGuide(); } catch (e) {} }, 900); main.reportProgress(); };   // 잠입 구역에서 이어하면 처음 한 번 규칙 안내
     const b1 = document.createElement("button"); b1.type = "button"; b1.className = "btn primary big"; b1.id = "btn-start";
     b1.textContent = inPro ? P.titleLabel() : "이어하기 (" + AU.jobName(S) + " Lv." + S.level + " · " + AU.MAPS[S.map].name.replace(" (임시 명칭)", "") + ")";
     // 신규 시작(프롤로그 전, 캐릭터 설정이 없음)이면 먼저 캐릭터 설정 화면을 거침
@@ -181,18 +182,22 @@ window.AU = window.AU || {};
       card.onclick = open; strip.append(card);
     }
     box.insertBefore(strip, b1);
+    const bt = AU.Test && AU.Test.opener("btn"); if (bt) box.append(bt);   // 관리자에게만
     t.append(box); t.classList.remove("hidden");
+    if (inPro && !main.galleryOnly) AU.Place.sceneSoon(Math.max(0, P.ORDER.indexOf(S.prologue.state)));   // 프롤로그 앞: 첫 장면의 그림을 미리
     b1.focus();
   }
 
-  let last = 0;
+  let last = 0; const titleEl = document.getElementById("title"), titleUp = () => !main.running && !titleEl.classList.contains("hidden");
   function loop(ts) {
     const dt = Math.min(0.05, Math.max(0, (ts - last) / 1000)); last = ts;
     try {
+      AU.Place.tick();
       if (main.running) { const paused = AU.UI.anyOpen(); AU.Prologue.update(dt, paused); if (!paused) AU.World.update(dt); else if (AU.Prologue.on) AU.World.updateCam(dt); }
       if (AU.Bgm) AU.Bgm.tick(dt);
       const ctx = document.getElementById("cv").getContext("2d");
-      ctx.clearRect(0, 0, C.W, C.H); AU.World.draw(ctx); AU.UI.updateHud();
+      ctx.clearRect(0, 0, C.W, C.H);
+      if (!(AU.Test && AU.Test.on && !main.running)) { if (!AU.Place.busy && !AU.Place.waiting && !titleUp()) AU.World.draw(ctx); AU.UI.updateHud(); }   // 제목 화면·로딩 화면·가림막 뒤에서는 그리지 않음(반쯤 온 그림이나 필요 없는 그림을 찾지 않게)
     } catch (err) { console.error("[아우텔리아] 오류(게임은 계속 실행):", err); AU.main.lastError = String(err && err.stack || err); }
     requestAnimationFrame(loop);
   }

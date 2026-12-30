@@ -3,7 +3,7 @@
 window.AU = window.AU || {};
 (function () {
   const C = AU.CONFIG, W = C.W, H = C.H, GROUND = C.GROUND;
-  const NPC_STRIDE = 22;   // 주민 걷기 그림: 이만큼(px) 걸을 때마다 다음 칸(걸은 거리 기준이라 멈추면 다리도 멈춤. 너무 작으면 제자리 종종걸음처럼 보임)
+  const NPC_STRIDE = 22;   // 주민 걷기 그림: 이만큼(px) 걸을 때마다 다음 칸(걸은 거리 기준이라 멈추면 다리도 멈춤. 너무 작으면 제자리 종종걸음처럼 보임). 보폭이 다른 사람은 AU.NPCS의 stride로 따로 정함
   const rnd = (a, b) => a + Math.random() * (b - a);
   const sign = (n) => (n > 0 ? 1 : n < 0 ? -1 : 0);
 
@@ -17,7 +17,8 @@ window.AU = window.AU || {};
       this.enterMap(S.map, S.x, true);
       AU.Ev.on("floater", (f) => { if (f.onPlayer) this.floater(this.player.x, this.player.y - 130, f.text, f.color); });
     },
-    isBlocked() { return this.blockedFn() || !!this.trans || this.player.dead || !!(AU.Prologue && AU.Prologue.on && AU.Prologue.locked()); },
+    cutting() { return !!this.cut && this.cut === this.monsters; },   // 장면이 이어지는 동안(hideout_finale.js): 주인공과 적이 모두 멈춤. 맵을 옮기면 저절로 풀림
+    isBlocked() { return this.blockedFn() || !!this.trans || this.cutting() || this.player.dead || !!(AU.Prologue && AU.Prologue.on && AU.Prologue.locked()); },
 
     /* ---------- 맵 입장 ---------- */
     enterMap(id, x, silent) { this.bindClick();
@@ -30,12 +31,13 @@ window.AU = window.AU || {};
       this.monsters = []; this.projs = []; this.fx = []; this.floaters = []; this.drops = []; this.nearDrop = null; this.work = null; this.nearSpot = null;
       (m.spawns || []).forEach((sp, i) => { const q = this.spawn(sp.type, sp.x, sp.y, sp.min, sp.max, "s" + i); if (sp.y && sp.y < GROUND) q.ledge = true; if (sp.elite && AU.eliteOf) { q.d = AU.eliteOf(sp.type); q.hp = q.maxHp = q.d.hp; } });   // ledge: 발판 위 몬스터는 발판 밖으로 나가지 않음 · elite: 정예
       this.bossCheckT = 0; this.syncBoss();
+      if (AU.Place) AU.Place.enter(id);   // 12-29 이 장소의 그림부터 받기(place_art.js)
       if (!silent) { AU.G.save("map"); AU.Ev.emit("mapchange", { id }); }
     },
     travel(to, x) {
       if (this.trans) return;
       if (AU.Hideout && AU.Hideout.onTravel) AU.Hideout.onTravel(this, to);
-      this.trans = { t: 0, dur: 0.55, to, x, swapped: false };
+      this.trans = { t: 0, dur: 0.55, to, x, swapped: false }; if (AU.Place) AU.Place.leave(to);
     },
     syncBoss() {
       const m = this.map; if (!m.boss) return;
@@ -87,6 +89,7 @@ window.AU = window.AU || {};
       // 전환 연출
       if (this.trans) {
         const t = this.trans; t.t += dt;
+        if (!t.swapped && t.t >= t.dur / 2 && AU.Place && !AU.Place.arrived(t.to, t.wait || 0)) { t.t = t.dur / 2; t.wait = (t.wait || 0) + dt; return; }   // 그곳 그림이 아직이면 하얀 화면에서 기다림(그동안 적도 멈춤)
         if (!t.swapped && t.t >= t.dur / 2) { t.swapped = true; this.enterMap(t.to, t.x); if (t.caught) this.onCaught(); }
         if (t.t >= t.dur) this.trans = null;
       }
@@ -138,10 +141,10 @@ window.AU = window.AU || {};
         return;
       }
       // 좌우 이동: 부드러운 가속·감속
-      const sp = M.speed * (virt && virt.k || 1), target = mv * sp;
+      const sp = M.speed * (virt && virt.k || 1) * (map.slowAt ? map.slowAt(p) : 1), target = mv * sp;
       if (p.dashT > 0 && !p.dead) { p.vx = p.dashDir * AU.CONFIG.dash.speed; p.vy = Math.min(p.vy, 0) * 0.3; p.anim += dt * 14; }
-      else if (mv) { p.dir = mv; p.vx += Math.sign(target - p.vx) * M.accel * dt; if (Math.abs(p.vx) > sp) p.vx = target; }
-      else { const dv = M.decel * dt; p.vx = Math.abs(p.vx) <= dv ? 0 : p.vx - Math.sign(p.vx) * dv; }
+      else if (mv) { p.dir = mv; p.vx += Math.sign(target - p.vx) * M.accel * (map.slipAt ? map.slipAt(p) : 1) * dt; if (Math.abs(p.vx) > sp) p.vx = target; }
+      else { const dv = M.decel * (map.slipAt ? map.slipAt(p) : 1) * dt; p.vx = Math.abs(p.vx) <= dv ? 0 : p.vx - Math.sign(p.vx) * dv; }
       if (p.dead) p.vx = 0;
       // 밧줄 잡기
       if (!blocked && (up || down) && (map.ropes || []).length) {
@@ -185,12 +188,13 @@ window.AU = window.AU || {};
     scan() {
       const p = this.player, map = this.map; this.nearNpc = null; this.nearPortal = null; this.nearDrop = null; this.nearSpot = null;
       for (const d of this.drops) if (Math.abs(p.x - d.x) < 64 && Math.abs(p.y - d.y) < 110 && d.vy > -50) { if (!this.nearDrop || Math.abs(p.x - d.x) < Math.abs(p.x - this.nearDrop.x)) this.nearDrop = d; }
-      for (const n of map.npcs || []) if (Math.abs(p.x - n.x) < 90) { if (!this.nearNpc || Math.abs(p.x - n.x) < Math.abs(p.x - this.nearNpc.x)) this.nearNpc = n; }
+      for (const n of (map.noTalk ? null : map.npcs) || []) if (Math.abs(p.x - n.x) < 90) { if (!this.nearNpc || Math.abs(p.x - n.x) < Math.abs(p.x - this.nearNpc.x)) this.nearNpc = n; }
       for (const pt of map.portals || []) if (Math.abs(p.x - pt.x) < 70 && p.onGround) this.nearPortal = pt;
       if (this.stealthOn() || this.sneakOn()) for (const hs of map.hideSpots || []) if (Math.abs(p.x - hs.x) < 60 && p.onGround) this.nearHide = hs;
       for (const sp of map.spots || []) if (Math.abs(p.x - sp.x) < 70 && p.onGround && (sp.ambient || AU.G.spotObjective(sp.id)) && (!sp.needFlag || AU.G.S.flags[sp.needFlag])) this.nearSpot = sp;   // 진행 중인 조사·수리 목표가 있는 지점만
-      this.prompt = this.listen ? (this.listen.ph === "look" ? "경비가 올려다본다! 손을 떼고 숨으세요" : "귀 기울이는 중… (Space를 계속 누르세요 · 눈이 빨개지면 손 떼기)") : this.work ? "수리 중… (움직이면 멈춥니다)" : this.nearDrop ? "Space 줍기: " + AU.ITEMS[this.nearDrop.id].name.replace(" (임시)", "") + (this.nearDrop.n > 1 ? " ×" + this.nearDrop.n : "") : this.nearSpot ? "Space " + (this.nearSpot.kind === "repair" ? "수리" : this.nearSpot.listen ? "길게 눌러 귀 기울이기" : this.nearSpot.crouch ? "숨기" : "조사") + ": " + this.nearSpot.label : this.nearNpc ? "Space 대화: " + AU.NPCS[this.nearNpc.id].name : this.nearPortal ? "↑ 이동: " + this.nearPortal.label : "";
+      this.prompt = this.listen ? (this.listen.ph === "look" ? this.listen.tx.look : "귀 기울이는 중… (Space를 계속 누르세요 · 눈이 빨개지면 손 떼기)") : this.work ? "수리 중… (움직이면 멈춥니다)" : this.nearDrop ? "Space 줍기: " + AU.ITEMS[this.nearDrop.id].name.replace(" (임시)", "") + (this.nearDrop.n > 1 ? " ×" + this.nearDrop.n : "") : this.nearSpot ? "Space " + (this.nearSpot.verb ? this.nearSpot.verb : this.nearSpot.kind === "repair" ? "수리" : this.nearSpot.listen ? "길게 눌러 귀 기울이기" : this.nearSpot.crouch ? "숨기" : "조사") + ": " + this.nearSpot.label : this.nearNpc ? "Space 대화: " + AU.NPCS[this.nearNpc.id].name : this.nearPortal ? "↑ 이동: " + this.nearPortal.label : "";
       if (this.nearHide && !this.work && !p.dead) this.prompt = p.hidden ? "숨는 중… (움직이거나 Space로 나오기)" : "Space 숨기"; else if (p.hidden) this.prompt = "숨는 중… (움직이거나 Space로 나오기)";
+      if (map.noTalk && !this.nearSpot) this.prompt = map.noTalk.trim();   // 12-29 달리며 빠져나가는 곳: 말 걸기 대신 할 일 한 줄
       if (AU.Prologue && AU.Prologue.on) AU.Prologue.scan(this);
     },
 
@@ -201,23 +205,35 @@ window.AU = window.AU || {};
     sightMul() { if (!this.stealthOn()) return 1; const t = this.stealthTries(); return t >= 4 ? 0.6 : t >= 2 ? 0.8 : 1; }, // 들킬수록 경비 시야가 약해짐(2번 ×0.8, 4번 ×0.6)
     sightOf(m) { const sm = this.map && this.map.stealthMission; return sm && sm.sight && this.stealthOn() ? Math.min(m.d.sight, sm.sight) : m.d.sight; },   // 11-30 잠입 중에는 맵별 시야 상한(외곽 경비 330 → 170)
     sightBlocked(gx, px) { const lo = Math.min(gx, px), hi = Math.max(gx, px); return (this.map.blockers || []).some((b) => b.x > lo && b.x < hi); },
+    sightReach(m) { return this.sightOf(m) * this.sightMul(); },   // 시야가 닿는 거리(그리기용). 미는 상자에서 끊기는 것은 push_crate.js
+    stealthCheck(map) { const sm = (map || this.map).stealthMission, c = sm && sm.check; return c && AU.G.spotDone(c.spot) ? c : null; },   // 중간에 다시 시작하는 자리
+    stealthStart(map) { const c = this.stealthCheck(map); return c ? c.x : (map || this.map).stealthMission.start; },
     caught(m) {
       if (this.trans || this.player.dead) return;
       this.floater(m.x, m.y - m.d.h - 30, "!", "#FF5A4D");
-      this.trans = { t: 0, dur: 1.0, to: this.mapId, x: this.map.stealthMission.start, swapped: false, caught: true };
+      this.trans = { t: 0, dur: 1.9, hold: 0.6, by: m, to: this.mapId, x: this.stealthStart(), swapped: false, caught: true };   // hold: 누구에게 들켰는지 보이도록 잠깐 멈췄다가 붉어짐(drawCaught)
     },
     onCaught() {
       const S = AU.G.S, k = "stealth_tries_" + this.mapId, n = (S.flags[k] || 0) + 1; S.flags[k] = n;
       S.hp = AU.G.d().maxHp; this.player.hidden = false; this.player.invuln = 1;
-      AU.G.toast("들켰습니다! 입구에서 다시 시도합니다. (" + n + "번째 도전, 불이익 없음)", "warn");
+      AU.G.toast("들켰습니다! " + (this.stealthCheck() ? this.stealthCheck().text : "입구") + "에서 다시 시도합니다. (" + n + "번째 도전, 불이익 없음)", "warn");
       if (n === 3) AU.G.toast("도움: 경비의 시야가 조금 약해졌습니다. 상자 앞에서 Space로 숨을 수 있어요.", "info");
       AU.G.save && AU.G.save("map");
+    },
+    /* 들킨 순간: 경비 머리 위 붉은 느낌표와 주인공까지 이어지는 붉은 시선. 붉은 표시는 들켰을 때만 씀(의심은 노란 물음표) */
+    drawCaught(ctx, m, p) {
+      if (!m || !this.trans) return; const k = Math.min(1, this.trans.t / 0.18), y = m.y - m.d.h - 58, s = 1 + 0.5 * (1 - k), dir = p.x < m.x ? -1 : 1, x0 = m.x + dir * 18;
+      ctx.save(); ctx.fillStyle = "rgba(255,52,40," + 0.5 * k + ")"; ctx.beginPath(); ctx.moveTo(x0, m.y - m.d.h * 0.82); ctx.lineTo(p.x, p.y - 128); ctx.lineTo(p.x, p.y + 2); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#FF4636"; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(p.x, p.y - 58, 62 * s, 78 * s, 0, 0, 7); ctx.stroke();
+      ctx.translate(m.x, y); ctx.scale(s, s); ctx.beginPath(); ctx.arc(0, 0, 30, 0, 7); ctx.fillStyle = "#E3261B"; ctx.fill(); ctx.strokeStyle = "#FFF1E4"; ctx.lineWidth = 4; ctx.stroke();
+      ctx.fillStyle = "#FFF6EC"; ctx.font = "900 42px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.fillText("!", 0, 15); ctx.restore();
     },
     drawStealthProps(ctx) {
       const m = this.map; if (!m || (!m.hideSpots && !m.blockers)) return; const y = GROUND, on = this.stealthOn() || this.sneakOn();
       const pic = (key, x, h) => { const im = AU.Img.has(key) ? AU.Img.get(key) : null; if (!im) return false; const w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, x - w / 2, y - h + 6, w, h); return true; };
       for (const b of m.blockers || []) { if (pic("ob_hide_pillar", b.x, 270)) continue; ctx.fillStyle = "#2F2B27"; ctx.fillRect(b.x - 20, y - 230, 40, 230); ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fillRect(b.x - 20, y - 230, 7, 230); ctx.fillStyle = "#3F3934"; ctx.fillRect(b.x - 26, y - 238, 52, 12); }
       for (const hs of m.hideSpots || []) {
+        if (hs.push) { AU.PushCrate.draw(ctx, hs, on); continue; }   // 밀 수 있는 상자(push_crate.js)
         const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 380);
         if (on) { const g = ctx.createRadialGradient(hs.x, y - 40, 6, hs.x, y - 40, 90); g.addColorStop(0, "rgba(255,214,120," + (0.30 + 0.25 * pulse) + ")"); g.addColorStop(1, "rgba(255,214,120,0)"); ctx.fillStyle = g; ctx.fillRect(hs.x - 90, y - 130, 180, 140); }
         if (!pic(m.hideCrate && AU.Img.has(m.hideCrate) ? m.hideCrate : "ob_hide_crate", hs.x, 150)) {
@@ -276,16 +292,17 @@ window.AU = window.AU || {};
     },
     /* ---------- 조사·수리 지점 ---------- */
     useSpot(sp) {
+      const LISTEN_TX = { start: "(바위 뒤에 몸을 붙이고 아래쪽 말소리에 귀를 기울였다.)", tip: "Space를 누르고 있으면 엿들어요. 아래 경비가 올려다볼 때(눈 표시가 빨개지면)는 손을 떼고 숨으세요.", look: "경비가 올려다본다! 손을 떼고 숨으세요", miss: "(경비가 올려다봤다! 얼른 숙였다. 놓친 말을 다시 듣자.)", who: "아래쪽 목소리" };   // 12-27 지점마다 listen.tx로 바꿀 수 있음
       if (this.work) return;
       if (sp.ambient) { AU.UI.say({ name: sp.label, portrait: "" }, sp.lines || ["살펴보았습니다."], {}); return; }   // 분위기용 조사 지점: 목표와 무관, 언제나 같은 글만 보여 줌
       if (sp.kind === "investigate" && sp.listen) {   // 엿듣기: Space를 길게 눌러 게이지를 채움(경비가 올려다보면 손을 떼고 숨기)
         if (this.listen && this.listen.sp === sp) return;   // 이미 엿듣는 중이면 다시 누른 Space로 처음부터 시작하지 않음
-        this.listen = { sp, t: 0, dur: sp.listen.dur || 7, x0: this.player.x, n: 0, ph: "calm", pt: 2.6, sub: { text: "(바위 뒤에 몸을 붙이고 아래쪽 말소리에 귀를 기울였다.)", hero: true } };
-        const F = AU.G.S.flags; if (!F["listenTip_" + sp.id]) { F["listenTip_" + sp.id] = true; AU.G.toast("Space를 누르고 있으면 엿들어요. 아래 경비가 올려다볼 때(눈 표시가 빨개지면)는 손을 떼고 숨으세요.", "info"); }
+        this.listen = { sp, t: 0, dur: sp.listen.dur || 7, x0: this.player.x, n: 0, ph: "calm", pt: 2.6, tx: Object.assign({}, LISTEN_TX, sp.listen.tx) }; this.listen.sub = { text: this.listen.tx.start, hero: true };
+        const F = AU.G.S.flags; if (!F["listenTip_" + sp.id]) { F["listenTip_" + sp.id] = true; AU.G.toast(this.listen.tx.tip, "info"); }
         return;
       }
       if (sp.kind === "investigate") { if (sp.crouch) this.crouchSpot = true;   // 숨어서 엿듣는 지점: 대화가 끝날 때까지 무릎 꿇고 숨은 자세
-        AU.UI.say({ name: sp.label, portrait: sp.portrait || sp.img || "" }, sp.lines || ["살펴보았습니다."], { cuts: sp.cuts, narr: sp.narr, end: () => { this.crouchSpot = false; AU.G.completeSpot(sp.id); if (sp.onDone) sp.onDone(this); } }); return; }
+        AU.UI.say({ name: sp.label, portrait: sp.portrait || sp.img || "" }, sp.lines || ["살펴보았습니다."], { cuts: sp.cuts, narr: sp.narr, end: () => { this.crouchSpot = false; if (!sp.manual) AU.G.completeSpot(sp.id); if (sp.onDone) sp.onDone(this); } }); return; }
       this.work = { sp, t: 0, dur: sp.dur || 1.5, x0: this.player.x };   // 목공 수리: 제자리에서 잠깐 작업. 움직이거나 맞으면 멈춤
       if (AU.Sfx && AU.Sfx.play) { try { AU.Sfx.play("hit"); } catch (e) { /* 소리 없음 */ } }
     },
@@ -300,7 +317,7 @@ window.AU = window.AU || {};
       if (L.pt <= 0) { if (L.ph === "calm") { L.ph = "warn"; L.pt = 0.9; } else if (L.ph === "warn") { L.ph = "look"; L.pt = 1.4; } else { L.ph = "calm"; L.pt = 1.6 + Math.random() * 1.6; } }
       if (L.ph === "look" && held) {   // 올려다보는데 고개를 내밀고 있음 → 들킬 뻔
         L.n = Math.max(0, L.n - 1); L.t = L.n * seg; L.ph = "calm"; L.pt = 2.2; L.flash = 1.2; L.miss = (L.miss || 0) + 1;   // 마지막으로 들은 조각을 놓침 → 그 조각 직전으로 되돌아가 다시 들음
-        L.sub = { text: "(경비가 올려다봤다! 얼른 숙였다. 놓친 말을 다시 듣자.)", hero: true };
+        L.sub = { text: L.tx.miss, hero: true };
         if (L.miss === 1) AU.G.toast("들킬 뻔했어요! 눈 표시가 빨개지면 Space에서 손을 떼고 숨으세요.", "warn"); return;
       }
       p.crouch = !held;   // 손을 떼면 몸을 숙인 모습
@@ -490,9 +507,9 @@ window.AU = window.AU || {};
       });
     },
     updateMonsters(dt) {
-      const p = this.player;
+      const p = this.player; if (this.cutting()) return;
       for (const m of this.monsters) {
-        if (!m.alive) { if (m.respawnT > 0) { m.respawnT -= dt; if (m.respawnT <= 0) { m.alive = true; m.hp = m.maxHp; m.x = m.home; m.state = "patrol"; m.flash = 0; } } continue; }
+        if (!m.alive) { if (m.respawnT > 0) { m.respawnT -= dt; if (m.respawnT <= 0) { m.alive = true; m.hp = m.maxHp; m.x = m.home; m.state = "patrol"; m.flash = 0; m.atk = null; m.nextAtk = null; m.lift = 0; } } continue; }
         m.flash = Math.max(0, m.flash - dt); m.cd = Math.max(0, m.cd - dt);
         if (Math.abs(m.kb) > 4) { m.x += m.kb * dt; m.kb *= Math.pow(0.02, dt); } else m.kb = 0;
         const dx = p.x - m.x, dist = Math.abs(dx);
@@ -509,7 +526,8 @@ window.AU = window.AU || {};
         if (m.state === "patrol" || m.state === "chase") {
           if (near) { m.state = "chase"; m.dir = sign(dx) || m.dir; }
           else { m.state = "patrol"; }
-          if (m.state === "chase" && m.d.kite) {   // 11-30 연구원: 가까이 오면 뒤로 물러나며 거리를 두고, 멀리서 변형체를 불러내거나 약병을 던짐
+          if (m.state === "chase" && m.d.attacks) AU.Attacks.chase(this, m, dt, dx, dist);   // 12-29 몸에 맞는 공격(attacks.js): 물기·집게·휘두르기·찌르기·던지기 등
+          else if (m.state === "chase" && m.d.kite) {   // 11-30 연구원: 가까이 오면 뒤로 물러나며 거리를 두고, 멀리서 변형체를 불러내거나 약병을 던짐
             if (dist < m.d.kite) m.x -= sign(dx) * m.d.speed * dt;
             if (m.d.arena) m.x = Math.max(m.d.arena[0], Math.min(m.d.arena[1], m.x));
             if (m.cd <= 0) this.startAttack(m);
@@ -522,7 +540,8 @@ window.AU = window.AU || {};
             if (m.x < m.min) { m.x = m.min; m.dir = 1; m.pause = rnd(0.3, 1.2); }
             if (m.x > m.max) { m.x = m.max; m.dir = -1; m.pause = rnd(0.3, 1.2); }
           }
-        } else if (m.state === "windup") {
+        } else if (m.atk) AU.Attacks.tick(this, m, dt);
+        else if (m.state === "windup") {
           m.st += dt; if (m.pat !== "wave" && m.pat !== "slam") m.dir = sign(dx) || m.dir; else if (m.st < 0.2) m.dir = sign(dx) || m.dir; // 내려치기·충격파는 시작 직후에만 방향을 잡음
           if (m.st >= (m.wt || 0.5)) { if (m.pat === "slam" || m.pat === "wave" || m.pat === "summon") { m.state = "strike"; m.st = 0; m.did = false; } else { m.state = "lunge"; m.st = 0; } }
         } else if (m.state === "strike") {
@@ -550,6 +569,7 @@ window.AU = window.AU || {};
     /* ---------- 보스 패턴: 돌진(lunge) · 내려치기(slam, 바닥 경고 후 범위 타격) · 충격파(wave, 바닥을 훑고 옴 → 점프로 회피) · 연속 돌진(chain, 체력 50% 이하) ---------- */
     attackCd(m) { return m.d.boss ? (m.rage ? (m.d.cdRage || 1.5) : (m.d.cd || 2.2)) : 1.3; }, // 보스 공격 사이 대기(초): 2페이즈에서 짧아짐
     startAttack(m) {
+      if (m.d.attacks) return AU.Attacks.start(this, m); m.atk = null;
       const d = m.d, rage = !!(d.boss && m.hp <= m.maxHp * 0.5); let pat = "lunge";
       if (d.patterns) { const pool = d.patterns.filter((k) => k !== m.lastPat || d.patterns.length === 1); if (rage && d.ragePatterns) pool.push(...d.ragePatterns, ...d.ragePatterns); pat = pool[Math.floor(Math.random() * pool.length)]; }
       const W = { lunge: 0.5, chain: 0.6, slam: 0.8, wave: 0.7, summon: 0.9 }; // 모든 패턴은 0.5초 이상 예고
@@ -563,7 +583,7 @@ window.AU = window.AU || {};
       const p = this.player;
       if (m.pat === "slam") {
         const R = this.slamRadius(m);
-        this.fx.push({ kind: "ring", x: m.x, y: m.y - 4, t: 0, dur: 0.45, r: R, color: "#C9A7F5" }, { kind: "wave", x: m.x, y: m.y - 6, t: 0, dur: 0.4, r: R, color: "#EBD9FF" });
+        this.fx.push({ kind: "ring", x: m.x, y: m.y - 4, t: 0, dur: 0.45, r: R, color: m.d.ring || "#C9A7F5" }, { kind: "wave", x: m.x, y: m.y - 6, t: 0, dur: 0.4, r: R, color: m.d.ring || "#EBD9FF" });
         if (Math.abs(p.x - m.x) < R + C.player.halfW && p.y >= m.y - 70 && p.y <= m.y + 40) this.hurtPlayer(m, 1.2); // 높이 점프하면 피함
       } else if (m.pat === "summon") {   // 11-30 연구원: 양옆에 변형체를 불러냄(처치해도 다시 나오지 않음)
         const n = Math.min(2, ((m.rage && m.d.summonMaxRage) || m.d.summonMax || 3) - this.monsters.filter((q) => q.alive && q.tag === "sum").length), lo = m.d.arena ? m.d.arena[0] : 40, hi = m.d.arena ? m.d.arena[1] : this.map.width - 40;
@@ -579,23 +599,20 @@ window.AU = window.AU || {};
     },
     updateProjs(dt) {
       const p = this.player;
-      for (const q of this.projs) {
+      for (const q of this.projs.slice()) {
+        if (q.own) { AU.Attacks.proj(this, q, dt); continue; }   // 쿠나이·약병·웅덩이·솟는 결정
         q.t += dt; q.x += q.vx * dt;
         if (!p.dead && Math.abs(p.x - q.x) < 34 + C.player.halfW && p.y >= q.y - 60 && p.y <= q.y + 40) { this.hurtPlayer(q.owner, q.mult); q.t = q.life; }
         if (q.x < 0 || q.x > this.map.width) q.t = q.life;
+        if (q.flask) AU.Attacks.rolling(this, q, dt);
       }
+      for (const q of this.projs) if (q.t >= q.life && q.owner.d.projEnd) q.owner.d.projEnd(this, q);   // 굴러온 항아리: 깨진 자리에 물이 남음
       this.projs = this.projs.filter((q) => q.t < q.life);
-    },
-    drawBossWarn(ctx, m) {
-      if (m.state !== "windup" || !(m.d.boss || m.d.warn)) return;   // warn: 보스가 아니어도 예고 표시(실험 구역 연구원)
-      const k = Math.min(1, m.st / (m.wt || 0.5)), pulse = 0.5 + 0.5 * Math.sin(m.st * 28);
-      ctx.save();
-      // 11-30 공격 범위 빨간 표시(내려치기 원·충격파·돌진 띠)는 모두 없앰 — 몬스터 동작(준비 자세)을 보고 피하도록. 소환 웅덩이(보라)만 연출로 남김
-      if (m.pat === "summon") { ctx.fillStyle = "rgba(176,122,232," + (0.18 + 0.25 * k * pulse) + ")"; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(m.x + s * 140, m.y - 4, 60 * k + 10, 14, 0, 0, 7); ctx.fill(); } }   // 소환 예고: 양옆 바닥에 보랏빛 웅덩이
-      ctx.restore();
     },
     drawProjs(ctx) {
       for (const q of this.projs) {
+        if (q.own || q.flask) { AU.Attacks.drawProj(ctx, this, q); continue; }
+        if (q.owner.d.projDraw) { q.owner.d.projDraw(ctx, q); continue; }
         ctx.save(); ctx.translate(q.x, q.y - 6); ctx.scale(q.dir, 1);
         ctx.fillStyle = q.owner.d.proj || "rgba(190,150,245,.85)"; ctx.strokeStyle = q.owner.d.proj ? "#FFFFFF" : "#EBD9FF"; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(-26, 0); ctx.quadraticCurveTo(-8, -58, 26, -4); ctx.quadraticCurveTo(0, -18, -26, 0); ctx.fill(); ctx.stroke(); ctx.restore();
@@ -622,18 +639,19 @@ window.AU = window.AU || {};
       for (const n of map.npcs || []) this.drawNpcOverlay(ctx, n);
       this.drawSpots(ctx); this.drawStealthProps(ctx);
       for (const m of this.monsters) if (m.alive && m.d.sight && m.state === "patrol") { // 경비 시야(붉은 부채꼴)
-        const L = this.sightOf(m) * this.sightMul(), g = ctx.createLinearGradient(m.x, 0, m.x + m.dir * L, 0); g.addColorStop(0, m.notice > 0 ? "rgba(255,196,70,.45)" : "rgba(255,70,60,.32)"); g.addColorStop(1, "rgba(255,70,60,0)");
+        const L = this.sightReach(m), g = ctx.createLinearGradient(m.x, 0, m.x + m.dir * L, 0); g.addColorStop(0, m.notice > 0 || m.sus ? "rgba(255,196,70,.6)" : this.stealthOn() ? "rgba(255,70,60,.55)" : "rgba(255,70,60,.32)"); g.addColorStop(1, "rgba(255,70,60,0)");
         ctx.save(); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(m.x, m.y - 70); ctx.lineTo(m.x + m.dir * L, m.y - 4); ctx.lineTo(m.x + m.dir * L, m.y + 6); ctx.lineTo(m.x, m.y - 40); ctx.closePath(); ctx.fill(); ctx.restore();
       }
-      for (const m of this.monsters) if (m.alive) this.drawBossWarn(ctx, m);
       for (const m of this.monsters) if (m.alive) this.drawMonster(ctx, m);
+      if (map.deco) map.deco(ctx, this, "front");
       this.drawProjs(ctx);
       this.drawDrops(ctx);
       if (pro) PR.drawLayer(ctx, "mid");
       if (this.vis === "rim" && !pro) { ctx.save(); ctx.shadowColor = "rgba(255,244,214,.6)"; ctx.shadowBlur = 6; }
-      this.drawPlayer(ctx, p);
+      this.drawPlayer(ctx, p); if (this.trans && this.trans.caught && !this.trans.swapped) this.drawCaught(ctx, this.trans.by, p);
       if (p.guardT > 0 && !pro) this.drawGuard(ctx, p);
       if (this.vis === "rim" && !pro) ctx.restore();
+      if (map.deco) map.deco(ctx, this, "over");   // 12-27 주인공 앞을 가리는 것(두레박 난간)
       if (pro) PR.drawLayer(ctx, "front");
       for (const f of this.fx) this.drawFx(ctx, f);
       for (const f of this.floaters) {
@@ -643,7 +661,7 @@ window.AU = window.AU || {};
       ctx.restore(); ctx.restore();
       if (pro) PR.drawOverlay(ctx);
       if (this.trans) {
-        const t = this.trans, a = t.t < t.dur / 2 ? t.t / (t.dur / 2) : 1 - (t.t - t.dur / 2) / (t.dur / 2);
+        const t = this.trans, hd = t.hold || 0, a = t.t < t.dur / 2 ? Math.max(0, t.t - hd) / (t.dur / 2 - hd) : 1 - (t.t - t.dur / 2) / (t.dur / 2);
         ctx.fillStyle = (t.caught ? "rgba(110,22,22," : "rgba(255,248,232,") + Math.max(0, Math.min(1, a)) + ")"; ctx.fillRect(0, 0, W, H);
         if (t.caught) { ctx.font = "800 44px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(255,225,200," + Math.max(0, Math.min(1, a * 1.4)) + ")"; ctx.fillText("들켰다!", W / 2, H / 2); }
       }
@@ -660,7 +678,7 @@ window.AU = window.AU || {};
         const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#BFE6F7"); g.addColorStop(1, "#FFE9B8");
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
         ctx.fillStyle = "#C9E2A0"; ctx.fillRect(0, GROUND, W, H - GROUND);
-        ctx.fillStyle = "#8A6F57"; ctx.font = "20px sans-serif"; ctx.textAlign = "center"; ctx.fillText("배경 이미지 없음: " + key + " (대체 그래픽)", W / 2, 80);
+        if (AU.Img.settled(key)) { ctx.fillStyle = "#8A6F57"; ctx.font = "20px sans-serif"; ctx.textAlign = "center"; ctx.fillText("배경 이미지 없음: " + key + " (대체 그래픽)", W / 2, 80); }
       }
       // 12-11 배경 위 은은한 불빛(맵의 glow: [{x, y, r, a, c}] 또는 그걸 돌려주는 함수). 예: 7막 뒤 다시 켜진 등대 렌즈
       const gl = typeof this.map.glow === "function" ? this.map.glow() : this.map.glow;
@@ -673,7 +691,7 @@ window.AU = window.AU || {};
       }
     },
     drawStructures(ctx) {
-      const map = this.map;
+      const map = this.map; if (map.deco) map.deco(ctx, this, "back");   // 12-27 장면별 덧그림(모닥불 등)
       for (const pl of map.platforms) if (pl.h && pl.img && AU.Img.has(pl.img)) { // 막히는 바위·턱: 그림으로 보이게(높이가 그림보다 크면 위로 쌓아 올림)
         const im = AU.Img.get(pl.img), rw = pl.w * 1.12, rh = rw * im.naturalHeight / im.naturalWidth, bottom = pl.y + pl.h + 4, cx = pl.x + pl.w / 2;
         const rows = Math.max(1, Math.ceil((pl.h - rh * 0.25) / (rh * 0.72)));
@@ -682,7 +700,7 @@ window.AU = window.AU || {};
           ctx.drawImage(im, cx - w2 / 2 + (k % 2 ? 6 : 0), yb - h2, w2, h2);
         }
       }
-      for (const pl of map.platforms) if (pl.thin && pl.skin && AU.Img.has(pl.skin)) { const im = AU.Img.get(pl.skin), w = pl.w + 16, hh = w * im.naturalHeight / im.naturalWidth, top = { pf_grass: 0.28, pf_root: 0.2, pf_ice: 0.14, pf_sand: 0.24 }[pl.skin] || 0.04; ctx.drawImage(im, pl.x - 8, pl.y - hh * top, w, hh); } else if (pl.thin && AU.Img.has("ob_plank")) { // 나무 잔교 그림(thin 발판)
+      for (const pl of map.platforms) if (pl.thin && pl.skin && AU.Img.has(pl.skin)) { const im = AU.Img.get(pl.skin), w = pl.w + 16, hh = w * im.naturalHeight / im.naturalWidth, top = { pf_grass: 0.28, pf_root: 0.2, pf_ice: 0.14, pf_sand: 0.24, pf_sand_night: 0.24 }[pl.skin] || 0.04; ctx.drawImage(im, pl.x - 8, pl.y - hh * top, w, hh); } else if (pl.thin && AU.Img.has("ob_plank")) { // 나무 잔교 그림(thin 발판)
         const im = AU.Img.get("ob_plank"), hh = pl.w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, pl.x - 4, pl.y - 3, pl.w + 8, hh);
       } else if (pl.thin) { // 얇은 발판(임시 그래픽)
         ctx.fillStyle = "#C99B5C"; this.rr(ctx, pl.x, pl.y, pl.w, 14, 6); ctx.fill(); ctx.strokeStyle = "#7A5530"; ctx.lineWidth = 3; ctx.stroke();
@@ -757,11 +775,11 @@ window.AU = window.AU || {};
           else { ctx.strokeStyle = "#6E563A"; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(x - 44, y); ctx.lineTo(x - 50, y - 62); ctx.moveTo(x + 44, y); ctx.lineTo(x + 58, y - 24); ctx.stroke(); ctx.lineWidth = 7; ctx.strokeStyle = "#8C714D"; ctx.beginPath(); ctx.moveTo(x - 48, y - 52); ctx.lineTo(x + 6, y - 28); ctx.stroke(); }
           ctx.restore();
         } else { ctx.save(); ctx.fillStyle = "rgba(40,30,34,.5)"; ctx.beginPath(); ctx.ellipse(x, y - 8, 34, 11, 0, 0, 7); ctx.fill(); ctx.restore(); }
-        if (act) {
-          const by = y - 120 + Math.sin(this.time * 4) * 3;
+        if (act && this.cut !== this.monsters && !AU.UI.dialog) {   // 장면이나 대화 중에는 물음표와 이름표가 얼굴을 가리지 않게 숨김
+          const up = sp.tagUp || 0, by = y - 120 - up + Math.sin(this.time * 4) * 3;   // tagUp: 큰 그림 위로 표시를 올림
           ctx.beginPath(); ctx.arc(x, by, 14, 0, 7); ctx.fillStyle = sp.kind === "repair" ? "#4F7D6E" : "#B98B45"; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = "#FFFFFF"; ctx.stroke();
           ctx.font = "700 18px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#FFFFFF"; ctx.fillText(sp.kind === "repair" ? "⚒" : "?", x, by + 1); ctx.textBaseline = "alphabetic";
-          this.nameTag(ctx, sp.label, x, y - 92);
+          this.nameTag(ctx, sp.label, x, y - 92 - up);
         }
       }
       const L = this.listen; if (L) { // 엿듣기 게이지(귀 모양 + 소리 파동)
@@ -782,7 +800,7 @@ window.AU = window.AU || {};
         if (L.flash > 0) { ctx.fillStyle = "rgba(255,80,60," + Math.min(0.35, L.flash * 0.3) + ")"; ctx.fillRect(this.camX, 0, W, H); }
         ctx.textBaseline = "alphabetic";
         const s = L.sub; if (s) { // 화면 위 고정 자막 줄(대화창과 같은 글꼴·색). 누가 말하는지 이름표로 표시
-          const sx = this.camX + W / 2, sy = 196, who = s.hero ? (AU.Profile.name() || "나") : "아래쪽 목소리";
+          const sx = this.camX + W / 2, sy = 196, who = s.hero ? (AU.Profile.name() || "나") : L.tx.who;
           ctx.save(); ctx.font = "500 21px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           const tw = Math.min(W - 160, Math.max(420, ctx.measureText(s.text).width + 70));
           ctx.fillStyle = "rgba(248,238,214,.95)"; this.rr(ctx, sx - tw / 2, sy - 30, tw, 60, 10); ctx.fill(); ctx.strokeStyle = "#8d6425"; ctx.lineWidth = 2; ctx.stroke();
@@ -829,9 +847,9 @@ window.AU = window.AU || {};
     },
     drawNpc(ctx, n) {
       if (this.npcEdit) { const ny = n.npcY || GROUND; ctx.save(); ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeStyle = "#FFE08A"; ctx.strokeRect(n.x - 55, ny - 190, 110, 220); ctx.setLineDash([]); ctx.font = "700 14px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(30,22,15,.8)"; ctx.fillRect(n.x - 52, ny + 34, 104, 20); ctx.fillStyle = "#FFE08A"; ctx.fillText(Math.round(n.x) + " , " + Math.round(ny), n.x, ny + 49); ctx.restore(); }
-      const d0 = AU.NPCS[n.id], y = n.npcY || GROUND, face = n.patrol && n._walk ? n._f : (this.player.x < n.x ? -1 : 1);
+      const d0 = AU.NPCS[n.id], y = n.npcY || GROUND, face = n.patrol && n._walk ? n._f : d0.faceFix || (this.player.x < n.x ? -1 : 1);   // faceFix(1 오른쪽·-1 왼쪽): 주인공을 돌아보지 않고 하던 일을 하는 사람
       /* 걷기 그림(<그림 이름>_walk, 4칸)이 있으면 걸은 거리에 맞춰 한 칸씩 넘김. 없을 때만 예전처럼 한 장을 기울여 걷는 흉내 */
-      const wkey = d0.sprite + "_walk", real = n.patrol && n._walk && AU.Img.has(wkey), wf = real ? Math.floor((n._step || 0) / NPC_STRIDE) % (AU.Img.map[wkey].frames || 4) : 0;
+      const wkey = d0.sprite + "_walk", real = n.patrol && n._walk && AU.Img.has(wkey) && AU.Img.has(d0.sprite), wf = real ? Math.floor((n._step || 0) / (d0.stride || NPC_STRIDE)) % (AU.Img.map[wkey].frames || 4) : 0;
       const d = real ? Object.assign({}, d0, { sprite: wkey }) : d0, sf = wf;
       const fit = real ? this.walkFit(d0.sprite, wkey) : null;   // 걷기 그림을 서 있는 그림의 실제 몸 높이·발 위치에 맞춤(커졌다 작아졌다 하지 않게)
       const bob = fit ? fit.gap * 150 * (d0.scale || 1) : n.patrol && n._walk && !real ? Math.abs(Math.sin((n._step || 0) * 0.11)) * 3 * Math.min(1, n._v / 20) : 0;
@@ -845,7 +863,8 @@ window.AU = window.AU || {};
         else { ctx.shadowColor = "rgba(255,244,214,.95)"; ctx.shadowBlur = 14; this.sprite(ctx, d.sprite, n.x, y - bob, hh, face, sf); ctx.shadowColor = "rgba(22,14,6,.85)"; ctx.shadowBlur = 3; this.sprite(ctx, d.sprite, n.x, y - bob, hh, face, sf); }
         ctx.restore();
       }
-      if (!lit && !this.sprite(ctx, d.sprite, n.x, y - bob, hh, face, sf)) { ctx.fillStyle = "#C9B8A0"; this.rr(ctx, n.x - 30, y - 130, 60, 130, 20); ctx.fill(); ctx.fillStyle = "#5B4636"; ctx.font = "14px sans-serif"; ctx.textAlign = "center"; ctx.fillText("이미지 없음", n.x, y - 60); }
+      if (!lit && !this.sprite(ctx, d.sprite, n.x, y - bob, hh, face, sf) && AU.Img.settled(d.sprite)) {   // 아직 오는 중이면 아무것도 그리지 않음
+        ctx.fillStyle = "#C9B8A0"; this.rr(ctx, n.x - 30, y - 130, 60, 130, 20); ctx.fill(); ctx.fillStyle = "#5B4636"; ctx.font = "14px sans-serif"; ctx.textAlign = "center"; ctx.fillText("이미지 없음", n.x, y - 60); }
       if (wk) ctx.restore();
     },
     /* 서 있는 그림과 걷기 그림의 '실제로 그려진 몸'(투명 부분 제외)을 재서, 걷기 그림의 크기(k)와 발 위치(gap: 서 있는 그림 아래 여백 비율)를 맞춤. 그림마다 한 번만 잼 */
@@ -878,9 +897,9 @@ window.AU = window.AU || {};
       const d = AU.NPCS[n.id], y = n.npcY || GROUND;
       const role = this.npcRole(n.id), far = Math.abs(this.player.x - n.x) > 80, st = "C";
       if (st === "C" && role) { ctx.save(); ctx.globalAlpha = .55; ctx.strokeStyle = role.c; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(n.x, y + 2, 38, 9, 0, 0, 7); ctx.stroke(); ctx.restore(); }
-      if (far) {
+      if (far && !this.map.noNames) {   // noNames: 사람이 많이 모이는 장면(이름표가 겹침), shortNames: 이름만 짧게. 곁에 가면 대화 안내에 이름이 나옴
         if (st === "A" && role) this.nameTag(ctx, role.t + " · " + d.name, n.x, y + 17, role.bg);
-        else if (st === "C" && role) this.nameTag(ctx, role.plain ? role.t + " · " + d.name : d.name, n.x, y + 17, role.bg);
+        else if (st === "C" && role) this.nameTag(ctx, role.plain && !this.map.shortNames ? role.t + " · " + d.name : d.name, n.x, y + 17, role.bg);
         else this.nameTag(ctx, d.name, n.x, y + 17);
       }
       if (st === "B" && role) { const by = y - 172; ctx.font = "700 13px 'Noto Sans KR', sans-serif"; const w = ctx.measureText(role.t).width + 16; ctx.save(); ctx.fillStyle = role.c; ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; this.rr(ctx, n.x - w / 2, by - 11, w, 22, 6); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#FFFFFF"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(role.t, n.x, by + 1); ctx.restore(); }
@@ -929,7 +948,7 @@ window.AU = window.AU || {};
       if (p.invuln > 0 && Math.floor(this.time * 20) % 2 === 0 && !p.dead) ctx.globalAlpha = 0.45;
       if (p.hidden) ctx.globalAlpha = 0.3;
       if (p.dead) ctx.globalAlpha = 0.5;
-      const gk = AU.Profile.gender() === "f" ? ["player_female", "player_male"] : ["player_male", "player_female"], key = AU.Img.has(gk[0]) ? gk[0] : gk[1], moving = Math.abs(p.vx) > 20 && p.onGround;
+      const gk = AU.Profile.gender() === "f" ? ["player_female", "player_male"] : ["player_male", "player_female"], moving = Math.abs(p.vx) > 20 && p.onGround;
       const frame = moving ? Math.floor(p.anim * 9 * 22 / C.move.speed) % 4 : (p.rope ? Math.floor(p.anim) % 2 : 0);
       const lean = p.atkT > 0 ? p.dir * 6 : 0, PR = AU.Prologue, pro = !!(PR && PR.on), pose = pro ? PR.poseOf(p) : null;
       let skm = null; if (p.sk && !pro && !AU.Img.has("pc_player_" + AU.Profile.gender() + "_combat")) { const q = p.sk.t / p.sk.dur, e = Math.sin(Math.min(1, q) * Math.PI); skm = p.sk.id === "strike" ? { dx: p.dir * 16 * e, rot: p.dir * (q < 0.35 ? -0.1 * (q / 0.35) : 0.2 * e), sx: 1 + 0.06 * e, sy: 1 - 0.04 * e } : p.sk.id === "spin" ? { dx: 0, rot: 0, sx: Math.cos(q * Math.PI * 4), sy: 1 + 0.03 * e } : { dx: 0, rot: 0, sx: 1 + 0.03 * e, sy: 1 - 0.07 * e }; if (Math.abs(skm.sx) < 0.12) skm.sx = skm.sx < 0 ? -0.12 : 0.12; }
@@ -938,7 +957,7 @@ window.AU = window.AU || {};
       const cr = p.crouch && this.listen && !pro && !AU.Img.has("pc_player_" + AU.Profile.gender() + "_actions"); if (cr) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(-p.dir * 0.06); ctx.scale(1.04, 0.8); ctx.translate(-p.x, -p.y); }   // 엿듣다 몸을 숙인 모습
       if (pro && PR.drawHero(ctx, p, pose, moving)) { /* 프롤로그 정식 그림 */ }
       else if (!pro && this.drawHeroArt(ctx, p, lean, moving)) { /* 프롤로그와 같은 주인공 그림 */ }
-      else if (!this.sprite(ctx, key, p.x + lean, p.y, C.player.spriteHeight, p.dir, frame)) { ctx.fillStyle = "#FFB3C7"; this.rr(ctx, p.x - 22, p.y - 118, 44, 118, 16); ctx.fill(); }
+      else if (!this.sprite(ctx, AU.Img.has(gk[0]) || !AU.Img.settled(gk[0]) ? gk[0] : gk[1], p.x + lean, p.y, C.player.spriteHeight, p.dir, frame) && AU.Img.settled(gk[0])) { ctx.fillStyle = "#FFB3C7"; this.rr(ctx, p.x - 22, p.y - 118, 44, 118, 16); ctx.fill(); }
       if (cr) ctx.restore();
       if (pose) ctx.restore();
       if (!pro && AU.Profile.name()) { ctx.globalAlpha = 1; this.nameTag(ctx, AU.Profile.name(), p.x, p.y + 17, "rgba(70,52,20,.7)"); }
@@ -949,6 +968,7 @@ window.AU = window.AU || {};
     },
     drawFx(ctx, f) {
       if (f.t < 0) return; // 지연 시작 이펙트
+      if (f.kind === "arc" || f.kind === "stab" || f.kind === "cloud" || f.kind === "splash") return AU.Attacks.drawFx(ctx, f);
       const k = f.t / f.dur; ctx.save(); ctx.globalAlpha = 1 - k;
       if (f.kind === "slash") {
         ctx.translate(f.x, f.y); ctx.scale(f.dir, 1); ctx.strokeStyle = f.color; ctx.lineWidth = (f.thin ? 6 : 12) * (1 - k * 0.6); ctx.lineCap = "round";
@@ -1043,7 +1063,7 @@ window.AU = window.AU || {};
         ctx.save(); ctx.translate(x + (m.dir < 0 ? -1 : 1) * 14 * lunge, y - (m.state === "chase" || m.state === "patrol" ? Math.abs(Math.sin(this.time * 7)) * 3 : 0)); ctx.scale(m.dir < 0 ? -1 : 1, 1);
         ctx.drawImage(im, -dw / 2, -dh, dw, dh); ctx.restore(); th = dh * 0.92;
       } else if (sp) { // 정식 그림: 한 장을 코드로 움직임(걷기 통통, 준비 동작 웅크림, 돌진 늘어남, 피격 번쩍임)
-        const pose = d.pWind && ((m.state === "windup" && d.pWind) || (m.state === "lunge" && d.pLunge)) ? (m.state === "windup" ? d.pWind : d.pLunge) : null, posed = !!(pose && AU.Img.has(pose)), im = AU.Img.get(posed ? pose : (wk || d.sprite)), dw = wk || posed ? d.sw * im.naturalWidth / (d.walkRefW || im.naturalWidth) : d.sw, dh = dw * im.naturalHeight / im.naturalWidth; let sx = 1, sy = 1, rot = 0;
+        const pp = d.pPat && d.pPat[m.pat], pose = pp && ((m.state === "windup" && !(d.lift && m.pat === "wave" && m.st < 0.3 * (m.wt || 0.5))) || m.state === "lunge" || (m.state === "strike" && m.st < 0.42)) ? pp[m.state === "windup" || (m.state === "strike" && !m.did) ? 0 : 1] : d.pWind && ((m.state === "windup" && d.pWind) || (m.state === "lunge" && d.pLunge)) ? (m.state === "windup" ? d.pWind : d.pLunge) : null, posed = !!(pose && AU.Img.has(pose)), atk = m.atk && !this.cutting() ? AU.Attacks.pose(m) : null, art = atk && AU.Attacks.art(m, atk), im = art ? art.im : AU.Img.get(posed ? pose : (wk || d.sprite)), dw = art ? art.dw : wk || posed ? d.sw * im.naturalWidth / (d.walkRefW || im.naturalWidth) : d.sw, dh = dw * im.naturalHeight / im.naturalWidth; let sx = 1, sy = 1, rot = 0;
         const mo = d.motion || "", tt = this.time, ph = x * 0.013; let ox = 0, up = 0;
         sy += 0.018 * Math.sin(tt * 3 + ph); sx -= 0.01 * Math.sin(tt * 3 + ph); // 숨쉬기
         if (m.state === "chase" || m.state === "patrol") {
@@ -1076,13 +1096,17 @@ window.AU = window.AU || {};
           else if (mo === "swing") { sx = 1.06; sy = 0.96; rot = -0.3 + 0.62 * q; ox = 18 * q; }                        // 위에서 아래로 내려침
           else { sx = 1.14; sy = 0.9; rot = 0.1; }
         }
-        if (posed) { sx = 1; sy = 1; rot = 0; if (m.state === "windup") { ox = 0; up = 0; } else up *= 0.5; }   // 준비·공격 전용 그림: 코드 변형 없이 그림 자체가 동작(돌진 앞쏠림만 유지)
+        const big = !atk && (m.pat === "wave" || m.pat === "slam") && AU.Attacks.bigMove(m, posed); if (big) { sx = big.sx; sy = big.sy; rot = big.rot; ox = big.ox; up = big.up; hop = 0; }   // 던지기·내려치기: 몸 전체를 크게 씀
+        if (atk) { sx = atk.sx; sy = atk.sy; rot = atk.rot; ox = atk.ox; up = atk.up + (m.lift || 0); hop = 0; }   // 12-29 공격마다 정해 둔 자세
+        else if (posed && !big) { sx = 1; sy = 1; rot = 0; if (m.state === "windup") { ox = 0; up = 0; } else up *= 0.5; }   // 준비·공격 전용 그림: 코드 변형 없이 그림 자체가 동작(돌진 앞쏠림만 유지)
         if (m.flash > 0) { sx *= 0.92; sy *= 1.07; rot -= 0.1; ox -= 6; } // 맞았을 때 움찔
         ctx.save(); ctx.translate(x + ox * (m.dir < 0 ? -1 : 1), y - hop - up); ctx.scale(m.dir < 0 ? -1 : 1, 1); ctx.rotate(rot); ctx.scale(sx, sy);
         if (m.flash > 0 && "filter" in ctx) ctx.filter = "brightness(2.2)";
         else if (d.tint && "filter" in ctx) ctx.filter = d.tint;   // 12-01 변이종: 같은 그림에 색 필터(검은 결정에 물든 짐승)
-        ctx.drawImage(im, -dw / 2, -dh, dw, dh); ctx.restore(); th = d.pWind ? d.sw * AU.Img.get(d.sprite).naturalHeight / AU.Img.get(d.sprite).naturalWidth * sy : dh * sy;   // 준비·공격 그림은 칸이 커서, 이름표·체력바 높이는 기본 그림 기준
-      } else {
+        ctx.drawImage(im, -dw / 2, -dh, dw, dh); ctx.restore(); th = d.pWind || d.pPat ? d.sw * AU.Img.get(d.sprite).naturalHeight / AU.Img.get(d.sprite).naturalWidth * sy : dh * sy;
+        if (d.tall) { const want = Math.max(0, dh * sy + up - th - 6), gap = Math.max(0, Math.min(0.1, this.time - (m._tt || 0))); m._tt = this.time; m._tall = (m._tall || 0) + (want - (m._tall || 0)) * Math.min(1, gap * 14); th += m._tall; }   // 머리 위로 든 물건과 팔을 이름표가 가리지 않게 함께 올라감
+          // 준비·공격 그림은 칸이 커서, 이름표·체력바 높이는 기본 그림 기준
+      } else if (!d.sprite || AU.Img.settled(d.sprite)) {   // 그림이 아직 오는 중이면 임시 도형을 그리지 않음
       ctx.save(); ctx.translate(x, y - hop); ctx.scale(m.dir < 0 ? -1 : 1, 1);
       const flash = m.flash > 0, body = flash ? "#FFFFFF" : d.color, line = "#5B4636";
       ctx.lineWidth = 4; ctx.strokeStyle = line; ctx.fillStyle = body;
@@ -1103,8 +1127,10 @@ window.AU = window.AU || {};
       if (!d.snake) { ctx.fillStyle = "#3B2A1E"; ctx.beginPath(); ctx.arc(d.w * 0.2, -d.h * (d.boss ? 0.62 : 0.6), d.boss ? 7 : 4, 0, 7); ctx.fill(); }
       ctx.restore();
       }
+      if (m.atk) AU.Attacks.held(ctx, this, m); else if (d.lift && sp) AU.Attacks.lifted(ctx, m, d.sw * AU.Img.get(d.sprite).naturalHeight / AU.Img.get(d.sprite).naturalWidth);
+      if (this.cutting()) return;   // 장면 중에는 이름표·체력 바를 감춤
       // 준비 동작 표시와 체력 바
-      if (m.state === "windup") { ctx.font = "700 30px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = "#6E1D1D"; ctx.strokeText("!", x, y - th - 24); ctx.fillStyle = "#FFD36B"; ctx.fillText("!", x, y - th - 24); }
+      if (m.state === "windup") { ctx.font = "700 30px 'Noto Sans KR', sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = "#6E1D1D"; const ey = y - th - (d.boss ? 62 : 54); ctx.strokeText("!", x, ey); ctx.fillStyle = "#FFD36B"; ctx.fillText("!", x, ey); }
       if (m.hp < m.maxHp || d.boss) {
         const bw = d.boss ? 160 : 60, by = y - th - (d.boss ? 18 : 12);
         ctx.fillStyle = "rgba(60,40,30,.8)"; this.rr(ctx, x - bw / 2 - 2, by - 2, bw + 4, 11, 5); ctx.fill();

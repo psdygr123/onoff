@@ -35,6 +35,11 @@ async function seedDocs(rows) {
     // 셋이 멈추고 한 명만 다른 곳: 한 명인 칸은 가림
     await seedDocs([one("c"), one("d", { p: "1-2", f: "forest:7", l: "forest" })]); await go(); x = await p.locator("#us-use").innerText();
     t("4명: 3명이 멈춘 곳은 나오고", x.includes("1막 4장 그림자 아지트") && /3명, 온 사람의 100%/.test(x), x); t("4명: 한 명이 7번 쓰러진 곳은 숫자를 가림", !x.includes("7회") && x.includes("적음"), x);
+    // 이름표가 진짜 게임의 장 목록·장소 이름과 같은지(게임이 바뀌어 읽는 방법이 어긋나면 여기서 알 수 있음)
+    { const gp = await newPage(b); await gp.goto("http://127.0.0.1:8821/games/autelia/index.html"); await gp.waitForFunction(() => window.AU && AU.CHAPTERS && AU.MAPS && document.readyState === "complete", null, { timeout: 60000 });
+      const real = await gp.evaluate(() => ({ ch: AU.CHAPTERS.map((c) => [c.act, c.ch, c.title, c.ids]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), maps: Object.fromEntries(Object.entries(AU.MAPS).map(([k, m]) => [k.toLowerCase(), m.name])) })); await gp.context().close();
+      const ours = await p.evaluate(() => OnOff.UsageDash.loadNames().then((n) => ({ ch: n.chapters.map((c) => [c.act, c.ch, c.title, c.ids]), maps: n.maps }))), bad = Object.keys(real.maps).filter((k) => k.indexOf("pro_") !== 0 && ours.maps[k] !== real.maps[k]);
+      t("장 이름표가 게임과 같음(" + real.ch.length + "장)", JSON.stringify(ours.ch) === JSON.stringify(real.ch), [ours.ch, real.ch]); t("프롤로그 밖 장소 이름표가 게임과 같음(" + Object.keys(real.maps).length + "곳)", !bad.length, bad.map((k) => [k, ours.maps[k], real.maps[k]])); }
     // 지난 기록 지우기
     await seedDocs(Array.from({ length: 5 }, () => one("e", { d: mid(70) }))); await go(); const left = await list("usage"), log = await list("usageLog"); t("60일 지난 기록 5건을 지우고 내역을 남김", left.length === 4 && log.length === 1 && log[0].removed === 5, [left.length, log]);
     // 예시 170명

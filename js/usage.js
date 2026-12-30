@@ -1,7 +1,8 @@
 /* 게임 개선용 이용 기록: 언제·얼마나 하고, 이야기 어디에서 멈추고, 어디에서 쓰러지는지를 연구 자료와 따로 모읍니다.
    ▶ 스위치(PLAN): 날짜를 비워 두면 아무것도 기록하지 않고 화면·처리방침도 지금과 똑같습니다.
      notice = 처리방침 변경을 알리기 시작하는 날, start = 새 처리방침이 시행되고 기록을 시작하는 날(알린 날부터 7일 뒤 이후). 예: "2027-01-15"
-     켜기 전에 firestore.rules 를 먼저 게시해야 합니다.
+     채우기 전에 할 일: ① 이 코드를 사이트에 반영(날짜는 비운 채) ② firestore.rules 게시 ③ js/views.js 의 NEXT(대표자·문의 이메일) 채우기.
+     시행일에는 아이디 가입 화면도 함께 반영합니다(처리방침 새 판이 아이디 가입에서 모으는 정보까지 담고 있음).
    - 누구인지: 계정 번호·이름·이메일·IP·기기 번호를 넣지 않고, 이 기기에서 만든 무작위 코드만 넣습니다. 코드는 계정에서 계산한 값이 아니고, 30일마다 새로 만들며, 계정과 잇는 표를 서버에 두지 않습니다.
    - 무엇을: 날짜, 3시간 단위 시간대, 화면을 본 시간(5분 단위), 진행한 막·장, 마지막 장소, 쓰러진 장소와 횟수, 기기 종류, 게임 버전. 설문 답·미션 메모·기분·글·대화 선택은 넣지 않습니다.
    - 누구를 빼는지: 체험·관리자·로그인하지 않은 사람, 기록을 끈 사람, 그리고 연구 활용에 동의한 사람. 연구 동의자는 이미 users/{uid}/events 에 정확한 시각이 남으므로,
@@ -169,8 +170,8 @@ OnOff.Usage = (function () {
   const changes = [];
   const text = (where, a, b) => { changes.push([where, a, b]); return active() ? b : a; };
   const add = (where, b) => { const t = text(where, "", b); return t ? [t] : []; };
-  const compare = () => (noticed() ? [["처리방침 변경 안내 (" + ko(PLAN.start) + " 시행)", ["변경을 알린 날: " + ko(PLAN.notice) + " · 시행일: " + ko(PLAN.start) + ". 바뀐 곳은 아래와 같습니다.",
-    `<div class="adm-table"><table class="usage-diff"><thead><tr><th>항목</th><th>변경 전</th><th>변경 뒤</th></tr></thead><tbody>${changes.map(([w, a, b]) => `<tr><td>${w}</td><td>${a || "(없음)"}</td><td>${b || "(삭제)"}</td></tr>`).join("")}</tbody></table></div>`]]] : []);
+  const compare = () => (noticed() ? [["처리방침·약관 변경 안내 (" + ko(PLAN.start) + " 시행)", ["변경을 알린 날: " + ko(PLAN.notice) + " · 시행일: " + ko(PLAN.start) + ". 바뀐 곳은 아래와 같습니다.",
+    `<div class="adm-table"><table class="usage-diff"><thead><tr><th>항목</th><th>변경 전</th><th>변경 뒤</th></tr></thead><tbody>${changes.filter((x) => x[0].indexOf("이용약관") !== 0).concat(changes.filter((x) => x[0].indexOf("이용약관") === 0)).map(([w, a, b]) => `<tr><td>${w}</td><td>${a || "(없음)"}</td><td>${b || "(삭제)"}</td></tr>`).join("")}</tbody></table></div>`]]] : []);
 
   return { active, noticed, allowed, session, erase, bar, signupNote, mypageBox, mypageMount, text, add, compare, ITEMS, MAX_DAYS, KEEP_DAYS, CODE_DAYS, get start() { return PLAN.start; }, policyVersion: (base) => (active() ? PLAN.start : base), startKo: () => ko(PLAN.start), today, DAY };
 })();
