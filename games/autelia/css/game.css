@@ -1173,3 +1173,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1F1A15; fon
 .placeload span { font-size: 15px; color: var(--ink2); }
 .placeload i { display: block; width: 220px; height: 5px; margin-top: 8px; border-radius: 3px; background: rgba(110, 88, 58, .16); overflow: hidden; }
 .placeload u { display: block; height: 100%; width: 4%; border-radius: 3px; background: var(--gold); transition: width .2s; }
+
+/* 12-30 게임 종료 창: 진행 중인 일상 미션을 카드로 강조(1안). 청록은 모험일지 '일상 활동' 탭과 같은 색 */
+.modal.exitask { width: 560px; padding: 24px 28px 22px; word-break: keep-all; overflow-wrap: anywhere; }
+.exitask h3 { margin: 0 0 12px; font-size: 21px; font-weight: 700; color: #4a3210; } .exitask h3 em { font-style: normal; color: #2f6577; }
+.xcard { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 12px 14px; background: #fffaf0; border: 1.5px solid #a8793a; border-radius: 7px; }
+.xcard img { width: 36px; height: 36px; flex: none; } .xcard b { flex: 1; min-width: 0; font-size: 19px; line-height: 1.35; font-weight: 700; color: var(--ink); }
+.xtags { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; } .xtag { padding: 3px 10px; border: 1px solid #3d6f80; border-radius: 5px; background: #3d6f80; color: #fff; font-size: 14px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+.xtag.day { background: transparent; color: #2f6577; } .xtag.late { background: #6e4c18; border-color: #6e4c18; color: #fff8e6; }
+.modal.exitask .xmore { margin: 0 2px; font-size: 15px; color: #6a5a45; } .modal.exitask .xsoft { margin: 12px 0 14px; font-size: 15px; color: #6a5a45; }
+.xfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 14px; border-top: 1px solid rgba(168, 121, 58, .45); } .modal.exitask .xfoot p { margin: 0; } .xfoot .choices { margin: 0 0 0 auto; } .xfoot .btn { white-space: nowrap; }
+/* 휴대폰: 게임 화면이 절반쯤으로 줄어드니 글자를 키움(touch.js가 버튼도 키움) */
+html.touch .modal.exitask { width: 900px; } html.touch .exitask h3 { font-size: 32px; } html.touch .xcard b { font-size: 28px; } html.touch .xtag { font-size: 22px; } html.touch .modal.exitask p { font-size: 24px; }
