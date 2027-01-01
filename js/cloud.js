@@ -356,5 +356,22 @@ OnOff.Cloud = (function () {
     }
     return rows;
   };
+
+  /* ---------- 홈페이지 공지사항(js/notice-view.js, js/notice-edit.js) ----------
+     notices/{글 주소}: 공개한 글(누구나 읽음). noticeDrafts/{글 주소}: 작성 중이거나 내린 글(관리자만). 쓰기는 둘 다 관리자만이고 서버 규칙이 막습니다. */
+  const posts = db.collection("notices"), drafts = db.collection("noticeDrafts"), stamp = (d) => Object.assign({}, d, { updatedAt: FV.serverTimestamp() });
+  const all = (snap) => { const o = {}; snap.forEach((x) => { const v = x.data(); o[x.id] = Object.assign({}, v, { updatedAt: v.updatedAt && v.updatedAt.toDate ? v.updatedAt.toDate().getTime() : 0 }); }); return o; };
+  out.notices = () => posts.limit(100).get().then(all);
+  out.noticeDrafts = () => drafts.limit(100).get().then(all);
+  out.noticeDraft = (id, d) => drafts.doc(id).set(stamp(d));
+  out.noticeDraftDrop = (id) => drafts.doc(id).delete();
+  out.noticeOpen = (id, d) => { const b = db.batch(); b.set(posts.doc(id), stamp(d)); b.delete(drafts.doc(id)); return b.commit(); };
+  // 글 내리기. inFile: js/notices.js 파일에도 있는 글이면 지우는 대신 내렸다는 표시를 남겨야 파일의 글이 다시 나오지 않음. keep이 있으면 작성 중인 글로 옮겨 둠
+  out.noticeClose = (id, inFile, keep) => {
+    const b = db.batch();
+    if (inFile) b.set(posts.doc(id), stamp({ gone: true })); else b.delete(posts.doc(id));
+    if (keep) b.set(drafts.doc(id), stamp(keep)); else b.delete(drafts.doc(id));
+    return b.commit();
+  };
   return out;
 })();

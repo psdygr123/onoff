@@ -9,7 +9,7 @@ OnOff.App = (function () {
 
   function parse() {
     const raw = (location.hash || "#home").slice(1) || "home";
-    const m = raw.match(/^(intro|play|space|notice)-(.+)$/);
+    const m = raw.match(/^(intro|play|space|notice|write)-(.+)$/);
     return m ? { name: m[1], param: m[2], raw } : { name: raw, param: null, raw };
   }
 
@@ -22,7 +22,7 @@ OnOff.App = (function () {
     return `${OnOff.Cloud && OnOff.Cloud.enabled ? "" : '<div class="proto-bar"><div class="wrap"><b>시제품</b><span>실제 계정 인증과 서버 저장은 아직 없습니다. 입력한 내용은 서버로 전송되지 않으며, 새로고침하면 사라집니다.</span></div></div>'}
     <header class="site-header" id="site-header"><div class="wrap header-row">
       <a class="brand" href="#home" aria-label="온앤오프 홈">${logo(36)}<span>On &amp; Off</span><small>온앤오프</small></a>
-      <nav class="nav" aria-label="주 메뉴"><a href="#home"${cur("home")}>홈</a><a href="#games"${cur("games")}>게임 둘러보기</a><a href="#notice"${cur("notice")}>공지사항</a>${u && !u.demo ? '<a href="#space-autelia"' + cur("space") + '>나만의 공간</a>' : ""}<a href="#about"${cur("about")}>서비스 소개</a>${u && u.admin ? '<a href="#admin"' + cur("admin") + ' class="nav-admin">관리자 대시보드</a>' : ""}</nav>
+      <nav class="nav" aria-label="주 메뉴"><a href="#home"${cur("home")}>홈</a><a href="#games"${cur("games")}>게임 둘러보기</a><a href="#notice"${cur("notice") || cur("write")}>공지사항</a>${u && !u.demo ? '<a href="#space-autelia"' + cur("space") + '>나만의 공간</a>' : ""}<a href="#about"${cur("about")}>서비스 소개</a>${u && u.admin ? '<a href="#admin"' + cur("admin") + ' class="nav-admin">관리자 대시보드</a>' : ""}</nav>
       <div class="header-actions">${actions}</div>
       <button class="menu-toggle" type="button" data-action="toggle-menu" aria-expanded="false" aria-controls="site-header">메뉴</button>
     </div></header>${OnOff.Usage ? OnOff.Usage.bar() : ""}`;
@@ -41,6 +41,7 @@ OnOff.App = (function () {
   function render() {
     const route = parse();
     const u = S.user;
+    if (current && current.leave && !current.leave(route)) return;   // 저장하지 않은 글이 있으면 그 화면에 머무름(js/notice-edit.js)
     if (current && current.unmount) current.unmount();
     if (OnOff.Usage && OnOff.Usage.stale() && route.name !== "play") { location.reload(); return; }   // 화면을 열어 둔 사이 새 처리방침 시행일이 됨
 
