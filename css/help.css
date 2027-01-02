@@ -1,0 +1,24 @@
+/* 고객센터(js/help.js). 틀과 갈래 단추는 notice.css의 .nt-list, .nt-tabs를 함께 씁니다. */
+.fq-sub { margin-top: 8px; color: var(--ink-2); font-size: 16px; }
+.fq-page .nt-tabs { flex-wrap: wrap; gap: 0 28px; }
+.fq { border-bottom: 1px solid var(--line); }
+.fq summary { position: relative; display: block; padding: 16px 44px 16px 0; cursor: pointer; list-style: none; }
+.fq summary::-webkit-details-marker { display: none; }
+.fq summary::after { content: "+"; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); color: var(--ink-2); font-size: 22px; line-height: 1; }
+.fq[open] summary::after { content: "−"; }
+.fq small { display: block; margin-bottom: 2px; color: var(--accent-ink); font-size: 14px; font-weight: 700; }
+.fq b { color: var(--ink); font-size: 17px; font-weight: 500; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.fq summary:hover b { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.fq[open] b { font-weight: 700; }
+.fq > p { padding: 0 44px 20px 0; color: var(--ink-2); font-size: 16px; line-height: 1.75; word-break: keep-all; overflow-wrap: anywhere; }
+.fq > p a { color: var(--ink); white-space: nowrap; }
+.fq-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 34px; padding: 20px 24px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.fq-ask b, .fq-ask span { display: block; }
+.fq-ask span { color: var(--ink-2); font-size: var(--fs-sm); }
+
+@media (max-width: 760px) {
+  .fq-page .nt-tabs { gap: 0 20px; }
+  .fq-page .nt-tabs button { font-size: 15px; }
+  .fq b { font-size: 16px; }
+  .fq > p { padding-right: 0; }
+}
