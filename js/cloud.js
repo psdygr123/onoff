@@ -21,6 +21,10 @@ OnOff.Cloud = (function () {
   const koDate = (ts) => { try { return (ts && ts.toDate ? ts.toDate() : new Date()).toLocaleDateString("ko-KR"); } catch (_) { return ""; } };
   const POLICY_VERSION = "2026-11-30"; // 약관·처리방침 버전(동의 기록에 남음). 11-30 정식 문구
   const policyVersion = () => (OnOff.Usage ? OnOff.Usage.policyVersion(POLICY_VERSION) : POLICY_VERSION);   // 이용 기록을 시작하면 그 시행일이 새 버전
+  // 서버에서 마지막으로 읽거나 쓴 게임 기록의 지문(계정/게임 → 53비트 해시). 저장할 때 다른 기기의 기록을 덮지 않는 데 씀
+  const gdSeen = {};
+  const gdHash = (s) => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
+  out.hash = gdHash;
   let registering = false, onUser = null, held = null;
   const deliver = (u, sv, gd) => { if (onUser) onUser(u, sv, gd); else held = [u, sv, gd]; }; // 화면 쪽이 아직 연결 전이면 잠시 보관
   const GAME_DATA_IDS = ["maze", "maul", "farm", "wallet", "autelia"], GAME_DATA_MAX = 20000, GAME_DATA_MAX_BIG = 900000;   // farm: 농장 게임 저장, wallet: 공용 토큰 지갑, autelia: 캐릭터·진행 전체(큰 묶음)
@@ -44,7 +48,8 @@ OnOff.Cloud = (function () {
     const gameData = {};
     try {   // 규칙이 아직 게시되지 않았으면 읽기가 막힐 수 있음: 그때는 기기 기록만 씁니다
       const gs = await ref.collection("gameData").get();
-      gs.forEach((doc) => { try { gameData[doc.id] = JSON.parse(doc.data().json); } catch (_) { /* 깨진 문서는 무시 */ } });
+      GAME_DATA_IDS.forEach((g) => { gdSeen[fb.uid + "/" + g] = ""; });
+      gs.forEach((doc) => { try { gdSeen[fb.uid + "/" + doc.id] = gdHash(doc.data().json); gameData[doc.id] = JSON.parse(doc.data().json); } catch (_) { /* 깨진 문서는 무시 */ } });
     } catch (e) { console.warn("미니게임 기록을 서버에서 불러오지 못했습니다.", e); }
     return { user, saves, gameData };
   }
@@ -298,12 +303,32 @@ OnOff.Cloud = (function () {
     gateSignOut();
     await fb.delete();
   };
-  // 미니게임 상세 기록: 게임별 1문서, JSON 문자열(최대 2만 자)로 저장
+  /* 미니게임 상세 기록: 게임별 1문서, JSON 문자열(최대 2만 자)로 저장.
+     2027-01-02 계정 기록 지키기: 쓰기 직전에 서버 글의 지문(gdHash)을 다시 보고, 이 기기가 마지막으로 읽거나 쓴 것과 다르면(다른 기기가 그사이 저장함) 덮지 않고 "save-conflict"로 거절합니다.
+     지문은 글에서 바로 계산하므로 새 항목이나 서버 규칙이 필요 없습니다. 인터넷이 끊긴 동안 쌓였다가 나중에 덮는 일도 없습니다(트랜잭션은 연결돼 있을 때만 됨). */
+  const gdQueue = {}, gdTried = {};
   out.setGameData = function (uid, gameId, data) {
     if (!GAME_DATA_IDS.includes(gameId)) return Promise.resolve();
-    const json = JSON.stringify(data);
+    const json = JSON.stringify(data), key = uid + "/" + gameId;
     if (!json || json.length > (gameId === "autelia" ? GAME_DATA_MAX_BIG : GAME_DATA_MAX)) return Promise.reject(new Error("game data too large"));
-    return db.collection("users").doc(uid).collection("gameData").doc(gameId).set({ json, updatedAt: FV.serverTimestamp() });
+    const ref = db.collection("users").doc(uid).collection("gameData").doc(gameId), hash = gdHash(json);
+    const write = () => db.runTransaction(async (tx) => {
+      const d = await tx.get(ref), cur = d.exists ? d.data().json : "", now = cur ? gdHash(cur) : "";
+      if (cur === json) return;
+      if (now && now !== gdSeen[key] && !(gdTried[key] || []).includes(now)) throw Object.assign(new Error("다른 기기가 먼저 저장함"), { code: "save-conflict", hash: now, latest: JSON.parse(cur) });
+      gdTried[key] = (gdTried[key] || []).slice(-4).concat(hash);   // 답을 못 받고 끊겨도, 내가 쓴 것을 남의 것으로 보지 않게
+      tx.set(ref, { json, updatedAt: FV.serverTimestamp() });
+    }).then(() => { gdSeen[key] = hash; gdTried[key] = []; });
+    return (gdQueue[key] = (gdQueue[key] || Promise.resolve()).catch(() => {}).then(write));   // 같은 게임의 저장은 차례로
+  };
+  /* 서버 것을 확인하고 정리한 뒤에만 부름: 이 지문 위에 이어서 써도 된다는 뜻 */
+  out.acceptGameData = (uid, gameId, hash) => { gdSeen[uid + "/" + gameId] = hash; };
+  out.knowsGameData = (uid, gameId) => gdSeen[uid + "/" + gameId] !== undefined;   // 이번 접속에서 계정 기록을 읽는 데 성공했는지
+  /* 게임을 열 때 계정 기록을 다시 읽음. 연결이 안 되면 거절 */
+  out.getGameData = async function (uid, gameId) {
+    const key = uid + "/" + gameId; await (gdQueue[key] || Promise.resolve()).catch(() => {});
+    const d = await db.collection("users").doc(uid).collection("gameData").doc(gameId).get({ source: "server" }), json = d.exists ? d.data().json : "";
+    const data = json ? JSON.parse(json) : null; gdSeen[key] = json ? gdHash(json) : ""; return data;
   };
 
   /* 게임 행동 기록(회기·시도·사건): 연구 동의자만. 문서 이름을 기기에서 정해 같은 기록을 두 번 보내도 한 번만 남습니다(이미 있으면 규칙상 거절 → 보낸 것으로 처리). */

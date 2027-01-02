@@ -165,8 +165,9 @@
   function save() {
     F.updatedAt = Date.now();
     try { localStorage.setItem(lsKey(), JSON.stringify(F)); } catch (e) { /* 저장소를 못 쓰면 이번 접속만 */ }
-    if (embedded && saveKey) { clearTimeout(saveTimer); saveTimer = setTimeout(() => { post("data", F); post("progress", { label: "Lv." + level() + " · " + HOUSE[F.house].name, percent: Math.min(100, Math.round((level() - 1) * 12 + F.house * 5)) }); }, 800); }
+    if (embedded && saveKey) { clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = null; post("data", F); post("progress", { label: "Lv." + level() + " · " + HOUSE[F.house].name, percent: Math.min(100, Math.round((level() - 1) * 12 + F.house * 5)) }); }, 800); }
   }
+  window.addEventListener("pagehide", () => { if (saveTimer && embedded && saveKey) { clearTimeout(saveTimer); saveTimer = null; post("data", F); } });   // 닫기 직전의 저장도 계정에 보냄
   function post(type, payload) { try { if (embedded) parent.postMessage({ source: "onoff-game", type, payload }, location.origin); } catch (e) { /* 무시 */ } }
 
   /* 지갑: 플랫폼 안에서는 플랫폼 지갑, 단독으로 열면 이 기기의 연습용 지갑(30토큰) */

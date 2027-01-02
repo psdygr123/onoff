@@ -42,6 +42,23 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
     try { const r = await fetch(entry, { method: "HEAD", cache: "no-store" }); ok = r.ok; } catch (e) { ok = false; }
     if (!ok) { placeholder("실행 파일을 찾지 못했습니다. 게임이 완성되면 위 위치에 파일을 넣고 이 화면에서 바로 열 수 있습니다."); return () => {}; }
 
+    /* 계정의 기록을 먼저 가져와 이 기기의 기록과 맞춤(js/save_sync.js). 서로 다르면 어느 것을 쓸지 고른 뒤에 엶 */
+    if (OnOff.Sync) {
+      stage.innerHTML = `<div class="stage-empty"><p>내 계정의 기록을 가져오는 중…</p></div>`;
+      const st = await OnOff.Sync.settle(game.id).catch((e) => { console.warn(e); return "offline"; });
+      if (!stage.isConnected) return () => {};
+      if (st !== true) {
+        stage.innerHTML = `<div class="stage-empty"><h2>${st === "later" ? "아직 기록을 고르지 않았어요" : "계정의 기록을 가져오지 못했어요"}</h2>
+          <p>${st === "later" ? "고르기 전에는 이 기기의 기록도 계정의 기록도 바꾸지 않아요." : "인터넷 연결을 확인하고 다시 열어 주세요. 기록은 그대로 있어요."}</p>
+          <div><button class="btn" type="button" id="sync-again">${st === "later" ? "기록 고르기" : "다시 열기"}</button></div></div>`;
+        let inner = null; stage.querySelector("#sync-again").onclick = () => { mount(stage, game, opts).then((d) => { inner = d; }); };
+        return () => { if (inner) inner(); };
+      }
+    }
+
+    const synced = !!(OnOff.Sync && OnOff.Sync.ready(game.id) && OnOff.State.user && !OnOff.State.user.demo);
+    const loads = OnOff.State.gameDataLoads(game.id);   // 이 창이 어느 계정 기록으로 열렸는지
+    if (OnOff.Sync) OnOff.Sync.playing(game.id);
     stage.innerHTML = "";
     iframe = document.createElement("iframe");
     iframe.title = game.title + " 실행 화면";
@@ -68,6 +85,7 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
     const win = iframe.contentWindow;   // 화면을 떠날 때 게임이 마지막 기록을 보내도록 창 참조를 따로 둠
     const reply = (msg) => { try { win.postMessage(Object.assign({ source: "onoff-platform" }, msg), location.origin && location.origin !== "null" ? location.origin : "*"); } catch (e) { /* 무시 */ } };
     if (OnOff.Wallet && !OnOff.Wallet._hooked) { OnOff.Wallet._hooked = true; OnOff.Wallet.onChange(() => { if (OnOff.Bridge._reply) OnOff.Bridge._reply({ type: "wallet", ok: true, wallet: OnOff.Wallet.summary() }); }); }
+    OnOff.Bridge._flush = () => { try { win.dispatchEvent(new Event("pagehide")); } catch (e) { /* 무시 */ } };
     OnOff.Bridge._reply = reply;   // 지갑이 바뀌면 지금 열린 게임에 잔액을 알려 줌
     handler = (ev) => {
       if (!iframe || ev.source !== win) return;
@@ -77,7 +95,7 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
       if (m.type === "ready") {
         OnOff.State.setAck(game.id);   // 게임이 실제로 열렸다면 안내 확인을 거친 것이므로 다시 묻지 않습니다
         const save = OnOff.State.getSave(game.id);
-        iframe.contentWindow.postMessage({ source: "onoff-platform", type: "init", version: 1, gameId: game.id, saveKey: OnOff.State.saveKey(game.id), locale: "ko", savedProgress: save, gameData: OnOff.State.getGameData(game.id), wallet: OnOff.Wallet ? OnOff.Wallet.summary() : null, player: game.id === "farm" && OnOff.State.user ? { name: String(OnOff.State.user.name || "").slice(0, 20) } : null, role: (() => { const u = OnOff.State.user; return u && u.demo ? "demo" : u && u.admin ? "admin" : "user"; })(), consents: { research: OnOff.State.researchConsent, sensitive: OnOff.State.sensitiveConsent } }, location.origin && location.origin !== "null" ? location.origin : "*");
+        iframe.contentWindow.postMessage({ source: "onoff-platform", type: "init", version: 1, gameId: game.id, saveKey: OnOff.State.saveKey(game.id), locale: "ko", savedProgress: save, synced, gameData: OnOff.State.getGameData(game.id), wallet: OnOff.Wallet ? OnOff.Wallet.summary() : null, player: game.id === "farm" && OnOff.State.user ? { name: String(OnOff.State.user.name || "").slice(0, 20) } : null, role: (() => { const u = OnOff.State.user; return u && u.demo ? "demo" : u && u.admin ? "admin" : "user"; })(), consents: { research: OnOff.State.researchConsent, sensitive: OnOff.State.sensitiveConsent } }, location.origin && location.origin !== "null" ? location.origin : "*");
         opts.onLog("게임이 준비되었습니다. 플랫폼이 시작 정보를 보냈습니다.");
         if (!started) { started = true; const d = new Date(); S.addEvent("platform", "session_start", { game: game.id, mode, hour: d.getHours(), weekday: d.getDay(), device: matchMedia("(pointer:coarse)").matches ? "touch" : "pc", vw: innerWidth, vh: innerHeight }, sid);
           if (OnOff.Usage) usage = OnOff.Usage.session({ game: game.id, mode, test: !!opts.entryOverride, win, visible: visibleMs }); }
@@ -86,6 +104,7 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
         OnOff.State.setSave(game.id, { label: String(p.label || "진행 중").slice(0, 40), percent: Math.max(0, Math.min(100, Number(p.percent) || 0)), test: !!opts.entryOverride });
         opts.onLog("진행 상태를 받았습니다: " + String(p.label || "진행 중"));
       } else if (m.type === "data" && m.payload && typeof m.payload === "object") {
+        if (OnOff.State.gameDataLoads(game.id) !== loads) { if (!OnOff.State.gameDataHeld(game.id)) OnOff.State.holdGameData(game.id); return; }   // 창이 열린 뒤 다른 기록으로 다시 로그인됨(다른 탭 등): 낡은 창의 기록으로 덮지 않음. 다시 열면 맞춤
         OnOff.State.setGameData(game.id, m.payload);   // 미니게임 상세 기록(계정별 서버 저장)
       } else if (m.type === "spend" && m.payload && OnOff.Wallet) {   // 농장: 토큰 쓰기 요청 → 결과와 잔액을 돌려줌
         const ok = OnOff.Wallet.spend(m.payload.amount, m.payload.why);
@@ -113,12 +132,14 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
     return () => {
       // 게임 화면이 사라지기 전에 '닫힘'을 알려 진행 중이던 기록(마율 탭 체류 등)을 마저 보내게 하고, 1.5초 뒤에 듣기를 멈춤
       try { win.dispatchEvent(new Event("pagehide")); } catch (e) { /* 무시 */ }
-      endSession("leave");
+      endSession("leave"); if (OnOff.Sync) OnOff.Sync.playing(null); OnOff.Bridge._flush = null;
       setTimeout(() => window.removeEventListener("message", handler), 1500);
       if (OnOff.Bridge._reply === reply) OnOff.Bridge._reply = null;
       document.removeEventListener("visibilitychange", onVis); window.removeEventListener("pagehide", onHide);
     };
   }
 
-  return { mount, SPEC };
+  /* 로그아웃하기 직전: 열려 있는 게임이 마지막 기록을 보내게 하고 잠깐 기다림 */
+  const flush = () => { const f = OnOff.Bridge._flush; if (!f) return Promise.resolve(); f(); return new Promise((r) => setTimeout(r, 150)); };
+  return { mount, flush, SPEC };
 })();
