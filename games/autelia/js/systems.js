@@ -890,6 +890,7 @@ window.AU = window.AU || {};
         const S = this.S; S.savedAt = new Date().toISOString();
         // 프롤로그 '다시 보기' 중에는 진행 기록을 바꾸지 않도록, 돌아갈 위치로 바꿔서 저장
         if (AU.Prologue && AU.Prologue.replay && AU.Prologue.ret) { bak = { map: S.map, x: S.x }; S.map = AU.Prologue.ret.map; S.x = AU.Prologue.ret.x; }
+        S.place = AU.MAPS[S.map] ? String(AU.MAPS[S.map].name).replace(" (임시 명칭)", "") : "";   // 기록을 고르는 화면에 보일 장소 이름
         AU.Store.set(C.save.key, S);
         AU.Ev.emit("saved", { reason });
       } catch (e) { console.warn("[저장 실패]", e); }
