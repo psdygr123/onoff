@@ -42,6 +42,20 @@ parent.postMessage({ source: "onoff-game", type: "exit" }, "*"); // 플랫폼으
     try { const r = await fetch(entry, { method: "HEAD", cache: "no-store" }); ok = r.ok; } catch (e) { ok = false; }
     if (!ok) { placeholder("실행 파일을 찾지 못했습니다. 게임이 완성되면 위 위치에 파일을 넣고 이 화면에서 바로 열 수 있습니다."); return () => {}; }
 
+    /* 계정의 기록을 먼저 가져와 이 기기의 기록과 맞춤(js/save_sync.js). 서로 다르면 어느 것을 쓸지 고른 뒤에 엶 */
+    if (OnOff.Sync) {
+      stage.innerHTML = `<div class="stage-empty"><p>내 계정의 기록을 가져오는 중…</p></div>`;
+      const st = await OnOff.Sync.settle(game.id).catch((e) => { console.warn(e); return "offline"; });
+      if (!stage.isConnected) return () => {};
+      if (st !== true) {
+        stage.innerHTML = `<div class="stage-empty"><h2>${st === "later" ? "아직 기록을 고르지 않았어요" : "계정의 기록을 가져오지 못했어요"}</h2>
+          <p>${st === "later" ? "고르기 전에는 이 기기의 기록도 계정의 기록도 바꾸지 않아요." : "인터넷 연결을 확인하고 다시 열어 주세요. 기록은 그대로 있어요."}</p>
+          <div><button class="btn" type="button" id="sync-again">${st === "later" ? "기록 고르기" : "다시 열기"}</button></div></div>`;
+        let inner = null; stage.querySelector("#sync-again").onclick = () => { mount(stage, game, opts).then((d) => { inner = d; }); };
+        return () => { if (inner) inner(); };
+      }
+    }
+
     stage.innerHTML = "";
     iframe = document.createElement("iframe");
     iframe.title = game.title + " 실행 화면";
