@@ -146,3 +146,35 @@
 .sync-kept li > span { flex: 1 1 260px; display: grid; gap: 2px; }
 .sync-kept small { color: var(--ink-2); font-size: var(--fs-xs); }
 @media (max-width: 640px) { .sync-pair { grid-template-columns: 1fr; gap: 10px; } .sync-card { padding: 13px; } }
+
+/* 새 가입 화면(js/join.js) */
+.jn { display: grid; gap: 20px; }
+.jn .hint { font-size: var(--fs-xs); color: var(--ink-2); }
+.jn .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.jn .two .choice { align-items: center; justify-content: center; min-height: 48px; padding: 10px 14px; font-weight: 400; }
+.jn .two .choice input { position: absolute; opacity: 0; pointer-events: none; }
+.jn .two .choice:has(input:checked) { font-weight: 700; }
+.jn .field.invalid .choice { border-color: var(--danger); }
+.jn input::placeholder { color: var(--ink-2); opacity: .75; }
+.jn-lead { line-height: 1.7; overflow-wrap: anywhere; }
+.agree-box { display: grid; gap: 2px; padding: 6px 0; border-block: 1px solid var(--line); }
+.field.agree { gap: 0; }
+.agree-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.field .agree-row label { display: flex; align-items: center; gap: 10px; flex: 1; min-height: 44px; font-size: var(--fs-sm); font-weight: 400; cursor: pointer; }
+.agree-row input { width: 20px; height: 20px; flex: none; accent-color: var(--btn); }
+.agree-more { flex: none; min-height: 44px; padding: 0 4px; background: none; border: 0; color: var(--ink-2); font: inherit; font-size: var(--fs-sm); text-decoration: underline; cursor: pointer; }
+.agree-more:focus-visible, .agree-body:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.agree-body:not([hidden]) { display: grid; gap: 10px; margin: 2px 0 10px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-2); font-size: var(--fs-xs); line-height: 1.65; }
+#jn-terms-body { max-height: 320px; overflow: auto; }
+#jn-msg:empty { display: none; }
+.agree-body .kv { margin: 0; font-size: inherit; }
+#jn-box .steps { gap: 6px; }
+#jn-box .steps li { padding: 6px 10px; }
+.agree-body table { width: 100%; border-collapse: collapse; background: var(--bg); }
+.agree-body th, .agree-body td { padding: 8px; border: 1px solid var(--line); text-align: left; vertical-align: top; word-break: keep-all; }
+.agree-body thead th { white-space: nowrap; }
+.agree-body ol { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.agree-in { padding: 4px 0 14px 30px; }
+.agree-in:not([hidden]) { display: grid; gap: 14px; }
+.us-join { display: grid; gap: 6px; margin-bottom: 16px; }
+.us-join h3 { font-size: 17px; margin: 0; }

@@ -20,7 +20,7 @@ OnOff.UI = (function () {
     const desc = [o.hint ? id + "-hint" : "", id + "-err"].filter(Boolean).join(" ");
     const input = o.area
       ? `<textarea id="${id}" name="${o.name || id}" maxlength="${o.max || 200}" aria-describedby="${desc}">${esc(o.value || "")}</textarea>`
-      : `<input id="${id}" name="${o.name || id}" type="${o.type || "text"}" value="${esc(o.value || "")}" autocomplete="${o.auto || "off"}" aria-describedby="${desc}" ${o.required ? 'aria-required="true"' : ""} ${o.auto === "username" ? 'autocapitalize="none" spellcheck="false"' : ""} ${o.disabled ? "disabled" : ""}>`;
+      : `<input id="${id}" name="${o.name || id}" type="${o.type || "text"}" value="${esc(o.value || "")}" autocomplete="${o.auto || "off"}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ""}${o.mode ? ` inputmode="${o.mode}"` : ""}${o.max ? ` maxlength="${o.max}"` : ""} aria-describedby="${desc}" ${o.required ? 'aria-required="true"' : ""} ${o.auto === "username" ? 'autocapitalize="none" spellcheck="false"' : ""} ${o.disabled ? "disabled" : ""}>`;
     return `<div class="field" data-field="${id}"><label for="${id}">${o.label}${o.required ? "" : ' <span class="hint">(선택)</span>'}</label>${hint}${input}<div class="err-msg" id="${id}-err" role="alert"></div></div>`;
   }
 

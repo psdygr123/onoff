@@ -76,7 +76,7 @@ OnOff.Cloud = (function () {
     auth.onAuthStateChanged(async (fb) => {
       if (registering) return;
       try {
-        if (fb) { const r = await loadUser(fb); deliver(r.user, r.saves, r.gameData); if (!claiming) watchSession(fb.uid); }
+        if (fb) { const r = await loadUser(fb); if (!auth.currentUser || auth.currentUser.uid !== fb.uid) return; deliver(r.user, r.saves, r.gameData); if (!claiming) watchSession(fb.uid); }
         else { stopSession(); deliver(null, {}, {}); }
       } catch (e) {
         console.warn("계정 정보를 불러오지 못했습니다.", e);
@@ -184,12 +184,106 @@ OnOff.Cloud = (function () {
     } finally { registering = false; gateSignOut(); }
   };
 
+  /* ---------- 새 가입(js/join.js): 이메일을 먼저 확인하고 아이디와 비밀번호를 정함 ----------
+     무료 요금제에는 서버 코드가 없어, 무작위 임시 비밀번호로 계정을 먼저 만들어 확인 메일을 보내고, 확인되면 회원이 정한 비밀번호와 아이디를 넣습니다.
+     그때까지 서버에 있는 것은 이메일과 확인 여부뿐입니다(이름·성별은 가입을 마칠 때 한 번에 저장).
+     본 로그인 상태와 섞이지 않게 따로 연결(join)하고, 이 기기에는 이메일과 임시 비밀번호만 남겨 창이 다시 열려도 이어 갑니다. 가입을 마치거나 그만두면 지우고, 하루가 지나면 다음에 가입 화면을 열 때 계정까지 지웁니다.
+     같은 기기로 다시 오지 않은 미완성 계정은 운영자가 Firebase 콘솔에서 지워야 합니다(확인만 하고 아이디가 없는 계정). */
+  const JKEY = "onoff-join", joinOn = () => !!(OnOff.Join && OnOff.Join.on());
+  const jRead = () => { try { const v = JSON.parse(localStorage.getItem(JKEY) || "null"); return v && v.email && v.pw ? v : null; } catch (e) { return null; } };
+  const jDrop = () => { jMem = null; try { localStorage.removeItem(JKEY); } catch (e) { /* 무시 */ } };
+  const jWrite = (email, pw) => { jMem = { email, pw, at: Date.now() }; try { localStorage.setItem(JKEY, JSON.stringify(jMem)); } catch (e) { /* 이 창에서만 이어 감 */ } };
+  const tempPw = () => "a1" + Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, "0")).join("");
+  let joinApp = null, jMem = null, jSent = "";   // jSent: 이미 가입된 이메일이라 확인 메일 대신 재설정 메일을 보낸 주소(화면에는 구별해 보이지 않음)
+  async function joinAuth() {
+    if (!joinApp) { joinApp = firebase.initializeApp(cfg.config, "join"); joinApp.auth().languageCode = "ko"; }
+    await joinApp.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
+    return joinApp.auth();
+  }
+  async function joinUser(fresh) {
+    const j = jMem || jRead(); if (!j) return null;
+    const a = await joinAuth(); if (!fresh && a.currentUser && a.currentUser.email === j.email) return a.currentUser;
+    try { return (await a.signInWithEmailAndPassword(j.email, j.pw)).user; } catch (e) { if (isMismatch(e)) { jDrop(); return null; } throw e; }   // 그사이 메일로 비밀번호를 새로 정했거나 지워진 계정
+  }
+  // 가입하다 만 계정으로 로그인했을 때(재설정 메일로 비밀번호를 정한 경우 등): 로그인하지 않고 가입 화면에서 이어 가게 함
+  async function joinAdopt(fb) { const pw = tempPw(); await fb.updatePassword(pw); jWrite(fb.email, pw); await auth.signOut(); deliver(null, {}, {}); throw fail("onoff/join-more"); }
+  /* 이 기기에서 하던 가입. { email, verified } 또는 null */
+  out.joinState = async function () {
+    const j = jMem || jRead(); if (!j) return null;
+    if (Date.now() - j.at > 864e5) { await out.joinCancel(); return null; }
+    const u = await joinUser(); if (!u) return null;
+    await u.reload(); return { email: u.email, verified: !!joinApp.auth().currentUser.emailVerified };
+  };
+  out.joinStart = async function (email) {
+    jSent = ""; email = email.toLowerCase(); const now = await out.joinState();
+    if (now && now.email === email) { if (!now.verified) await joinApp.auth().currentUser.sendEmailVerification(); return now; }
+    if (now) await out.joinCancel();
+    const a = await joinAuth(), pw = tempPw(); let c;
+    try { c = await a.createUserWithEmailAndPassword(email, pw); } catch (e) {
+      if (!e || e.code !== "auth/email-already-in-use") throw e;
+      jSent = email; await auth.sendPasswordResetEmail(email); return { email, verified: false };   // 가입된 주소인지 화면에 드러내지 않고, 주인에게는 아이디가 적힌 재설정 메일이 감
+    }
+    jWrite(c.user.email, pw); await c.user.sendEmailVerification();
+    return { email: c.user.email, verified: false };
+  };
+  out.joinResend = async function () { if (jSent) return auth.sendPasswordResetEmail(jSent); const u = await joinUser(); if (!u) throw fail("onoff/join-lost"); await u.sendEmailVerification(); };
+  out.joinVerified = async function () { if (jSent) return false; const s = await out.joinState(); return !!(s && s.verified); };
+  out.joinCancel = async function () { jSent = ""; const u = await joinUser(true).catch(() => null); if (u) await u.delete(); jDrop(); };
+  const statsDoc = () => db.collection("stats").doc("gender");
+  const moveGender = (batch, ref, was, now) => { if (was === now) return; const d = {}; if (was) d[was] = FV.increment(-1); if (now) d[now] = FV.increment(1); batch.set(ref, d, { merge: true }); };   // 가입한 분의 성별 통계(남녀 각각 몇 명인지만)
+  out.joinFinish = async function (p, password) {
+    const fb = await joinUser(true); if (!fb) throw fail("onoff/join-lost");
+    const temp = (jMem || jRead()).pw, id = p.loginId;
+    await fb.reload(); if (!joinApp.auth().currentUser.emailVerified) throw fail("onoff/join-unverified");
+    if (!(await out.idReady())) throw fail("onoff/id-off");
+    if (await out.idTaken(id)) throw fail("onoff/id-taken");
+    let gate = null, changed = false;
+    try {
+      await fb.getIdToken(true);   // 규칙이 이메일을 확인한 계정인지 보므로 새 표시를 받아 둠
+      gate = await makeGate(password);
+      await fb.updatePassword(password); changed = true;
+      await fb.updateProfile({ displayName: id });
+      const jdb = joinApp.firestore(), ref = jdb.collection("users").doc(fb.uid), c = p.consents, batch = jdb.batch();
+      batch.set(ref, { name: p.nick || id, gender: p.gender, adult: true, goals: p.goals || [], goalsFree: p.goalsFree || "", consents: c, joined: new Date().toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }), createdAt: FV.serverTimestamp() });
+      batch.set(ref.collection("private").doc("basic"), { name: p.name, updatedAt: FV.serverTimestamp() });   // 이름은 본인만 읽는 문서에만
+      ["terms", "basic", "research", "sensitive", "profile"].forEach((k) => batch.set(ref.collection("consentLog").doc(), { item: k, granted: !!c[k], version: policyVersion(), at: FV.serverTimestamp() }));
+      batch.set(jdb.collection("ids").doc(id), { key: gate.key });
+      batch.set(ref.collection("login").doc("current"), { id, gate: gate.user.uid });
+      batch.set(jdb.collection("idlink").doc(gate.user.uid), { email: fb.email, owner: fb.uid });
+      moveGender(batch, jdb.collection("stats").doc("gender"), "", p.gender);
+      try { await batch.commit(); } catch (e) { if (denied(e) && await out.idTaken(id)) throw fail("onoff/id-taken"); throw e; }
+    } catch (e) {
+      if (gate) await gate.user.delete().catch(() => {});
+      if (changed) await fb.updateProfile({ displayName: "" }).then(() => fb.updatePassword(temp)).catch(() => {});   // 다시 시도할 수 있게 되돌림
+      throw e;
+    } finally { gateSignOut(); }
+    const email = fb.email; jDrop(); joinApp.auth().signOut().catch(() => {});
+    try { return await out.login(email, password, true); } catch (e) { throw Object.assign(fail("onoff/join-login"), { cause: e }); }
+  };
+  /* 기본정보(이름·성별): 마이페이지에서 보고 고치고, 동의를 철회하면 지움 */
+  const basicDoc = (uid) => db.collection("users").doc(uid).collection("private").doc("basic");
+  out.basicName = async (uid) => { const d = await basicDoc(uid).get(); return d.exists ? d.data().name : ""; };
+  out.setBasic = async function (uid, info, was) {
+    const batch = db.batch();
+    batch.set(basicDoc(uid), { name: info.name, updatedAt: FV.serverTimestamp() });
+    if (info.gender !== was) { batch.update(db.collection("users").doc(uid), { gender: info.gender, updatedAt: FV.serverTimestamp() }); moveGender(batch, statsDoc(), was, info.gender); }
+    await batch.commit();
+  };
+  out.dropBasic = async function (uid, was) {
+    const ref = db.collection("users").doc(uid), batch = db.batch();
+    batch.update(ref, { gender: "", "consents.basic": "", updatedAt: FV.serverTimestamp() }); batch.delete(basicDoc(uid));
+    batch.set(ref.collection("consentLog").doc(), { item: "basic", granted: false, version: policyVersion(), at: FV.serverTimestamp() });
+    moveGender(batch, statsDoc(), was, ""); await batch.commit();
+  };
+  out.genderStats = async () => { const d = await statsDoc().get(); return d.exists ? d.data() : {}; };
+
   // 아이디 또는 이메일로 로그인. @가 있으면 이메일(아이디에는 @를 쓸 수 없음)
   out.login = async function (idOrEmail, password, waitSync) {
     claiming = true;   // 로그인 직후 예전 기기 기록을 보고 스스로 쫓겨나지 않도록, 이 기기로 기록할 때까지 확인을 미룸
     try {
       const byId = !idOrEmail.includes("@"), email = byId ? await emailById(idOrEmail.toLowerCase(), password) : idOrEmail;
       const cred = await auth.signInWithEmailAndPassword(email, password);
+      if (joinOn() && cred.user.emailVerified && !cred.user.displayName && !(await db.collection("users").doc(cred.user.uid).get({ source: "server" })).exists) await joinAdopt(cred.user);
       try { await claimSession(cred.user.uid); } catch (e) { console.warn("로그인 기기 기록 실패", e); }
       if (!byId) { const p = syncGate(cred.user, password).catch((e) => console.warn("아이디 로그인 맞추기 실패(다음에 이메일로 로그인할 때 다시 시도)", e)); if (waitSync) await p; }
       const r = await loadUser(cred.user);
@@ -288,15 +382,15 @@ OnOff.Cloud = (function () {
     if (password !== undefined) await out.checkPassword(password);   // 시행 전 탈퇴 화면은 비밀번호를 묻지 않음
     const lg = await loginDoc(uid).get().catch(() => null), li = lg && lg.exists ? lg.data() : null;
     let gate = null; if (li && password !== undefined) try { gate = await gateSignIn(li.id, password); } catch (e) { console.warn("아이디 확인 계정에 로그인하지 못했습니다(무작위 주소만 남음)", e); }
-    const ref = db.collection("users").doc(uid);
+    const ref = db.collection("users").doc(uid), me = (await ref.get()).data() || {}, basic = !!(me.consents && me.consents.basic);   // 새 가입 회원만 이름 문서와 성별 통계가 있음(예전 규칙에서도 탈퇴가 되게 나눔)
     stopSession();
-    for (const sub of ["saves", "gameData", "consentLog", "events", "session"]) {
+    for (const sub of ["saves", "gameData", "consentLog", "events", "session", ...(basic ? ["private"] : [])]) {
       const snap = await ref.collection(sub).get();
       for (let i = 0; i < snap.docs.length; i += 400) {   // 한 번에 500개까지만 지울 수 있어 나눠서
         const batch = db.batch(); snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref)); await batch.commit();
       }
     }
-    const last = db.batch(); last.delete(ref);
+    const last = db.batch(); last.delete(ref); if (basic) moveGender(last, statsDoc(), me.gender || "", "");
     if (li) { last.delete(idDoc(li.id)); last.delete(loginDoc(uid)); last.delete(linkDoc(li.gate)); }
     await last.commit();
     if (gate) await gate.delete().catch((e) => console.warn(e));

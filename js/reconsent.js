@@ -61,7 +61,7 @@ OnOff.Reconsent = (function () {
   const profileDate = (u) => { const c = (u && u.consents) || {}; return typeof c.profile === "string" ? c.profile : filled(u) && day(u.joined) >= day(U.start) ? u.joined : ""; };
   const legacy = (u) => day(u && u.joined) < day(U.start);   // 시행일 전에 가입한 분
   const profileText = (u) => [u.gender && "성별: " + ((OnOff.GENDERS.find((g) => g.id === u.gender) || {}).label || ""), (u.goals || []).length && "이용 목표: " + u.goals.map((id) => (OnOff.GOALS.find((g) => g.id === id) || {}).label).filter(Boolean).join(", "), u.goalsFree && "직접 적은 목표: " + u.goalsFree].filter(Boolean);
-  function stale(item, u) { u = u || S.user; if (item === "profile") return !!(u && !u.demo && U.active() && filled(u) && !profileDate(u)); const v = u && u.consents && u.consents[item]; return !!(v && !u.demo && U.active() && day(v) < day(U.start)); }
+  function stale(item, u) { u = u || S.user; if (item === "profile") return !!(u && !u.demo && !(u.consents || {}).basic && U.active() && filled(u) && !profileDate(u)); const v = u && u.consents && u.consents[item]; return !!(v && !u.demo && U.active() && day(v) < day(U.start)); }
   let ready = null;   // 서버 규칙이 새 동의(consents.profile)를 받을 수 있는지. 게시 전에는 '동의합니다'를 저장할 수 없으므로 성별·이용 목표를 묻지 않음
   const needs = (u) => ["sensitive", "research", "profile"].filter((k) => stale(k, u) && (k !== "profile" || ready === true));
 
