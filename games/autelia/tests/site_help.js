@@ -24,6 +24,8 @@ const BEFORE = "2027-01-07T23:59:00+09:00", AFTER = "2027-01-08T00:00:00+09:00";
 const seen = (p) => p.$$(".fq").filter((q) => !q.hidden), text = (p) => p.$("#main").textContent;
 
 (async () => {
+  const scripts = [...INDEX.matchAll(/<script src="([^"?]+)/g)].map((m) => m[1]);
+  ok("index.html: 합치다 남은 표시와 두 번 적힌 파일이 없음", !/^(<{7}|={7}|>{7})/m.test(INDEX) && new Set(scripts).size === scripts.length);
   for (const [name, now] of [["before", BEFORE], ["after", AFTER]]) {
     const p = open({ now, hash: "#help" }), H = p.w.OnOff.Help, N = H.GROUPS.reduce((n, g) => n + H.now(g).length, 0), ids = p.$$(".fq").map((q) => q.id);
     ok(name + ": 질문이 모두 나오고 답은 닫혀 있음", p.$$(".fq").length === N && N >= 25 && !p.$("details[open]"), N);
