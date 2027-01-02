@@ -1,0 +1,49 @@
+/* 1대1 문의(js/inquiry.js). 틀·갈래·지우기 확인은 notice.css의 .nt-…를 함께 씁니다. */
+.ask-n { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent-ink); color: var(--bg); font-size: 13px; font-style: normal; font-weight: 700; line-height: 20px; text-align: center; }
+.ask-bar { margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 0 max(16px, env(safe-area-inset-left, 0px)); background: var(--note-bg); border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+.ask-bar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; min-height: 48px; }
+.ask-bar a { padding: 8px 0; color: var(--ink); font-weight: 700; }
+.ask-inbox { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.ask .nt-back + h1 { margin-top: 12px; overflow-wrap: anywhere; }
+.ask .nt-head h1 { white-space: nowrap; }
+.ask-one h1 { font-size: var(--fs-xl); line-height: 1.4; }
+.ask-sub { margin-top: 10px; color: var(--ink-2); font-size: 16px; }
+.ask-rows { list-style: none; margin: 0; padding: 0; }
+.ask-rows.line { margin-top: 24px; border-top: 1px solid var(--ink); }
+.ask-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.ask-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; grid-column: 1; }
+.ask-top small { color: var(--ink-2); font-size: 14px; overflow-wrap: anywhere; }
+.ask-row b { grid-column: 1; font-size: 17px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.ask-row:hover b { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.ask-row time { grid-column: 2; grid-row: 1 / span 2; color: var(--ink-2); font-size: var(--fs-sm); }
+.ask-s { padding: 1px 9px; border: 1px solid var(--line); border-radius: 3px; color: var(--ink-2); font-size: 13px; font-style: normal; font-weight: 700; line-height: 20px; white-space: nowrap; }
+.ask-s.wait { border-color: var(--bronze-ink); color: var(--bronze-ink); }
+.ask-s.new { border-color: var(--accent-ink); background: var(--accent-ink); color: var(--bg); }
+.ask-note, .ask-meta { margin-top: 14px; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.7; word-break: keep-all; }
+.ask-form { display: grid; gap: 22px; margin-top: 24px; }
+.ask-form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.ask-form .legend { padding: 0; margin-bottom: 6px; }
+.ask-kinds { display: flex; flex-wrap: wrap; gap: 8px; }
+.ask-kinds label { position: relative; font-weight: 400; cursor: pointer; }
+.ask-kinds input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ask-kinds span { display: block; padding: 9px 15px; border: 1px solid var(--ink-2); border-radius: var(--r-sm); font-size: 16px; }
+.ask-kinds input:checked + span { background: var(--btn); border-color: var(--btn); color: var(--on-btn); }
+.ask-kinds input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ask-lab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ask-count { color: var(--ink-2); font-size: 14px; }
+.ask-form textarea { min-height: 170px; line-height: 1.7; }
+.ask-tip { display: grid; gap: 6px; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.7; word-break: keep-all; }
+.ask-form .nt-act { margin-top: 0; }
+.ask-body { margin: 24px 0; font-size: 16px; line-height: 1.8; white-space: pre-line; overflow-wrap: anywhere; }
+.ask-answer { padding: 18px 22px; border-left: 3px solid var(--accent-ink); background: var(--surface); }
+.ask-answer p { color: var(--ink-2); font-size: var(--fs-sm); }
+.ask-answer b { margin-right: 6px; color: var(--accent-ink); }
+.ask-answer div { margin-top: 8px; font-size: 16px; line-height: 1.8; white-space: pre-line; overflow-wrap: anywhere; }
+.ask-tail { margin-top: 24px; color: var(--ink-2); font-size: var(--fs-sm); }
+.ask-link { padding: 8px 0; border: 0; background: none; color: var(--ink); font: inherit; text-decoration: underline; cursor: pointer; }
+.ask .nt-ask { margin: 24px 0 0; }
+
+@media (max-width: 760px) {
+  .ask-row { grid-template-columns: minmax(0, 1fr); }
+  .ask-row time { grid-column: 1; grid-row: auto; }
+}

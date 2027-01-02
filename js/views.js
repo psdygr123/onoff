@@ -1433,7 +1433,7 @@ ${U.active() ? `            <dl class="kv">${u.loginId ? `<dt>아이디</dt><dd>
       render() {
         return `<div class="wrap page adm"><div class="play-bar"><h1>관리자 대시보드</h1><button class="btn ghost sm" type="button" id="adm-reload">새로 불러오기</button></div>
           <p class="note">이 화면은 지정된 관리자 계정만 볼 수 있어요. 이름·이메일은 보이지 않고, 개인별 기록은 연구 활용에 동의한 분만 가명 번호로 보여 줍니다. ${U.noticed() ? "게임 개선용 통계는 여러 명을 합친 숫자만 보여 주며 연구에 쓰지 않습니다. " : ""}내려받은 파일은 연구 목적 외로 쓰거나 외부에 공유하지 마세요.</p>
-          <div id="adm-body"><p>불러오는 중…</p></div></div>`;
+          ${OnOff.Inquiry.adminBox()}<div id="adm-body"><p>불러오는 중…</p></div></div>`;
       },
       async mount(root) {
         const box = root.querySelector("#adm-body");

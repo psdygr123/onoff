@@ -63,7 +63,7 @@ OnOff.Help = (function () {
       return `<div class="wrap page"><div class="nt-list fq-page"><h1>고객센터</h1><p class="fq-sub">자주 묻는 질문입니다. 질문을 누르면 답이 열립니다.</p>
         <div class="nt-tabs" role="group" aria-label="질문 갈래">${[["all", "전체"]].concat(GROUPS.map((g) => [g.id, g.title])).map(([k, t]) => `<button type="button" data-fq="${k}" aria-pressed="${tab === k}">${t}</button>`).join("")}</div>
         ${all.map(([g, x]) => row(g, x, !!on && on[1] === x)).join("")}
-        <div class="fq-ask"><p><b>찾는 답이 없나요?</b><span>${U.active() ? "문의 화면에 있는 이메일로 물어봐 주세요." : U.startKo().replace(/^\d+년 /, "") + "부터 문의 화면에 이메일 주소가 나옵니다."}</span></p><button class="btn ghost" type="button" data-action="go" data-to="contact">문의 화면 보기</button></div>
+        <div class="fq-ask"><p><b>찾는 답이 없나요?</b><span>${OnOff.Inquiry.on() ? "1대1 문의로 물어봐 주세요. 로그인할 수 없으면 문의 화면에 있는 이메일로 보내 주세요." : U.active() ? "문의 화면에 있는 이메일로 물어봐 주세요." : U.startKo().replace(/^\d+년 /, "") + "부터 문의 화면에 이메일 주소가 나옵니다."}</span></p>${OnOff.Inquiry.on() ? '<button class="btn" type="button" data-action="go" data-to="ask">1대1 문의</button>' : ""}<button class="btn ghost" type="button" data-action="go" data-to="contact">문의 화면 보기</button></div>
       </div></div>`;
     },
     mount(root, { param }) {

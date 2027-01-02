@@ -9,7 +9,7 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
-    // 관리자: Firebase 콘솔에서 admins/{uid} 문서를 만든 계정만(사이트에서는 만들거나 고칠 수 없음). 이용자의 자료는 읽기만 하고, 쓸 수 있는 것은 공지사항과 오래된 이용 기록 정리뿐입니다.
+    // 관리자: Firebase 콘솔에서 admins/{uid} 문서를 만든 계정만(사이트에서는 만들거나 고칠 수 없음). 이용자의 자료는 읽기만 하고, 쓸 수 있는 것은 공지사항, 1대1 문의의 답, 오래된 이용 기록과 문의 정리뿐입니다.
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     // 관리자가 남의 자료를 읽을 수 있는 조건: 그 사람이 지금 연구 활용에 동의한 상태일 때만(철회하면 바로 막힘). 하위 기록(saves·gameData·events)에 씁니다.
     function adminMayRead(uid) { return isAdmin() && get(/databases/$(database)/documents/users/$(uid)).data.consents.research > ''; }
@@ -244,6 +244,45 @@ service cloud.firestore {
     match /noticeDrafts/{id} {
       allow read, delete: if isAdmin();
       allow create, update: if isAdmin() && noticeId(id) && validNotice(request.resource.data, 0);
+    }
+
+    // ---------- 1대1 문의(js/inquiry.js) ----------
+    // inquiries/{계정 번호}_{0~9}: 글쓴이와 관리자만 읽습니다. 글쓴이는 쓰고 지우기만, 관리자는 답만 씁니다(글쓴이의 글은 고칠 수 없음).
+    // 한 사람이 둘 수 있는 글은 10개(문서 이름이 0~9), 새 글은 10분에 하나(inquiryGate의 시각과 비교). 체험 계정은 서버에 로그인하지 않아 쓸 수 없습니다.
+    // 보관: 답한 날부터 1년, 답하지 않은 글은 쓴 날부터 1년. 그 뒤에는 관리자도 지울 수 있습니다(글쓴이는 언제든).
+    function inquiryGate() { return /databases/$(database)/documents/inquiryGate/$(request.auth.uid); }
+    function validInquiry(id, d) {
+      return d.keys().hasOnly(['uid', 'slot', 'name', 'kind', 'title', 'body', 'at', 'answer', 'answeredAt', 'seen'])
+        && d.keys().hasAll(['uid', 'slot', 'name', 'kind', 'title', 'body', 'at', 'answer', 'answeredAt', 'seen'])
+        && d.uid == request.auth.uid
+        && d.slot is int && d.slot >= 0 && d.slot <= 9 && id == d.uid + '_' + string(d.slot)
+        && d.name == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name   // 남의 이름으로 쓰지 못하게. 탈퇴했거나 가입하지 않은 계정도 여기서 막힘
+        && d.kind in ['account', 'game', 'save', 'privacy', 'etc']
+        && d.title is string && d.title.size() >= 1 && d.title.size() <= 60
+        && d.body is string && d.body.size() >= 1 && d.body.size() <= 2000
+        && d.at == request.time && d.answer == '' && d.answeredAt == null && d.seen == false;
+    }
+    match /inquiries/{id} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if signedIn() && validInquiry(id, request.resource.data)
+        && getAfter(inquiryGate()).data.at == request.time && getAfter(inquiryGate()).data.slot == request.resource.data.slot;
+      // 글쓴이: 답을 봤다는 표시만. 관리자: 답만(처음 답한 시각은 그대로 두고, 고치면 글쓴이에게 다시 새 답으로 보임)
+      allow update: if signedIn() && (
+        (resource.data.uid == request.auth.uid && resource.data.answer != '' && request.resource.data.seen == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen']))
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'answeredAt', 'seen'])
+          && request.resource.data.answer is string && request.resource.data.answer.size() >= 1 && request.resource.data.answer.size() <= 3000
+          && request.resource.data.seen == false
+          && request.resource.data.answeredAt == (resource.data.answeredAt == null ? request.time : resource.data.answeredAt)));
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid
+        || (isAdmin() && (resource.data.answeredAt == null ? resource.data.at : resource.data.answeredAt) < request.time - duration.value(365, 'd')));
+    }
+    // 마지막으로 문의를 쓴 시각(계정마다 하나). 탈퇴할 때만 지울 수 있습니다.
+    match /inquiryGate/{uid} {
+      allow get: if isOwner(uid);
+      allow create, update: if isOwner(uid) && request.resource.data.keys().hasOnly(['slot', 'at']) && request.resource.data.slot is int
+        && request.resource.data.at == request.time && (resource == null || resource.data.at < request.time - duration.value(10, 'm'));
+      allow delete: if isOwner(uid) && !existsAfter(/databases/$(database)/documents/users/$(uid));
     }
 
     // 그 밖의 모든 경로는 막습니다.
