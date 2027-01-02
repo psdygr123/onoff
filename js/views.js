@@ -9,6 +9,7 @@ OnOff.Views = (function () {
   const go = (to) => { location.hash = to; };
   const RC = OnOff.Reconsent, RN = RC.RESEARCH;   // 새 동의 문구와 다시 여쭙는 창(js/reconsent.js)
   const U = OnOff.Usage;   // 게임 개선용 이용 기록(js/usage.js). 시행일을 정하기 전에는 아래 문구와 화면이 모두 예전 그대로 나옴
+  const J = OnOff.Join;   // 새 가입: 기본정보 → 이메일 인증 → 아이디(js/join.js). 꺼 둔 동안에는 예전 가입 그대로
   // 개발용 표시(게임 연결 기록·연결 규격)는 내 컴퓨터(localhost)에서 개발할 때만 보임. 12-28 관리자 계정에서도 숨김(주소의 ?dev=1로도 열리지 않음)
   const DEV_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 
@@ -67,6 +68,7 @@ OnOff.Views = (function () {
     CONSENT.refuse = ["알아 두실 점", "가입하지 않으시면 이 정보를 받지 않습니다. 회원 인증 정보는 Google LLC(미국 등)에서 처리될 수 있습니다(개인정보 처리방침 6항)."];
   }
   if (U.active()) Object.assign(SENSITIVE, SENSITIVE_NEW);
+  const consentTable = (c) => `<dl class="kv"><dt>처리 항목</dt><dd>${c.items}</dd><dt>처리 목적</dt><dd>${c.purpose}</dd><dt>보유 기간</dt><dd><b>${c.keep}</b></dd><dt>거부할 권리</dt><dd>${c.refuse}</dd></dl>`;
   const sensitiveDetail = () => `<details class="consent-more"><summary>민감정보 처리 내용 보기</summary><dl class="kv"><dt>처리 항목</dt><dd>${SENSITIVE.items}</dd><dt>처리 목적</dt><dd>${SENSITIVE.purpose}</dd><dt>보유 기간</dt><dd>${SENSITIVE.keep}</dd><dt>거부할 권리</dt><dd>${SENSITIVE.refuse}</dd></dl></details>`;
   const researchDetail = () => U.active() ? `<details class="consent-more"><summary>연구 목적 활용 내용 보기</summary><ol>${RN.detail.map(([a, b]) => `<li><b>${a}</b>: ${b}</li>`).join("")}</ol></details>` : `<details class="consent-more"><summary>연구 목적 활용 내용 보기</summary><ol>
       <li><b>활용 대상</b>: ${RESEARCH_REQUIRED ? "" : "동의하시면 "}온앤오프에서 수집되는 정보(위 수집 항목과 게임 행동 기록: 게임을 연 시각·머문 시간, 단계 결과·속도, 퀘스트·활동 상태·점수)가 심리학 연구와 서비스 개선 분석에 활용됩니다.</li>
@@ -460,6 +462,7 @@ OnOff.Views = (function () {
         busy = true; const sb = form.querySelector('[type="submit"]'); if (sb) sb.disabled = true;
         const r = await S.login(id, pw);
         busy = false; if (sb) sb.disabled = false;
+        if (r.error === "join-more") { toast("아직 가입을 마치지 않은 계정입니다. 이어서 진행해 주세요."); go("signup"); return; }   // js/cloud.js joinAdopt
         if (!r.ok) {
           const m = { "too-many": "로그인 시도가 너무 많습니다. 잠시 뒤에 다시 시도해 주세요.", network: "서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.", server: "로그인 중 문제가 생겼습니다. 잠시 뒤에 다시 시도해 주세요." }[r.error];
           sum.textContent = m || (CLOUD() ? "아이디(이메일) 또는 비밀번호가 맞지 않습니다." + (id.includes("@") ? "" : " 메일로 비밀번호를 새로 정하신 뒤라면, 이번 한 번만 이메일로 로그인해 주세요.") : "아이디(이메일) 또는 비밀번호가 맞지 않습니다. 시제품에서는 이 화면에서 가입한 계정만 쓸 수 있습니다.");
@@ -479,7 +482,7 @@ OnOff.Views = (function () {
       return `<div class="wrap page"><div class="page-narrow">
         <form class="panel" id="reset-form" novalidate>
           <h1>아이디·비밀번호 찾기</h1>
-          <p style="color:var(--ink-2)">가입할 때 적은 이메일로 <b>비밀번호를 새로 정하는 링크</b>를 보내 드려요. 로그인은 이메일로도 할 수 있고, <b>아이디</b>는 로그인한 뒤 마이페이지에 나와요. 비밀번호 자체는 운영자도 볼 수 없어 알려 드릴 수 없습니다.</p>
+          ${J.on() ? `<p style="color:var(--ink-2)">가입한 이메일로 아이디와 비밀번호 재설정 링크를 보내 드립니다.</p>` : `<p style="color:var(--ink-2)">가입할 때 적은 이메일로 <b>비밀번호를 새로 정하는 링크</b>를 보내 드려요. 로그인은 이메일로도 할 수 있고, <b>아이디</b>는 로그인한 뒤 마이페이지에 나와요. 비밀번호 자체는 운영자도 볼 수 없어 알려 드릴 수 없습니다.</p>`}
           ${field({ id: "rs-email", name: "email", label: "이메일", type: "email", auto: "email", required: true })}
           <button class="btn block" type="submit">메일 받기</button>
           <div id="reset-result" role="status"></div>
@@ -498,7 +501,7 @@ OnOff.Views = (function () {
           const r = await S.sendReset(em);
           cooldown(sb, "메일 다시 받기", r.ok || r.error === "mismatch" ? 60 : 3);
           out.innerHTML = r.ok || r.error === "mismatch"
-            ? `<div class="note"><strong>안내</strong> 가입된 이메일이라면 비밀번호 재설정 메일이 발송됩니다. 몇 분 안에 오지 않으면 스팸함을 확인해 주세요.</div>`
+            ? J.on() ? `<div class="note">가입된 이메일이라면 메일이 발송됩니다. 오지 않으면 스팸함을 확인해 주세요.</div>` : `<div class="note"><strong>안내</strong> 가입된 이메일이라면 비밀번호 재설정 메일이 발송됩니다. 몇 분 안에 오지 않으면 스팸함을 확인해 주세요.</div>`
             : `<div class="note err">${r.error === "network" ? "서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요." : r.error === "too-many" ? "요청이 너무 많습니다. 잠시 뒤에 다시 시도해 주세요." : "요청을 처리하지 못했습니다. 잠시 뒤에 다시 시도해 주세요."}</div>`;
           return;
         }
@@ -693,6 +696,7 @@ OnOff.Views = (function () {
         const r = await S.applyVerify(a.code);
         if (!r.ok) return bad(r, `<p>이미 확인을 마치셨다면 그대로 로그인하시면 됩니다.</p>${btn("login", "로그인")}`);
         if (S.user && S.user.needVerify) await S.checkVerified();
+        if (J.on() && !S.user) return show("이메일을 인증했습니다", `<p>가입하던 화면으로 돌아가면 다음 단계로 넘어갑니다.</p><div class="link-row"><span>이미 가입을 마치셨나요?</span><button type="button" data-action="go" data-to="login">로그인</button></div>`);
         return show("이메일을 확인했습니다", `<p>가입이 끝났어요. 이제 게임을 시작할 수 있습니다.</p>${S.user && !S.user.needVerify ? btn("games", "게임 둘러보기") : btn("login", "로그인")}`);
       }
       if (a.mode !== "resetPassword" || !a.code) return show("쓸 수 없는 링크입니다", btn("login", "로그인"));
@@ -709,6 +713,7 @@ OnOff.Views = (function () {
         const e1 = V.password(pw), e2 = p2 === pw ? "" : "비밀번호가 서로 다릅니다."; setError(f, "ac-pw", e1); setError(f, "ac-pw2", e2);
         if (e1 || e2) { f.querySelector(e1 ? "#ac-pw" : "#ac-pw2").focus(); return; }
         b.disabled = true; const r = await S.confirmReset(a.code, c.email, pw); b.disabled = false;
+        if (r.error === "join-more") return show("이메일을 인증했습니다", `<p>아직 가입을 마치지 않은 계정입니다. 이어서 아이디와 비밀번호를 정해 주세요.</p>${btn("signup", "가입 계속하기")}`);
         if (!r.ok) { if (r.error === "bad-link") return bad(r, btn("reset", "메일 다시 받기")); setError(f, "ac-pw", r.error === "weak" ? "비밀번호가 너무 단순합니다. 다른 비밀번호를 적어 주세요." : "바꾸지 못했습니다. 잠시 뒤에 다시 시도해 주세요."); return; }
         const u = S.user; OnOff.App.refreshHeader();
         show("비밀번호를 바꿨습니다", `${u.loginId ? `<p>회원님의 아이디는 <b>${esc(u.loginId)}</b>입니다.</p>` : ""}<p>새 비밀번호로 로그인했습니다. 다른 기기에서는 로그아웃됩니다.</p>${btn("games", "게임 둘러보기")}`);
@@ -719,7 +724,7 @@ OnOff.Views = (function () {
   /* ---------- 마이페이지 ---------- */
   const mypage = {
     render() {
-      const u = S.user;
+      const u = S.user, jm = J.isMember(u);   // 새 가입 회원(기본정보를 따로 받은 분)
       const gname = (OnOff.GENDERS.find((g) => g.id === u.gender) || {}).label || "입력 안 함";
       const goals = u.goals.map((id) => (OnOff.GOALS.find((g) => g.id === id) || {}).label).filter(Boolean);
       const pfDate = RC.profileDate(u), pfOld = RC.stale("profile", u);   // 성별·이용 목표: 동의한 날, 아직 답하지 않은 예전 회원인지
@@ -733,7 +738,7 @@ OnOff.Views = (function () {
       return `<div class="wrap page"><div class="account-grid">
         <nav class="side" aria-label="마이페이지 메뉴">
           <a href="#mypage" data-action="scroll" data-target="sec-account">계정 정보</a>
-          <a href="#mypage" data-action="scroll" data-target="sec-goals">${U.active() ? "성별·이용 목표" : "이용 목표"}</a>
+          <a href="#mypage" data-action="scroll" data-target="sec-goals">${jm ? "맞춤 추천" : U.active() ? "성별·이용 목표" : "이용 목표"}</a>
           <a href="#mypage" data-action="scroll" data-target="sec-games">이용 중인 게임</a>
           <a href="#mypage" data-action="scroll" data-target="sec-records">내 플레이 기록</a>
           <a href="#mypage" data-action="scroll" data-target="sec-consent">동의 관리</a>
@@ -745,21 +750,21 @@ OnOff.Views = (function () {
           ${u.admin ? '<div class="note"><strong>관리자 계정</strong> 전체 데이터는 상단 메뉴의 <a href="#admin">관리자 대시보드</a>에서 볼 수 있어요. 아우텔리아에서는 시작 화면의 ‘장면 이동’과 F2(개발 창)를 쓸 수 있어요.</div>' : ""}
 
           <section class="panel" id="sec-account" aria-labelledby="h-account"><h2 id="h-account">계정 정보</h2>
-${U.active() ? `            <dl class="kv">${u.loginId ? `<dt>아이디</dt><dd>${esc(u.loginId)}</dd>` : ""}<dt>이메일</dt><dd>${esc(u.email)}${u.loginId && u.emailVerified ? " (확인됨)" : ""}</dd><dt>화면에 보이는 이름</dt><dd>${esc(u.name)}</dd><dt>가입일</dt><dd>${esc(u.joined)}</dd></dl>
+${U.active() ? `            <dl class="kv">${u.loginId ? `<dt>아이디</dt><dd>${esc(u.loginId)}</dd>` : ""}<dt>이메일</dt><dd>${esc(u.email)}${u.loginId && u.emailVerified ? " (확인됨)" : ""}</dd><dt>${jm ? "별명" : "화면에 보이는 이름"}</dt><dd>${esc(u.name)}</dd><dt>가입일</dt><dd>${esc(u.joined)}</dd></dl>
             <form id="profile-form" novalidate style="display:grid;gap:16px">
-              ${field({ id: "mp-name", name: "name", label: "화면에 보이는 이름 바꾸기", value: u.name, required: true })}
-              <div><button class="btn sm" type="submit">저장</button></div></form>` : `            <dl class="kv"><dt>이메일</dt><dd>${esc(u.email)}</dd><dt>이름</dt><dd>${esc(u.name)}</dd><dt>성별</dt><dd>${esc(gname)}</dd><dt>가입일</dt><dd>${esc(u.joined)}</dd></dl>
+              ${field({ id: "mp-name", name: "name", label: jm ? "별명 바꾸기" : "화면에 보이는 이름 바꾸기", value: u.name, required: true })}
+              <div><button class="btn sm" type="submit">저장</button></div></form>${jm ? J.mypageBox(u) : ""}` : `            <dl class="kv"><dt>이메일</dt><dd>${esc(u.email)}</dd><dt>이름</dt><dd>${esc(u.name)}</dd><dt>성별</dt><dd>${esc(gname)}</dd><dt>가입일</dt><dd>${esc(u.joined)}</dd></dl>
             <form id="profile-form" novalidate style="display:grid;gap:16px"><h3>기본정보 수정</h3>
               ${field({ id: "mp-name", name: "name", label: "이름", value: u.name, auto: "name", required: true })}
               <div class="field"><span class="legend">성별</span>${checks("gender", OnOff.GENDERS, [u.gender], "radio", true)}</div>
               <div><button class="btn sm" type="submit">저장</button></div></form>`}
           </section>
 
-          ${U.active() ? `<section class="panel" id="sec-goals" aria-labelledby="h-goals"><h2 id="h-goals">성별과 이용 목표 <small>선택</small></h2>
+          ${U.active() ? `<section class="panel" id="sec-goals" aria-labelledby="h-goals"><h2 id="h-goals">${jm ? "맞춤 추천" : "성별과 이용 목표"} <small>선택</small></h2>
             ${pfOld ? `<div class="note" id="old-info"><strong>예전에 적으신 내용</strong> ${esc(RC.profileText(u).join(" / "))}<br>동의 내용이 바뀌어, 답하시기 전까지는 쓰지 않고 보관만 합니다.<div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap">${RC.needs(u).includes("profile") ? `<button class="btn sm" type="button" id="old-ask">답하기</button>` : ""}<button class="btn ghost sm" type="button" id="old-clear">지우기</button></div></div>` : `<form id="more-form" novalidate style="display:grid;gap:16px">
-              ${pfDate ? `<p style="color:var(--ink-2);font-size:var(--fs-sm)">${esc(pfDate)}에 동의하셨습니다. ${RC.SOON}</p>` : `<label class="choice"><input type="checkbox" id="mp-profile" aria-controls="mp-more"><span><b>[선택]</b> ${PF.sign}</span></label>`}
-              ${profileDetail()}
-              <div id="mp-more" class="more-box" ${pfDate ? "" : "hidden"}>${profileFields("mp-free", u)}<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sm" type="submit">저장</button>${pfDate ? `<button class="btn ghost sm" type="button" id="more-off">동의 철회하고 지우기</button>` : ""}</div></div></form>`}
+              ${pfDate ? `<p style="color:var(--ink-2);font-size:var(--fs-sm)">${esc(pfDate)}에 동의하셨습니다. ${RC.SOON}</p>` : `<label class="choice"><input type="checkbox" id="mp-profile" aria-controls="mp-more"><span><b>[선택]</b> ${jm ? J.GOAL_SIGN : PF.sign}</span></label>`}
+              ${jm ? `<details class="consent-more"><summary>동의 내용 보기</summary><div class="agree-body">${J.suggestText()}</div></details>` : profileDetail()}
+              <div id="mp-more" class="more-box" ${pfDate ? "" : "hidden"}>${jm ? J.goalFields("mp-free", u) : profileFields("mp-free", u)}<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sm" type="submit">저장</button>${pfDate ? `<button class="btn ghost sm" type="button" id="more-off">동의 철회하고 지우기</button>` : ""}</div></div></form>`}
           </section>` : `<section class="panel" id="sec-goals" aria-labelledby="h-goals"><h2 id="h-goals">서비스 이용 목표</h2>
             <p style="color:var(--ink-2);font-size:var(--fs-sm)">이 목표는 개별 게임이 아니라 온앤오프 전체에 적용됩니다.${goals.length ? " 현재: " + esc(goals.join(", ")) : " 현재 선택한 목표가 없습니다."}</p>
             <form id="goal-form" style="display:grid;gap:16px">${checks("goals", OnOff.GOALS, u.goals, "checkbox", true)}
@@ -776,7 +781,7 @@ ${U.active() ? `            <dl class="kv">${u.loginId ? `<dt>아이디</dt><dd>
           </section>
 
           <section class="panel" id="sec-consent" aria-labelledby="h-consent"><h2 id="h-consent">개인정보 및 이용 동의</h2>${RC.mypageBox()}
-            <dl class="kv"><dt>이용약관</dt><dd>동의함 (${esc((u.consents || {}).terms || "-")})</dd>${U.active() ? `<dt>가입에 꼭 필요한 정보</dt><dd>동의 없이 처리(계약 이행). 안내한 날: ${esc((u.consents || {}).privacy || "-")}</dd>` : `<dt>개인정보 수집·이용</dt><dd>동의함 (${esc((u.consents || {}).privacy || "-")})</dd>`}<dt>민감정보 처리</dt><dd>${(u.consents || {}).sensitive ? `동의함 (${esc(u.consents.sensitive)})${RC.stale("sensitive") ? ". 바뀐 내용에는 아직 답하지 않음" : ""}` : "동의하지 않음"}</dd><dt>연구 목적 활용</dt><dd>${(u.consents || {}).research ? `동의함 (${esc(u.consents.research)})${RC.stale("research") ? ". 바뀐 내용에는 아직 답하지 않음" : U.active() ? "" : ". 연구 범위가 정해지면 안내합니다."}` : "동의하지 않음"}</dd>${U.active() ? `<dt>성별·이용 목표</dt><dd>${pfDate ? `동의함 (${esc(pfDate)})` : pfOld ? "바뀐 내용에는 아직 답하지 않음" : "동의하지 않음"}</dd>` : ""}</dl>
+            <dl class="kv"><dt>이용약관</dt><dd>동의함 (${esc((u.consents || {}).terms || "-")})</dd>${jm ? `<dt>개인정보 수집·이용(이름·생년월일·성별)</dt><dd>${u.consents.basic ? `동의함 (${esc(u.consents.basic)})` : "철회함"}</dd>` : ""}${U.active() ? `<dt>가입에 꼭 필요한 정보</dt><dd>동의 없이 처리(계약 이행). 안내한 날: ${esc((u.consents || {}).privacy || "-")}</dd>` : `<dt>개인정보 수집·이용</dt><dd>동의함 (${esc((u.consents || {}).privacy || "-")})</dd>`}<dt>민감정보 처리</dt><dd>${(u.consents || {}).sensitive ? `동의함 (${esc(u.consents.sensitive)})${RC.stale("sensitive") ? ". 바뀐 내용에는 아직 답하지 않음" : ""}` : "동의하지 않음"}</dd><dt>연구 목적 활용</dt><dd>${(u.consents || {}).research ? `동의함 (${esc(u.consents.research)})${RC.stale("research") ? ". 바뀐 내용에는 아직 답하지 않음" : U.active() ? "" : ". 연구 범위가 정해지면 안내합니다."}` : "동의하지 않음"}</dd>${U.active() ? `<dt>${jm ? "맞춤 추천" : "성별·이용 목표"}</dt><dd>${pfDate ? `동의함 (${esc(pfDate)})` : pfOld ? "바뀐 내용에는 아직 답하지 않음" : "동의하지 않음"}</dd>` : ""}</dl>
             ${sensitiveDetail()}${U.active() ? researchDetail() : ""}
             <h3 style="margin-top:6px">게임 이용 안내와 연구 수집 정보</h3>
             <div class="note"><strong>알아 두세요.</strong> 게임은 의료·상담을 대신하지 않습니다. 하다가 마음이 불편해지면 언제든 멈추셔도 되고, 마음이 많이 힘들 때는 가까운 전문 상담기관이나 의료기관의 도움을 받아 보세요. 게임에서 입력하거나 응답한 내용은 가입 때 연구 활용에 동의하신 경우에 한해 심리학 연구 자료로 활용될 수 있습니다.</div>
@@ -814,7 +819,7 @@ ${U.active() ? `            <dl class="kv">${u.loginId ? `<dt>아이디</dt><dd>
         toast(CLOUD() && !S.user.demo ? "저장했습니다." : "저장했습니다. (시제품: 이 탭에서만 유지됩니다)"); OnOff.App.render();
       });
       // 성별·이용 목표(시행일부터): 동의와 내용을 함께 저장하거나 함께 지움
-      const setInfo = async (btn, info, on) => { btn.disabled = true; const r = await S.setProfileInfo(info, on); if (!r.ok) { btn.disabled = false; toast("저장하지 못했습니다. 잠시 후 다시 시도해 주세요."); return; } toast(r.granted ? "성별과 이용 목표를 저장했습니다." : "성별과 이용 목표를 지웠습니다."); OnOff.App.render(); };
+      const setInfo = async (btn, info, on) => { btn.disabled = true; const r = await S.setProfileInfo(info, on); if (!r.ok) { btn.disabled = false; toast("저장하지 못했습니다. 잠시 후 다시 시도해 주세요."); return; } const what = J.isMember(S.user) ? "이용 목표를" : "성별과 이용 목표를"; toast(what + (r.granted ? " 저장했습니다." : " 지웠습니다.")); OnOff.App.render(); };
       if (oc) oc.addEventListener("click", () => setInfo(oc, null, false));
       const oa = root.querySelector("#old-ask"); if (oa) oa.addEventListener("click", RC.open);
       if (mf) {
@@ -856,7 +861,7 @@ ${U.active() ? `            <dl class="kv">${u.loginId ? `<dt>아이디</dt><dd>
       const setSensitive = async (on, btn) => { btn.disabled = true; const r = await S.setConsent("sensitive", on); if (r.ok) { toast(on ? "민감정보 처리에 동의했습니다." : r.eraseFailed ? (U.active() ? "동의를 철회했습니다. 남은 서버 기록은 다음에 접속하거나 게임을 할 때 마저 지웁니다." : "동의를 철회했습니다. 서버 기록은 다음에 게임을 할 때 지웁니다.") : "동의를 철회하고 서버에 있던 마음 기록을 지웠습니다."); OnOff.App.render(); } else { btn.disabled = false; toast("저장하지 못했습니다. 잠시 후 다시 시도해 주세요."); } };
       if (soff) soff.addEventListener("click", () => setSensitive(false, soff));
       if (son) son.addEventListener("click", () => setSensitive(true, son));
-      U.mypageMount(root); RC.mypageMount(root);
+      U.mypageMount(root); RC.mypageMount(root); J.mypageMount(root);
     }
   };
 
@@ -1457,7 +1462,8 @@ ${U.active() ? `            <dl class="kv">${u.loginId ? `<dt>아이디</dt><dd>
             if (two) {
               const tabs = [...box.querySelectorAll('[role="tab"]')], pick = (t, focus) => tabs.forEach((x) => { const on = x === t; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; box.querySelector("#" + x.getAttribute("aria-controls")).hidden = !on; if (on && focus) x.focus(); });
               tabs.forEach((t, i) => { t.addEventListener("click", () => pick(t)); t.addEventListener("keydown", (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); pick(tabs[1 - i], true); } }); });
-              OnOff.UsageDash.mount(box.querySelector("#us-use"), rows);
+              const use = box.querySelector("#us-use"); if (J.on()) use.innerHTML = '<div id="us-join"></div><div id="us-main"></div>';
+              OnOff.UsageDash.mount(J.on() ? use.lastElementChild : use, rows); if (J.on()) J.statsBox(use.firstElementChild);
             }
             const save = (text, name) => { const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" })); const a = document.createElement("a"); a.href = url; a.download = name + "-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
             const b = box.querySelector("#adm-csv"); if (b) b.addEventListener("click", () => save(csv(), "onoff-admin"));
@@ -1477,5 +1483,7 @@ ${U.active() ? `            <dl class="kv">${u.loginId ? `<dt>아이디</dt><dd>
 
   // 시행일을 기준으로 예전 화면과 새 화면 중 하나를 고름
   const pick = (a, b) => { let v = a; return { render(c) { v = U.active() ? b : a; return v.render(c); }, mount(r, c) { if (v.mount) return v.mount(r, c); }, unmount() { if (v.unmount) v.unmount(); } }; };
-  return { home, games, about, login: pick(login, loginNew), reset: pick(reset, resetNew), signup: pick(signup, signupNew), verify, account, mypage, intro, play, space, admin, terms, privacy, contact, notfound, GATED: { mypage: true } };
+  const signupJoin = J.signup({ cooldown, sensitive: () => consentTable(SENSITIVE), research: () => `<ol>${RN.detail.map(([a, b]) => `<li><b>${a}</b>: ${b}</li>`).join("")}</ol>` });   // 새 가입(js/join.js). 그 스위치가 켜진 뒤에만
+  const signupAny = pick(signup, signupNew), signupNow = { v: signupAny, render(c) { this.v = J.on() ? signupJoin : signupAny; return this.v.render(c); }, mount(r, c) { return this.v.mount(r, c); }, unmount() { if (this.v.unmount) this.v.unmount(); } };
+  return { home, games, about, login: pick(login, loginNew), reset: pick(reset, resetNew), signup: signupNow, verify, account, mypage, intro, play, space, admin, terms, privacy, contact, notfound, GATED: { mypage: true } };
 })();

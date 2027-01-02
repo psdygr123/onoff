@@ -15,6 +15,8 @@ const serve = (root, plan, port) => http.createServer((q, r) => {
   if (p === "/index.html") b = String(b).replace("connect-src 'self'", "connect-src 'self' http://127.0.0.1:*");
   if (p === "/js/cloud.js") b = String(b).replace("db = firebase.firestore();", "db = firebase.firestore(); auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); db.useEmulator('127.0.0.1', 8085);");
   if (p === "/js/cloud.js") b = b.replace('gateApp = firebase.initializeApp(cfg.config, "id-gate");', "{ gateApp = firebase.initializeApp(cfg.config, 'id-gate'); gateApp.auth().useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); gateApp.firestore().useEmulator('127.0.0.1', 8085); }");
+  if (p === "/js/cloud.js") b = b.replace('joinApp = firebase.initializeApp(cfg.config, "join");', "joinApp = firebase.initializeApp(cfg.config, 'join'); joinApp.auth().useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); joinApp.firestore().useEmulator('127.0.0.1', 8085);");
+  if (p === "/js/join.js" && plan && plan.join) { const src = String(b); b = src.replace('const START = "";', 'const START = "' + plan.join + '";'); if (b === src) throw new Error("START 를 찾지 못함"); }   // 새 가입을 켠 상태(join_flow.js)
   if (p === "/js/usage.js" && plan !== "shipped") { const src = String(b); b = src.replace(/const PLAN = \{[^}]*\};/, "const PLAN = " + JSON.stringify(plan || { notice: "", start: "" }) + ";"); if (b === src) throw new Error("PLAN 을 찾지 못함"); }   // plan 이 없으면 꺼진 상태, "shipped"면 파일에 적힌 날짜 그대로
   r.writeHead(200, { "Content-Type": MIME[path.extname(f)] || "application/octet-stream", "Cache-Control": "no-store" }); r.end(b);
 }).listen(port, "127.0.0.1");

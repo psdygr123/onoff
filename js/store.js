@@ -140,6 +140,7 @@ OnOff.State = (function () {
     if (c === "auth/email-already-in-use") return "email-taken";
     if (c === "onoff/id-taken") return "id-taken";
     if (c === "onoff/id-off") return "id-off";
+    if (/^onoff\/join-/.test(c)) return c.slice(6);   // 새 가입(js/join.js)
     if (c === "auth/expired-action-code" || c === "auth/invalid-action-code") return "bad-link";
     if (c === "auth/invalid-credential" || c === "auth/wrong-password" || c === "auth/user-not-found" || c === "auth/invalid-login-credentials") return "mismatch";
     if (c === "auth/too-many-requests") return "too-many";
@@ -243,6 +244,7 @@ OnOff.State = (function () {
       const u = s.user; if (!u) return Promise.resolve({ ok: false });
       const RC = OnOff.Reconsent, pick = (x) => ({ gender: x.gender || "", goals: x.goals || [], goalsFree: x.goalsFree || "" });
       let next = pick(granted ? info || u : {}); granted = !!granted && RC.filled(next); if (!granted) next = pick({});
+      if ((u.consents || {}).basic) next.gender = u.gender;   // 기본정보로 받은 성별은 이 동의와 따로 둠(철회하면 추천에 쓰지 않을 뿐)
       const since = granted ? RC.profileDate(u) : "";
       const apply = (v) => { s.user = { ...s.user, ...next, consents: { ...(s.user.consents || {}), ...(v === undefined ? {} : { profile: v }) } }; const acc = s.accounts.find((a) => a.id === u.id); if (acc) Object.assign(acc, next, { consents: s.user.consents }); emit(); return { ok: true, granted }; };
       const c = cloud();
@@ -264,6 +266,19 @@ OnOff.State = (function () {
       const check = password === undefined ? Promise.resolve() : c.checkPassword(password);
       return check.then(() => (OnOff.Usage ? OnOff.Usage.erase(u.id, true).catch(() => {}) : null)).then(() => c.deleteAccount(u.id, password)).then(wipe).catch((e) => { console.warn(e); return { ok: false, error: e && e.code === "auth/requires-recent-login" ? "recent-login" : authError(e) }; });
     },
+    /* 새 가입(js/join.js): 이메일 확인 → 아이디·비밀번호. 이름은 화면용 복사본(user)에 두지 않고 필요할 때만 읽음 */
+    joinState() { return cloud().joinState().catch((e) => { console.warn(e); return null; }); },
+    joinStart(email) { return cloud().joinStart(email).then((r) => ({ ok: true, ...r })).catch((e) => { console.warn(e); return { ok: false, error: authError(e) }; }); },
+    joinResend() { return cloud().joinResend().then(() => ({ ok: true })).catch((e) => ({ ok: false, error: authError(e) })); },
+    joinVerified() { return cloud().joinVerified().catch((e) => { console.warn(e); return false; }); },
+    joinCancel() { return cloud().joinCancel().catch((e) => console.warn(e)); },
+    joinFinish(p, password) {
+      return cloud().joinFinish(p, password).then((r) => { s.user = r.user; s.saves[r.user.id] = r.saves; takeGameData(r.user, r.gameData); emit(); return { ok: true }; })
+        .catch((e) => { console.warn(e); return { ok: false, error: authError(e) }; });
+    },
+    basicName() { return s.user ? cloud().basicName(s.user.id).catch((e) => { console.warn(e); return null; }) : Promise.resolve(""); },
+    setBasic(info) { const u = s.user; return cloud().setBasic(u.id, info, u.gender).then(() => { s.user = { ...s.user, gender: info.gender }; emit(); return { ok: true }; }).catch((e) => { console.warn(e); return { ok: false }; }); },
+    dropBasic() { const u = s.user; return cloud().dropBasic(u.id, u.gender).then(() => { s.user = { ...s.user, gender: "", consents: { ...s.user.consents, basic: "" } }; emit(); return { ok: true }; }).catch((e) => { console.warn(e); return { ok: false }; }); },
     /* 가입 이메일 확인(새 회원) */
     resendVerify() { const c = cloud(); return c ? c.resendVerify().then(() => ({ ok: true })).catch((e) => ({ ok: false, error: authError(e) })) : Promise.resolve({ ok: true }); },
     checkVerified() {
