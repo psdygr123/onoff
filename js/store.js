@@ -8,7 +8,7 @@ OnOff.State = (function () {
   const s = { user: null, accounts: [], saves: {}, pending: null, records: {}, gameData: {} };
   const gdTimers = {};
   // 계정(서버)에 들어간 것이 확인된 게임 기록. "계정:게임" → 그 기록
-  const onServer = {}, held = {}, unsent = {};
+  const onServer = {}, held = {}, unsent = {}, loads = {};   // held: 계정에 다른 기록이 있어 올리기를 멈춘 게임(열 때 정리되면 풀림) · loads: 로그인으로 계정 기록이 바뀌어 들어온 횟수
   /* 이 기기(브라우저 저장소)에 남은 계정별 기록을 지웁니다: 미니게임 기록("...@<계정>:<게임>")과 안내 확인 표시
      - 로그아웃: 공용 기기 보호를 위해 지우되, 계정에 올라간 것이 확인되지 않은 기록은 남깁니다(지우면 되돌릴 곳이 없음. 다시 로그인하면 올라감).
      - full=true(탈퇴)면 모두 지웁니다: 아우텔리아의 기기 저장("<게임 키>:onoff:<계정>:autelia"), 보관한 기록, 맞춤 표시까지.
@@ -49,9 +49,11 @@ OnOff.State = (function () {
   }
   /* 로그인하거나 다시 열었을 때 계정에서 읽어 온 게임 기록을 받음 */
   function takeGameData(user, gameData) {
-    const id = user.id; s.gameData[id] = gameData || {};
-    [onServer, held].forEach((o) => Object.keys(o).forEach((k) => { if (k.indexOf(id + ":") === 0) delete o[k]; }));
+    const id = user.id, was = {}, mine = (k) => k.indexOf(id + ":") === 0; s.gameData[id] = gameData || {};
+    Object.keys(onServer).filter(mine).forEach((k) => { was[k] = JSON.stringify(onServer[k]); delete onServer[k]; });
     Object.keys(s.gameData[id]).forEach((g) => { onServer[id + ":" + g] = s.gameData[id][g]; });
+    // 그사이 계정의 기록이 바뀌었으면, 그 전부터 열려 있던 게임 창은 낡은 기록으로 하고 있는 것(js/bridge.js가 이 숫자를 보고 올리지 않음)
+    new Set(Object.keys(was).concat(Object.keys(onServer).filter(mine))).forEach((k) => { if (was[k] !== JSON.stringify(onServer[k])) loads[k] = (loads[k] || 0) + 1; });
     if (OnOff.Sync) setTimeout(() => OnOff.Sync.sweep(id), 0);
   }
   // 아직 서버로 보내지 않은(2초 대기 중) 미니게임 기록을 바로 보냅니다(로그아웃 직전)
@@ -315,6 +317,8 @@ OnOff.State = (function () {
     },
     /* 게임을 열 때 계정의 기록을 다시 읽음(js/save_sync.js). 읽으면 true. 읽은 뒤에는 그 위에 이어서 저장할 수 있음 */
     gameDataHeld(gameId) { return !!(s.user && held[s.user.id + ":" + gameId]); },
+    holdGameData(gameId) { if (s.user && !s.user.demo) held[s.user.id + ":" + gameId] = "old"; },
+    gameDataLoads(gameId) { return s.user ? s.user.id + "/" + (loads[s.user.id + ":" + gameId] || 0) : ""; },
     async refreshGameData(gameId) {
       const c = cloud(), u = s.user; if (!c || !u || u.demo || !c.getGameData) return true;
       const key = u.id + ":" + gameId;
@@ -366,8 +370,10 @@ if (OnOff.Cloud && OnOff.Cloud.enabled) OnOff.Cloud.bind((u, sv, gd) => OnOff.St
 /* 창을 가리거나 닫을 때, 다시 연결됐을 때 못 올린 게임 기록을 마저 올림 */
 if (OnOff.Cloud && OnOff.Cloud.enabled) { document.addEventListener("visibilitychange", () => { if (document.hidden) OnOff.State.flushGameData(); }); window.addEventListener("online", () => OnOff.State.flushGameData()); }
 /* 11-30 동시 로그인 막기: 같은 계정이 다른 기기에서 로그인하면 이 기기는 로그아웃하고 알림 */
-if (OnOff.Cloud && OnOff.Cloud.enabled) OnOff.Cloud.onKick = () => {
-  if (!OnOff.State.user) return;
+if (OnOff.Cloud && OnOff.Cloud.enabled) OnOff.Cloud.onKick = async () => {
+  const u = OnOff.State.user; if (!u) return;
+  await (OnOff.Bridge ? OnOff.Bridge.flush() : null);   // 하던 게임의 마지막 기록까지 계정에 올리고 나감
+  if (!OnOff.State.user || OnOff.State.user.id !== u.id) return;
   OnOff.State.logout();
   try { location.hash = "#login"; } catch (e) { /* 무시 */ }
   setTimeout(() => { try { window.alert("다른 기기에서 같은 계정으로 로그인해, 이 기기에서는 로그아웃되었습니다.\n계속하려면 다시 로그인해 주세요."); } catch (e) { /* 무시 */ } }, 100);

@@ -7,7 +7,7 @@ let bad = 0; const t = (n, ok, d) => { console.log((ok ? "PASS " : "FAIL ") + n 
 const srv = { consents: {}, data: {}, writes: 0 };   // 가짜 서버
 const MOCK = `window.OnOff=window.OnOff||{};(function(){const no=()=>Promise.resolve();
 OnOff.Cloud={enabled:true,ready:Promise.resolve(),bind(f){window.__load().then((x)=>f({id:'uid-test',demo:false,admin:false,name:'시험',email:'',gender:'',adult:true,goals:[],consents:x.consents},{},x.data))},setSave:no,addEvents:(u,e)=>Promise.resolve(e.map((x)=>x.id)),logout:no,isAdmin:()=>Promise.resolve(false),
-setGameData:(u,g,d)=>window.__put(g,JSON.stringify(d)),setConsent:(u,i,on)=>window.__consent(i,on)}})();`;
+setGameData:(u,g,d)=>window.__put(g,JSON.stringify(d)),hash:(s)=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)+s.length},knowsGameData:()=>true,acceptGameData(){},getGameData:(u,g)=>window.__load().then((x)=>x.data[g]||null),setConsent:(u,i,on)=>window.__consent(i,on)}})();`;
 async function device(b) {
   const ctx = await b.newContext({ viewport: { width: 1400, height: 900 } }), p = await ctx.newPage(); p.errs = []; p.on("pageerror", (e) => p.errs.push(e.message));
   await ctx.exposeBinding("__load", () => JSON.parse(JSON.stringify({ consents: srv.consents, data: srv.data })));
