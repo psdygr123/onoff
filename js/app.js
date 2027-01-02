@@ -9,7 +9,7 @@ OnOff.App = (function () {
 
   function parse() {
     const raw = (location.hash || "#home").slice(1) || "home";
-    const m = raw.match(/^(intro|play|space|notice|write|guide|help)-(.+)$/);
+    const m = raw.match(/^(intro|play|space|notice|write|guide|help|ask)-(.+)$/);
     return m ? { name: m[1], param: m[2], raw } : { name: raw, param: null, raw };
   }
 
@@ -22,19 +22,19 @@ OnOff.App = (function () {
     return `${OnOff.Cloud && OnOff.Cloud.enabled ? "" : '<div class="proto-bar"><div class="wrap"><b>시제품</b><span>실제 계정 인증과 서버 저장은 아직 없습니다. 입력한 내용은 서버로 전송되지 않으며, 새로고침하면 사라집니다.</span></div></div>'}
     <header class="site-header" id="site-header"><div class="wrap header-row">
       <a class="brand" href="#home" aria-label="온앤오프 홈">${logo(36)}<span>On &amp; Off</span><small>온앤오프</small></a>
-      <nav class="nav" aria-label="주 메뉴"><a href="#home"${cur("home")}>홈</a><a href="#games"${cur("games")}>게임 둘러보기</a><a href="#notice"${cur("notice") || cur("write")}>공지사항</a>${u && !u.demo ? '<a href="#space-autelia"' + cur("space") + '>나만의 공간</a>' : ""}<a href="#about"${cur("about")}>서비스 소개</a>${u && u.admin ? '<a href="#admin"' + cur("admin") + ' class="nav-admin">관리자 대시보드</a>' : ""}</nav>
+      <nav class="nav" aria-label="주 메뉴"><a href="#home"${cur("home")}>홈</a><a href="#games"${cur("games")}>게임 둘러보기</a><a href="#notice"${cur("notice") || cur("write")}>공지사항</a>${u && !u.demo ? '<a href="#space-autelia"' + cur("space") + '>나만의 공간</a>' : ""}<a href="#about"${cur("about")}>서비스 소개</a>${u && u.admin ? '<a href="#admin"' + cur("admin") + ' class="nav-admin">관리자 대시보드' + OnOff.Inquiry.count() + "</a>" : ""}</nav>
       <div class="header-actions">${actions}</div>
       <button class="menu-toggle" type="button" data-action="toggle-menu" aria-expanded="false" aria-controls="site-header">메뉴</button>
-    </div></header>${OnOff.Usage ? OnOff.Usage.bar() : ""}`;
+    </div></header>${OnOff.Usage ? OnOff.Usage.bar() : ""}${OnOff.Inquiry.top()}`;
   }
 
-  // 하단 메뉴: 실제로 만든 화면만 넣음. 1대1 문의는 완성되면 '도움이 필요할 때'에 더함
+  // 하단 메뉴: 실제로 만든 화면만 넣음. 1대1 문의는 여는 날(js/inquiry.js START)부터 나옴
   function footer() {
     const col = (title, links) => `<div><h2>${title}</h2><ul>${links.map(([to, t]) => `<li><a href="#${to}">${t}</a></li>`).join("")}</ul></div>`;
     return `<div class="wrap foot-top">
       <div><a class="brand" href="#home" style="font-size:1.125rem">${logo(30)}<span>On &amp; Off</span></a>
       <p class="footer-copy" style="margin-top:10px">심리학 전공자들이 만든 성장형 게임 플랫폼</p></div>
-      <nav class="foot-cols" aria-label="하단 메뉴">${col("도움이 필요할 때", [["notice", "공지사항"], ["guide", "이용 가이드"], ["help", "고객센터"], ["contact", "문의"]])}${col("약관과 정책", [["terms", "이용약관"], ["privacy", "<b>개인정보 처리방침</b>"]])}</nav></div>
+      <nav class="foot-cols" aria-label="하단 메뉴">${col("도움이 필요할 때", [["notice", "공지사항"], ["guide", "이용 가이드"], ["help", "고객센터"], ...(OnOff.Inquiry.on() ? [["ask", "1대1 문의"]] : []), ["contact", "문의"]])}${col("약관과 정책", [["terms", "이용약관"], ["privacy", "<b>개인정보 처리방침</b>"]])}</nav></div>
       <p class="wrap foot-end footer-copy">© 2026 On &amp; Off</p>`;
   }
 
@@ -45,12 +45,12 @@ OnOff.App = (function () {
     if (current && current.unmount) current.unmount();
     if (OnOff.Usage && OnOff.Usage.stale() && route.name !== "play") { location.reload(); return; }   // 화면을 열어 둔 사이 새 처리방침 시행일이 됨
 
-    if ((route.name === "mypage" || route.name === "intro" || route.name === "play" || route.name === "space" || route.name === "admin") && !u) { S.pending = route.raw; return go("login"); }
+    if ((route.name === "mypage" || route.name === "intro" || route.name === "play" || route.name === "space" || route.name === "admin" || (route.name === "ask" && OnOff.Inquiry.on())) && !u) { S.pending = route.raw; return go("login"); }
     if ((route.name === "login" || route.name === "signup") && u) return go("games");
     if (route.name === "space" && u && u.demo) { OnOff.UI.toast("나만의 공간은 가입한 계정에서 이용할 수 있어요."); return go("mypage"); }   // 체험 계정 제한
 
     // 이메일 확인을 마치지 않은 새 회원: 게임·마이페이지 대신 확인 화면으로
-    if (u && u.needVerify && ["intro", "play", "space", "mypage", "admin"].includes(route.name)) { if (route.name !== "mypage") S.pending = route.raw; return go("verify"); }
+    if (u && u.needVerify && ["intro", "play", "space", "mypage", "admin", "ask"].includes(route.name)) { if (route.name !== "mypage") S.pending = route.raw; return go("verify"); }
 
     const view = Vw[route.name] && route.name !== "GATED" ? Vw[route.name] : Vw.notfound;
     current = view;

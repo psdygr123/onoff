@@ -296,7 +296,10 @@ OnOff.Cloud = (function () {
         const batch = db.batch(); snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref)); await batch.commit();
       }
     }
-    const last = db.batch(); last.delete(ref);
+    // 1대1 문의와 답도 지움. 문의 규칙을 아직 게시하지 않은 서버는 읽기를 거절하는데, 그때는 쓴 문의도 없으므로 넘어감
+    const qs = await db.collection("inquiries").where("uid", "==", uid).get().catch((e) => { if (e && e.code === "permission-denied") return null; throw e; });
+    if (qs) for (const d of qs.docs) await d.ref.delete();
+    const last = db.batch(); last.delete(ref); if (qs) last.delete(db.collection("inquiryGate").doc(uid));
     if (li) { last.delete(idDoc(li.id)); last.delete(loginDoc(uid)); last.delete(linkDoc(li.gate)); }
     await last.commit();
     if (gate) await gate.delete().catch((e) => console.warn(e));
@@ -398,5 +401,22 @@ OnOff.Cloud = (function () {
     if (keep) b.set(drafts.doc(id), stamp(keep)); else b.delete(drafts.doc(id));
     return b.commit();
   };
+
+  /* ---------- 1대1 문의(js/inquiry.js) ----------
+     inquiries/{계정 번호}_{0~9}: 글 하나에 문서 하나, 한 사람이 10개까지. 글쓴이와 관리자만 읽습니다. inquiryGate/{계정 번호}: 마지막으로 쓴 시각(10분에 한 번만 쓰게). 막는 일은 서버 규칙이 합니다. */
+  const asks = db.collection("inquiries"), gateOf = (uid) => db.collection("inquiryGate").doc(uid), ms = (t) => (t && t.toMillis ? t.toMillis() : 0);
+  const askRows = (...snaps) => { const o = {}; snaps.forEach((s) => s.forEach((x) => { const v = x.data({ serverTimestamps: "estimate" }); o[x.id] = Object.assign({}, v, { at: ms(v.at), answeredAt: ms(v.answeredAt) }); })); return o; };
+  out.askMine = (uid) => asks.where("uid", "==", uid).get().then(askRows);
+  // 관리자: 최근 글 200개 + 답을 기다리는 글 + 보관 기간이 지났을 수 있는 글
+  out.askAll = (old) => Promise.all([asks.orderBy("at", "desc").limit(200).get(), asks.where("answer", "==", "").limit(200).get(), asks.where("at", "<", new Date(old)).limit(100).get()]).then((s) => askRows(...s));
+  out.askSend = (uid, slot, d) => {
+    const id = uid + "_" + slot, b = db.batch(), now = FV.serverTimestamp();
+    b.set(asks.doc(id), { uid, slot, name: d.name, kind: d.kind, title: d.title, body: d.body, at: now, answer: "", answeredAt: null, seen: false }); b.set(gateOf(uid), { slot, at: now });
+    return b.commit().then(() => id);
+  };
+  out.askLast = (uid) => gateOf(uid).get().then((x) => (x.exists ? ms(x.data().at) : 0));
+  out.askAnswer = (id, answer, first) => asks.doc(id).update(Object.assign({ answer, seen: false }, first ? { answeredAt: FV.serverTimestamp() } : {}));
+  out.askSeen = (id) => asks.doc(id).update({ seen: true });
+  out.askDrop = (id) => asks.doc(id).delete();
   return out;
 })();
