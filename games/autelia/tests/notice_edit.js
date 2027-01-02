@@ -19,7 +19,8 @@ async function open({ hash = "#notice", db = { posts: {}, drafts: {} }, mode = "
   const dom = new JSDOM(INDEX.replace(/<script[^>]*><\/script>/g, ""), { url: "https://example.test/onoff/" + hash, runScripts: "outside-only", pretendToBeVisual: true, virtualConsole: vc }), w = dom.window;
   w.eval("(function () { const R = Date, T = R.parse('2027-01-05T12:00:00+09:00'); Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(T); } static now() { return T; } }; })();");
   w.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} }); w.scrollTo = () => {}; w.localStorage.setItem("onoff-usage-notice:2027-01-08", "1");
-  for (const f of FILES) { w.eval(read(f)); if (f === "js/cloud.js") w.OnOff.Cloud = new Proxy(fake(db, mode, admin), { get: (t, k) => (k in t ? t[k] : () => Promise.resolve()) }); }
+  for (const f of FILES) { w.eval(read(f)); if (f === "js/notices.js") w.OnOff.NOTICES = w.OnOff.NOTICES.filter((n) => n.id === ID);   // 글이 늘어도 시험이 흔들리지 않게 한 편만 둠
+    if (f === "js/cloud.js") w.OnOff.Cloud = new Proxy(fake(db, mode, admin), { get: (t, k) => (k in t ? t[k] : () => Promise.resolve()) }); }
   if (admin !== null) w.OnOff.State._fromCloud({ id: "boss", name: "관리자", admin, consents: {}, goals: [] }, {}, {});
   w.OnOff.App.start(); await wait();
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];
