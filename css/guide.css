@@ -1,0 +1,45 @@
+/* 이용 가이드(js/guide.js). 색·글꼴은 tokens.css의 토큰만 씁니다. */
+.gd { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 72px; max-width: 1040px; margin: 0 auto; align-items: start; }
+.gd-side h1, .gd-name { padding-bottom: 14px; border-bottom: 1px solid var(--ink); font-family: var(--font-display); font-size: 1.375rem; font-weight: 400; line-height: 1.4; }
+.gd-side ul, .gd-items { list-style: none; margin: 0; padding: 0; }
+.gd-side a { display: block; padding: 12px 0 12px 14px; border-bottom: 1px solid var(--line); border-left: 3px solid transparent; color: var(--ink-2); font-size: 16px; text-decoration: none; }
+.gd-side a b { font-weight: inherit; }
+.gd-side a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.gd-side a.on { color: var(--ink); font-weight: 700; border-left-color: var(--bronze-ink); }
+.gd-side small, .gd-ask, .gd-back { display: none; }
+
+.gd-main header { margin-bottom: 26px; padding-bottom: 22px; border-bottom: 1px solid var(--ink); }
+.gd-main header h1, .gd-main header h2 { font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 400; line-height: 1.3; letter-spacing: -.01em; }
+.gd-main header p { margin-top: 10px; color: var(--ink-2); font-size: 16px; }
+.gd-main > h2 { margin-bottom: 10px; font-size: 16px; font-weight: 700; }
+.gd-keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; margin: 0 0 26px; border-top: 1px solid var(--line); }
+.gd-keys > div { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--ink-2); }
+.gd-keys dt { flex: none; width: 124px; white-space: nowrap; }
+.gd-keys dd { margin: 0; }
+.gd-keys kbd { display: inline-block; min-width: 30px; margin-right: 5px; padding: 2px 8px; border: 1px solid var(--line); border-bottom-width: 3px; border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 500 14px/20px var(--font-ui); text-align: center; }
+.gd-keys i { margin-right: 5px; font-style: normal; }
+.gd-items { display: grid; gap: 16px; }
+.gd-items li { position: relative; padding-left: 16px; font-size: 16px; line-height: 1.75; color: var(--ink-2); }
+.gd-items li::before { content: ""; position: absolute; left: 0; top: .78em; width: 5px; height: 5px; border-radius: 50%; background: var(--bronze-ink); }
+.gd-items b, .gd-items span { display: block; word-break: keep-all; overflow-wrap: anywhere; }
+.gd-items b { font-weight: 700; color: var(--ink); }
+.gd-soon { margin-left: 6px; font-size: 13px; font-weight: 500; color: var(--bronze-ink); white-space: nowrap; }
+.gd-turn { display: flex; justify-content: space-between; gap: 16px; margin-top: 34px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 15px; }
+.gd-turn a { padding: 8px 0; color: var(--ink); font-weight: 500; text-decoration: none; }
+.gd-turn a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.gd-turn span { margin-right: 6px; color: var(--ink-2); font-weight: 400; }
+.gd-next { margin-left: auto; text-align: right; }
+
+/* 휴대폰: 목록 화면에는 목록만, 주제 화면에는 그 주제만 */
+@media (max-width: 760px) {
+  .gd { display: block; }
+  .gd-home .gd-main, .gd-one .gd-side { display: none; }
+  .gd-side h1, .gd-main header h1 { padding: 0; border: 0; font-size: 1.75rem; line-height: 1.3; }
+  .gd-ask { display: block; margin-top: 8px; padding-bottom: 22px; border-bottom: 1px solid var(--ink); color: var(--ink-2); font-size: 16px; }
+  .gd-side a, .gd-side a.on { padding: 15px 0 16px; border-left: 0; color: var(--ink); font-size: 17px; font-weight: 500; }
+  .gd-side small { display: block; margin-top: 2px; color: var(--ink-2); font-size: 14px; font-weight: 400; line-height: 1.6; }
+  .gd-back { display: inline-block; margin-bottom: 8px; padding: 8px 0; color: var(--ink-2); font-size: var(--fs-sm); text-decoration: none; }
+  .gd-keys { grid-template-columns: minmax(0, 1fr); }
+  .gd-turn { display: grid; gap: 0; }
+  .gd-next { margin-left: 0; text-align: left; }
+}

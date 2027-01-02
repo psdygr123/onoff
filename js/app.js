@@ -9,7 +9,7 @@ OnOff.App = (function () {
 
   function parse() {
     const raw = (location.hash || "#home").slice(1) || "home";
-    const m = raw.match(/^(intro|play|space|notice|write)-(.+)$/);
+    const m = raw.match(/^(intro|play|space|notice|write|guide)-(.+)$/);
     return m ? { name: m[1], param: m[2], raw } : { name: raw, param: null, raw };
   }
 
@@ -28,13 +28,13 @@ OnOff.App = (function () {
     </div></header>${OnOff.Usage ? OnOff.Usage.bar() : ""}`;
   }
 
-  // 하단 메뉴: 실제로 만든 화면만 넣음. 이용 가이드·고객센터·문의 등록은 완성될 때마다 '도움이 필요할 때'에 더함
+  // 하단 메뉴: 실제로 만든 화면만 넣음. 고객센터·문의 등록은 완성될 때마다 '도움이 필요할 때'에 더함
   function footer() {
     const col = (title, links) => `<div><h2>${title}</h2><ul>${links.map(([to, t]) => `<li><a href="#${to}">${t}</a></li>`).join("")}</ul></div>`;
     return `<div class="wrap foot-top">
       <div><a class="brand" href="#home" style="font-size:1.125rem">${logo(30)}<span>On &amp; Off</span></a>
       <p class="footer-copy" style="margin-top:10px">심리학 전공자들이 만든 성장형 게임 플랫폼</p></div>
-      <nav class="foot-cols" aria-label="하단 메뉴">${col("도움이 필요할 때", [["notice", "공지사항"], ["contact", "문의"]])}${col("약관과 정책", [["terms", "이용약관"], ["privacy", "<b>개인정보 처리방침</b>"]])}</nav></div>
+      <nav class="foot-cols" aria-label="하단 메뉴">${col("도움이 필요할 때", [["notice", "공지사항"], ["guide", "이용 가이드"], ["contact", "문의"]])}${col("약관과 정책", [["terms", "이용약관"], ["privacy", "<b>개인정보 처리방침</b>"]])}</nav></div>
       <p class="wrap foot-end footer-copy">© 2026 On &amp; Off</p>`;
   }
 
